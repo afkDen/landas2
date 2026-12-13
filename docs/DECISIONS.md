@@ -5,6 +5,76 @@
 
 ## 2026-12-13
 
+**account backend foundation: what was built, and the choices made on the way.** Schema for every ARCHITECTURE §4.3
+table (Drizzle 0.45, forward-only SQL in `db/migrations/`), PostGIS 3.6, the three runtime roles with grants per
+THREAT_MODEL §6.7, passkey auth (SimpleWebAuthn 14), recovery codes, RBAC, the append-only audit log, rate limits,
+export and deletion, and the daily retention job. Applied on the Neon `dev` branch; tests run against it. Choices:
+
+- **Rate-limit store: Postgres, not Vercel's WAF.** One fixed-window counter row per key and window, incremented by a
+  single atomic `INSERT … ON CONFLICT DO UPDATE … RETURNING`, behind a per-instance in-memory pre-filter (A7). Keys are
+  `HMAC(IP, daily salt)` or a user id; no raw IP is stored; rows older than 24 h go in the retention job. *Why:* the
+  limits in THREAT_MODEL §6.4 need per-user, per-account and per-credential keys and 15 min to 24 h windows. Vercel WAF
+  rate limiting on Hobby allows **one** rule per project, counting keys **IP and JA4 only**, windows **10 s–10 min**,
+  fixed window (vercel.com/docs/vercel-firewall/vercel-waf/rate-limiting, updated 2026-08-28); the `@vercel/firewall`
+  SDK still needs a dashboard rule per limit. Postgres needs no account and is testable (`server/routes.test.ts`,
+  `server/auth/flows.db.test.ts`). Fixed window instead of the "token bucket" ARCHITECTURE named: simpler, exact
+  "N per period" semantics; the worst case is 2x a limit across a window edge, acceptable for these numbers.
+  *Later, optional:* the maintainer may add the single Hobby WAF rule as a coarse per-IP backstop on `/api/*` (dashboard
+  action). *Rejected:* Upstash Redis (new account), Vercel KV (retired into Marketplace Redis, same account issue).
+- **One Vercel Function for the whole API** (`api/[...path].ts` + `server/http/router.ts`), plus `api/health.ts`.
+  *Why:* the Hobby plan has a per-deployment function cap (12, per the Vercel error message reported on
+  community.vercel.com), and LANDAS will have 40+ endpoints. Every route declares a policy (`public`, `user`, `role`,
+  `cron`; `fresh` = passkey assertion ≤ 5 min); a test fails the build when a route has none and checks every
+  non-public route refuses an anonymous call (THREAT_MODEL A4). *To confirm at the first preview deploy:* that Vercel's
+  zero-config builder serves `[...path]` for a Vite project. If it does not, add the rewrite
+  `{ "source": "/api/:path*", "destination": "/api/[...path]" }` before the SPA rewrite in `vercel.json`.
+- **`auth_challenges` table** (not in §4.3): WebAuthn challenges and the Android one-time code live server-side and
+  are single-use (deleted as they are read), because §6.2 allows no cookie but the session cookie.
+- **Recovery codes are code-only** (no handle to type): 10 codes of 130 bits, Crockford base32 shown as 4-character
+  groups on two fixed lines; typing forgives case, spaces, dashes and I/L/O. Limits: 10 tries an hour per address for
+  every try, 5 an hour per account once a code matches. A used code ends every session and Hatid share, and the new
+  session can only add a passkey (`sessions.recovery`). *Why:* handles are random pseudonyms nobody remembers; with
+  130-bit codes guessing is not a threat, so the per-address limit carries the brute-force defence.
+- **Deleting an account deletes the user row at once**, not after a 7-day undo window (THREAT_MODEL §5.2 said
+  "within 7 days"). *Why:* deletion revokes every passkey, session and recovery code first, so nobody could ever use an
+  undo window. Verified reports stay with `reporter_id` and the note cleared; unverified reports, votes, photos (rows
+  and Blob objects), roles, shares and challenges are deleted; mapathon audits are unlinked. The response lists what
+  was kept and why. Database backups (Neon restore window) are disclosed in that list.
+- **Audit log:** no foreign key to `users`; a walker's own actions are written with `actor_id` null, so deleting an
+  account never needs to touch the append-only table. `app_rw` has INSERT only; triggers reject UPDATE, DELETE and
+  TRUNCATE for **every** role (owner included, tested) and fill a SHA-256 hash chain (`prev_hash`, `hash`) under an
+  advisory lock. Admin reads go through `audit_log_page()` and `audit_log_verify()` (definer-rights functions), so
+  `app_rw` never gets SELECT on the table. Pruning after 2 years needs an owner-role function; not needed until 2028.
+- **Sessions:** cookie `__Host-landas_sid` (Secure, HttpOnly, SameSite=Lax, Path=/), SHA-256 of a 256-bit id stored.
+  Walkers 30 days sliding (touched at most hourly); anyone holding a role: 12 h absolute, 30 min idle. A role grant or
+  revoke ends the target's sessions (id rotation, C7). The Android app's bearer token is the same session row with
+  `kind = 'native'`; `Authorization: Bearer` requests skip the Origin check (not an ambient credential).
+- **CSRF:** every non-GET request needs an `Origin` in `APP_ORIGINS` (plus the deployment's own `VERCEL_URL`,
+  `VERCEL_BRANCH_URL` and `VERCEL_PROJECT_PRODUCTION_URL`) and `Content-Type: application/json`. The WebAuthn RP ID
+  is the hostname of that allowed origin.
+- **Server text comes from `messages/en.json` directly**, not from the compiled Paraglide module: `npm run build`
+  (the Paraglide Vite plugin) rewrites `src/i18n/paraglide/messages.js` into `virtual:` stubs that only the browser
+  bundle resolves, which would break any server import of it on Vercel.
+- **Local stand-in for Vercel** (`npm run serve:local`, `server/dev/serve.ts`): serves `dist/` with the `vercel.json`
+  headers and the API through the same dispatcher. Playwright now uses it instead of `vite preview`. It honours a
+  test-only `x-test-client-ip` header so e2e runs do not share rate-limit buckets; it is never deployed.
+- **Runtime roles are created by SQL** (`db/migrations/0000_…`, NOLOGIN), then `npm run db:roles` gives each a
+  random password and writes `DATABASE_URL_APP` / `_CONSOLE` (pooled host) and `DATABASE_URL_SNAPSHOT` (direct host)
+  into the env file (names printed, never values). `server/db.ts` no longer falls back to `DATABASE_URL` (the maintainer).
+  `console_ro` reads only `jurisdictions` until console adds the k ≥ 5 views; `snapshot_ro` has nothing yet.
+
+**Applied where:** Neon `dev` only. **Not done, for the maintainer:** the `preview` branch (unable to fetch the
+preview owner string: `neonctl` via unpinned `npx` was refused by the sandbox, and Vercel keeps Preview values
+write-only). To apply it: put the preview owner (direct) and pooled strings into two env vars, then
+`npm run db:migrate -- --url-env <OWNER_VAR>` and
+`npm run db:roles -- --owner-env <OWNER_VAR> --pooled-env <POOLED_VAR> --out <file outside git>`, and copy the five
+names from that file into Vercel **Preview** env. **Production** needs the same three steps on the `production`
+branch, then these names in Vercel Production env: `DATABASE_URL_APP`, `DATABASE_URL_CONSOLE`, `AUTH_SECRET`,
+`CRON_SECRET`, `APP_ORIGINS` (the production origin, e.g. `https://landas2.vercel.app`); `DATABASE_URL_SNAPSHOT` goes
+to the GitHub Actions `production` environment, not Vercel. Also: a daily Vercel cron entry
+`{ "path": "/api/cron/retention", "schedule": "0 19 * * *" }` (03:00 Manila) in `vercel.json`, and the GitHub Actions
+fallback calling the same URL with `Authorization: Bearer $CRON_SECRET`.
+
 **Mascot: the maintainer picks the Blender render over the vector drawing (decision 2026-12-13, supersedes the vector mascot
 pick).** Direction: the *feel* of the Thocci sleepy cat, matched in feel only, with the turtle kept fully original.
 That means one chunky, rounded, simple blob that reads from its silhouette alone, almost no detail, tiny closed sleepy

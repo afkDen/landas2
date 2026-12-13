@@ -58,7 +58,7 @@ web app for screen-off guidance.
 | Scheduled server work | Vercel Workflow (`workflow` 5, durable `sleep` until a Hatid deadline) + a 10-minute GitHub Actions sweep as a safety net | Vercel Hobby cron is daily only |
 | Weather | Open-Meteo, called only from `/api/weather` on a coarse 0.1° grid, cached 15 min | Users' positions never reach a third party; per-IP limits not hit |
 | Photo privacy | Client-side: canvas re-encode (drops EXIF/GPS), MediaPipe Tasks Vision 1.4 face detector, manual blur brush required before upload | Nothing un-blurred ever leaves the phone |
-| Tests | Vitest 5 (units, router golden tests), Playwright 1.66 + `@axe-core/playwright` 4.14 (phone 390×844 + desktop 1440×900 projects), Lighthouse CI 0.17, pytest for the pipeline | Every AC is checked in a real browser at both sizes with saved evidence |
+| Tests | Vitest 5 (units, router golden tests), Playwright 1.66 + `@axe-core/playwright` 4.14 (phone 390×844 + desktop 1440×900 projects), Lighthouse CI 0.17, pytest for the pipeline; `tsx` 4.23 runs the `db:*` scripts and the local API server | Every AC is checked in a real browser at both sizes with saved evidence |
 | CI/CD | GitHub Actions: CI → Vercel prebuilt deploys (already live); data pipeline → Pages; APK → GitHub Releases | All free on a public repo |
 
 Declined (from `docs/CAPABILITIES.md` and research; nothing below depends on them): Next.js, Expo/React Native,
@@ -102,7 +102,7 @@ docs/           BRIEF, RESEARCH, DECISIONS, CAPABILITIES, DESIGN refs, evidence/
 
 Route map (React Router, lazy): `/` map home · `/search` · `/plan` · `/go` (navigate) · `/report/new`, `/report/:id`,
 `/me/reports` · `/place/:id`, `/station/:id` · `/hatid/new`, `/h/:id` (public viewer, no account) · `/offline` ·
-`/profiles`, `/settings` · `/community`, `/mapathon/:id`, `/audit/:taskId` · `/console/*` (role-gated) ·
+`/profiles`, `/settings` · `/signin`, `/signin/recovery`, `/account` · `/community`, `/mapathon/:id`, `/audit/:taskId` · `/console/*` (role-gated) ·
 `/about/coverage`, `/about/data`, `/privacy`, `/safety`. Public trust pages are prerendered at build for SEO.
 
 ## 4. Data model
@@ -141,7 +141,8 @@ known for hard limits.
 |---|---|---|
 | `users` | id uuid, handle (pseudonym), locale, trust, created_at, deleted_at | no real name, no email, no phone |
 | `passkeys` | user_id, credential_id, public_key, counter, transports | |
-| `sessions` | id_hash, user_id, expires_at, created_at | cookie holds the raw id; DB holds a hash |
+| `sessions` | id_hash, user_id, kind (web/native), recovery, created_at, last_seen_at, expires_at, reauth_at | cookie (or Android bearer) holds the raw id; DB holds a SHA-256 |
+| `auth_challenges` | id, purpose (register/login/reauth/add_passkey/native), challenge, user_id, data, expires_at | added in account: single-use passkey challenges and the Android one-time code (no extra cookie) |
 | `recovery_codes` | user_id, code_hash, used_at | |
 | `roles` | user_id, role (moderator, venue_manager, lgu_officer, organiser, admin), psgc_code, granted_by, granted_at | jurisdiction-scoped |
 | `jurisdictions` | psgc_code, name, level, parent, geom MultiPolygon | from faeldon PSGC 3Q 2026 |
@@ -157,7 +158,7 @@ known for hard limits.
 | `hatid_push` | session_id, endpoint, p256dh, auth | deleted with the session |
 | `weather_overrides` | psgc_code or geom, mode (rain/typhoon/flood), source, set_by, until | moderator/LGU |
 | `rate_limits` | key, window_start, count | Postgres token bucket (no Redis account) |
-| `audit_log` | id bigserial, actor_id, role, action, target, details jsonb, at | append-only: `REVOKE UPDATE, DELETE`; trigger rejects changes |
+| `audit_log` | id bigserial, actor_id (no FK), role, action, target, details jsonb, at, prev_hash, hash | append-only: `app_rw` INSERT only; triggers reject UPDATE/DELETE/TRUNCATE for every role and fill a SHA-256 chain; reads via `audit_log_page()`/`audit_log_verify()` |
 
 Postgres roles: `app_rw` (functions), `console_ro` (console reads through k ≥ 5 views only), `snapshot_ro` (exports).
 Mobility profiles are **not** stored server-side in v1.0 (on-device only; export/import as a file). Trips are never
@@ -178,11 +179,15 @@ position fixes (web Geolocation or the Capacitor plugin through `platform/`), ou
 haptic pattern) timed by measured speed.
 
 **HTTP API (`/api/*`, JSON, zod-validated, RBAC on every handler, audit log on every privileged write):**
-`auth/register|login|logout|recovery`, `me` (export, delete), `reports` (list by bbox, create, get), `reports/:id/votes`,
+`auth/register|login|reauth|passkeys/{options,verify}`, `auth/recovery`, `auth/recovery-codes`, `auth/logout`, `auth/logout-all`, `auth/native/{code,token}`, `me` (GET, DELETE), `me/export`, `cron/retention`, `reports` (list by bbox, create, get), `reports/:id/votes`,
 `photos` (upload URL → private Blob; moderation approve/reject), `checks` (post-trip), `stations` + `facilities`,
 `venues`, `mapathons` + `audit-tasks` + `audits`, `hatid` (create, `PUT /:id/pos` ciphertext, `GET /:id` viewer poll,
 `POST /:id/push`, `POST /:id/heartbeat`, `DELETE /:id`), `weather?cell=`, `console/heatmap|repairs|export.csv|export.pdf`,
-`moderation/queue`, `admin/roles|jurisdictions|audit-log`. Errors use RFC 9457 problem+json.
+`moderation/queue`, `admin/roles|jurisdictions|audit-log`. Errors use RFC 9457 problem+json with a plain `detail`
+from `messages/en.json` and a stable `code`. Built in account: all of `/api/*` is one Vercel Function
+(`api/[...path].ts`) routing through `server/http/router.ts`, where every route declares its policy, body schema and
+rate limits; `api/health.ts` stays separate. Local runs and e2e use `npm run serve:local` (dist + vercel.json headers
++ API).
 
 **Hatid crypto:** the walker's device creates a random AES-GCM-256 key; the share link is `/h/{id}#k={base64url key}`
 (the fragment never reaches the server). Positions are encrypted on the device and `PUT` as ciphertext (overwriting the
@@ -238,8 +243,11 @@ Tier 3). graph budget: national graph ≤ 120 MB compressed, any single z12 tile
 
 Vercel Production ↔ Neon `production`, Preview ↔ Neon `preview`, local dev ↔ Neon `dev` (`vercel env pull`). Secrets
 (never printed or committed): `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `BLOB_READ_WRITE_TOKEN`, `BLOB_PRIVATE_TOKEN`,
+`DATABASE_URL_APP`, `DATABASE_URL_CONSOLE`, `DATABASE_URL_SNAPSHOT` (§11.8; written by `npm run db:roles`),
 `AUTH_SECRET`, `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY`, `HATID_SIGNING_SECRET`, `CRON_SECRET` — generated during review
-or the backend task straight into Vercel env. Public config: `VITE_DATA_BASE_URL` (Pages data root).
+or the backend task straight into Vercel env. Public config: `VITE_DATA_BASE_URL` (Pages data root). Server config (not secret): `APP_ORIGINS`, the comma-separated
+origins allowed to make state-changing calls and to be the passkey origin (the deployment's own Vercel URLs are added
+automatically).
 
 ## 10. Testing and evidence
 
