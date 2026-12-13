@@ -2,7 +2,7 @@
 
 > Build tools, platform constraints and technical decisions.
 
-Plan source: idea + SPEC.md · updated 2026-12-13 · **2 undecided**
+Plan source: idea + SPEC.md · updated 2026-12-13 · **1 undecided**
 
 | Need | Status | How it is covered | Owner | Limits |
 |---|---|---|---|---|
@@ -15,7 +15,7 @@ Plan source: idea + SPEC.md · updated 2026-12-13 · **2 undecided**
 | Mobile app | declined | Android build is a Capacitor shell around the PWA (research track C), not Expo/React Native; the Capacitor skill gap is scouted | platform-engineer | Store submission needs your accounts. |
 | Sensitive data and compliance | covered | packs: security | security | Not a compliance certification. |
 | Charts and data visualization | GAP | — | ui-motion-engineer | Scout a charting skill or rely on Context7 for the chosen library. |
-| Maps and location | GAP | — | fullstack-engineer | Scout a maps skill or MCP server; a provider key will be needed. |
+| Maps and location | resolved | scouted maplibre/maplibre-agent-skills@maplibre-{pmtiles-patterns,tile-sources,source-wiring,cartography,fonts-glyphs} (commit 641f6dee01, MIT) plus postgis/postgis@postgis; Context7 /maplibre/maplibre-gl-js for API docs; routing, pyosmium and Planetiler are project code, no skill | fullstack-engineer | Scout a maps skill or MCP server; a provider key will be needed. |
 
 ## Tools in play
 
@@ -25,7 +25,6 @@ Plan source: idea + SPEC.md · updated 2026-12-13 · **2 undecided**
 ## Undecided
 
 - **Charts and data visualization** (charts-dataviz, GAP): nothing in Tier 1. Scout a charting skill or rely on Context7 for the chosen library.
-- **Maps and location** (maps-geo, GAP): nothing in Tier 1. Scout a maps skill or MCP server; a provider key will be needed.
 
 ## Notes
 
