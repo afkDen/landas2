@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LANDAS map sprite test (T047)</title>
+<link rel="stylesheet" href="../../../node_modules/maplibre-gl/dist/maplibre-gl.css">
+<style>
+  html, body, #map { margin: 0; height: 100%; }
+  body { font: 14px system-ui, sans-serif; }
+  #map:focus-visible { outline: 3px solid #172026; outline-offset: -3px; }
+</style>
+</head>
+<body>
+<div id="map" tabindex="0" aria-label="Map sprite test"></div>
+<script type="module">
+  // A real MapLibre map with a small local GeoJSON scene (no tiles, no text, no network), drawing every image of
+  // public/sprites/landas the way DESIGN.md section 10 places it. ?theme=light|dark|night
+  import * as maplibregl from '../../../node_modules/maplibre-gl/dist/maplibre-gl.mjs';
+  const theme = new URLSearchParams(location.search).get('theme') || 'light';
+  // DESIGN.md section 2 tokens
+  const T = {
+    light: { land: '#E8EBE2', road: '#FFFFFF', casing: '#CDD3C8', water: '#BCD3DB', park: '#D6DFCC', bldg: '#DCE0D6',
+      surface: '#FAFBF7', ink: '#172026', lineStrong: '#7C8781', fits: '#075E80', blocked: '#B83A14', unknown: '#7D7A74',
+      luyang: '#E0A112', onLuyang: '#172026', reportHalo: '#172026', reportHaloW: 1 },
+    dark: { land: '#141B18', road: '#232C28', casing: '#2E3833', water: '#0F2630', park: '#17241C', bldg: '#1C2421',
+      surface: '#18201D', ink: '#E7ECE5', lineStrong: '#6B7871', fits: '#5DB3D9', blocked: '#F0703C', unknown: '#A09A90',
+      luyang: '#F2BC3B', onLuyang: '#111715', reportHalo: '#141B18', reportHaloW: 2 },
+    night: { land: '#0D121B', road: '#161C29', casing: '#1F2635', water: '#0A1A26', park: '#0F1A1A', bldg: '#121827',
+      surface: '#121826', ink: '#D9D3C2', lineStrong: '#666B7A', fits: '#5A9FC0', blocked: '#D9693A', unknown: '#8F8A80',
+      luyang: '#D9A441', onLuyang: '#0B0F17', reportHalo: '#0D121B', reportHaloW: 2 },
+  }[theme];
+  const C0 = [120.9842, 14.5995];
+  const at = (dx, dy) => [C0[0] + dx * 0.00012, C0[1] + dy * 0.00012]; // ~13 m per unit
+  const pt = (dx, dy, props) => ({ type: 'Feature', properties: props, geometry: { type: 'Point', coordinates: at(dx, dy) } });
+  const line = (pts, props = {}) => ({ type: 'Feature', properties: props, geometry: { type: 'LineString', coordinates: pts.map((p) => at(...p)) } });
+  const poly = (pts, props = {}) => ({ type: 'Feature', properties: props, geometry: { type: 'Polygon', coordinates: [[...pts, pts[0]].map((p) => at(...p))] } });
+  const fc = (features) => ({ type: 'FeatureCollection', features });
+  const stateColor = ['match', ['get', 'state'], 'ok', T.fits, 'problem', T.blocked, T.unknown];
+
+  const places = fc([
+    pt(-9, 6, { icon: 'bench' }), pt(-6, 6, { icon: 'shade' }), pt(-3, 6, { icon: 'water' }), pt(0, 6, { icon: 'toilet', badge: 'ok' }),
+    pt(3, 6, { icon: 'shelter' }), pt(-9, 3, { icon: 'jeepney' }), pt(-6, 3, { icon: 'bus' }), pt(-3, 3, { icon: 'rail' }),
+    pt(0, 3, { icon: 'station', badge: 'unknown' }), pt(3, 3, { icon: 'elevator', badge: 'problem' }),
+    pt(6, 3, { icon: 'escalator', badge: 'ok' }), pt(6, 6, { icon: 'ramp' }),
+  ]);
+  const details = fc([
+    pt(-9, -1, { icon: 'curb-ramp', state: 'ok' }), pt(-6, -1, { icon: 'curb-high', state: 'problem' }),
+    pt(-3, -1, { icon: 'crossing', state: 'ok' }), pt(0, -1, { icon: 'crossing-signal', state: 'ok' }),
+    pt(3, -1, { icon: 'crossing-unmarked', state: 'unknown' }), pt(6, -1, { icon: 'tactile-paving', state: 'ok' }),
+    pt(9, -1, { icon: 'steps', state: 'problem' }),
+  ]);
+  const hazards = fc([
+    pt(-9, -5, { icon: 'hazard-blocked-sidewalk', confirmed: true, n: 6 }), pt(-6, -5, { icon: 'hazard-broken-surface', confirmed: false, n: 1 }),
+    pt(-3, -5, { icon: 'hazard-flooding', confirmed: true, n: 3 }), pt(0, -5, { icon: 'hazard-no-curb-ramp', confirmed: false, n: 2 }),
+    pt(3, -5, { icon: 'hazard-construction', confirmed: true, n: 5 }), pt(6, -5, { icon: 'hazard-light-out', confirmed: false, n: 1 }),
+  ]);
+  const ped = fc([
+    line([[-12, 1], [12, 1]], { state: 'ok' }), line([[-12, -3], [12, -3]], { state: 'problem' }), line([[-12, -7.5], [12, -7.5]], { state: 'unknown' }),
+  ]);
+  const steps = fc([line([[10, -9], [10, 8]], { state: 'problem' })]);
+
+  const sprite = new URL('../../../public/sprites/landas', location.href).href;
+  const map = new maplibregl.Map({
+    container: 'map', bounds: [at(-13, -10), at(13, 9)], fitBoundsOptions: { padding: 12 }, attributionControl: false, fadeDuration: 0,
+    style: {
+      version: 8, sprite,
+      sources: {
+        base: { type: 'geojson', data: fc([
+          poly([[-40, 12], [-14, 12], [-14, 40], [-40, 40]], { k: 'water' }), poly([[14, 9], [40, 9], [40, 40], [14, 40]], { k: 'park' }),
+          poly([[-13, 8], [-7, 8], [-7, 11], [-13, 11]], { k: 'bldg' }), poly([[-5, 8], [5, 8], [5, 11], [-5, 11]], { k: 'bldg' }),
+          poly([[-14, -14], [-2, -14], [-2, -9.5], [-14, -9.5]], { k: 'flood' }),
+        ]) },
+        roads: { type: 'geojson', data: fc([line([[-40, -1], [40, -1]]), line([[-12.5, -40], [-12.5, 40]])]) },
+        ped: { type: 'geojson', data: ped }, steps: { type: 'geojson', data: steps },
+        places: { type: 'geojson', data: places }, details: { type: 'geojson', data: details }, hazards: { type: 'geojson', data: hazards },
+      },
+      layers: [
+        { id: 'bg', type: 'background', paint: { 'background-color': T.land } },
+        { id: 'water', type: 'fill', source: 'base', filter: ['==', ['get', 'k'], 'water'], paint: { 'fill-color': T.water } },
+        { id: 'park', type: 'fill', source: 'base', filter: ['==', ['get', 'k'], 'park'], paint: { 'fill-color': T.park } },
+        { id: 'flood', type: 'fill', source: 'base', filter: ['==', ['get', 'k'], 'flood'], paint: { 'fill-pattern': `pattern-flood-${theme}`, 'fill-opacity': 0.4 } },
+        { id: 'bldg', type: 'fill', source: 'base', filter: ['==', ['get', 'k'], 'bldg'], paint: { 'fill-color': T.bldg } },
+        { id: 'road-casing', type: 'line', source: 'roads', layout: { 'line-cap': 'round' }, paint: { 'line-color': T.casing, 'line-width': 30 } },
+        { id: 'road', type: 'line', source: 'roads', layout: { 'line-cap': 'round' }, paint: { 'line-color': T.road, 'line-width': 26 } },
+        { id: 'ped-unknown', type: 'line', source: 'ped', filter: ['==', ['get', 'state'], 'unknown'], paint: { 'line-color': T.unknown, 'line-width': 6 } },
+        { id: 'ped-unknown-core', type: 'line', source: 'ped', filter: ['==', ['get', 'state'], 'unknown'], paint: { 'line-color': T.land, 'line-width': 2.7 } },
+        { id: 'ped-blocked-bars', type: 'line', source: 'ped', filter: ['==', ['get', 'state'], 'problem'], paint: { 'line-color': T.blocked, 'line-width': 7, 'line-dasharray': [0.25, 0.75] } },
+        { id: 'ped-blocked', type: 'line', source: 'ped', filter: ['==', ['get', 'state'], 'problem'], paint: { 'line-color': T.blocked, 'line-width': 2 } },
+        { id: 'ped-fits', type: 'line', source: 'ped', filter: ['==', ['get', 'state'], 'ok'], paint: { 'line-color': T.fits, 'line-width': 6 } },
+        { id: 'steps-line', type: 'line', source: 'steps', paint: { 'line-color': T.blocked, 'line-width': 2 } },
+        { id: 'steps-chevrons', type: 'symbol', source: 'steps', layout: { 'symbol-placement': 'line', 'symbol-spacing': 26, 'icon-image': 'chevron', 'icon-size': 0.55, 'icon-allow-overlap': true },
+          paint: { 'icon-color': stateColor, 'icon-halo-color': T.land, 'icon-halo-width': 1.5 } },
+        // street details: bare glyph in its state colour, 2 px halo in map land
+        { id: 'details', type: 'symbol', source: 'details', layout: { 'icon-image': ['get', 'icon'], 'icon-size': 0.83, 'icon-allow-overlap': true },
+          paint: { 'icon-color': stateColor, 'icon-halo-color': T.land, 'icon-halo-width': 2 } },
+        // places: a plate, the glyph on it, and a state badge on the lower-right corner. Same layout values on all
+        // three layers so they always show together (the plate takes part in collisions for the labels).
+        { id: 'place-plate', type: 'symbol', source: 'places', layout: { 'icon-image': 'plate', 'icon-size': 1, 'icon-allow-overlap': true },
+          paint: { 'icon-color': T.surface, 'icon-halo-color': T.lineStrong, 'icon-halo-width': 1 } },
+        { id: 'place-glyph', type: 'symbol', source: 'places', layout: { 'icon-image': ['get', 'icon'], 'icon-size': 0.76, 'icon-allow-overlap': true, 'icon-ignore-placement': true },
+          paint: { 'icon-color': T.ink } },
+        { id: 'place-badge', type: 'symbol', source: 'places', filter: ['has', 'badge'],
+          layout: { 'icon-image': ['concat', 'badge-', ['get', 'badge']], 'icon-size': 0.46, 'icon-offset': [24, 24], 'icon-allow-overlap': true, 'icon-ignore-placement': true },
+          paint: { 'icon-color': ['match', ['get', 'badge'], 'ok', T.fits, 'problem', T.blocked, T.unknown], 'icon-halo-color': T.surface, 'icon-halo-width': 1.5 } },
+        // reports: luyang triangle (outline until confirmed), sized by confirmations, category glyph inside
+        { id: 'report-tri', type: 'symbol', source: 'hazards',
+          layout: { 'icon-image': ['case', ['get', 'confirmed'], 'report-tri', 'report-ring'], 'icon-allow-overlap': true,
+            'icon-size': ['step', ['get', 'n'], 0.75, 2, 0.92, 5, 1.08] },
+          paint: { 'icon-color': T.luyang, 'icon-halo-color': T.reportHalo, 'icon-halo-width': T.reportHaloW } },
+        { id: 'report-glyph', type: 'symbol', source: 'hazards',
+          layout: { 'icon-image': ['get', 'icon'], 'icon-allow-overlap': true, 'icon-ignore-placement': true,
+            'icon-size': ['step', ['get', 'n'], 0.4, 2, 0.48, 5, 0.56], 'icon-offset': [0, 6.5] },
+          paint: { 'icon-color': ['case', ['get', 'confirmed'], T.onLuyang, T.ink] } },
+      ],
+    },
+  });
+  window.map = map;
+  const missing = [];
+  map.on('styleimagemissing', (e) => missing.push(e.id));
+  map.on('idle', () => {
+    document.documentElement.dataset.ready = '1';
+    document.documentElement.dataset.missing = missing.join(',');
+  });
+</script>
+</body>
+</html>

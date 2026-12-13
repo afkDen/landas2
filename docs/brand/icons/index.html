@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LANDAS icons: contact sheet (T047)</title>
+<style>
+  /* Theme tokens from DESIGN.md section 2 (light, dark, low glare = "night"). */
+  :root, [data-theme="light"] { --ground:#ECEFE6; --surface:#FAFBF7; --ink:#172026; --ink-2:#46524F; --line:#D3D8CE;
+    --tayum:#075E80; --blocked:#B83A14; --unknown:#7D7A74; --luyang:#E0A112; }
+  [data-theme="dark"] { --ground:#111715; --surface:#18201D; --ink:#E7ECE5; --ink-2:#A9B4AE; --line:#2A3430;
+    --tayum:#5DB3D9; --blocked:#F0703C; --unknown:#A09A90; --luyang:#F2BC3B; }
+  [data-theme="night"] { --ground:#0B0F17; --surface:#121826; --ink:#D9D3C2; --ink-2:#A39E90; --line:#1F2635;
+    --tayum:#5A9FC0; --blocked:#D9693A; --unknown:#8F8A80; --luyang:#D9A441; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--ground); color: var(--ink);
+    font: 16px/1.4 "Atkinson Hyperlegible Next", "Atkinson Hyperlegible", system-ui, sans-serif; }
+  main { max-width: 1240px; margin: 0 auto; padding: 32px 16px 48px; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  h2 { font-size: 18px; margin: 28px 0 10px; }
+  p.lede { color: var(--ink-2); margin: 0 0 8px; max-width: 70ch; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 12px 10px; }
+  .sizes { display: flex; align-items: flex-end; gap: 14px; min-height: 34px; }
+  .sizes svg { display: block; }
+  .id { font-size: 13px; margin-top: 8px; color: var(--ink-2); overflow-wrap: anywhere; }
+  .name { font-size: 14px; }
+  .tag { display: inline-block; font-size: 12px; color: var(--ink-2); border: 1px dashed var(--line); border-radius: 6px; padding: 0 6px; margin-top: 4px; }
+  .s-ok { color: var(--tayum); } .s-problem { color: var(--blocked); } .s-unknown { color: var(--unknown); }
+  .s-report { color: var(--luyang); }
+  .inline { display: flex; flex-wrap: wrap; gap: 16px 28px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .inline span { display: inline-flex; align-items: center; gap: 6px; }
+  .inline.small { font-size: 14px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>LANDAS icons</h1>
+  <p class="lede">Flat one-colour glyphs, drawn on one 24 grid with round caps and joins. Each card shows the 16 px
+  master, then the 24 px master at 24 and 32 px. Cards marked "2.5D later" get a soft-volume brand master in round 3.</p>
+  <div id="sheet"></div>
+</main>
+<script type="module">
+  const theme = new URLSearchParams(location.search).get('theme') || 'light';
+  document.documentElement.dataset.theme = theme;
+  const base = '../../../';
+  const [spriteText, manifest] = await Promise.all([
+    fetch(base + 'src/ui/icons/sprite.svg').then((r) => r.text()),
+    fetch(base + 'src/ui/icons/manifest.json').then((r) => r.json()),
+  ]);
+  document.body.insertAdjacentHTML('afterbegin', spriteText);
+  const titles = { actions: 'Actions', profiles: 'Profiles', layers: 'Map layers', hazards: 'Hazard categories',
+    rest: 'Rest stops', transit: 'Transit', facilities: 'Facilities and street details', modes: 'Modes',
+    status: 'Status (shape and colour)', turns: 'Turn guidance' };
+  const stateClass = { 'state-ok': 's-ok', 'state-problem': 's-problem', 'state-unknown': 's-unknown',
+    'checked-partly': 's-ok', 'report-open': 's-report', 'report-confirmed': 's-report' };
+  const use = (sym, px, label) =>
+    `<svg width="${px}" height="${px}" role="img" aria-label="${label}"><use href="#${sym}"/></svg>`;
+  const sheet = document.getElementById('sheet');
+  let html = '';
+  for (const [group, title] of Object.entries(titles)) {
+    const icons = manifest.icons.filter((i) => i.group === group);
+    html += `<section id="g-${group}"><h2>${title} (${icons.length})</h2><div class="grid">`;
+    for (const i of icons) {
+      html += `<div class="card ${stateClass[i.id] || ''}" data-id="${i.id}"><div class="sizes">` +
+        use(i.symbol16, 16, i.name) + use(i.symbol, 24, i.name) + use(i.symbol, 32, i.name) + `</div>` +
+        `<div class="name" style="color:var(--ink)">${i.name}</div><div class="id">${i.id}${i.map ? ' · map ' + i.map : ''}</div>` +
+        (i.master25d ? `<span class="tag">2.5D later</span>` : '') + `</div>`;
+    }
+    html += `</div></section>`;
+  }
+  // in context: beside text at the sizes DESIGN.md section 6 pairs them with
+  const pick = ['search', 'locate', 'state-ok', 'state-problem', 'state-unknown', 'report-open', 'elevator', 'steps', 'bench', 'jeepney', 'turn-right'];
+  const byId = Object.fromEntries(manifest.icons.map((i) => [i.id, i]));
+  html += `<section id="g-context"><h2>Beside text</h2><div class="inline small">` +
+    pick.map((id) => `<span class="${stateClass[id] || ''}">${use(byId[id].symbol16, 16, byId[id].name)}<span style="color:var(--ink)">${byId[id].name}</span></span>`).join('') +
+    `</div><div class="inline" style="margin-top:8px">` +
+    pick.map((id) => `<span class="${stateClass[id] || ''}">${use(byId[id].symbol, 24, byId[id].name)}<span style="color:var(--ink)">${byId[id].name}</span></span>`).join('') +
+    `</div></section>`;
+  sheet.innerHTML = html;
+  document.documentElement.dataset.ready = '1';
+</script>
+</body>
+</html>
