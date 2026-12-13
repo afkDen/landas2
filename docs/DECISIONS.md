@@ -5,6 +5,25 @@
 
 ## 2026-12-13
 
+**Mascot, logo and brand feel (owner direction, brief §0.16, 2026-12-13).** The mascot is an original sea turtle,
+the walker's calm guide. It matches the *feeling* of Thocci's sleepy cat (soft flat silhouette, tiny closed eyes, small
+gentle animations in an airy UI) and copies none of its design. It appears on the app icon and logo, splash/loading,
+empty states, onboarding, arrival, and as the plain-words guide in the "Why?" panel. It stays out of the way during
+navigation. *Applied:* the design incorporates the brand feel into DESIGN.md: a
+mascot section with personality, shape language shared with icons, colour tokens, a placement map, motion rules and a
+reduced-motion/CPU budget, plus an icon-set spec. *Tasks added:* mascot sketches mascot research, five or more original drafts,
+pick and refine, with a drafts page kept in the repo for the maintainer; logo and app icons; animation animations and the
+`<Turtle>` component; icons matching icon set and map sprites. The screens that use them wait for them: map home waits for icons, onboarding/profiles and
+plan for the mascot, offline/PWA for the icons. Onboarding, which no task owned, is now part of profiles. *Tools:* the
+mascot, logo and icons are **hand-built SVG**: crisp at 16 px and as a map marker, a few KB, themeable with design
+tokens. The `asset-forge` skill guides the SVG kit work, Playwright renders and screenshots drafts at real sizes, and
+`sharp` (already in the toolchain) makes the PNG icons from a script so they are reproducible. Animations use CSS
+keyframes on SVG groups (transform and opacity only, GPU-cheap, reduced-motion still poses). The `motion` skill pack
+(animate, review-animations, animation-performance) and `maplibre-sprites-icons` are added to the app once the language review
+skill install finishes, to avoid a lock-file clash. *Rejected:* Rive and Lottie (their runtimes add roughly 60–150 KB
+to every page on a mid-range phone for effects CSS can do); raster image generation (none is wired; raster output cannot
+scale to a 16 px icon or take tokens); 3D tools (Sculta, Blender), which are wrong for a flat 2D brand.
+
 **"Calm, simple and human, not technical" is binding ( brief §0.1 #7 and Standing Rule 11, 2026-12-13).**
 Walker screens show only what is needed now, in plain words, with details behind "Why?" or "More info". No stats,
 scores, percentages, timestamps, IDs, data-source names or technical terms. The console shows only numbers an officer
