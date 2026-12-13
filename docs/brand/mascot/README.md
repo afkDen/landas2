@@ -1,22 +1,131 @@
 # The pawikan: LANDAS mascot
 
-Task mascot sketches (mascot research and drafts). Art direction: `SPEC.md` §0.16. Design rules: `DESIGN.md` §15, §6, §2.
+The original flat and layered vector studies are preserved below. Round 3 contains the approved renders.
+Design rules: `DESIGN.md` §15 (mascot), §6 (icons), §13 (budget).
 
 ## Status
 
-**Round 1 is flat and superseded.** On 2026-12-13, after seeing these drafts, the maintainer changed §0.16 to **2.5D, not
-flat**. They want soft volume like a modern 3D-style icon, with gentle gradients, a soft highlight on the shell and head,
-subtle shading and rim light, a soft contact shadow, and a friendly three-quarter view with some depth. Flat
-single-colour silhouettes are rejected. The maintainer likes the calm, sleepy, rounded feel of round 1 and wants to keep it.
+**Round 2 is the current direction (vector mascot, 2026-12-13).** The pick is **V1. Pahinga, drawn as layered vector**: a
+resting green-turtle-shaped pawikan seen three-quarter from slightly above, eyes closed, settled on a soft contact
+shadow, lit from the upper left with one highlight on the shell and one on the head, a faint cool rim light and gentle
+gradients. The app icon uses the same drawing turned to head up and to the right (V3. Lakad). Final assets are in
+`src/ui/mascot/` and `public/` (icons). Round 1 (flat) stays below as the record.
 
-Nothing from round 1 ships. `src/ui/mascot/turtle.svg` has not been made. The round 1 pick and its poses live under
-`drafts/` as the record and as a geometry reference for round 2, which is a new task.
+- Round 2 drafts page: `drafts-v2/index.html`. Open it over http from the app root (it fetches the SVG files), for
+  example `python -m http.server` in `apps/landas2`, then `/docs/brand/mascot/drafts-v2/index.html`.
+- Rebuild: `node pipeline/brand/build-drafts-v2.mjs` (vector drafts), `node pipeline/brand/build-mascot-v2.mjs` (final
+  assets and PNG icons), `node pipeline/brand/shoot-drafts-v2.mjs` (screenshots), and the Blender renders with the
+  command at the top of `pipeline/brand/pawikan_blender.py`.
 
-- Drafts page: `drafts/index.html`. Open it over http from the app root (it fetches the SVG files), for example
-  `python -m http.server` in `apps/landas2`, then `/docs/brand/mascot/drafts/index.html`.
-- Rebuild the round 1 refinement: `node docs/brand/mascot/build-mascot.mjs`, run from `apps/landas2`.
+## Round 2 (2.5D, vector mascot)
 
-## Starting points for round 2 (the sleepy, rounded feel)
+### Research: what makes soft volume read at small sizes (all accessed 2026-12-13)
+
+References were looked at for mood and technique only. Nothing was copied: no shapes, characters, poses or art from
+Thocci or any commercial mascot or emoji set.
+
+| Finding | Consequence for the pawikan | Source |
+|---|---|---|
+| Microsoft built the 3D look of its Fluent emoji in vector form from stacked "strictly linear and radial gradients", made reflections by blurring a drawn shape, and could not use blend modes or drop/inner shadows in the font format. Each emoji also has flat 2D and monochrome versions as fallbacks. | Soft volume does not need a renderer: a stack of linear and radial gradients carries it. Ship a flat fallback for the smallest uses. We replace blur with soft radial gradients (cheaper to paint). | [Microsoft Design, "Bringing new emoji to Windows 11", 2024-02-13](https://microsoft.design/articles/bringing-new-emoji-to-windows-11/) |
+| The studio that modelled the 3D Fluent emoji started from Illustrator sketches "optimized for bold and striking silhouettes" and kept geometry simple. | Silhouette first, then volume. The pose was fixed in flat shapes (round 1, C) before any light was added. | [Tendril via School of Motion, "Eclectic, Colorful, and Heartfelt"](https://www.schoolofmotion.com/blog/eclectic-colorful-and-heartfelt) |
+| Apple's app-icon guidance: light should come from just above centre, tilted slightly down; prefer top-to-bottom, light-to-dark gradients; avoid soft or feathered edges on foreground shapes; avoid large semi-transparent regions. | One light from the upper left for the whole set; gradients light at the top-left, darker at the lower right; the figure has crisp edges, and softness lives inside the shapes, not on the outline. | [Apple HIG, App icons](https://developer.apple.com/design/human-interface-guidelines/app-icons) |
+| Microsoft's Windows app-icon guidance keeps layers flat and avoids gradients in high-contrast icons; GNOME designs at 128 but expects 64 and 32 px views, so fine detail is lost. | A separate, flatter small-size drawing is normal practice, not a compromise. Plates and highlights go below 24 px. | [Microsoft Learn, App icon design](https://learn.microsoft.com/windows/apps/design/iconography/app-icon-design), [GNOME HIG, App icons](https://developer.gnome.org/hig/guidelines/app-icons.html) |
+| Practitioner notes on 2026 "soft 3D" icons: rounded shapes, gentle shadows, clay-like rendering; gradients get muddy when small unless the hues are close; the best ones show restraint and keep a strong foreground silhouette. | Analogous teal gradients only (no hue jumps inside the figure); value contrast between figure and ground does the work at small sizes; no gloss. | [ManyPixels, icon design trends 2026](https://www.manypixels.co/blog/post/the-key-trends-in-icon-design-in-2022) |
+| Maskable (Android) icons keep the important part inside a circle of radius 40% of the icon width; the outer edge may be cropped. | The maskable icon puts the turtle inside that circle; the drafts page draws the circle to prove it. | [web.dev, Maskable icons](https://web.dev/articles/maskable-icon) |
+| Duolingo found a slight quarter-turn to be the character's best angle (round 1 research). | Backs the maintainer's three-quarter view. | [Duolingo blog, "Reshaping Duo"](https://blog.duolingo.com/reshaping-duo/) |
+
+**What makes soft volume read small, in short:** (1) a strong, simple silhouette with clear value contrast against
+the ground; (2) one light direction, so the eye reads form at once; (3) close hues in the gradients, so they blend
+instead of banding; (4) highlights large and soft, not small and sharp, so they survive downscaling; (5) the contact
+shadow wide and short, so it grounds the figure without adding an outline; (6) below about 24 px, drop the volume and
+switch to a two-tone drawing.
+
+### Anatomy checked against the Philippine field guide
+
+Read in full on 2026-12-13: Aragones, Navarro and Bobadilla, *Seafront Residences Pawikan Monitoring Guidebook*,
+2022 ([PDF, UP IESM](https://iesm.science.upd.edu.ph/wp-content/uploads/2024/06/PawikanMonitoringGuidebook_Aragones_etal_2022.pdf)).
+
+| Field-guide fact | In the drawing |
+|---|---|
+| Green turtle (*Chelonia mydas*): one pair of prefrontal scales, five central scales, four pairs of lateral scales, two claws on the fore-flippers, carapace grey-green to streaked brown and black; found throughout the Philippines. | Green-turtle proportions are the base: blunt rounded head, a few large plates (three central, two lateral a side, simplified from 5 + 4 + 4), grey-green teal shell. Claws and head scales are below the detail floor and left out. |
+| Olive ridley (*Lepidochelys olivacea*): smaller, heart-shaped carapace, six or more pairs of lateral scales, olive or greyish-green; nests on many Philippine beaches including Bataan. | The rounder, softer shell of round 2 leans toward the olive ridley, which keeps the "pebble" calm without becoming a land tortoise. |
+| Five of the seven species live in Philippine waters; the leatherback has no scales or claws. | A generic pawikan with hard plates, not a leatherback. |
+
+### The drafts
+
+All five keep round 1's calm: closed eyes or no eyes, no mouth, no big shiny eyes, lots of quiet space, one light.
+
+| Draft | Method | One line | Verdict |
+|---|---|---|---|
+| R1. Pahinga, rendered | Blender 5.2 Cycles, headless | Resting, three-quarter from above, real soft light and a real contact shadow | The most solid; reads as a glossy vinyl toy; plates look like spots when small; one file per theme |
+| **V1. Pahinga, drawn** | layered SVG | The same pose as gradients, one highlight, rim and shadow | **The pick.** Calm, quiet, themes itself, animatable, 1.1 KB |
+| V2. Bato, drawn | layered SVG | The round pebble: taller dome, tucked head, two faint plates | The softest, but the tall dome drifts back toward a land tortoise |
+| R2. Lakad, rendered | Blender 5.2 Cycles, headless | From above, heading up and to the right, for the app icon | Clear, but busy shine at 48 px and below |
+| V3. Lakad, drawn | layered SVG | The same heading as vector, no eyes | Used for the app icon and as the logo mark for logo |
+
+Starting points used: C's anatomy (long low shell, long fore-flippers, blunt head); B and E's sleepy roundness
+(resting low, eyes closed, a rounder dome); A's heading for the icon. D stays dropped.
+
+### Method comparison and why vector
+
+Both were built from scripts and judged side by side on the drafts page at 128, 48 and 24 px on all three grounds.
+
+| | Blender render | Layered vector |
+|---|---|---|
+| Look | Most solid; real soft shadow; a little glossy and toy-like | Calm; volume suggested, not simulated |
+| Themes | 3 PNGs per pose | 1 SVG per pose, coloured by `--pw-*` tokens |
+| Motion | Whole picture only; a blink needs new renders | Head, shell, flippers and bubbles move separately in CSS |
+| Bytes | 158 to 173 KB per 512 px PNG (×3 themes) | 1.1 KB gzip per pose |
+| Build time | 12 to 15 s per image (Cycles CPU, 64 samples, denoised, 512 px; about 15 s with start-up) | under 1 s for everything |
+| Below 24 px | Plates become spots | Same; both switch to the 16 px drawing |
+
+**Pick: V1 Pahinga as the character, V3 Lakad as the icon pose, both as layered vector.** The vector is calmer, which
+is the maintainer's first ask ("keep the calm, sleepy, rounded feel"); it also meets the app's own rules where the raster
+cannot: one file re-coloured per theme, crisp at every screen density, small enough for slow connections, and made of
+named parts for the small breathing and blinking animations. The Blender script stays as the lighting reference and
+for any big hero render later; vector gradients were tuned to match its key, rim and shadow.
+
+### Size and context checks (all on the drafts page, with screenshots)
+
+- Every draft at 192, 48, 32 and 16 px on light (`#ECEFE6`), dark (`#111715`) and low glare (`#0B0F17`), each with the
+  16 px drawing beside it. Findings: all five read as a turtle at 32 and above; at 16 the full drawings become a
+  blob, so the 16 px two-tone drawing (no plates, no eyes, thicker flippers) is used below 24 px.
+- App icon at 512, the maskable version with the 40% safe circle drawn, and on a dark home-screen mock as a circle,
+  a rounded square, 48, 32 and 16 (tab).
+- Map-marker size (about 28 px on a 40 px plate) on light, dark and low glare map grounds: the heading drawing reads
+  as a turtle. This is a size check only; §15 keeps the turtle off the map.
+- Beside real UI: an empty state (80 px) and a "Why this route?" panel (32 px) in all three themes, using one inline
+  file re-coloured by the theme, plus the Blender render in the same empty state for comparison.
+
+Screenshots (Playwright, Chromium), 1440×900 and 390×844: `drafts-v2/v2-1440-*.png` and `drafts-v2/v2-390-*.png`
+(top, drafts, compare, sizes, icon, marker, ui, full). Reviewed by eye; fixes made after looking: plates were toned
+down (they read as polka dots), the rim light was thinned (it read as an outline), the dark shell lip was removed (it
+read as a dark outline), the icon pose lost its eyes (they read as a frown), the maskable turtle was shrunk to sit
+inside the safe circle, and the Blender shadow catcher's faint wide darkening was clipped (it showed a box edge).
+
+### Final assets (from `pipeline/brand/build-mascot-v2.mjs`)
+
+| File | Raw | Gzip |
+|---|---|---|
+| `src/ui/mascot/pawikan-rest.svg` | 3,436 B | 1,139 B |
+| `src/ui/mascot/pawikan-heading.svg` | 3,543 B | 1,129 B |
+| `src/ui/mascot/pawikan-16.svg` | 664 B | 368 B |
+| `src/ui/mascot/pawikan-tokens.css` | 1,436 B | 512 B |
+| `src/ui/mascot/app-icon.svg`, `app-icon-maskable.svg` | about 3.8 KB each | about 1.2 KB each |
+| `public/favicon.svg` | 687 B | 379 B |
+| `public/icons/icon-192.png` | 33 KB | — |
+| `public/icons/icon-512.png`, `icon-512-maskable.png` | 174 KB, 142 KB | — |
+
+The pick is vector, so no AVIF/WebP or @1x/@2x raster set is needed; the PNG icons exist only because the web app
+manifest requires them.
+
+## Round 1 (flat, superseded)
+
+Round 1 was flat by design, following the old DESIGN §15. The maintainer rejected flat silhouettes after seeing it
+and asked for 2.5D (§0.16, 2026-12-13). Its drafts live under `drafts/` as the record and as the geometry reference
+round 2 started from. Drafts page: `drafts/index.html`; rebuild: `node docs/brand/mascot/build-mascot.mjs`.
+
+### Starting points for round 2 (the sleepy, rounded feel)
 
 Two drafts carry the feeling the maintainer likes most. A third supplies the anatomy.
 
@@ -45,9 +154,9 @@ DESIGN §15). As a flat drawing it was busy: its seams read like a ball and its 
 like a toy, and DESIGN §15 rules out a weave pattern on the shell. Keep one lesson from it: a top-leaning view stays
 the easiest turtle to read at 16 px.
 
-## Research log (all accessed 2026-12-13)
+### Research log (all accessed 2026-12-13)
 
-### Anatomy, and the pawikan of the Philippines
+#### Anatomy, and the pawikan of the Philippines
 
 | Finding | Consequence for the drawing | Source |
 |---|---|---|
@@ -63,7 +172,7 @@ How round 1 applied this: the side profile is a streamlined, low carapace, not a
 front flipper (sea turtles swim with the fore-flippers), a small rear flipper, a blunt rounded head, three large plates
 and a darker rim for the marginal scutes. There are no claws, no beak and no serrations.
 
-### Simple, friendly app characters (principles, not looks)
+#### Simple, friendly app characters (principles, not looks)
 
 - **Silhouette first.** Duolingo's 2019 reshape of its owl made the overall outline the top priority, because good
   details cannot rescue a weak shape. The team settled on a slight quarter-turn as the character's best angle.
@@ -78,7 +187,7 @@ and a darker rim for the marginal scutes. There are no claws, no beak and no ser
   separate 16 px hint drawing, and a one-colour version for the app icon. Round 2 needs the same: a simplified small-size
   render, because gradients and highlights turn to mud at 16 px.
 
-### The mood reference: Thocci (looked at once, 2026-12-13, https://trythocci.app/#desktop)
+#### The mood reference: Thocci (looked at once, 2026-12-13, https://trythocci.app/#desktop)
 
 I looked once, at the desktop section only, for mood. I kept no capture of it.
 
@@ -93,7 +202,7 @@ I looked once, at the desktop section only, for mood. I kept no capture of it.
 gives LANDAS three rising bubbles instead), its cushion, its colours, its layout or any of its art. The LANDAS turtle is
 drawn from turtle anatomy and our own shape rules.
 
-## Round 1 (flat, superseded): the drafts
+### Round 1 (flat, superseded): the drafts
 
 All are hand-built SVG in a 96 grid. They use the `--pawikan-*` tokens with light-theme fallbacks, so they recolour per
 theme when placed inline.
@@ -134,20 +243,20 @@ Extras:
 | Small, slow, calm animation | Prepared, not animated: named groups (`pw-body`, `pw-head`, `pw-flip-front`, `pw-flip-back`, `pw-bubbles`) with fixed pivots. |
 | Process: research, drafts, look, pick, refine | Done for round 1. Round 2 repeats it in 2.5D. |
 
-## Screenshots (Playwright, Chromium)
+### Screenshots (Playwright, Chromium)
 
 1440×900: `drafts/round1-1440-top.png`, `round1-1440-pick.png`, `round1-1440-pick-grounds.png`,
 `round1-1440-poses.png`, `round1-1440-full.png`.
 360×800: `drafts/round1-360-top.png`, `round1-360-pick.png`, `round1-360-pick-grounds.png`, `round1-360-poses.png`,
 `round1-360-full.png`.
 
-## Sizes (bytes, raw / gzip -9)
+### Sizes (bytes, raw / gzip -9)
 
 The five drafts are 836 to 1,160 raw and 469 to 516 gzip each. `c-refined.svg` is 1,283 / 656. The six poses are
 1,292 to 1,600 raw and 653 to 755 gzip each, 1,069 gzip all together, well inside §15's budget of 4 KB per pose and
 20 KB in total.
 
-## Notes for round 2
+### Notes for round 2
 
 - DESIGN §15 still says "two flat tones at most… no gradients, shadows, highlights or outlines" and "one flat
   silhouette". That now contradicts the brief and needs rewriting before round 2: gradient stops per theme, highlight and
@@ -160,9 +269,10 @@ The five drafts are 836 to 1,160 raw and 469 to 516 gzip each. `c-refined.svg` i
 
 ## Licence
 
-The mascot artwork (all drafts, refinements and poses in this folder) is original LANDAS work, licensed
-**CC BY 4.0** (https://creativecommons.org/licenses/by/4.0/).
+The mascot artwork (all drafts, refinements, poses, masters and icons in this folder, `src/ui/mascot/` and the
+PNG icons in `public/icons/`) is original LANDAS work, licensed **CC BY 4.0**
+(https://creativecommons.org/licenses/by/4.0/).
 
 Attribution line: **"LANDAS pawikan mascot" by the LANDAS project, licensed CC BY 4.0.**
 
-DESIGN §15 still says "CC BY-SA 4.0 or CC0". It should be updated to match.
+DESIGN §15 now matches (updated in vector mascot).

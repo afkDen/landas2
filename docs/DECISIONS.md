@@ -5,6 +5,17 @@
 
 ## 2026-12-13
 
+**Mascot round 2: layered vector wins over the Blender render.** Five 2.5D drafts were made both ways from
+scripts (`pipeline/brand/`): headless Blender 5.2 Cycles renders (isolated profile, 12 to 15 s and 158 to 173 KB per
+512 px PNG, one per theme) and layered SVG gradients (1.1 KB gzip per pose, one file for all themes). *Choice:* the
+resting three-quarter turtle (V1 Pahinga) as the character and the heading-up-right drawing (V3 Lakad) as the app
+icon, both as **layered vector**. *Why:* calmer (the render reads as a glossy vinyl toy), themes through `--pw-*`
+tokens, crisp at any density, animatable by part for animation, and about 150 times smaller. Below 24 px a two-tone 16 px
+drawing is used (documented exception). The Blender script stays as the lighting reference. Licence corrected to CC BY
+4.0 in DESIGN §15. *Sources:* Microsoft Design on Fluent emoji gradients (2024-02-13), Apple HIG app icons, web.dev
+maskable icons, Aragones et al. 2022 field guide; detail in `docs/brand/mascot/README.md`. *Rejected:* the Blender
+raster as the shipping format (size, per-theme files, no part animation), V2 Bato (drifts to a land tortoise).
+
 **Voice guide adopted: open questions resolved.** (1) The Ligtas gloss is **"night walking"**, not
 "night mode": the brief names the profile "Ligtas (Night Walking)" (§0.2) and "Night Mode" is the separate automatic
 dark-hours weighting, so SPEC constraint 8 and VOICE.md are corrected. (2) Route name "Safest" becomes **"Easiest"**
