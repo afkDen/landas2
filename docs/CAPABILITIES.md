@@ -7,7 +7,7 @@ Plan source: idea + SPEC.md · updated 2026-12-13 · **2 undecided**
 | Need | Status | How it is covered | Owner | Limits |
 |---|---|---|---|---|
 | Sound and music | declined | No paid generated audio (ElevenLabs needs a paid key); voice uses device speech plus CC0 recorded clips and earcons | asset-3d-artist | Generated audio needs ELEVENLABS_API_KEY. |
-| Landing page, copy and SEO | covered | packs: marketing · MCP: 21st | marketing-growth | — |
+| Landing page, copy and SEO | declined | not needed | marketing-growth | — |
 | Photography and stock media | covered | MCP: pexels · tools: sharp | creative-director | No image generation model is wired. |
 | Application UI | covered | MCP: 21st | ui-motion-engineer | — |
 | Data storage | chosen | packs: db-neon · chose db-neon | architect | Drizzle has no skill; Context7 covers its docs. |
@@ -19,8 +19,8 @@ Plan source: idea + SPEC.md · updated 2026-12-13 · **2 undecided**
 
 ## Tools in play
 
-- `21st` — UI component generation and design inspiration (21st.dev).
 - `pexels` — Curated stock photos and video.
+- `21st` — UI component generation and design inspiration (21st.dev).
 
 ## Undecided
 
