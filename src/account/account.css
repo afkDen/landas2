@@ -1,0 +1,308 @@
+/*
+ * Sign-in and account screens. Values come from DESIGN.md tokens; the fallbacks are the light-theme values so
+ * these screens look right before the shared tokens file lands, and follow it (dark, low glare) once it does.
+ */
+.acct {
+  --_ground: var(--ground, #ecefe6);
+  --_surface: var(--surface, #fafbf7);
+  --_surface-2: var(--surface-2, #f1f3ec);
+  --_ink: var(--ink, #172026);
+  --_ink-2: var(--ink-2, #46524f);
+  --_line: var(--line, #d3d8ce);
+  --_line-strong: var(--line-strong, #7c8781);
+  --_tayum: var(--tayum, #075e80);
+  --_on-tayum: var(--on-tayum, #ffffff);
+  --_tayum-soft: var(--tayum-soft, #dcebf1);
+  --_luyang-soft: var(--luyang-soft, #fbefcf);
+  --_focus: var(--focus, #172026);
+  --_focus-halo: var(--focus-halo, #fafbf7);
+
+  padding: var(--s2, 8px) 0 var(--s12, 48px);
+  color: var(--_ink);
+  font-size: 1.125rem; /* --fs-body 18 */
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+
+.acct-card {
+  max-width: 30rem;
+  margin: 0 auto;
+}
+
+/* Phones: the screen is the card. Wider screens: a calm card on the ground. */
+@media (min-width: 768px) {
+  .acct {
+    padding-top: var(--s12, 48px);
+  }
+  .acct-card {
+    padding: var(--s8, 32px);
+    background: var(--_surface);
+    border: 1px solid var(--_line);
+    border-radius: var(--r-lg, 16px);
+  }
+}
+
+.acct-title {
+  margin: 0 0 var(--s3, 12px);
+  font-size: 2rem; /* --fs-head 32 */
+  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.acct-title:focus {
+  outline: none;
+}
+.acct-title:focus-visible {
+  outline: 3px solid var(--_focus);
+  outline-offset: 2px;
+}
+
+.acct-subtitle {
+  margin: 0 0 var(--s2, 8px);
+  font-size: 1.25rem; /* --fs-lead 20 */
+  line-height: 1.4;
+  font-weight: 700;
+}
+
+.acct-body {
+  margin: 0 0 var(--s3, 12px);
+}
+
+.acct-hint,
+.acct-label {
+  margin: 0 0 var(--s3, 12px);
+  color: var(--_ink-2);
+}
+.acct-label {
+  margin-bottom: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.acct-handle {
+  margin: 0 0 var(--s2, 8px);
+  font-size: 1.25rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.acct-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2, 8px);
+  margin-top: var(--s6, 24px);
+  padding-top: var(--s6, 24px);
+  border-top: 1px solid var(--_line);
+}
+.acct-section .acct-hint,
+.acct-section .acct-subtitle {
+  margin-bottom: 0;
+}
+
+.acct-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3, 12px);
+  margin-top: var(--s6, 24px);
+}
+.acct-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2, 8px);
+}
+.acct-row .btn {
+  flex: 1 1 10rem;
+}
+
+.acct-status:empty {
+  display: none;
+}
+.acct-status {
+  margin: var(--s3, 12px) 0 0;
+  color: var(--_ink-2);
+}
+
+.acct-error {
+  margin: var(--s3, 12px) 0 0;
+  padding: var(--s3, 12px) var(--s4, 16px);
+  border-left: 4px solid var(--luyang, #e0a112);
+  background: var(--_luyang-soft);
+  border-radius: var(--r-sm, 8px);
+}
+
+.acct-notice {
+  margin: 0 0 var(--s6, 24px);
+  padding: var(--s3, 12px) var(--s4, 16px) 0;
+  background: var(--_tayum-soft);
+  border-radius: var(--r-md, 12px);
+}
+.acct-notice > p {
+  margin: 0;
+  font-weight: 600;
+}
+
+/* ---------- buttons: 56 px primary, 48 px others (DESIGN §7) */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: var(--s2, 8px) var(--s5, 20px);
+  border-radius: var(--r-sm, 8px);
+  font: inherit;
+  font-size: 1rem; /* --fs-label 16 */
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  border: 2px solid transparent;
+  transition:
+    background-color 120ms ease-out,
+    border-color 120ms ease-out;
+}
+.btn:focus-visible,
+.field:focus-visible,
+.disclosure-button:focus-visible {
+  outline: 3px solid var(--_focus);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 6px var(--_focus-halo);
+}
+.btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+.btn-primary {
+  min-height: 56px;
+  font-size: 1.25rem; /* --fs-lead */
+  background: var(--_tayum);
+  color: var(--_on-tayum);
+}
+.btn-primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--_tayum) 88%, black);
+}
+.btn-secondary {
+  background: var(--_surface);
+  color: var(--_tayum);
+  border-color: var(--_line-strong);
+}
+.btn-secondary:hover:not(:disabled) {
+  background: var(--_surface-2);
+}
+.btn-text {
+  background: transparent;
+  color: var(--_tayum);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.btn-quiet {
+  background: transparent;
+  color: var(--_ink);
+  border-color: var(--_line-strong);
+}
+.btn-quiet:hover:not(:disabled) {
+  background: var(--_surface-2);
+}
+
+/* ---------- More info (DESIGN §12.1) */
+.disclosure {
+  margin-top: var(--s2, 8px);
+}
+.disclosure-button {
+  display: flex;
+  width: 100%;
+  min-height: 48px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--_tayum);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+.disclosure-chevron {
+  flex: none;
+  transition: transform 180ms var(--ease-out, cubic-bezier(0.2, 0.8, 0.2, 1));
+}
+.disclosure-button[aria-expanded='true'] .disclosure-chevron {
+  transform: rotate(180deg);
+}
+.disclosure-panel {
+  padding: 0 0 var(--s3, 12px);
+}
+.disclosure-panel p {
+  margin: 0 0 var(--s2, 8px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .disclosure-chevron,
+  .btn {
+    transition: none;
+  }
+}
+
+/* ---------- recovery codes */
+.codes {
+  margin: var(--s4, 16px) 0;
+  padding: var(--s1, 4px) var(--s4, 16px);
+  list-style: none;
+  background: var(--_surface-2);
+  border-radius: var(--r-md, 12px);
+}
+/* One code per row, always on the same two lines. */
+.code {
+  padding: var(--s2, 8px) 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  word-spacing: 0.15em;
+  line-height: 1.4;
+}
+.code-line {
+  display: block;
+  white-space: nowrap;
+}
+.code + .code {
+  border-top: 1px solid var(--_line);
+}
+
+/* ---------- form */
+.field-label {
+  display: block;
+  margin-top: var(--s4, 16px);
+  font-size: 1rem;
+  font-weight: 600;
+}
+.field {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 56px;
+  margin-top: var(--s2, 8px);
+  padding: var(--s3, 12px) var(--s4, 16px);
+  border: 2px solid var(--_line-strong);
+  border-radius: var(--r-sm, 8px);
+  background: var(--_surface);
+  color: var(--_ink);
+  font: inherit;
+  letter-spacing: 0.06em;
+}
+.field[aria-invalid='true'] {
+  border-color: var(--_ink);
+}
+
+/* ---------- confirm dialog */
+.acct-dialog {
+  max-width: min(28rem, calc(100vw - 32px));
+  padding: var(--s6, 24px);
+  border: 0;
+  border-radius: var(--r-lg, 16px);
+  background: var(--_surface);
+  color: var(--_ink);
+  box-shadow: var(--shadow-2, 0 8px 28px rgb(23 32 38 / 0.22));
+}
+.acct-dialog::backdrop {
+  background: rgb(23 32 38 / 0.45);
+}

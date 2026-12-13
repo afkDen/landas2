@@ -1,4 +1,9 @@
-import { m } from '../../src/i18n/paraglide/messages.js';
+import en from '../../messages/en.json' with { type: 'json' };
+
+// The server reads plain strings straight from the message file. It does not import the compiled Paraglide
+// module: the Vite build replaces that module with virtual stubs that only the browser bundle can resolve.
+type Key = keyof typeof en;
+const text = (key: Key) => () => en[key] as string;
 
 /**
  * RFC 9457 problem+json. `detail` is always a plain, walker-safe sentence from messages/en.json;
@@ -19,17 +24,17 @@ export type ProblemCode =
   | 'passkey_needed';
 
 const DETAIL: Record<ProblemCode, () => string> = {
-  too_many_tries: m.app_error_too_many_tries,
-  sign_in_needed: m.app_error_sign_in_needed,
-  not_allowed: m.app_error_not_allowed,
-  confirm_needed: m.app_error_confirm_needed,
-  bad_request: m.app_error_bad_request,
-  not_found: m.app_error_not_found_api,
-  other_site: m.app_error_other_site,
-  server: m.app_error_server,
-  passkey_failed: m.settings_signin_error_failed,
-  recovery_failed: m.settings_recovery_error_wrong,
-  passkey_needed: m.settings_account_recovery_banner,
+  too_many_tries: text('app_error_too_many_tries'),
+  sign_in_needed: text('app_error_sign_in_needed'),
+  not_allowed: text('app_error_not_allowed'),
+  confirm_needed: text('app_error_confirm_needed'),
+  bad_request: text('app_error_bad_request'),
+  not_found: text('app_error_not_found_api'),
+  other_site: text('app_error_other_site'),
+  server: text('app_error_server'),
+  passkey_failed: text('settings_signin_error_failed'),
+  recovery_failed: text('settings_recovery_error_wrong'),
+  passkey_needed: text('settings_account_recovery_banner'),
 };
 
 export function problem(status: number, code: ProblemCode, headers: Record<string, string> = {}): Response {

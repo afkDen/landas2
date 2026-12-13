@@ -7,7 +7,7 @@ const messages = JSON.parse(readFileSync(new URL('../../messages/en.json', impor
 const expected = [
   'search', 'plan', 'go', 'report/new', 'report/:id', 'me/reports', 'place/:id', 'station/:id',
   'hatid/new', 'h/:id', 'offline', 'profiles', 'settings', 'community', 'mapathon/:id', 'audit/:taskId',
-  'console/*', 'about/coverage', 'about/data', 'privacy', 'safety',
+  'console/*', 'about/coverage', 'about/data', 'privacy', 'safety', 'signin', 'signin/recovery', 'account',
 ];
 
 test('every route in ARCHITECTURE.md section 3 is registered as a lazy route', () => {
