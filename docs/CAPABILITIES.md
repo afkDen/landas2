@@ -2,7 +2,7 @@
 
 > Build tools, platform constraints and technical decisions.
 
-Plan source: idea + SPEC.md · updated 2026-12-13 · **3 undecided**
+Plan source: idea + SPEC.md · updated 2026-12-13 · **2 undecided**
 
 | Need | Status | How it is covered | Owner | Limits |
 |---|---|---|---|---|
@@ -10,7 +10,7 @@ Plan source: idea + SPEC.md · updated 2026-12-13 · **3 undecided**
 | Landing page, copy and SEO | covered | packs: marketing · MCP: 21st | marketing-growth | — |
 | Photography and stock media | covered | MCP: pexels · tools: sharp | creative-director | No image generation model is wired. |
 | Application UI | covered | MCP: 21st | ui-motion-engineer | — |
-| Data storage | CHOOSE | options: db-supabase | db-prisma | db-neon | architect | Drizzle has no skill; Context7 covers its docs. |
+| Data storage | chosen | packs: db-neon · chose db-neon | architect | Drizzle has no skill; Context7 covers its docs. |
 | Payments and billing | covered | packs: payments-stripe | fullstack-engineer | Other processors are not covered. |
 | Mobile app | covered | packs: mobile-expo | platform-engineer | Store submission needs your accounts. |
 | Sensitive data and compliance | covered | packs: security | security | Not a compliance certification. |
@@ -24,7 +24,6 @@ Plan source: idea + SPEC.md · updated 2026-12-13 · **3 undecided**
 
 ## Undecided
 
-- **Data storage** (database, CHOOSE): the architect picks one of db-supabase, db-prisma, db-neon
 - **Charts and data visualization** (charts-dataviz, GAP): nothing in Tier 1. Scout a charting skill or rely on Context7 for the chosen library.
 - **Maps and location** (maps-geo, GAP): nothing in Tier 1. Scout a maps skill or MCP server; a provider key will be needed.
 
