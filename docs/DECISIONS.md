@@ -5,6 +5,18 @@
 
 ## 2026-12-13
 
+**Threat model adopted (threat analysis, `docs/THREAT_MODEL.md`, ~55 threats, acceptance-blocking ones marked B).** All 12
+recommended architecture changes accepted and written into `ARCHITECTURE.md` §11. Main ones: console reads only a
+daily k ≥ 5 aggregate; trip-trace tables lose user ids; one DB connection string per Postgres role; a signed data
+manifest that the app verifies before use; Android sign-in through a browser tab and App Link, because passkeys cannot
+work inside the Capacitor WebView. **Fixed at once:** the deploy workflow could have let a fork pull request whose
+branch is named `main` trigger a production deploy of its own code with the Vercel token. Production now requires a
+push-triggered CI run on this repository; actions are pinned by commit, the Vercel CLI by version (69.1.0), and the
+token is absent from the build step. Verified with actionlint. The repo is still private, so the hole was never open
+to the public. *Rejected:* nothing. Each change costs little now and much later. Owner questions (data controller
+and DPO names for the privacy notice; NPC registration; legal duties for illegal uploads) are listed under "Needs the
+owner". None of them blocks building.
+
 **English only for v1.0 (decision, brief §0.1 #5 and §0.15 updated 2026-12-13; supersedes every bilingual
 entry below).** All sentences, instructions, labels, voice guidance and docs are plain English. Filipino feature names
 stay as brand names, always with a short English explanation where they appear: LANDAS, Hatid (safe-walk sharing),
@@ -155,6 +167,9 @@ performance on a throttled phone (AC26), open-source deliverables (AC28). Number
 
 ## Pre-release checks
 
+- **Privacy notice details (before public launch, not blocking the build):** who is named as the personal information
+  controller and the data protection officer (RA 10173 requires both); whether LANDAS must register with the NPC; who
+  handles illegal-content reports in photo uploads. trust drafts the notice with placeholders clearly marked for these.
 - **Optional cleanup:** a harmless test variable `LANDAS_TEST_VAR` (value "hello") is left in the Vercel project's
   Development env; the Vercel CLI refuses to delete variables without interactive approval. Delete it in the Vercel
   dashboard → landas2 → Settings → Environment Variables whenever convenient.

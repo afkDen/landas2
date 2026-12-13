@@ -246,3 +246,30 @@ cost model, prompt planner, crypto, graph reader round-trip. Pipeline: pytest on
 in CI. E2E: Playwright phone (390×844, touch) and desktop (1440×900) projects; axe on every main screen; offline tests
 with the network cut mid-route. `npm run evidence` saves per-AC screenshots under `docs/evidence/AC{n}/`. Manual
 TalkBack/NVDA passes and persona walkthroughs are written up in `docs/walkthroughs/`.
+
+## 11. Changes adopted from the threat model (threat analysis, `docs/THREAT_MODEL.md` §7) — these override §4–§9 where they differ
+
+1. **Deploy workflow hardened now** (done 2026-12-13): production deploys only for `push`-triggered CI on this repo's
+   `main`; actions pinned by commit; Vercel CLI pinned; the token never in the build step. A `production` GitHub
+   environment is added when the repo turns public (scaffold/release).
+2. **Console reads a daily precomputed aggregate** (`console_cells`), never live tables; officers see verified
+   barriers only, never raw reports.
+3. **`segment_checks` has no `user_id`**: duplicates use a salted daily hash. `report_votes.user_id` is nulled 30 days
+   after a report closes. These rows are trip traces.
+4. **Moderators see a per-report alias**; "reveal reporter history" is a separate audited action.
+5. **Kill switch / read-only mode** in Vercel Edge Config (free on Hobby): stops new reports, votes or Hatid at once.
+6. **Android sign-in** through a browser tab plus a verified App Link (`/.well-known/assetlinks.json`) issuing a
+   native bearer token: passkeys cannot work inside the Capacitor WebView origin.
+7. **Hatid table adds** `write_token_hash`, `last_seq`, `route_ciphertext`, `viewer_count`; sessions are capped at 12 h;
+   unknown, expired and revoked ids return the same 404.
+8. **One connection string per Postgres role**: `DATABASE_URL_APP` (app_rw), `DATABASE_URL_CONSOLE` (console_ro),
+   `DATABASE_URL_SNAPSHOT` (snapshot_ro); the Neon owner role (`DATABASE_URL_UNPOOLED`) is used only for migrations.
+9. **Neon `preview` and `dev` branches are reset to schema + seed data** and never copied from production once real
+   users exist. They were branched from an empty production on 2026-12-13, so they hold no user data.
+10. **Signed data manifest**: `data/v{n}/manifest.json` lists SHA-256 per file; versions are immutable; the app verifies
+    packs before use and refuses to downgrade the data version. The pipeline blocks a publish when safety attributes
+    change unusually (diff gate).
+11. **A daily retention job** (Vercel Workflow + GitHub Actions fallback) is a named component: it applies the
+    retention table in `docs/THREAT_MODEL.md`.
+12. **Private photos only through an authenticated proxy**; the server rejects uploads that still carry EXIF/GPS; the
+    moderator screen re-runs face detection and blocks approval while a face is unblurred.
