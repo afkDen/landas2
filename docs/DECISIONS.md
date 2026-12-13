@@ -5,6 +5,17 @@
 
 ## 2026-12-13
 
+**Neon wired up: three branches, one per environment; PostGIS on.** The maintainer created Neon project
+`frosty-wind-97575905` (Singapore, Postgres 18.7, database `neondb`). Branches: `production` (default, used only by
+Vercel Production), `preview` (Vercel Preview deploys) and `dev` (local development and tests), so test deploys and
+local work never touch real data. Connection strings went from the Neon CLI straight into Vercel env vars
+(`DATABASE_URL` pooled, `DATABASE_URL_UNPOOLED` direct; Production/Preview stored as write-only secrets) and reach
+local dev through `vercel env pull`; they were never printed or pasted. PostGIS 3.6.4 enabled on all three branches
+(migrations also run `CREATE EXTENSION IF NOT EXISTS postgis`). Neon CLI (`neonctl`, via npx) signed in by the
+owner's browser click; its login lives in the git-ignored `apps/landas2/.neon/`. *Rejected:* the Neon MCP connector
+(needs its own OAuth in a separate client and a session restart; the CLI does the same work), the Neon–Vercel integration
+(adds a Marketplace link we don't need; env vars are already set per environment).
+
 **Community backend: Vercel Functions (Singapore `sin1`) + Neon Postgres/PostGIS Free (Singapore), signed up
 directly by the maintainer; photos on Vercel Blob; Hatid positions end-to-end encrypted.** From research track D
 (`docs/research/D-community-backend.md`, ~56 sources). Why Neon: PostGIS on the free plan (needed for proximity-checked
@@ -77,8 +88,11 @@ performance on a throttled phone (AC26), open-source deliverables (AC28). Number
 
 ## Pre-release checks
 
+- **Optional cleanup:** a harmless test variable `LANDAS_TEST_VAR` (value "hello") is left in the Vercel project's
+  Development env; the Vercel CLI refuses to delete variables without interactive approval. Delete it in the Vercel
+  dashboard → landas2 → Settings → Environment Variables whenever convenient.
 - ~~Vercel token~~ — done by the maintainer on 2026-12-13.
-- **Neon sign-up (free, ~10 min):** neon.com → Sign up with GitHub (afkDen) → Free plan → project `landas2`, region
+- ~~**Neon sign-up**~~ — done by the maintainer on 2026-12-13; wired up during review. Original steps: neon.com → Sign up with GitHub (afkDen) → Free plan → project `landas2`, region
   AWS Asia Pacific (Singapore), database `landas`, leave PostGIS/Auth/Realtime off. From Connect, put the pooled
 Store local settings in the ignored .env.local file. Set deployment secrets separately in Vercel and configure the read-only DATABASE_URL_SNAPSHOT role for GitHub Actions.
   syncs them to the app and to Vercel. If a card is requested, stop and tell the maintainer.
