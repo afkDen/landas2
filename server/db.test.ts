@@ -6,11 +6,11 @@ test('importing the db module does not read env or connect', async () => {
   await expect(import('./db')).resolves.toHaveProperty('getDb');
 });
 
-test('getDb fails clearly when no connection string is set', async () => {
+test('getDb fails clearly when the app role string is missing, and never falls back to the owner role', async () => {
+  vi.stubEnv('DATABASE_URL', 'postgres://owner:x@example.invalid/db');
   vi.stubEnv('DATABASE_URL_APP', '');
-  vi.stubEnv('DATABASE_URL', '');
   delete process.env.DATABASE_URL_APP;
-  delete process.env.DATABASE_URL;
+  vi.resetModules();
   const { getDb } = await import('./db');
-  expect(() => getDb()).toThrow(/DATABASE_URL/);
+  expect(() => getDb()).toThrow(/DATABASE_URL_APP/);
 });

@@ -1,0 +1,188 @@
+import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
+import {
+  audits,
+  authChallenges,
+  hatidSessions,
+  passkeys,
+  photos,
+  recoveryCodes,
+  reportVotes,
+  reports,
+  roles,
+  sessions,
+  users,
+} from '../../db/schema';
+import { auditInsert } from '../audit';
+import type { Db } from '../db';
+
+export const EXPORT_FORMAT = 'landas-account-export/1';
+
+/**
+ * Everything the server keeps about one account (AC25, THREAT_MODEL §5.4). Never includes key material:
+ * no passkey public keys, no session or recovery-code hashes, no Hatid ciphertext.
+ */
+export async function exportAccount(db: Db, userId: string) {
+  const [user] = await db
+    .select({ id: users.id, handle: users.handle, locale: users.locale, trust: users.trust, createdAt: users.createdAt })
+    .from(users)
+    .where(eq(users.id, userId));
+  if (!user) return null;
+  const [keys, sess, codes, grants, myReports, votes, myAudits, shares] = await Promise.all([
+    db
+      .select({ createdAt: passkeys.createdAt, lastUsedAt: passkeys.lastUsedAt, deviceType: passkeys.deviceType, backedUp: passkeys.backedUp })
+      .from(passkeys)
+      .where(eq(passkeys.userId, userId)),
+    db
+      .select({ kind: sessions.kind, createdAt: sessions.createdAt, lastSeenAt: sessions.lastSeenAt, expiresAt: sessions.expiresAt })
+      .from(sessions)
+      .where(eq(sessions.userId, userId)),
+    db
+      .select({ unused: sql<number>`count(*) filter (where ${recoveryCodes.usedAt} is null)::int`, used: sql<number>`count(*) filter (where ${recoveryCodes.usedAt} is not null)::int` })
+      .from(recoveryCodes)
+      .where(eq(recoveryCodes.userId, userId)),
+    db.select({ role: roles.role, psgcCode: roles.psgcCode, grantedAt: roles.grantedAt }).from(roles).where(eq(roles.userId, userId)),
+    db
+      .select({
+        id: reports.id,
+        category: reports.category,
+        tier: reports.tier,
+        status: reports.status,
+        lon: sql<number>`ST_X(${reports.geom})`,
+        lat: sql<number>`ST_Y(${reports.geom})`,
+        note: reports.note,
+        createdAt: reports.createdAt,
+        expiresAt: reports.expiresAt,
+        verifiedAt: reports.verifiedAt,
+      })
+      .from(reports)
+      .where(eq(reports.reporterId, userId)),
+    db
+      .select({ reportId: reportVotes.reportId, kind: reportVotes.kind, createdAt: reportVotes.createdAt })
+      .from(reportVotes)
+      .where(eq(reportVotes.userId, userId)),
+    db.select({ taskId: audits.taskId, answers: audits.answers, createdAt: audits.createdAt }).from(audits).where(eq(audits.auditorId, userId)),
+    db
+      .select({ status: hatidSessions.status, createdAt: hatidSessions.createdAt, expiresAt: hatidSessions.expiresAt, deadlineAt: hatidSessions.deadlineAt })
+      .from(hatidSessions)
+      .where(eq(hatidSessions.ownerId, userId)),
+  ]);
+  const reportIds = myReports.map((r) => r.id);
+  const myPhotos = reportIds.length
+    ? await db
+        .select({ reportId: photos.reportId, status: photos.status, publicUrl: photos.publicUrl, createdAt: photos.createdAt })
+        .from(photos)
+        .where(inArray(photos.reportId, reportIds))
+    : [];
+  return {
+    format: EXPORT_FORMAT,
+    generatedAt: new Date().toISOString(),
+    account: user,
+    passkeys: keys,
+    sessions: sess,
+    recoveryCodes: codes[0] ?? { unused: 0, used: 0 },
+    roles: grants,
+    reports: myReports,
+    votes,
+    photos: myPhotos,
+    mapathonAudits: myAudits,
+    activeHatidShares: shares,
+    notOnServer: {
+      mobilityProfiles: 'Kept on your device only. Export them from Settings on each device.',
+      trips: 'Never stored.',
+    },
+  };
+}
+
+export type DeletionSummary = {
+  deleted: Record<string, number>;
+  kept: { what: string; why: string }[];
+};
+
+/** Removes uploaded photo files from Blob storage. Injected so tests and dev runs need no Blob token. */
+export type BlobDeleter = (keysOrUrls: string[]) => Promise<void>;
+
+/**
+ * Deletes an account (THREAT_MODEL §5.4). Credentials, sessions, shares, votes, photos, roles and unverified
+ * reports are deleted; verified reports stay as infrastructure records with the reporter removed and the note
+ * cleared. The user row is deleted at once: every credential is gone, so an undo window could never be used.
+ * The audit log is not touched (append-only; it never holds a walker's id).
+ */
+export async function deleteAccount(db: Db, userId: string, deleteBlobs: BlobDeleter): Promise<DeletionSummary> {
+  const mine = await db.select({ id: reports.id, verifiedAt: reports.verifiedAt }).from(reports).where(eq(reports.reporterId, userId));
+  const reportIds = mine.map((r) => r.id);
+  const photoRows = reportIds.length
+    ? await db
+        .select({ id: photos.id, privateKey: photos.privateKey, publicUrl: photos.publicUrl })
+        .from(photos)
+        .where(inArray(photos.reportId, reportIds))
+    : [];
+  const blobRefs = photoRows.flatMap((p) => [p.privateKey, p.publicUrl]).filter((x): x is string => !!x);
+  if (blobRefs.length) await deleteBlobs(blobRefs);
+
+  const verifiedIds = mine.filter((r) => r.verifiedAt).map((r) => r.id);
+  const unverifiedIds = mine.filter((r) => !r.verifiedAt).map((r) => r.id);
+  const none = sql`false`;
+
+  const [p, s, c, ch, h, v, ph, ro, ur, vr, au, del] = await db.batch([
+    db.delete(passkeys).where(eq(passkeys.userId, userId)).returning({ id: passkeys.id }),
+    db.delete(sessions).where(eq(sessions.userId, userId)).returning({ id: sessions.idHash }),
+    db.delete(recoveryCodes).where(eq(recoveryCodes.userId, userId)).returning({ id: recoveryCodes.id }),
+    db.delete(authChallenges).where(eq(authChallenges.userId, userId)).returning({ id: authChallenges.id }),
+    db.delete(hatidSessions).where(eq(hatidSessions.ownerId, userId)).returning({ id: hatidSessions.id }),
+    db.delete(reportVotes).where(eq(reportVotes.userId, userId)).returning({ id: reportVotes.id }),
+    db
+      .delete(photos)
+      .where(photoRows.length ? inArray(photos.id, photoRows.map((x) => x.id)) : none)
+      .returning({ id: photos.id }),
+    db.delete(roles).where(eq(roles.userId, userId)).returning({ id: roles.id }),
+    db
+      .delete(reports)
+      .where(unverifiedIds.length ? inArray(reports.id, unverifiedIds) : none)
+      .returning({ id: reports.id }),
+    db
+      .update(reports)
+      .set({ reporterId: null, note: null })
+      .where(verifiedIds.length ? inArray(reports.id, verifiedIds) : none)
+      .returning({ id: reports.id }),
+    db.update(audits).set({ auditorId: null }).where(eq(audits.auditorId, userId)).returning({ id: audits.id }),
+    db.delete(users).where(and(eq(users.id, userId), isNull(users.deletedAt))).returning({ id: users.id }),
+    auditInsert(db, {
+      actorId: null,
+      action: 'me.delete',
+      details: { reports: mine.length, photos: photoRows.length },
+    }),
+  ]);
+  return {
+    deleted: {
+      account: del.length,
+      passkeys: p.length,
+      sessions: s.length,
+      recoveryCodes: c.length,
+      pendingSignIns: ch.length,
+      hatidShares: h.length,
+      votes: v.length,
+      photos: ph.length,
+      roles: ro.length,
+      unverifiedReports: ur.length,
+      mapathonAuditsUnlinked: au.length,
+    },
+    kept: [
+      ...(vr.length
+        ? [
+            {
+              what: `${vr.length} verified barrier report(s), with your name and note removed`,
+              why: 'They describe the street itself, and others rely on them to plan routes.',
+            },
+          ]
+        : []),
+      {
+        what: 'Records of staff actions in the audit log',
+        why: 'They hold no walker names. They let people check how staff used their powers.',
+      },
+      {
+        what: 'Database backups for a short time',
+        why: 'Our database provider keeps backups for a few days. Your data leaves them when they expire.',
+      },
+    ],
+  };
+}
