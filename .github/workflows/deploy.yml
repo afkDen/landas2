@@ -1,0 +1,40 @@
+# Optional deploy hooks for "landas2". Inactive until the repository has the VERCEL_TOKEN secret (and project linked),
+# or until the devops-release specialist swaps the deploy step for another host.
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  preview:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Preview deploy
+        if: env.VERCEL_TOKEN != ''
+        working-directory: .
+        run: npx --yes vercel@latest deploy --yes --token "$VERCEL_TOKEN"
+
+  production:
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Production deploy
+        if: env.VERCEL_TOKEN != ''
+        working-directory: .
+        run: npx --yes vercel@latest deploy --prod --yes --token "$VERCEL_TOKEN"

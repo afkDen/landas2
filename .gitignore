@@ -1,0 +1,26 @@
+# secrets — never committed
+.env
+.env.local
+.env.*.local
+*.pem
+
+# dependencies and builds (always local to this app)
+node_modules/
+.venv/
+__pycache__/
+dist/
+build/
+out/
+.next/
+.turbo/
+.vercel/
+target/
+coverage/
+playwright-report/
+test-results/
+.lighthouseci/
+
+# tool state
+.DS_Store
+Thumbs.db
+*.log

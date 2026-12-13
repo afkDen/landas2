@@ -1,0 +1,11 @@
+# One line-ending everywhere, so generated files compare equal on Windows, macOS and Linux.
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.png binary
+*.jpg binary
+*.webp binary
+*.avif binary
+*.glb binary
+*.blend binary
+*.woff2 binary
+*.zip binary
