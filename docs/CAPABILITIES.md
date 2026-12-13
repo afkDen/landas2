@@ -11,7 +11,7 @@ Plan source: idea + SPEC.md · updated 2026-12-13 · **2 undecided**
 | Photography and stock media | covered | MCP: pexels · tools: sharp | creative-director | No image generation model is wired. |
 | Application UI | covered | MCP: 21st | ui-motion-engineer | — |
 | Data storage | chosen | packs: db-neon · chose db-neon | architect | Drizzle has no skill; Context7 covers its docs. |
-| Payments and billing | covered | packs: payments-stripe | fullstack-engineer | Other processors are not covered. |
+| Payments and billing | declined | Free public-good app with no payments; the brief rules out monetisation in v1.0 | fullstack-engineer | Other processors are not covered. |
 | Mobile app | covered | packs: mobile-expo | platform-engineer | Store submission needs your accounts. |
 | Sensitive data and compliance | covered | packs: security | security | Not a compliance certification. |
 | Charts and data visualization | GAP | — | ui-motion-engineer | Scout a charting skill or rely on Context7 for the chosen library. |
