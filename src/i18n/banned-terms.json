@@ -1,0 +1,1027 @@
+{
+  "version": 1,
+  "description": "Banned terms and patterns for LANDAS walker screens and voice prompts (SPEC AC30, constraint 12; AGENTS.md Standing Rule 11). Read by the AC30 test (rendered screens and voice prompts) and the message-file lint (messages/en.json). Guide of record: docs/VOICE.md. Human-readable table: DESIGN.md §12.2. A hit in a scope not listed in allowedIn fails the test.",
+  "updated": "2026-12-13",
+  "owner": "creative-director (T044)",
+  "matching": {
+    "word": "Case-insensitive whole word; also matches a simple plural (term + 's' or 'es'). Build as new RegExp('\\\\b' + escape(term) + '(?:s|es)?\\\\b', 'iu').",
+    "phrase": "Case-insensitive, whole-word at both ends, any run of spaces or hyphens between words treated as one space.",
+    "regex": "JavaScript RegExp source, used as given with flags 'iu' (terms) or the pattern's own 'flags'."
+  },
+  "scopes": {
+    "walker": {
+      "description": "Everything a walker sees or hears that is not in another scope. All terms and patterns apply.",
+      "keys": "any key not matched below",
+      "dom": "any element outside the markers below"
+    },
+    "why": {
+      "description": "Inside a 'Why?' panel.",
+      "keys": "a key with the underscore-delimited segment 'why' after the area, e.g. route_why_tradeoff",
+      "dom": "[data-disclosure=\"why\"]"
+    },
+    "moreInfo": {
+      "description": "Inside a 'More info' panel.",
+      "keys": "a key with the segment 'more' after the area, e.g. map_checked_more_how_measured",
+      "dom": "[data-disclosure=\"more\"]"
+    },
+    "console": {
+      "description": "LGU/PDAO console, moderator, venue manager and admin screens.",
+      "keys": "console_*",
+      "dom": "[data-scope=\"console\"]"
+    },
+    "credits": {
+      "description": "Data sources, licences and the map credit link.",
+      "keys": "trust_data_*, app_credit_*",
+      "dom": "[data-scope=\"credits\"], .maplibregl-ctrl-attrib"
+    },
+    "coverage": {
+      "description": "The coverage page (AC3): checked shares by area may be shown as numbers with plain labels.",
+      "keys": "trust_coverage_*",
+      "dom": "[data-scope=\"coverage\"]"
+    },
+    "safety": {
+      "description": "The Safety page, the only place 8888 may appear (as complaints only).",
+      "keys": "safety_*",
+      "dom": "[data-scope=\"safety\"]"
+    },
+    "voice": {
+      "description": "Spoken prompts. Same rules as walker, plus the voice word limits in docs/VOICE.md §3.",
+      "keys": "voice_*",
+      "dom": "n/a (test the prompt planner output)"
+    }
+  },
+  "notes": [
+    "Scopes are not nested: text inside a 'Why?' panel on a console screen gets both allowances.",
+    "Terms with an empty allowedIn are banned everywhere a user can see or hear, including the console. Docs and code are not scanned.",
+    "Brand-name glosses are checked separately: every screen that shows Hatid, Ligtas or Tagapagmapa must show its gloss once (docs/VOICE.md §10).",
+    "Owner-approved exception: the Hatid gloss 'safe-walk sharing' and the page titles 'Share a safe walk' / 'Safe walk' are exempt from the 'safe' rule by the regex itself."
+  ],
+  "terms": [
+    {
+      "term": "segment",
+      "match": "word",
+      "group": "jargon",
+      "why": "Graph term. Walkers think in streets and parts of a route.",
+      "sayInstead": "street, path, part of the route",
+      "allowedIn": [
+        "console"
+      ]
+    },
+    {
+      "term": "\\bedges?\\b(?!\\s+of\\b)",
+      "match": "regex",
+      "group": "jargon",
+      "why": "Graph term. ('edge of the sidewalk' is allowed: it is a real thing a walker can feel.)",
+      "sayInstead": "street, path, part of the route",
+      "allowedIn": [
+        "console"
+      ]
+    },
+    {
+      "term": "node",
+      "match": "word",
+      "group": "jargon",
+      "why": "Graph term.",
+      "sayInstead": "corner, this point, this place",
+      "allowedIn": [
+        "console"
+      ]
+    },
+    {
+      "term": "attribute",
+      "match": "word",
+      "group": "jargon",
+      "why": "Data term.",
+      "sayInstead": "detail",
+      "allowedIn": [
+        "console"
+      ]
+    },
+    {
+      "term": "tag",
+      "match": "word",
+      "group": "jargon",
+      "why": "Data term.",
+      "sayInstead": "detail",
+      "allowedIn": [
+        "console"
+      ]
+    },
+    {
+      "term": "metadata",
+      "match": "word",
+      "group": "jargon",
+      "why": "Data term.",
+      "sayInstead": "details",
+      "allowedIn": []
+    },
+    {
+      "term": "passability",
+      "match": "word",
+      "group": "jargon",
+      "why": "Technical term.",
+      "sayInstead": "fits you / blocked for you",
+      "allowedIn": []
+    },
+    {
+      "term": "traversable",
+      "match": "word",
+      "group": "jargon",
+      "why": "Technical term.",
+      "sayInstead": "fits you",
+      "allowedIn": []
+    },
+    {
+      "term": "fully accessible",
+      "match": "phrase",
+      "group": "jargon",
+      "why": "Vague claim we cannot prove.",
+      "sayInstead": "say what it avoids: 'Avoids stairs', 'Step-free'",
+      "allowedIn": []
+    },
+    {
+      "term": "accessible route",
+      "match": "phrase",
+      "group": "jargon",
+      "why": "Vague claim. Say what the route does for this person.",
+      "sayInstead": "fits you, avoids stairs, step-free",
+      "allowedIn": []
+    },
+    {
+      "term": "confidence",
+      "match": "word",
+      "group": "jargon",
+      "why": "Score language. Uncertainty is a sentence, never a score (SPEC constraint 12).",
+      "sayInstead": "Well checked / Partly checked / Not checked yet",
+      "allowedIn": []
+    },
+    {
+      "term": "score",
+      "match": "word",
+      "group": "jargon",
+      "why": "No scores anywhere a walker sees (SPEC AC6).",
+      "sayInstead": "one plain reason: 'Avoids stairs'",
+      "allowedIn": []
+    },
+    {
+      "term": "tier",
+      "match": "word",
+      "group": "jargon",
+      "why": "Internal coverage class (AC3, DESIGN §3).",
+      "sayInstead": "Basic map here. Fewer details checked. / 'region' on the coverage page",
+      "allowedIn": [
+        "console"
+      ]
+    },
+    {
+      "term": "k-anonymity",
+      "match": "phrase",
+      "group": "jargon",
+      "why": "Privacy jargon.",
+      "sayInstead": "kept private, hidden to protect people",
+      "allowedIn": []
+    },
+    {
+      "term": "k-anonymised",
+      "match": "phrase",
+      "group": "jargon",
+      "why": "Privacy jargon.",
+      "sayInstead": "hidden to protect people",
+      "allowedIn": []
+    },
+    {
+      "term": "suppression",
+      "match": "word",
+      "group": "jargon",
+      "why": "Privacy jargon.",
+      "sayInstead": "hidden to protect people",
+      "allowedIn": []
+    },
+    {
+      "term": "aggregate",
+      "match": "word",
+      "group": "jargon",
+      "why": "Statistics jargon.",
+      "sayInstead": "combined, kept private",
+      "allowedIn": [
+        "console"
+      ]
+    },
+    {
+      "term": "heatmap",
+      "match": "word",
+      "group": "jargon",
+      "why": "Console tool name; walkers never see it.",
+      "sayInstead": "map of reported barriers",
+      "allowedIn": [
+        "console"
+      ]
+    },
+    {
+      "term": "heatmap cell",
+      "match": "phrase",
+      "group": "jargon",
+      "why": "Console internals.",
+      "sayInstead": "small area",
+      "allowedIn": []
+    },
+    {
+      "term": "sync",
+      "match": "word",
+      "group": "jargon",
+      "why": "Tech word (also syncing, synced).",
+      "sayInstead": "saved on this phone, back up to your account",
+      "allowedIn": []
+    },
+    {
+      "term": "syncing",
+      "match": "word",
+      "group": "jargon",
+      "why": "Tech word.",
+      "sayInstead": "sending, backing up",
+      "allowedIn": []
+    },
+    {
+      "term": "synced",
+      "match": "word",
+      "group": "jargon",
+      "why": "Tech word.",
+      "sayInstead": "sent, backed up",
+      "allowedIn": []
+    },
+    {
+      "term": "cache",
+      "match": "word",
+      "group": "jargon",
+      "why": "Tech word (also cached).",
+      "sayInstead": "downloaded, saved on this phone",
+      "allowedIn": []
+    },
+    {
+      "term": "cached",
+      "match": "word",
+      "group": "jargon",
+      "why": "Tech word.",
+      "sayInstead": "downloaded, saved on this phone",
+      "allowedIn": []
+    },
+    {
+      "term": "payload",
+      "match": "word",
+      "group": "jargon",
+      "why": "Tech word.",
+      "sayInstead": "nothing; say what was sent",
+      "allowedIn": []
+    },
+    {
+      "term": "offline pack",
+      "match": "phrase",
+      "group": "jargon",
+      "why": "Internal name.",
+      "sayInstead": "downloaded area",
+      "allowedIn": []
+    },
+    {
+      "term": "algorithm",
+      "match": "word",
+      "group": "jargon",
+      "why": "Tech word.",
+      "sayInstead": "nothing; say what the app did",
+      "allowedIn": []
+    },
+    {
+      "term": "API",
+      "match": "word",
+      "group": "jargon",
+      "why": "Tech word.",
+      "sayInstead": "nothing; say what does not work ('Reports are not working right now')",
+      "allowedIn": []
+    },
+    {
+      "term": "geolocation",
+      "match": "word",
+      "group": "jargon",
+      "why": "Tech word.",
+      "sayInstead": "your location",
+      "allowedIn": []
+    },
+    {
+      "term": "GPS",
+      "match": "word",
+      "group": "jargon",
+      "why": "Tech word on main screens.",
+      "sayInstead": "your location",
+      "allowedIn": [
+        "moreInfo"
+      ]
+    },
+    {
+      "term": "coordinates",
+      "match": "word",
+      "group": "jargon",
+      "why": "Tech word.",
+      "sayInstead": "where it is, the street and nearest corner",
+      "allowedIn": [
+        "console"
+      ]
+    },
+    {
+      "term": "geofence",
+      "match": "word",
+      "group": "jargon",
+      "why": "Tech word.",
+      "sayInstead": "area",
+      "allowedIn": []
+    },
+    {
+      "term": "ETA",
+      "match": "word",
+      "group": "jargon",
+      "why": "Abbreviation.",
+      "sayInstead": "arrival time, 'Arrive 7:52 pm'",
+      "allowedIn": []
+    },
+    {
+      "term": "POI",
+      "match": "word",
+      "group": "jargon",
+      "why": "Abbreviation.",
+      "sayInstead": "place",
+      "allowedIn": []
+    },
+    {
+      "term": "reroute",
+      "match": "word",
+      "group": "jargon",
+      "why": "Tech word (also rerouting, rerouted).",
+      "sayInstead": "Finding a new way",
+      "allowedIn": []
+    },
+    {
+      "term": "rerouting",
+      "match": "word",
+      "group": "jargon",
+      "why": "Tech word.",
+      "sayInstead": "Finding a new way",
+      "allowedIn": []
+    },
+    {
+      "term": "rerouted",
+      "match": "word",
+      "group": "jargon",
+      "why": "Tech word.",
+      "sayInstead": "New way found",
+      "allowedIn": []
+    },
+    {
+      "term": "recalculating",
+      "match": "word",
+      "group": "jargon",
+      "why": "Tech word.",
+      "sayInstead": "Finding a new way",
+      "allowedIn": []
+    },
+    {
+      "term": "kerb",
+      "match": "word",
+      "group": "spelling",
+      "why": "British spelling. Philippine English uses American spelling (DESIGN §12.2).",
+      "sayInstead": "curb, curb ramp",
+      "allowedIn": []
+    },
+    {
+      "term": "lift",
+      "match": "word",
+      "group": "consistency",
+      "why": "LANDAS calls it an elevator everywhere (one word for one thing; Philippine usage). Avoid the verb too in UI text.",
+      "sayInstead": "elevator",
+      "allowedIn": []
+    },
+    {
+      "term": "OSM",
+      "match": "word",
+      "group": "source-name",
+      "why": "Data-source or tool name (SPEC constraint 12). Names belong in credits only; the required '© OpenStreetMap' credit link lives in the credits scope.",
+      "sayInstead": "the community map, the flood map, the weather service, the map",
+      "allowedIn": [
+        "credits",
+        "console"
+      ]
+    },
+    {
+      "term": "OpenStreetMap",
+      "match": "word",
+      "group": "source-name",
+      "why": "Data-source or tool name (SPEC constraint 12). Names belong in credits only; the required '© OpenStreetMap' credit link lives in the credits scope.",
+      "sayInstead": "the community map, the flood map, the weather service, the map",
+      "allowedIn": [
+        "credits",
+        "moreInfo",
+        "console"
+      ]
+    },
+    {
+      "term": "Protomaps",
+      "match": "word",
+      "group": "source-name",
+      "why": "Data-source or tool name (SPEC constraint 12). Names belong in credits only; the required '© OpenStreetMap' credit link lives in the credits scope.",
+      "sayInstead": "the community map, the flood map, the weather service, the map",
+      "allowedIn": [
+        "credits"
+      ]
+    },
+    {
+      "term": "PMTiles",
+      "match": "word",
+      "group": "source-name",
+      "why": "Data-source or tool name (SPEC constraint 12). Names belong in credits only; the required '© OpenStreetMap' credit link lives in the credits scope.",
+      "sayInstead": "the community map, the flood map, the weather service, the map",
+      "allowedIn": []
+    },
+    {
+      "term": "Overture",
+      "match": "word",
+      "group": "source-name",
+      "why": "Data-source or tool name (SPEC constraint 12). Names belong in credits only; the required '© OpenStreetMap' credit link lives in the credits scope.",
+      "sayInstead": "the community map, the flood map, the weather service, the map",
+      "allowedIn": [
+        "credits"
+      ]
+    },
+    {
+      "term": "NOAH",
+      "match": "word",
+      "group": "source-name",
+      "why": "Data-source or tool name (SPEC constraint 12). Names belong in credits only; the required '© OpenStreetMap' credit link lives in the credits scope.",
+      "sayInstead": "the community map, the flood map, the weather service, the map",
+      "allowedIn": [
+        "credits"
+      ]
+    },
+    {
+      "term": "PAGASA",
+      "match": "word",
+      "group": "source-name",
+      "why": "Data-source or tool name (SPEC constraint 12). Names belong in credits only; the required '© OpenStreetMap' credit link lives in the credits scope.",
+      "sayInstead": "the community map, the flood map, the weather service, the map",
+      "allowedIn": [
+        "credits"
+      ]
+    },
+    {
+      "term": "MapLibre",
+      "match": "word",
+      "group": "source-name",
+      "why": "Data-source or tool name (SPEC constraint 12). Names belong in credits only; the required '© OpenStreetMap' credit link lives in the credits scope.",
+      "sayInstead": "the community map, the flood map, the weather service, the map",
+      "allowedIn": [
+        "credits"
+      ]
+    },
+    {
+      "term": "Valhalla",
+      "match": "word",
+      "group": "source-name",
+      "why": "Data-source or tool name (SPEC constraint 12). Names belong in credits only; the required '© OpenStreetMap' credit link lives in the credits scope.",
+      "sayInstead": "the community map, the flood map, the weather service, the map",
+      "allowedIn": [
+        "credits"
+      ]
+    },
+    {
+      "term": "OSRM",
+      "match": "word",
+      "group": "source-name",
+      "why": "Data-source or tool name (SPEC constraint 12). Names belong in credits only; the required '© OpenStreetMap' credit link lives in the credits scope.",
+      "sayInstead": "the community map, the flood map, the weather service, the map",
+      "allowedIn": [
+        "credits"
+      ]
+    },
+    {
+      "term": "GraphHopper",
+      "match": "word",
+      "group": "source-name",
+      "why": "Data-source or tool name (SPEC constraint 12). Names belong in credits only; the required '© OpenStreetMap' credit link lives in the credits scope.",
+      "sayInstead": "the community map, the flood map, the weather service, the map",
+      "allowedIn": [
+        "credits"
+      ]
+    },
+    {
+      "term": "Nominatim",
+      "match": "word",
+      "group": "source-name",
+      "why": "Data-source or tool name (SPEC constraint 12). Names belong in credits only; the required '© OpenStreetMap' credit link lives in the credits scope.",
+      "sayInstead": "the community map, the flood map, the weather service, the map",
+      "allowedIn": [
+        "credits"
+      ]
+    },
+    {
+      "term": "Planetiler",
+      "match": "word",
+      "group": "source-name",
+      "why": "Data-source or tool name (SPEC constraint 12). Names belong in credits only; the required '© OpenStreetMap' credit link lives in the credits scope.",
+      "sayInstead": "the community map, the flood map, the weather service, the map",
+      "allowedIn": [
+        "credits"
+      ]
+    },
+    {
+      "term": "Geofabrik",
+      "match": "word",
+      "group": "source-name",
+      "why": "Data-source or tool name (SPEC constraint 12). Names belong in credits only; the required '© OpenStreetMap' credit link lives in the credits scope.",
+      "sayInstead": "the community map, the flood map, the weather service, the map",
+      "allowedIn": [
+        "credits"
+      ]
+    },
+    {
+      "term": "Open-Meteo",
+      "match": "word",
+      "group": "source-name",
+      "why": "Data-source or tool name (SPEC constraint 12). Names belong in credits only; the required '© OpenStreetMap' credit link lives in the credits scope.",
+      "sayInstead": "the community map, the flood map, the weather service, the map",
+      "allowedIn": [
+        "credits"
+      ]
+    },
+    {
+      "term": "Mapillary",
+      "match": "word",
+      "group": "source-name",
+      "why": "Data-source or tool name (SPEC constraint 12). Names belong in credits only; the required '© OpenStreetMap' credit link lives in the credits scope.",
+      "sayInstead": "the community map, the flood map, the weather service, the map",
+      "allowedIn": [
+        "credits"
+      ]
+    },
+    {
+      "term": "Vercel",
+      "match": "word",
+      "group": "source-name",
+      "why": "Data-source or tool name (SPEC constraint 12). Names belong in credits only; the required '© OpenStreetMap' credit link lives in the credits scope.",
+      "sayInstead": "the community map, the flood map, the weather service, the map",
+      "allowedIn": [
+        "credits"
+      ]
+    },
+    {
+      "term": "Neon",
+      "match": "word",
+      "group": "source-name",
+      "why": "Data-source or tool name (SPEC constraint 12). Names belong in credits only; the required '© OpenStreetMap' credit link lives in the credits scope.",
+      "sayInstead": "the community map, the flood map, the weather service, the map",
+      "allowedIn": [
+        "credits"
+      ]
+    },
+    {
+      "term": "IndexedDB",
+      "match": "word",
+      "group": "source-name",
+      "why": "Data-source or tool name (SPEC constraint 12). Names belong in credits only; the required '© OpenStreetMap' credit link lives in the credits scope.",
+      "sayInstead": "the community map, the flood map, the weather service, the map",
+      "allowedIn": []
+    },
+    {
+      "term": "Workbox",
+      "match": "word",
+      "group": "source-name",
+      "why": "Data-source or tool name (SPEC constraint 12). Names belong in credits only; the required '© OpenStreetMap' credit link lives in the credits scope.",
+      "sayInstead": "the community map, the flood map, the weather service, the map",
+      "allowedIn": []
+    },
+    {
+      "term": "danger",
+      "match": "word",
+      "group": "safety",
+      "why": "Alarm word (also dangerous). State the fact instead (DESIGN §12, RA 11313 objective factors only).",
+      "sayInstead": "the fact: 'No lights recorded on this street'",
+      "allowedIn": []
+    },
+    {
+      "term": "dangerous",
+      "match": "word",
+      "group": "safety",
+      "why": "Alarm word.",
+      "sayInstead": "the fact itself",
+      "allowedIn": []
+    },
+    {
+      "term": "unsafe",
+      "match": "word",
+      "group": "safety",
+      "why": "Alarm word and an unprovable claim.",
+      "sayInstead": "the fact itself",
+      "allowedIn": []
+    },
+    {
+      "term": "risky",
+      "match": "word",
+      "group": "safety",
+      "why": "Alarm word.",
+      "sayInstead": "the fact itself",
+      "allowedIn": []
+    },
+    {
+      "term": "high-risk",
+      "match": "phrase",
+      "group": "safety",
+      "why": "Alarm word.",
+      "sayInstead": "the fact itself",
+      "allowedIn": []
+    },
+    {
+      "term": "crime",
+      "match": "word",
+      "group": "safety",
+      "why": "LANDAS uses objective factors only (RA 11313; SPEC non-goals).",
+      "sayInstead": "lit streets, open shops",
+      "allowedIn": []
+    },
+    {
+      "term": "\\b(?:safe|safely|safer|safest)\\b(?![-\\s]walk)",
+      "match": "regex",
+      "group": "safety",
+      "why": "LANDAS never claims safety (threat G1, G5). Allowed only in the owner-approved Hatid gloss 'safe-walk sharing' / 'safe walk'. 'Safety' (the page name) does not match.",
+      "sayInstead": "say the fact: 'Crossing with a traffic light', route name 'Easiest', 'lets someone know where you are'",
+      "allowedIn": []
+    },
+    {
+      "term": "safe to cross",
+      "match": "phrase",
+      "group": "safety",
+      "why": "Threat G1: never imply a crossing is safe.",
+      "sayInstead": "Crossing with a traffic light. / Traffic light not checked.",
+      "allowedIn": []
+    },
+    {
+      "term": "cross now",
+      "match": "phrase",
+      "group": "safety",
+      "why": "LANDAS never tells anyone when to cross; we describe what is recorded.",
+      "sayInstead": "The crossing is here.",
+      "allowedIn": []
+    },
+    {
+      "term": "keeps you safe",
+      "match": "phrase",
+      "group": "safety",
+      "why": "Hatid does not protect anyone (research track A §6.2).",
+      "sayInstead": "lets someone know where you are",
+      "allowedIn": []
+    },
+    {
+      "term": "\\b8888\\b",
+      "match": "regex",
+      "group": "safety",
+      "why": "8888 is the government complaints hotline, not an emergency number. Only the Safety page may mention it, as complaints only.",
+      "sayInstead": "Call 911 (emergencies)",
+      "allowedIn": [
+        "safety"
+      ]
+    },
+    {
+      "term": "wheelchair-bound",
+      "match": "phrase",
+      "group": "disability-language",
+      "why": "A wheelchair gives mobility; it does not bind (UN, NCDJ, MSF guidance).",
+      "sayInstead": "wheelchair user, if you use a wheelchair",
+      "allowedIn": []
+    },
+    {
+      "term": "wheelchair bound",
+      "match": "phrase",
+      "group": "disability-language",
+      "why": "Same as wheelchair-bound.",
+      "sayInstead": "wheelchair user",
+      "allowedIn": []
+    },
+    {
+      "term": "confined to a wheelchair",
+      "match": "phrase",
+      "group": "disability-language",
+      "why": "Same as wheelchair-bound.",
+      "sayInstead": "wheelchair user",
+      "allowedIn": []
+    },
+    {
+      "term": "\\bsuffer(?:s|ing)?\\s+from\\b",
+      "match": "regex",
+      "group": "disability-language",
+      "why": "Assumes suffering (NCDA, NCDJ).",
+      "sayInstead": "has, uses, if you use a cane",
+      "allowedIn": []
+    },
+    {
+      "term": "handicapped",
+      "match": "word",
+      "group": "disability-language",
+      "why": "Outdated (NCDJ).",
+      "sayInstead": "describe the need: 'routes without stairs'",
+      "allowedIn": []
+    },
+    {
+      "term": "\\bthe\\s+(?:disabled|blind|deaf|handicapped|elderly)\\b(?![\\s-]+[a-z])",
+      "match": "regex",
+      "group": "disability-language",
+      "why": "Groups people by a condition ('the blind'). 'the blind walker' is fine.",
+      "sayInstead": "persons with disabilities (PWD), blind walkers, seniors",
+      "allowedIn": []
+    },
+    {
+      "term": "special needs",
+      "match": "phrase",
+      "group": "disability-language",
+      "why": "Euphemism (UN, NCDJ).",
+      "sayInstead": "say the need: 'step-free', 'large text'",
+      "allowedIn": []
+    },
+    {
+      "term": "differently abled",
+      "match": "phrase",
+      "group": "disability-language",
+      "why": "Euphemism (UN).",
+      "sayInstead": "persons with disabilities",
+      "allowedIn": []
+    },
+    {
+      "term": "able-bodied",
+      "match": "phrase",
+      "group": "disability-language",
+      "why": "Implies others are not 'normal'.",
+      "sayInstead": "people who walk without aids",
+      "allowedIn": []
+    },
+    {
+      "term": "\\bnormal\\s+(?:people|persons|walkers|users)\\b",
+      "match": "regex",
+      "group": "disability-language",
+      "why": "Implies disabled people are abnormal.",
+      "sayInstead": "Standard (profile), people who walk without aids",
+      "allowedIn": []
+    },
+    {
+      "term": "visually challenged",
+      "match": "phrase",
+      "group": "disability-language",
+      "why": "Euphemism.",
+      "sayInstead": "blind or low-vision",
+      "allowedIn": []
+    },
+    {
+      "term": "victim",
+      "match": "word",
+      "group": "disability-language",
+      "why": "Pity language.",
+      "sayInstead": "the fact: 'person who uses a cane'",
+      "allowedIn": []
+    },
+    {
+      "term": "cripple",
+      "match": "word",
+      "group": "disability-language",
+      "why": "Slur (also crippled).",
+      "sayInstead": "wheelchair user, person with a disability",
+      "allowedIn": []
+    },
+    {
+      "term": "crippled",
+      "match": "word",
+      "group": "disability-language",
+      "why": "Slur.",
+      "sayInstead": "person with a disability",
+      "allowedIn": []
+    },
+    {
+      "term": "invalid",
+      "match": "word",
+      "group": "disability-language",
+      "why": "Slur for a person, and jargon in errors.",
+      "sayInstead": "for errors: 'That code didn't work.'",
+      "allowedIn": []
+    },
+    {
+      "term": "retarded",
+      "match": "word",
+      "group": "disability-language",
+      "why": "Slur (NCDA 2024).",
+      "sayInstead": "person with an intellectual disability",
+      "allowedIn": []
+    },
+    {
+      "term": "oops",
+      "match": "word",
+      "group": "style",
+      "why": "Cute, not calm (DESIGN §12).",
+      "sayInstead": "say what happened: 'Something went wrong on our side.'",
+      "allowedIn": []
+    },
+    {
+      "term": "are you sure",
+      "match": "phrase",
+      "group": "style",
+      "why": "Vague confirmation (ux-copy). Name the action.",
+      "sayInstead": "'Stop sharing your walk?' with 'Stop sharing' / 'Keep sharing'",
+      "allowedIn": []
+    },
+    {
+      "term": "please wait",
+      "match": "phrase",
+      "group": "style",
+      "why": "Says nothing useful.",
+      "sayInstead": "say what is happening: 'Finding ways to walk there'",
+      "allowedIn": []
+    },
+    {
+      "term": "click",
+      "match": "word",
+      "group": "style",
+      "why": "Not everyone clicks; many tap, swipe or use a keyboard.",
+      "sayInstead": "tap, select, choose",
+      "allowedIn": []
+    }
+  ],
+  "patterns": [
+    {
+      "id": "percentage",
+      "regex": "\\b\\d{1,3}(?:[.,]\\d+)?\\s?%|\\bper\\s?cent\\b",
+      "flags": "iu",
+      "why": "No percentages on walker screens (SPEC constraint 12, AC3).",
+      "sayInstead": "Well checked / Partly checked / Not checked yet; '2.1 of 4.2 MB' for downloads",
+      "allowedIn": [
+        "why",
+        "moreInfo",
+        "console",
+        "coverage"
+      ]
+    },
+    {
+      "id": "decimal-confidence",
+      "regex": "(?<![\\d.,])(?:0?\\.\\d{1,4}|1\\.0{1,4})(?![\\d.])",
+      "flags": "iu",
+      "why": "Decimal confidence or probability values ('0.72', '.85').",
+      "sayInstead": "a checked level in words",
+      "allowedIn": []
+    },
+    {
+      "id": "score-out-of",
+      "regex": "\\b\\d{1,3}\\s?(?:/|out of)\\s?(?:5|10|100)\\b",
+      "flags": "iu",
+      "why": "Scores and ratings ('86/100', '4 out of 5').",
+      "sayInstead": "one plain reason",
+      "allowedIn": []
+    },
+    {
+      "id": "iso-timestamp",
+      "regex": "\\b\\d{4}-\\d{2}-\\d{2}(?:[T ]\\d{2}:\\d{2}(?::\\d{2}(?:\\.\\d+)?)?(?:Z|[+-]\\d{2}:?\\d{2})?)?\\b",
+      "flags": "u",
+      "why": "ISO dates and timestamps. Walkers get freshness phrases; dates in More info are written out ('3 December 2026'); the console writes '13 Dec 2026'.",
+      "sayInstead": "Checked last week",
+      "allowedIn": []
+    },
+    {
+      "id": "numeric-date",
+      "regex": "\\b\\d{1,2}/\\d{1,2}/\\d{2,4}\\b",
+      "flags": "iu",
+      "why": "Numeric dates are ambiguous (day/month order).",
+      "sayInstead": "3 December 2026 (More info only)",
+      "allowedIn": []
+    },
+    {
+      "id": "clock-24h",
+      "regex": "\\b(?:[01]?\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d)?\\b(?!\\s?(?:am|pm|a\\.m\\.|p\\.m\\.))",
+      "flags": "iu",
+      "why": "24-hour or bare clock times read as timestamps. Allowed clock times are 12-hour with am/pm, for arrival time and the Hatid viewer only.",
+      "sayInstead": "Arrive 7:52 pm",
+      "allowedIn": [
+        "console"
+      ]
+    },
+    {
+      "id": "relative-timestamp",
+      "regex": "\\b(?:updated|reported|checked|seen|synced)\\s+\\d+\\s*(?:s|secs?|seconds?|m|mins?|minutes?|h|hrs?|hours?)\\s+ago\\b",
+      "flags": "iu",
+      "why": "Minute-level timestamps on the main screen (DESIGN §12.2).",
+      "sayInstead": "Just now / Checked today (exact time in More info)",
+      "allowedIn": [
+        "why",
+        "moreInfo",
+        "console"
+      ]
+    },
+    {
+      "id": "hash-id",
+      "regex": "#\\d{2,}",
+      "flags": "iu",
+      "why": "Report or record numbers ('report #4512').",
+      "sayInstead": "say where it is and what it is",
+      "allowedIn": []
+    },
+    {
+      "id": "uuid",
+      "regex": "\\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\b",
+      "flags": "iu",
+      "why": "Raw database ids.",
+      "sayInstead": "nothing",
+      "allowedIn": []
+    },
+    {
+      "id": "osm-id",
+      "regex": "\\b(?:way|node|relation|[wnr])\\s?/?\\s?\\d{5,}\\b",
+      "flags": "iu",
+      "why": "OpenStreetMap object ids.",
+      "sayInstead": "the street name",
+      "allowedIn": []
+    },
+    {
+      "id": "long-number",
+      "regex": "(?<![\\d.,])\\d{6,}(?![\\d.,])",
+      "flags": "iu",
+      "why": "Long digit runs are ids or raw values, not something to act on.",
+      "sayInstead": "nothing, or a rounded value with a unit",
+      "allowedIn": []
+    },
+    {
+      "id": "label-id",
+      "regex": "\\b(?:id|ref|uid)\\s*[:#=]\\s*\\S+",
+      "flags": "iu",
+      "why": "Labelled ids ('ID: 4512').",
+      "sayInstead": "nothing",
+      "allowedIn": []
+    },
+    {
+      "id": "barrier-ref",
+      "regex": "\\b[A-Z]{1,3}-\\d{3,}\\b",
+      "flags": "u",
+      "why": "Short reference codes ('B-1042') are for officers only.",
+      "sayInstead": "say where it is and what it is",
+      "allowedIn": [
+        "console"
+      ]
+    },
+    {
+      "id": "token",
+      "regex": "(?<![\\w-])[A-Za-z0-9_-]{22,}(?![\\w-])",
+      "flags": "u",
+      "why": "Long tokens or link ids (Hatid ids, keys) must never be shown as text.",
+      "sayInstead": "nothing; share the link with the share sheet",
+      "allowedIn": []
+    },
+    {
+      "id": "coordinates",
+      "regex": "-?\\d{1,3}\\.\\d{4,}\\s*,\\s*-?\\d{1,3}\\.\\d{4,}",
+      "flags": "iu",
+      "why": "Raw coordinates.",
+      "sayInstead": "the street and nearest corner",
+      "allowedIn": [
+        "console"
+      ]
+    },
+    {
+      "id": "error-code",
+      "regex": "\\b(?:error|code|status)\\s*:?\\s*[1-5]\\d{2,}\\b|\\b[45]\\d{2}\\s+error\\b",
+      "flags": "iu",
+      "why": "HTTP or internal error codes.",
+      "sayInstead": "what happened and what to do",
+      "allowedIn": []
+    },
+    {
+      "id": "placeholder-leak",
+      "regex": "\\{[A-Za-z_][\\w]*\\}|\\bundefined\\b|\\bNaN\\b|\\[object Object\\]",
+      "flags": "u",
+      "why": "A placeholder or code value leaked into the rendered text.",
+      "sayInstead": "fix the code",
+      "allowedIn": []
+    },
+    {
+      "id": "exclamation",
+      "regex": "!",
+      "flags": "u",
+      "why": "No exclamation marks (DESIGN §12): calm voice.",
+      "sayInstead": "a full stop",
+      "allowedIn": []
+    },
+    {
+      "id": "safe-near-crossing",
+      "regex": "\\bsaf(?:e|ely|er|est)\\b[^.!?]{0,40}\\bcross|\\bcross\\w*\\b[^.!?]{0,40}\\bsaf(?:e|ely|er|est)\\b",
+      "flags": "iu",
+      "why": "Threat G1: 'safe' near a crossing in any form.",
+      "sayInstead": "describe the crossing's signal and markings",
+      "allowedIn": []
+    },
+    {
+      "id": "all-caps-word",
+      "regex": "\\b(?!LANDAS\\b)(?!HATID\\b)[A-Z]{5,}\\b",
+      "flags": "u",
+      "why": "All-caps words shout and some screen readers spell them letter by letter. Brand wordmarks excepted.",
+      "sayInstead": "sentence case",
+      "allowedIn": [
+        "credits"
+      ]
+    }
+  ]
+}

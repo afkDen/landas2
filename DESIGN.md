@@ -439,7 +439,7 @@ the first three are drawn in the specimen.
 2. **Search.** Sheet goes full height; results list with type icon, area and distance; recent searches; offline
    results marked "From your downloaded area". Empty state: "No match in your downloaded areas. Connect to search all
    of the Philippines."
-3. **Route choice.** Up to three route cards. The card face holds exactly: name (Safest, Balanced, Fastest that fits),
+3. **Route choice.** Up to three route cards. The card face holds exactly: name (Easiest, Balanced, Fastest that fits; "Safest" was dropped in voice because LANDAS never claims safety, threat G1),
    walking time, **one plain headline reason** with its state icon ("Avoids stairs and busy crossings"; "Shorter, but
    parts are not checked yet"), distance and the checked level ("Well checked"). Everything else (the habi strip, the
    fit details line by line, unknowns, the trade-off "5 min longer than the fastest way") sits behind **"Why this
@@ -464,7 +464,7 @@ the first three are drawn in the specimen.
    nearby will be asked to confirm it.").
 7. **Hatid (safe-walk sharing).** Start sheet: who (share link), how long (until arrival, max 6 h), what they will see
    (live position, route, arrival time). Active: a quiet chip "Hatid on · Ana can see your walk" on every guidance
-   screen; stop is one tap. Viewer page (no account): map with the route and the walker's last position, "Updated just now" (or "Not updated for a while" after 5 minutes), arrival time; overdue state uses luyang, never red; a "Call Ana" and a "Call 911" button, with "LANDAS is
+   screen; stop is one tap. Viewer page (no account): map with the route and the walker's last position, "Updated just now" (under 2 minutes), "Updated a few minutes ago" (2 to 5), then "Not updated since 7:58 pm" (voice: a worried contact needs the real age, threat H4; wording in `docs/VOICE.md` §9.3), arrival time; overdue state uses luyang, never red; a "Call Ana" and a "Call 911" button, with "LANDAS is
    a navigation aid, not an emergency service."
 8. **Settings and profile.** Profiles as a list of named cards ("Wheelchair", "Walking home at night"); each limit as
    a plain row ("Ramps: gentle only") with the value and source behind More info ("Up to 1 in 20, from the
@@ -522,12 +522,15 @@ stable keys so other languages can be added later; layouts are tested with every
 
 ### 12.2 Banned on walker screens
 
-Never shown to walkers (allowed in the LGU console with an explanation, in code and in docs). The build adds a lint
-over the English message file that fails on these words in walker-screen keys.
+Never shown to walkers (some are allowed in the LGU console with an explanation; all are fine in code and docs). The
+machine-readable list, with exactly where each term is allowed, is `src/i18n/banned-terms.json` (read by the AC30 test
+and the message-file lint); the writing guide is `docs/VOICE.md`. Updated in voice: "way" and "link" removed (plain
+English the copy needs: "Find another way", "share link"; graph meanings are covered by the other words), "edge" is
+banned except "edge of the sidewalk", and the last five rows were added.
 
 | Don't say | Say |
 |---|---|
-| segment, edge, way, node, link | street, path, part of the route, this corner |
+| segment, edge, node | street, path, part of the route, this corner |
 | confidence, score, 0.72, coverage %, "78% known", tier, Tier 1 | Well checked / Partly checked / Not checked yet |
 | OSM, OpenStreetMap (except the required credit link), Protomaps, PMTiles, Overture, NOAH, PAGASA | "the community map", "the flood map", "the weather service" (names inside credits only) |
 | k-anonymity, suppression, aggregate, heatmap cell | "kept private", "hidden to protect people" |
@@ -538,6 +541,11 @@ over the English message file that fails on these words in walker-screen keys.
 | IDs (report #4512) | nothing; say where it is and what it is |
 | ETA, POI, geofence, reroute | arrival, place, area, "Finding a new way" |
 | danger, unsafe, risky area | the fact itself ("No lights recorded on this street") |
+| safe, safer, safest, "safe to cross", "cross now" (except the Hatid gloss "safe-walk sharing") | the recorded fact ("Crossing with a traffic light"); route name "Easiest" |
+| wheelchair-bound, suffers from, handicapped, "the blind", special needs, differently abled, "normal" people (banned everywhere, console included) | wheelchair user, persons with disabilities (PWD), blind walkers, describe the need |
+| lift | elevator (one word for one thing; Philippine usage) |
+| GPS, geolocation, coordinates, sync, algorithm, API | your location, saved on this phone, backed up |
+| 8888 as an emergency number | "Call 911"; 8888 only on the Safety page, as the complaints hotline |
 
 **Brand-name pattern.** Filipino feature names are brand names, kept untranslated (`translate="no"`), each with a short
 English gloss.

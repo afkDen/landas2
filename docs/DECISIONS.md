@@ -5,6 +5,17 @@
 
 ## 2026-12-13
 
+**Voice guide adopted: open questions resolved.** (1) The Ligtas gloss is **"night walking"**, not
+"night mode": the brief names the profile "Ligtas (Night Walking)" (§0.2) and "Night Mode" is the separate automatic
+dark-hours weighting, so SPEC constraint 8 and VOICE.md are corrected. (2) Route name "Safest" becomes **"Easiest"**
+(LANDAS never claims safety, G1); the specimen fix goes to map. (3) Distances are **rounded meters**, not steps (step
+length varies by person); steps only count stairs; the `landas-plain-copy` skill is updated. (4) **American spelling**
+(meters, curb, color) and **"elevator"**, not "lift", matching Philippine usage. (5) The coverage page is titled "How
+well areas are checked". (6) Lead times (8 s / 30 s), the 2-minute reassurance prompt (Blind & Low Vision only) and the
+Hatid viewer's 2/5-minute steps stay provisional until the persona walkthroughs. (7) The plain-language test,
+translator notes and format helpers are added to map's acceptance. Thin sources (UN term tables, VERA Files guide)
+are flagged in VOICE.md for the walkthrough interviewers.
+
 **Spike results: graph size and OSM coverage, measured on the 2026-12-13 Geofabrik extract (617 MB).**
 *Graph:* 1.47 M walkable ways contract to 2.37 M vertices, 2.86 M edges, 17.4 M shape points, ~123 MB raw nationally;
 Metro Manila ~9 MB raw. *Decision:* ship the whole national graph as z12 tiles on Pages; the per-area-pack fallback
