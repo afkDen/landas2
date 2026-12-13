@@ -4,10 +4,29 @@ LANDAS v2: an open-source, web-based (desktop and mobile, installable PWA on And
 
 ## Run it
 
+Requires Node 22+ and Python 3.12+ (for the data pipeline only).
+
 ```bash
 cp .env.example .env.local   # then fill in values
-# install, dev, test commands are added by the scaffold task
+npm ci
+npm run dev                  # http://localhost:3100 (set PORT to change)
 ```
+
+| Command | What it does |
+|---|---|
+| `npm run verify` | lint, type check, unit tests (fast) |
+| `npm run build` / `npm run preview` | production build and local preview |
+| `npm run test:e2e -- --grep @smoke` | browser tests at phone and desktop size (build first; first time: `npx playwright install chromium`) |
+| `npm run pipeline:test` | data pipeline tests; creates `pipeline/.venv` from `pipeline/requirements.txt` if needed |
+| `npm run lhci` | Lighthouse CI against `lighthouserc.json` |
+
+The community backend (`api/`, `server/`, `db/`) is optional: map, routing, search and guidance run in the browser.
+
+## Licence and data
+
+Code: [GNU AGPL-3.0-or-later](LICENSE). Map data: (c) OpenStreetMap contributors, available under the
+[Open Database Licence (ODbL) 1.0](https://www.openstreetmap.org/copyright). Derived data published by this project stays under ODbL.
+See [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Documents
 
