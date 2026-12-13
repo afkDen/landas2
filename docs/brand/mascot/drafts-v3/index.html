@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LANDAS pawikan: round 3 drafts (matte render)</title>
+<style>
+/* Page tokens: a subset copied from docs/design/specimen.html (DESIGN.md section 2). */
+:root{--font-sans:"Atkinson Hyperlegible Next","Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s6:24px;--s8:32px;--s12:48px;--s16:64px;--r-sm:8px;--r-md:12px;--r-lg:16px}
+:root,[data-theme="light"]{--ground:#ECEFE6;--surface:#FAFBF7;--surface-2:#F1F3EC;--ink:#172026;--ink-2:#46524F;--ink-3:#8A938E;
+  --line:#D3D8CE;--tayum:#075E80;--on-tayum:#FFFFFF;--map-land:#E8EBE2;--map-road:#FFFFFF;--map-casing:#CDD3C8;--map-water:#BCD3DB}
+[data-theme="dark"]{--ground:#111715;--surface:#18201D;--surface-2:#1E2724;--ink:#E7ECE5;--ink-2:#A9B4AE;--ink-3:#6B7871;
+  --line:#2A3430;--tayum:#5DB3D9;--on-tayum:#0B1418;--map-land:#141B18;--map-road:#232C28;--map-casing:#2E3833;--map-water:#0F2630}
+[data-theme="night"]{--ground:#0B0F17;--surface:#121826;--surface-2:#171E2E;--ink:#D9D3C2;--ink-2:#A39E90;--ink-3:#666B7A;
+  --line:#1F2635;--tayum:#5A9FC0;--on-tayum:#0B0F17;--map-land:#0D121B;--map-road:#161C29;--map-casing:#1F2635;--map-water:#0A1A26}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ground);color:var(--ink);font:400 18px/1.5 var(--font-sans)}
+main{max-width:1200px;margin:0 auto;padding:var(--s12) var(--s4) var(--s16)}
+h1{font-size:2rem;line-height:1.15;margin:0 0 var(--s3)}
+h2{font-size:1.5rem;line-height:1.2;margin:var(--s16) 0 var(--s3)}
+h3{font-size:1.125rem;margin:0 0 var(--s1)}
+p{margin:0 0 var(--s3);max-width:68ch}
+.lead{font-size:1.25rem;color:var(--ink-2)}
+a{color:var(--tayum)}
+.small{font-size:.875rem;color:var(--ink-2)}
+.grid{display:grid;gap:var(--s4)}
+.cards{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:var(--s4)}
+.card img{display:block;width:100%;max-width:220px;height:auto;margin:0 auto var(--s3)}
+.tag{display:inline-block;font-size:.875rem;font-weight:700;color:var(--ink-2);border:1px solid var(--line);border-radius:6px;padding:0 6px;margin-bottom:var(--s2)}
+.rec{border:2px solid var(--tayum)}
+.sizes{display:grid;grid-template-columns:130px repeat(3,minmax(0,1fr));gap:var(--s2);align-items:stretch;margin-bottom:var(--s3)}
+@media (max-width:900px){.sizes{grid-template-columns:1fr}}
+.rowlabel{font-weight:700;align-self:center}
+.tile{border-radius:var(--r-md);padding:var(--s3);display:flex;flex-wrap:wrap;gap:var(--s3);align-items:flex-end;background:var(--ground);border:1px solid var(--line);color:var(--ink)}
+.tile figure{margin:0;text-align:center}
+.tile figcaption{font-size:.75rem;color:var(--ink-2);margin-top:2px}
+.tile img{display:block;margin:0 auto}
+img.sil{filter:brightness(0)}
+[data-theme="dark"] img.sil,[data-theme="night"] img.sil{filter:brightness(0) invert(.92)}
+table{border-collapse:collapse;width:100%;background:var(--surface);border-radius:var(--r-md);overflow:hidden}
+th,td{text-align:left;vertical-align:top;padding:var(--s2) var(--s3);border-bottom:1px solid var(--line);font-size:1rem}
+.tablewrap{overflow-x:auto}
+.ctx{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s4)}
+@media (max-width:900px){.ctx{grid-template-columns:1fr}}
+.phone{background:var(--ground);border:1px solid var(--line);border-radius:20px;padding:var(--s4);color:var(--ink)}
+.empty{background:var(--surface);border-radius:var(--r-lg);padding:var(--s8) var(--s4);text-align:center}
+.empty img{display:block;width:96px;height:96px;margin:0 auto var(--s4)}
+.empty p{margin:0 auto var(--s4);max-width:28ch}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 var(--s4);border-radius:var(--r-sm);
+  background:var(--tayum);color:var(--on-tayum);font:700 1rem/1.1 var(--font-sans);border:0}
+.why{background:var(--surface);border-radius:var(--r-lg);padding:var(--s4);margin-top:var(--s4)}
+.why h3{font-size:1.25rem;margin-bottom:var(--s3)}
+.why .first{display:flex;gap:var(--s3);align-items:flex-start}
+.why .first img{flex:0 0 36px;width:36px;height:36px;margin-top:-2px}
+.why ul{margin:var(--s3) 0 0;padding-left:1.2em;color:var(--ink-2)}
+/* the quiet corner presence: a small resting turtle at the edge of a calm panel, with a little "z z z" */
+.corner{position:relative;background:var(--surface);border-radius:var(--r-lg);padding:var(--s4) var(--s4) var(--s12);margin-top:var(--s4)}
+.corner h3{margin:0 0 var(--s2)}
+.corner p{margin:0;color:var(--ink-2);max-width:24ch}
+.corner .rest{position:absolute;right:10px;bottom:6px;width:64px;height:64px}
+.zzz{position:absolute;right:16px;bottom:58px;font:700 11px/1 var(--font-sans);color:var(--ink-3);letter-spacing:.04em;pointer-events:none}
+.zzz span{position:absolute;opacity:0;animation:z 6s ease-out infinite}
+.zzz span:nth-child(1){right:0;bottom:0}
+.zzz span:nth-child(2){right:-7px;bottom:8px;font-size:12.5px;animation-delay:1.2s}
+.zzz span:nth-child(3){right:-15px;bottom:17px;font-size:14px;animation-delay:2.4s}
+@keyframes z{0%{opacity:0;transform:translateY(3px)}20%{opacity:.85}60%{opacity:.85}100%{opacity:0;transform:translateY(-4px)}}
+@media (prefers-reduced-motion:reduce){.zzz span{animation:none;opacity:.85}}
+.capture .zzz span{animation:none;opacity:.85}
+.mapbox{position:relative;width:220px;height:140px;border-radius:var(--r-md);overflow:hidden;background:var(--map-land)}
+.mapbox .road{position:absolute;left:-10px;right:-10px;top:62px;height:14px;background:var(--map-road);box-shadow:0 0 0 2px var(--map-casing);transform:rotate(-8deg)}
+.mapbox .water{position:absolute;right:-30px;bottom:-40px;width:120px;height:90px;border-radius:50%;background:var(--map-water)}
+.mapbox .marker{position:absolute;left:92px;top:44px;width:40px;height:40px;border-radius:10px;background:var(--surface);
+  box-shadow:0 1px 2px rgb(23 32 38/.2),0 2px 6px rgb(23 32 38/.14);display:grid;place-items:center}
+.mapbox .marker img{width:30px;height:30px}
+.iconrow{display:flex;flex-wrap:wrap;gap:var(--s6);align-items:flex-end}
+.appicon{display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#FAFBF7,#DDE3D6);border-radius:22%}
+.launcher{background:linear-gradient(160deg,#3b4a5a,#1b2430);border-radius:var(--r-lg);padding:var(--s6);display:flex;gap:var(--s6);align-items:flex-end;flex-wrap:wrap}
+.launcher figure{margin:0;text-align:center;color:#fff;font-size:.8rem}
+</style>
+</head>
+<body>
+<main>
+<h1>The pawikan, round 3: one soft, matte, sleepy turtle</h1>
+<p class="lead">Four Blender drafts of a simpler, chubbier, matte turtle, to pick from. Earlier rounds: <a href="../drafts/index.html">round 1 (flat)</a> and <a href="../drafts-v2/index.html">round 2 (2.5D, render and vector)</a>.</p>
+
+<section aria-labelledby="feel">
+<h2 id="feel">The feeling we are matching, and what stays ours</h2>
+<p><strong>What creates the feeling</strong> (from the round 1 look at Thocci, recorded in <code>README.md</code>; not looked at again): one simple, heavy, rounded shape that reads from its outline alone, very still, small inside a lot of quiet space, with tiny closed eyes and one slow, small sign of life, so it asks nothing of you.</p>
+<p><strong>What is ours:</strong> a sea turtle from green-turtle anatomy (dome shell, small blunt head, flat paddle fore-flippers), our own teal palette and light, our own pose and proportions. No shape, pose, colour, eye style or animation is borrowed.</p>
+</section>
+
+<section aria-labelledby="drafts">
+<h2 id="drafts">The four drafts</h2>
+<p>All four are the same scripted model (<code>pipeline/brand/pawikan3_blender.py</code>) with different proportions, shell detail and pose. Matte finish: roughness 0.88, very low specular, a little sheen. One very large soft key from the upper left, a soft fill, a gentle cool rim and a soft contact shadow.</p>
+<div class="grid cards">
+  <div class="card"><span class="tag">A</span><img src="render/a-light-t.png" width="220" height="220" alt="Draft A: a tall, round, plain dome shell with a small head and short paddle flippers"><h3>A. Bilog (round)</h3><p class="small">The chunkiest: a tall soft dome, the smallest head, plain shell, short paddles. The most blob-like.</p></div>
+  <div class="card rec"><span class="tag">B, recommended</span><img src="render/b-light-t.png" width="220" height="220" alt="Draft B: a lower, wider dome with faint plate lines, a rounder head and longer paddle flippers"><h3>B. Pahinga (resting)</h3><p class="small">Medium chunky: a lower, wider dome with barely-there plate lines, a rounder head, longer paddles. The clearest sea turtle.</p></div>
+  <div class="card"><span class="tag">C</span><img src="render/c-light-t.png" width="220" height="220" alt="Draft C: a round dome, head low with the chin on the ground, flippers folded back"><h3>C. Tulog (asleep)</h3><p class="small">The sleepiest: the roundest dome, chin down on the ground, flippers folded back along the body. A sleeping pose, not the default.</p></div>
+  <div class="card"><span class="tag">D</span><img src="render/d-light-t.png" width="220" height="220" alt="Draft D: the turtle seen from above, heading up and to the right, with four paddle flippers"><h3>D. Lakad (heading)</h3><p class="small">B's body from above and behind, heading up and to the right: the app-icon pose. No eyes from above.</p></div>
+</div>
+</section>
+
+<section aria-labelledby="sizes">
+<h2 id="sizes">Sizes and silhouettes on every ground</h2>
+<p>Each draft at 192, 96, 48 and 32 px, then its silhouette at 48 px filled in one colour (black on light, pale on the dark grounds), on light, dark and low glare. Each theme has its own render. Below 24 px a simple drawing will be used instead (step 4, after the pick).</p>
+<div id="sizerows"></div>
+</section>
+
+<section aria-labelledby="ui">
+<h2 id="ui">Beside the real screens</h2>
+<p>Draft B in an empty screen (96 px), a "Why this route?" panel (36 px) and a quiet corner presence (64 px, resting, with a small "z z z"), in light, dark and low glare.</p>
+<div class="ctx" id="phones"></div>
+<p class="small" style="margin-top:var(--s3)">A and C in the same empty screen, light:</p>
+<div class="ctx" id="phones-ac"></div>
+</section>
+
+<section aria-labelledby="icon">
+<h2 id="icon">App icon and map-marker size (checks only)</h2>
+<p>Draft D on the pale icon ground at 96 and 48, and on a dark home screen. The turtle never goes on the map; the marker box only checks that the shape holds at about 30 px.</p>
+<div class="iconrow" style="margin-bottom:var(--s4)">
+  <div class="appicon" style="width:96px;height:96px"><img src="render/d-light-t.png" width="80" height="80" alt=""></div>
+  <div class="appicon" style="width:48px;height:48px"><img src="render/d-light-t.png" width="40" height="40" alt=""></div>
+  <div class="launcher"><figure><div class="appicon" style="width:64px;height:64px;border-radius:50%"><img src="render/d-light-t.png" width="48" height="48" alt=""></div>LANDAS</figure>
+    <figure><div class="appicon" style="width:64px;height:64px"><img src="render/d-light-t.png" width="54" height="54" alt=""></div>LANDAS</figure></div>
+</div>
+<div class="iconrow" id="markers"></div>
+</section>
+
+<section aria-labelledby="numbers">
+<h2 id="numbers">Numbers</h2>
+<div class="tablewrap"><table>
+<thead><tr><th>Measure</th><th>Value</th><th>Note</th></tr></thead>
+<tbody>
+<tr><td>Render time, one 512 px still</td><td>11.6 to 14.0 s</td><td>Cycles on the CPU, 64 samples, denoised; plus 1.5 to 1.8 s for the shadow-free silhouette pass and about 7 s of Blender start-up per run</td></tr>
+<tr><td>Render time, one 384 px loop frame</td><td>4.0 to 4.6 s</td><td>32 samples, denoised; a 24-frame loop is about 2 minutes per theme, about 6 minutes for all three</td></tr>
+<tr><td>Draft PNG, 512 px, lossless</td><td>137 to 159 KB</td><td>Draft only. The final assets will be AVIF and WebP at 1x and 2x of the display size, with a PNG fallback</td></tr>
+</tbody></table></div>
+</section>
+
+<section aria-labelledby="rec">
+<h2 id="rec">Recommendation</h2>
+<p><strong>B. Pahinga as the character, with D as the app-icon pose, and C's chin-down head as the "sleeping" loop.</strong> B keeps the chunky, quiet blob and is still the clearest sea turtle at 48 and 32 px, because its longer flat paddles carry the "sea" in the silhouette. A is a little more of a bun and its short paddles start to read as feet. C is the sleepiest, but with folded flippers it could be any turtle. B's faint plate lines vanish below 96 px, so they add calm detail only where there is room.</p>
+<p class="small">Rebuild: the Blender command at the top of <code>pipeline/brand/pawikan3_blender.py</code> (drafts A to D, themes light, dark and lowglare), then <code>python pipeline/brand/crop-drafts-v3.py</code> and <code>node pipeline/brand/shoot-drafts-v3.mjs</code>. Licence: "LANDAS pawikan mascot" by the LANDAS project, licensed CC BY 4.0.</p>
+</section>
+</main>
+<script>
+const grounds = [['light', 'Light'], ['dark', 'Dark'], ['night', 'Low glare']];
+const suf = { light: 'light', dark: 'dark', night: 'lowglare' };
+const drafts = [['a', 'A. Bilog'], ['b', 'B. Pahinga'], ['c', 'C. Tulog'], ['d', 'D. Lakad']];
+const rows = document.getElementById('sizerows');
+for (const [k, name] of drafts) {
+  const row = document.createElement('div'); row.className = 'sizes';
+  row.innerHTML = `<div class="rowlabel">${name}</div>` + grounds.map(([t, label]) =>
+    `<div class="tile" data-theme="${t}" role="group" aria-label="${name}, ${label}">` +
+    [192, 96, 48, 32].map(s => `<figure><img src="render/${k}-${suf[t]}-t.png" width="${s}" height="${s}" alt=""><figcaption>${s}</figcaption></figure>`).join('') +
+    `<figure><img class="sil" src="render/${k}-sil-t.png" width="48" height="48" alt=""><figcaption>outline 48</figcaption></figure></div>`).join('');
+  rows.append(row);
+}
+const screen = (t, k) =>
+  `<div class="phone" data-theme="${t}">` +
+  `<div class="empty"><img src="render/${k}-${suf[t]}-t.png" width="96" height="96" alt=""><p>No saved places yet. Tap the heart on a place to keep it here.</p><span class="btn">Search for a place</span></div>` +
+  (k === 'b' ? `<div class="why"><h3>Why this route?</h3><div class="first"><img src="render/b-${suf[t]}-t.png" width="36" height="36" alt=""><p style="margin:0">This way takes 3 minutes longer, but there are no steps.</p></div>` +
+  `<ul><li>The crossing at Taft has a ramp. Fits you.</li><li>We don't know the curb at the last corner yet.</li></ul></div>` +
+  `<div class="corner"><h3>Saved for offline</h3><p>Manila and Quezon City are ready to use without signal.</p>` +
+  `<img class="rest" src="render/b-${suf[t]}-t.png" width="64" height="64" alt=""><div class="zzz" aria-hidden="true"><span>z</span><span>z</span><span>z</span></div></div>` : '') +
+  `</div>`;
+document.getElementById('phones').innerHTML = grounds.map(([t]) => screen(t, 'b')).join('');
+document.getElementById('phones-ac').innerHTML = screen('light', 'a') + screen('light', 'c');
+document.getElementById('markers').innerHTML = ['b', 'd'].flatMap(k => grounds.map(([t, label]) =>
+  `<div role="group" aria-label="${k.toUpperCase()} at marker size, ${label}"><div class="mapbox" data-theme="${t}"><div class="water"></div><div class="road"></div>` +
+  `<div class="marker"><img src="render/${k}-${suf[t]}-t.png" width="30" height="30" alt=""></div></div><p class="small" style="margin:4px 0 0">${k.toUpperCase()}, ${label}</p></div>`)).join('');
+Promise.all([...document.images].map(i => i.decode().catch(() => {}))).then(() => { document.documentElement.dataset.ready = '1'; });
+</script>
+</body>
+</html>
