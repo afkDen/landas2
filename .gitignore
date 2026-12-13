@@ -24,3 +24,9 @@ test-results/
 .DS_Store
 Thumbs.db
 *.log
+
+# pipeline inputs/outputs (large)
+data/raw/
+data/build/
+pipeline/.venv/
+__pycache__/
