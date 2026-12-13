@@ -1,0 +1,47 @@
+n1 v1 x123.8900 y10.3000
+n2 v1 x123.8910 y10.3000
+n3 v1 x123.8920 y10.3000 Thighway=crossing,crossing:markings=zebra,crossing:island=no
+n4 v1 x123.8930 y10.3000
+n5 v1 x123.8940 y10.3000
+n6 v1 x123.8950 y10.3000
+n10 v1 x123.8920 y10.3001 Tkerb=lowered,kerb:height=0.02
+n11 v1 x123.8920 y10.2999 Tkerb=raised,kerb:height=15%20%cm
+n13 v1 x123.8900 y10.3010
+n14 v1 x123.8900 y10.3020
+n15 v1 x123.8910 y10.3020
+n16 v1 x123.8910 y10.3010
+n20 v1 x123.8960 y10.3000
+n21 v1 x123.8970 y10.3000
+n22 v1 x123.8980 y10.3000
+n23 v1 x123.8990 y10.3000
+n24 v1 x123.9000 y10.3000 Tbarrier=bollard
+n25 v1 x123.9010 y10.3000
+n26 v1 x123.9020 y10.3000
+n900 v1 x123.8500 y10.2500
+n901 v1 x123.9500 y10.2500
+n902 v1 x123.9500 y10.3500
+n903 v1 x123.8500 y10.3500
+n910 v1 x123.8700 y10.2800
+n911 v1 x123.9300 y10.2800
+n912 v1 x123.9300 y10.3200
+n913 v1 x123.8700 y10.3200
+n920 v1 x123.8950 y10.2800
+n921 v1 x123.8950 y10.3200
+w1 v1 Thighway=primary,name=Osmen%303%a%20%Boulevard,sidewalk:left=yes,sidewalk:right=no,lit=sunset-sunrise Nn1,n2,n3
+w2 v1 Thighway=secondary,sidewalk:both=separate Nn3,n4
+w3 v1 Thighway=residential,sidewalk=yes,surface=asphalt,sidewalk:width=1%2c%5 Nn4,n5
+w4 v1 Thighway=footway,footway=crossing,kerb=lowered Nn10,n3,n11
+w5 v1 Thighway=steps,ramp:wheelchair=no,incline=down Nn5,n6
+w6 v1 Thighway=footway,covered=arcade,lit=no,smoothness=bad,surface=sett Nn6,n20
+w7 v1 Thighway=footway,area=yes Nn13,n14,n15,n16,n13
+w8 v1 Thighway=path,width=narrow,incline=12%b0% Nn20,n21
+w9 v1 Thighway=footway,tunnel=yes Nn21,n22
+w10 v1 Thighway=cycleway Nn22,n23
+w11 v1 Thighway=cycleway,foot=designated Nn22,n23,n24,n25
+w12 v1 Thighway=track,surface=gravel,tactile_paving=no Nn25,n26
+w900 v1 Nn900,n901,n902,n903,n900
+w910 v1 Nn910,n911,n912,n913,n910
+w920 v1 Nn920,n911,n912,n921,n920
+r900 v1 Ttype=boundary,boundary=administrative,admin_level=3,name=Central%20%Visayas,ref=0700000000 Mw900@outer
+r910 v1 Ttype=boundary,boundary=administrative,admin_level=6,name=Cebu%20%City,ref=0730600000,border_type=highly_urbanized_city Mw910@outer
+r920 v1 Ttype=boundary,boundary=administrative,admin_level=10,name=Santo%20%Nin%303%o,ref=0730600050 Mw920@outer

@@ -1,0 +1,367 @@
+"""Build z12 pedestrian graph tiles (and coverage.json) from an OSM file with pyosmium.
+
+Pass A (no locations): routing-relevant nodes -> node attribute records; walkable ways -> node use counts.
+  A vertex is a node used twice or more (way ends count double, as in pipeline/spike_graph_size.py), or a node
+  with a routing-relevant record (crossing, kerb, elevator, barrier, tactile paving).
+Pass B (locations + admin boundary areas): each walkable way is cut at vertices into edges (shape points kept,
+  length in decimetres); closed ways are also cut at their middle node so no edge is a self-loop.
+Tiling: an edge belongs to the z12 tile of each endpoint; an edge crossing a tile border is stored in both tiles,
+  with the far endpoint as a ghost node that carries its OSM id and home tile offset (docs/graph-format.md).
+"""
+import json
+import math
+import os
+import time
+from array import array
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import numpy as np
+import osmium
+
+from . import attrs as A
+from . import fmt
+from .text import has_combining_marks, nfc
+from .tiles import N, tile_of, tiles_of
+
+ADMIN_LEVELS = {"3": "region", "6": "city", "10": "barangay"}
+METRO_MANILA_BBOX = (120.90, 14.34, 121.14, 14.79)
+M_PER_E7_DEG = 2 * math.pi * 6371008.8 / 360 / 1e7  # metres per 1e-7 degree of latitude (mean sphere)
+
+
+class Interner:
+    def __init__(self):
+        self.index: dict = {}
+        self.items: list = []
+
+    def __call__(self, item) -> int:
+        i = self.index.get(item)
+        if i is None:
+            i = self.index[item] = len(self.items)
+            self.items.append(item)
+        return i
+
+
+@dataclass
+class Graph:
+    """All edges of the build, as column arrays (numpy after `finish`)."""
+    attrs: Interner = field(default_factory=Interner)
+    strings: Interner = field(default_factory=Interner)
+    tagged_ids: array = field(default_factory=lambda: array("q"))
+    tagged_attr: array = field(default_factory=lambda: array("I"))
+    cols: dict = field(default_factory=lambda: {
+        "from": array("q"), "to": array("q"), "fx": array("i"), "fy": array("i"), "tx": array("i"),
+        "ty": array("i"), "len": array("I"), "attr": array("I"), "name": array("i"), "way": array("q"),
+        "seq": array("I"), "count": array("I"), "sx": array("i"), "sy": array("i")})
+    boundaries: list = field(default_factory=list)  # (level, osm_ref, tags, shapely geometry)
+    stats: dict = field(default_factory=dict)
+
+    def np(self, k):
+        return np.frombuffer(self.cols[k], dtype=self.cols[k].typecode).astype(np.int64)
+
+
+def _seg_len_m(x1, y1, x2, y2) -> float:
+    c = math.cos(math.radians((y1 + y2) * 0.5e-7))
+    return math.hypot((x2 - x1) * c, y2 - y1) * M_PER_E7_DEG
+
+
+def read_graph(path: str, with_boundaries: bool = True, log=print) -> Graph:
+    g = Graph()
+    t0 = time.time()
+    # ---- pass A
+    node_attr: dict[int, int] = {}
+    refs = array("q")
+    ends = array("q")
+    ways = 0
+    fp = osmium.FileProcessor(path, osmium.osm.NODE | osmium.osm.WAY) \
+        .with_filter(osmium.filter.KeyFilter(*A.NODE_KEYS).enable_for(osmium.osm.NODE)) \
+        .with_filter(osmium.filter.KeyFilter("highway").enable_for(osmium.osm.WAY))
+    for o in fp:
+        if o.is_node():
+            rec = A.node_attrs(dict(o.tags))
+            if rec is not None:
+                node_attr[o.id] = g.attrs(rec)
+        elif A.edge_kind(dict(o.tags)) is not None:
+            r = [n.ref for n in o.nodes]
+            if len(r) < 2:
+                continue
+            ways += 1
+            refs.extend(r)
+            ends.append(r[0])
+            ends.append(r[-1])
+    all_refs = np.concatenate([np.frombuffer(refs, dtype=np.int64), np.frombuffer(ends, dtype=np.int64)])
+    uniq, counts = np.unique(all_refs, return_counts=True)
+    del all_refs, refs, ends
+    vertices = set(uniq[counts >= 2].tolist())
+    t_ids = np.fromiter(sorted(node_attr), dtype=np.int64, count=len(node_attr))
+    t_ids = t_ids[np.isin(t_ids, uniq)]  # only tagged nodes that lie on a walkable way
+    del uniq, counts
+    tagged: dict[int, int] = {}
+    for nid in t_ids.tolist():
+        aid = node_attr[nid]
+        vertices.add(nid)
+        tagged[nid] = aid
+        g.tagged_ids.append(nid)
+        g.tagged_attr.append(aid)
+    del node_attr, t_ids
+    log(f"pass A {time.time() - t0:.0f}s: walkable ways {ways:,}, vertices {len(vertices):,}, "
+        f"tagged nodes on ways {len(tagged):,}")
+
+    # ---- pass B
+    t1 = time.time()
+    c = g.cols
+    f_from, f_to, f_fx, f_fy, f_tx, f_ty = c["from"].append, c["to"].append, c["fx"].append, c["fy"].append, \
+        c["tx"].append, c["ty"].append
+    f_len, f_attr, f_name, f_way, f_seq, f_count = c["len"].append, c["attr"].append, c["name"].append, \
+        c["way"].append, c["seq"].append, c["count"].append
+    sx_ext, sy_ext = c["sx"].extend, c["sy"].extend
+    skipped = 0
+    wkb = osmium.geom.WKBFactory()
+    fp = osmium.FileProcessor(path).with_locations() \
+        .with_filter(osmium.filter.EntityFilter(osmium.osm.WAY | osmium.osm.AREA)) \
+        .with_filter(osmium.filter.KeyFilter("highway").enable_for(osmium.osm.WAY))
+    if with_boundaries:
+        fp = fp.with_areas(osmium.filter.TagFilter(("boundary", "administrative")))
+    import shapely
+    for o in fp:
+        if o.is_area():
+            level = o.tags.get("admin_level")
+            if level in ADMIN_LEVELS and "name" in o.tags:
+                try:
+                    geom = shapely.from_wkb(bytes.fromhex(wkb.create_multipolygon(o)))
+                except Exception:  # noqa: BLE001 - broken multipolygons are skipped and counted
+                    g.stats["boundaries_failed"] = g.stats.get("boundaries_failed", 0) + 1
+                    continue
+                ref = ("w" if o.from_way() else "r") + str(o.orig_id())
+                keep = {k: nfc(o.tags.get(k)) for k in ("name", "ref", "border_type", "admin_level")
+                        if o.tags.get(k)}
+                g.boundaries.append((ADMIN_LEVELS[level], ref, keep, geom))
+            continue
+        tags = dict(o.tags)
+        kind = A.edge_kind(tags)
+        if kind is None:
+            continue
+        try:
+            pts = [(n.ref, n.x, n.y) for n in o.nodes]
+        except osmium.InvalidLocationError:
+            skipped += 1
+            continue
+        dedup = [pts[0]]
+        for p in pts[1:]:
+            if p[0] != dedup[-1][0]:
+                dedup.append(p)
+        n = len(dedup)
+        if n < 2:
+            continue
+        closed = dedup[0][0] == dedup[-1][0]
+        mid = n // 2 if closed else -1
+        on_way = [g.attrs.items[tagged[p[0]]] for p in dedup if p[0] in tagged] if kind == A.K_CROSSING else ()
+        aid = g.attrs(A.way_attrs(tags, kind, on_way))
+        name = nfc(tags.get("name"))
+        nid = -1 if name is None else g.strings(name)
+        wid = o.id
+        start = 0
+        acc = 0.0
+        px, py = dedup[0][1], dedup[0][2]
+        for i in range(1, n):
+            ref, x, y = dedup[i]
+            acc += _seg_len_m(px, py, x, y)
+            px, py = x, y
+            if i == n - 1 or i == mid or ref in vertices:
+                s = dedup[start]
+                f_from(s[0]); f_fx(s[1]); f_fy(s[2])
+                f_to(ref); f_tx(x); f_ty(y)
+                f_len(int(round(acc * 10))); f_attr(aid); f_name(nid); f_way(wid); f_seq(start)
+                f_count(i - start - 1)
+                if i - start > 1:
+                    inner = dedup[start + 1:i]
+                    sx_ext(p[1] for p in inner)
+                    sy_ext(p[2] for p in inner)
+                start = i
+                acc = 0.0
+    for s in g.strings.items:
+        if has_combining_marks(s):
+            g.stats["names_with_combining_marks"] = g.stats.get("names_with_combining_marks", 0) + 1
+    g.stats.update(walkable_ways=ways, ways_missing_locations=skipped, edges=len(c["from"]),
+                   shape_points=len(c["sx"]), attr_records=len(g.attrs.items), strings=len(g.strings.items),
+                   boundaries=len(g.boundaries))
+    log(f"pass B {time.time() - t1:.0f}s: edges {len(c['from']):,}, shape points {len(c['sx']):,}, "
+        f"attr records {len(g.attrs.items):,}, boundaries {len(g.boundaries):,}")
+    return g
+
+
+def _morton(x: np.ndarray, y: np.ndarray) -> np.ndarray:
+    def spread(v):
+        v = v.astype(np.uint64) & np.uint64(0xFFFF)
+        v = (v | (v << np.uint64(8))) & np.uint64(0x00FF00FF)
+        v = (v | (v << np.uint64(4))) & np.uint64(0x0F0F0F0F)
+        v = (v | (v << np.uint64(2))) & np.uint64(0x33333333)
+        v = (v | (v << np.uint64(1))) & np.uint64(0x55555555)
+        return v
+    qx = ((x - x.min()) >> 4) if x.size else x
+    qy = ((y - y.min()) >> 4) if y.size else y
+    return spread(np.minimum(qx, 0xFFFF)) | (spread(np.minimum(qy, 0xFFFF)) << np.uint64(1))
+
+
+def write_tiles(g: Graph, outdir: Path, extract_date: int, log=print) -> dict:
+    """Write graph/{x}/{y}.bin (gzip) and graph/tiles.json; return size stats."""
+    t0 = time.time()
+    fid, tid = g.np("from"), g.np("to")
+    fx, fy, tx, ty = g.np("fx"), g.np("fy"), g.np("tx"), g.np("ty")
+    elen, eattr, ename, eway, eseq, ecount = g.np("len"), g.np("attr"), g.np("name"), g.np("way"), g.np("seq"), \
+        g.np("count")
+    sx, sy = g.np("sx"), g.np("sy")
+    eoff = np.cumsum(ecount) - ecount
+    ftx, fty = tiles_of(fx, fy)
+    ttx, tty = tiles_of(tx, ty)
+    fkey, tkey = ftx * N + fty, ttx * N + tty
+    cross = fkey != tkey
+    rows = np.concatenate([np.arange(fid.size), np.nonzero(cross)[0]])
+    keys = np.concatenate([fkey, tkey[cross]])
+    order = np.argsort(keys, kind="stable")
+    rows, keys = rows[order], keys[order]
+    bounds = np.flatnonzero(np.diff(keys)) + 1
+    starts = np.concatenate([[0], bounds])
+    ends_ = np.concatenate([bounds, [keys.size]])
+    tagged_ids = np.frombuffer(g.tagged_ids, dtype=np.int64)
+    tagged_attr = np.frombuffer(g.tagged_attr, dtype=np.uint32).astype(np.int64)
+    srt = np.argsort(tagged_ids)
+    tagged_ids, tagged_attr = tagged_ids[srt], tagged_attr[srt]
+    attr_items, str_items = g.attrs.items, g.strings.items
+    oh_of_attr = np.array([-1 if a.opening_hours is None else g.strings(a.opening_hours) for a in attr_items],
+                          dtype=np.int64)
+    str_items = g.strings.items
+
+    gdir = outdir / "graph"
+    gdir.mkdir(parents=True, exist_ok=True)
+    index = []
+    total_raw = total_gz = 0
+    for s, e in zip(starts, ends_):
+        key = int(keys[s])
+        x, y = key // N, key % N
+        idx = rows[s:e]
+        f_ids, t_ids = fid[idx], tid[idx]
+        ids = np.concatenate([f_ids, t_ids])
+        xs, ys = np.concatenate([fx[idx], tx[idx]]), np.concatenate([fy[idx], ty[idx]])
+        homes = np.concatenate([fkey[idx], tkey[idx]])
+        u, first = np.unique(ids, return_index=True)
+        ux, uy, uhome = xs[first], ys[first], homes[first]
+        inside = uhome == key
+        mort = _morton(ux, uy)
+        perm = np.lexsort((u, mort, ~inside))  # internal first, then ghosts; each in Morton order
+        local = np.empty(u.size, dtype=np.int64)
+        local[perm] = np.arange(u.size)
+        n_internal = int(inside.sum())
+        # node attributes
+        if tagged_ids.size:
+            pos = np.minimum(np.searchsorted(tagged_ids, u), tagged_ids.size - 1)
+            n_attr_g = np.where(tagged_ids[pos] == u, tagged_attr[pos], -1)
+        else:
+            n_attr_g = np.full(u.size, -1, dtype=np.int64)
+        # id entries: ghosts + internal endpoints of border-crossing edges
+        cr = cross[idx]
+        border_ids = np.unique(np.concatenate([f_ids[cr], t_ids[cr]]))
+        need = np.isin(u, border_ids) | ~inside
+        id_local = local[need]
+        o = np.argsort(id_local)
+        id_local = id_local[o]
+        id_osm = u[need][o]
+        hk = uhome[need][o]
+        id_tdx = np.where(hk == key, 0, hk // N - x)
+        id_tdy = np.where(hk == key, 0, hk % N - y)
+        # edges
+        e_from = local[np.searchsorted(u, f_ids)]
+        e_to = local[np.searchsorted(u, t_ids)]
+        e_way, e_seq = eway[idx], eseq[idx]
+        eo = np.lexsort((e_seq, e_way, e_to, e_from))
+        idx, e_from, e_to, e_way, e_seq = idx[eo], e_from[eo], e_to[eo], e_way[eo], e_seq[eo]
+        # attribute table and strings (local, ordered by global id for determinism)
+        node_attr_sorted = np.full(u.size, -1, dtype=np.int64)
+        node_attr_sorted[local] = n_attr_g
+        used_attr = np.unique(np.concatenate([eattr[idx], node_attr_sorted[node_attr_sorted >= 0]]))
+        a_local = lambda v: np.where(v >= 0, np.searchsorted(used_attr, v), -1)  # noqa: E731
+        names = ename[idx]
+        used_str = np.unique(np.concatenate([names[names >= 0], oh_of_attr[used_attr][oh_of_attr[used_attr] >= 0]]))
+        s_local = np.where(names >= 0, np.searchsorted(used_str, names), -1)
+        # shapes in edge order
+        cnt = ecount[idx]
+        tot = int(cnt.sum())
+        if tot:
+            base = np.repeat(eoff[idx] - (np.cumsum(cnt) - cnt), cnt) + np.arange(tot)
+            shx, shy = sx[base], sy[base]
+        else:
+            shx = shy = np.empty(0, dtype=np.int64)
+        nx_, ny_ = np.empty(u.size, np.int64), np.empty(u.size, np.int64)
+        nx_[local], ny_[local] = ux, uy
+        body = fmt.encode(
+            x, y, extract_date, [str_items[i] for i in used_str], [attr_items[i] for i in used_attr], n_internal,
+            nx_, ny_, a_local(node_attr_sorted), id_local, id_osm, id_tdx, id_tdy,
+            e_from, e_to, elen[idx], a_local(eattr[idx]), s_local, e_way, e_seq, cnt, shx, shy)
+        gz = fmt.compress(body)
+        d = gdir / str(x)
+        d.mkdir(exist_ok=True)
+        (d / f"{y}.bin").write_bytes(gz)
+        index.append([x, y, len(gz), int(idx.size), int(u.size)])
+        total_raw += len(body)
+        total_gz += len(gz)
+    index.sort()
+    (gdir / "tiles.json").write_text(json.dumps({
+        "format": "landas-graph", "format_version": fmt.VERSION, "zoom": 12, "extract_date": _iso(extract_date),
+        "compression": "gzip", "columns": ["x", "y", "bytes", "edges", "nodes"], "tiles": index},
+        separators=(",", ":")), encoding="utf-8")
+    sizes = np.array([t[2] for t in index]) if index else np.zeros(1)
+    w, s_, e_, n_ = METRO_MANILA_BBOX
+    mx0, my1 = tile_of(int(w * 1e7), int(s_ * 1e7))
+    mx1, my0 = tile_of(int(e_ * 1e7), int(n_ * 1e7))
+    mm = sum(t[2] for t in index if mx0 <= t[0] <= mx1 and my0 <= t[1] <= my1)
+    largest = max(index, key=lambda t: t[2]) if index else [0, 0, 0]
+    stats = {"tiles": len(index), "raw_bytes": total_raw, "gzip_bytes": total_gz,
+             "largest_tile": {"x": largest[0], "y": largest[1], "bytes": largest[2]},
+             "p95_tile_bytes": int(np.percentile(sizes, 95)), "metro_manila_gzip_bytes": int(mm),
+             "seconds": round(time.time() - t0)}
+    log(f"tiles {time.time() - t0:.0f}s: {len(index):,} tiles, {total_gz / 1e6:.1f} MB gzip "
+        f"({total_raw / 1e6:.1f} MB raw), largest {largest[2] / 1e3:.0f} KB at {largest[0]}/{largest[1]}, "
+        f"Metro Manila {mm / 1e6:.1f} MB")
+    return stats
+
+
+def _iso(d: int) -> str:
+    return f"{d // 10000:04d}-{d // 100 % 100:02d}-{d % 100:02d}"
+
+
+def extract_date_of(path: str) -> int | None:
+    try:
+        r = osmium.io.Reader(path, osmium.osm.NOTHING)
+        ts = r.header().get("osmosis_replication_timestamp") or r.header().get("timestamp")
+        r.close()
+    except Exception:  # noqa: BLE001
+        return None
+    if not ts:
+        return None
+    return int(ts[:10].replace("-", ""))
+
+
+def build(path: str, outdir: str | os.PathLike, extract_date: int | None = None, coverage: bool = True,
+          log=print) -> dict:
+    t0 = time.time()
+    outdir = Path(outdir)
+    outdir.mkdir(parents=True, exist_ok=True)
+    date = extract_date or extract_date_of(path)
+    if date is None:
+        raise ValueError("no extract date in the file header; pass extract_date")
+    g = read_graph(path, with_boundaries=coverage, log=log)
+    stats = {"extract_date": _iso(date), "graph": g.stats, "tiles": write_tiles(g, outdir, date, log=log)}
+    if coverage:
+        from .coverage import compute_coverage
+        t1 = time.time()
+        cov = compute_coverage(g, _iso(date))
+        (outdir / "coverage.json").write_text(json.dumps(cov, ensure_ascii=False, separators=(",", ":")),
+                                              encoding="utf-8")
+        stats["coverage"] = {"cities": len(cov["cities"]), "barangays": len(cov["barangays"]),
+                             "bytes": (outdir / "coverage.json").stat().st_size,
+                             "seconds": round(time.time() - t1)}
+        log(f"coverage {time.time() - t1:.0f}s: {len(cov['cities'])} cities, {len(cov['barangays'])} barangays")
+    stats["seconds"] = round(time.time() - t0)
+    (outdir / "build-stats.json").write_text(json.dumps(stats, indent=2), encoding="utf-8")
+    log(f"total {stats['seconds']}s")
+    return stats
