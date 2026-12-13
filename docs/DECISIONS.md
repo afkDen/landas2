@@ -5,6 +5,24 @@
 
 ## 2026-12-13
 
+**"Calm, simple and human, not technical" is binding ( brief §0.1 #7 and Standing Rule 11, 2026-12-13).**
+Walker screens show only what is needed now, in plain words, with details behind "Why?" or "More info". No stats,
+scores, percentages, timestamps, IDs, data-source names or technical terms. The console shows only numbers an officer
+acts on, each explained. Five-second test per screen; reviews and walkthroughs treat clutter and jargon as bugs.
+*Applied:* The specification has new constraint 12 and new **AC30**, a testable
+plain-language bar: an automated banned-terms scan of rendered walker text and voice prompts, at most one primary
+action per main screen, details behind Why?/More info, a five-second test recorded in every walkthrough. AC3 now uses
+plain coverage words ("Well checked / Partly checked / Not checked yet") instead of tiers and confidence levels. AC6
+route cards show a plain name, time, distance and one headline reason; the passability summary and certainty sit
+behind "Why?". The fit score stays internal for ranking. Every UI task (map, profiles–trust) now covers AC30 with the
+same acceptance line. Every review and walkthrough task (review, polish, tests, first walkthrough, second walkthrough, release evidence) treats clutter and
+jargon as bugs. The design now includes the principle, a disclosure pattern,
+coverage wording and a banned-words list. *Added:* language review scouts, vets and installs UX-writing and plain-language
+skills (none were installed). voice has the creative director write `docs/VOICE.md` (voice and tone, say-this-not-that,
+errors, empty states, emergencies, brand-name glosses, voice-prompt wording) plus the banned-terms list the AC30 test
+uses; the first UI tasks wait for it. *Rejected:* a confidence percentage or score badge anywhere on walker screens.
+Honesty about data (constraint 9) is kept through plain words instead.
+
 **Threat model adopted (threat analysis, `docs/THREAT_MODEL.md`, ~55 threats, acceptance-blocking ones marked B).** All 12
 recommended architecture changes accepted and written into `ARCHITECTURE.md` §11. Main ones: console reads only a
 daily k ≥ 5 aggregate; trip-trace tables lose user ids; one DB connection string per Postgres role; a signed data
