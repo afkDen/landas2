@@ -5,6 +5,43 @@
 
 ## 2026-12-13
 
+**Research concluded (four tracks, ~250 sources; synthesis in `docs/RESEARCH.md`). Decisions taken from it:**
+- *Three-state data (known-ok / known-bad / unknown) with a "when data is missing" setting.* Wheelchair routers lose
+  to Google Maps when they treat missing tags as barriers (Tannert et al., INTERACT 2019); OSM sidewalk tags cover only
+  36–67 % of roads in Manila corridors and 2–12 % in Tier 2 cities (measured). *Rejected:* treating unknown as bad
+  (imaginary barriers) or as good (strands wheelchair users).
+- *Standards as versioned data (`bp344_2024`, `bp344_1983`, `ada_2010`), every limit labelled with its source.* The
+  2024 amended IRR (ramps 1:20, walkways 1500 mm) replaces the brief's 1:12 / 1.20 m (NCDA text rendition). *Rejected:*
+  hard-coding one number as "the PH standard".
+- *Basemap = Protomaps daily build cut to the Philippines at z0–14 (311 MB, measured), overzoomed above; our own
+  Planetiler pedestrian layer on top.* *Rejected:* building the basemap ourselves (slower, no gain), Protomaps' schema
+  for pedestrian detail (has no kerb/incline/surface/lit), raster tiles, OSM's tile server (forbids offline).
+- *Static data on a GitHub Pages data repo* (ranges + CORS measured; ≤ 1 GB); app on Vercel. *Rejected:* GitHub
+  Releases (no CORS), Vercel static/Blob for GB files (100 MB / 1 GB caps).
+- *Routing = custom tiled graph + A* in a Web Worker, same code online and offline; Valhalla only as a CI oracle.*
+  *Rejected:* OSRM (costs baked at build), Valhalla/GraphHopper servers (not free to host), contraction hierarchies
+  (cannot apply per-person limits; OsmAnd reached the same conclusion).
+- *Search = static sharded index from OSM + PSGC names, per-area packs for offline.* *Rejected:* public Nominatim
+  (bans autocomplete), self-hosted Photon (95 GB index).
+- *PWA for screen-on guidance + Capacitor Android build for screen-off pocket mode (APK on GitHub Releases).* W3C
+  Geolocation only serves visible documents. *Rejected:* TWA as the answer (same Chrome rule), Transistorsoft plugin
+  (paid release licence).
+- *Voice ladder: device speech after a voice test → recorded clips → earcons/haptics/text; register is a setting.* No
+  free redistributable Filipino TTS exists (Piper none, MMS non-commercial). *Rejected:* Google Cloud TTS (billing).
+- *Front end = Vite + React 19 SPA, vite-plugin-pwa (injectManifest), Paraglide compile-time i18n* (a missing
+  Filipino string fails the build). *Rejected:* Next.js for the app (unused SSR weight, third-party SW plugin).
+- *Licences: code AGPL-3.0-or-later; derived data ODbL-1.0; recorded voice CC0-1.0; docs CC BY 4.0.* AGPL keeps
+  hosted forks (including LGU deployments) open, the norm for civic platforms. *Rejected:* MIT/Apache (allows closed
+  hosted forks).
+- *Rain = Open-Meteo via our backend (cached coarse grid); official PAGASA warnings = moderator override + link-out.*
+  PAGASA has no open feed; the WMO CAP feed has been dead since 2019. *Rejected:* scraping PAGASA/panahon.
+- *Flood = NOAH 5/25/100-year susceptibility (ODbL mirror), clearly labelled "modelled, not current water level"*;
+  live floods come from reports.
+- *Transit = stop/station awareness only; curated LRT-1/LRT-2/MRT-3 dataset; lift status manual with "last
+  confirmed" dates.* *Rejected:* DOTC/Sakay GTFS (revocable licence, 2013 data).
+- *Mobility profiles on-device by default* (health data under RA 10173 §3(l)); *console cells need ≥ 5 distinct
+  reporters; trips and Hatid never enter the console.*
+
 **Neon wired up: three branches, one per environment; PostGIS on.** The maintainer created Neon project
 `frosty-wind-97575905` (Singapore, Postgres 18.7, database `neondb`). Branches: `production` (default, used only by
 Vercel Production), `preview` (Vercel Preview deploys) and `dev` (local development and tests), so test deploys and
