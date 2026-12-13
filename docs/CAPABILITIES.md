@@ -26,7 +26,7 @@ Voice uses device speech, CC0 clips and earcons. No paid generated audio, paymen
 | LGU console: small charts | Hand-written inline SVG plus an HTML table equivalent; no chart library | Project |
 | Testing | `webapp-testing`, `playwright-cli`, `browser-testing-with-devtools`, Playwright MCP, `test-driven-development` | Project |
 | Accessibility and screen readers | `accessibility-engineering`, `accessibility`, `web-design-guidelines`; axe through Playwright (`@axe-core/playwright`); manual TalkBack and NVDA checks logged as evidence | Project |
-| i18n (en/fil, Paraglide JS) | Context7 `/generaltranslation/paraglide-js`; no skill installed (candidates under 75 installs) | Project |
+| i18n (English message files, Paraglide JS; more locales later) | Context7 `/generaltranslation/paraglide-js`; no skill installed (candidates under 75 installs) | Project |
 | Deploy | `deploy-to-vercel`, `ci-cd-and-automation`; GitHub Pages for static data | devops |
 | Design and UI | 21st MCP (`find`, `check`), `frontend-design`, `design-taste-frontend`, `impeccable`, `shadcn`; Pexels MCP for imagery (credit as required) | Project |
 | Security review | `security`-pack skills (`semgrep`, `codeql`, `sharp-edges`, `differential-review`) | security |
@@ -69,3 +69,37 @@ Voice uses device speech, CC0 clips and earcons. No paid generated audio, paymen
 - https://registry.modelcontextprotocol.io (io.github.birkskyum/maplibre-mcp 0.6.0, rejected)
 - Context7 library ids resolved: `/maplibre/maplibre-gl-js`, `/generaltranslation/paraglide-js`, `/masterkale/simplewebauthn`
 
+## Plain language, UX writing and voice prompts (language review, scouted 2026-12-13)
+
+Need: every user-facing sentence and voice prompt is calm, plain English at a low reading level (Standing Rule 11, non-negotiable #7). Before this, the app had design skills but no writing skill.
+
+### References and licences
+
+| Skill | Source and commit | Licence | Routed to |
+|---|---|---|---|
+| ux-copy | [UX copy reference](https://github.com/anthropics/knowledge-work-plugins/tree/ac1fedc80c) | Apache-2.0 | Project |
+| plain-language-design | owl-listener/inclusive-design-skills@6e0740f04b | MIT | Project |
+
+- `ux-copy`: patterns for buttons, errors, empty states, confirmations. Ignore its "alternatives table" output and "celebratory" tone; `landas-plain-copy` overrides.
+- `plain-language-design`: 5-second, jargon, action, passive-voice and length tests, grade 4 to 6 for labels and errors.
+- `landas-plain-copy`: the app rules (banned terms, numbers, "Why?" detail, English-only with brand-name glosses) plus voice prompt rules (3 to 10 words, one action, write for the ear, earcons as cues never the only channel) and a QA checklist. Written because no skill covers voice-guidance wording. Not yet tested on two real tasks; refine after the first screens ship.
+
+### Rejected
+
+- `docwriter-org/plain-writing-skill@plain-writing` (clean vet): made for documents; tells the writer to prefer long sentences and ban short ones, the opposite of what low-reading-level UI needs. Installed, read, removed.
+- `owl-listener/.../readable-content`: overlaps plain-language-design; long-form oriented. Installed, read, removed.
+- `content-designer/ux-writing-skill@ux-writing`: 18 MB repo copy, a script, machine-wide install flagged in docs.
+- `mgifford/accessibility-skills@plain-language`: AGPL-3.0 (copyleft); reference only, not installed.
+- `surendranb/writing-skills@plain-language`: general writing frameworks, 70 stars; adds nothing over the above.
+- Marketing pack `copywriting` / `copy-editing`: conversion copy, the pack was dropped for good reason.
+- `pbakaus/impeccable@clarify`: impeccable is already installed.
+- MCP Registry: only paid "AI humanizer" and detector-evasion services; none fit. No MCP added.
+
+### Sources (read 2026-12-13)
+
+- https://digital.gov/guides/plain-language (plainlanguage.gov guidelines)
+- https://www.gov.uk/guidance/content-design/writing-for-gov-uk
+- https://www.w3.org/TR/coga-usable/ (WAI COGA, Making Content Usable)
+- https://www.w3.org/TR/WCAG22/ (3.1.3, 3.1.5)
+- https://developers.google.com/assistant/conversation-design/welcome (voice prompts)
+- https://skills.sh and https://github.com/anthropics/knowledge-work-plugins, https://github.com/owl-listener/inclusive-design-skills
