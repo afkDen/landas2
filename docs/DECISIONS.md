@@ -5,6 +5,18 @@
 
 ## 2026-12-13
 
+**Owner updated the brief: §0.4 Standing Rules are now binding.** Copied the new brief to `docs/BRIEF.md`, the
+rules verbatim into `AGENTS.md` (read first by every session) with a pointer in `.factory/FIRST_READ.md`, and a
+permanent handoff note. Plan checked against them; three adjustments:
+1. *Deployment:* the owner allowed Vercel, but this machine has no Vercel login and creating a token is signing in
+   (reserved). So the app is built static-first and deployed to **GitHub Pages** (free for public repos, no new
+   account), with Vercel config kept ready for when the owner adds a `VERCEL_TOKEN`. Logged under "Needs the owner".
+2. *Keep researching:* every milestone gets a short `research.scan` task (new data, tools, skills, MCPs), not only
+   the discovery stage.
+3. *Keep improving after v1.0:* persona walkthroughs are tasks in the graph after each milestone, and an
+   improvements backlog (`docs/IMPROVEMENTS.md`) is kept and worked from after release.
+Nothing already built conflicted (only the spec and research had started).
+
 **Full redo; the first build is archived, not continued.** The owner's brief (section 0) and the first build's
 own independent review (`apps/landas/docs/REVIEW.md`) show why: a drawn backdrop instead of a map for most of the
 build, a 54-node hand-typed network, a service worker that was never registered, offline pins never synced, no
@@ -33,4 +45,5 @@ performance on a throttled phone (AC26), open-source deliverables (AC28). Number
 
 ## Needs the owner
 
-- (none yet)
+- **Vercel (optional):** to also deploy on Vercel, create a token and add it as the `VERCEL_TOKEN` repo secret on
+  `afkDen/landas2`. Until then the public build is on GitHub Pages.

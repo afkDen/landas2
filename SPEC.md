@@ -18,6 +18,7 @@ LANDAS v2: an open-source, web-based (desktop and mobile, installable PWA on And
 8. **Bilingual English/Filipino everywhere**, voice guidance included.
 9. **Honest about data:** confidence and coverage shown; a sparse area is never presented as fully mapped.
 10. **Done means seen working** in a real browser on a phone-sized and a desktop screen, with evidence saved in the repo. Missing data, assets, models, registrations or setup count as not done.
+11. **Review and governance.** Document evidence in docs/DECISIONS.md, revisit research and run persona walkthroughs at each milestone and after release. Obtain explicit approval for system changes, external accounts, payments, outreach, irreversible loss or changes to core goals.
 
 ## Users and jobs
 
