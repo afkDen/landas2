@@ -5,6 +5,44 @@
 
 ## 2026-12-13
 
+**graph pedestrian graph built and measured (2026-12-12 Geofabrik extract, `python -m graph build`, ~5 min on the
+dev PC).** *Measured:* 1.47 M walkable ways → 2.43 M vertices, 2.94 M edges, 13.1 M shape points; **81.8 MB gzip
+nationally** (budget 120), **largest tile 276 KB** (budget 400; router budget 300), **Metro Manila 6.0 MB** (budget
+15, tiles touching the Metro Manila box), p95 tile 59 KB; 4,417 tiles; the TypeScript reference decoder reads the
+largest tile in ~10 ms on desktop Node, and every one of the 92,717 ghost nodes stitches to its home tile.
+`coverage.json` 616 KB (162 KB gzip): 920 cities/municipalities (17 Tier 1, 18 Tier 2) and 4,540 barangays.
+*Decisions, each forced by a measurement or a check of the data:*
+(1) **Adaptive tiles (ADR-3 amended).** The first build on a plain z12 grid gave a 751 KB tile in Tondo/Manila
+(48 k edges in 9.7 km), so a z12 tile whose estimated size exceeds 280 KB is replaced by its four z13 children
+(10 z12 tiles in Metro Manila, Baguio and Cagayan de Oro became 40 z13 tiles); `graph/tiles.json` lists what exists and tile paths are now
+`graph/{z}/{x}/{y}.bin`. Rejected: lowering coordinate precision to 1e-6 (saves ~15 %, not enough, and loses
+the cm precision ADR-3 promised); brotli (no `DecompressionStream` support in every target browser; would need a JS
+decoder). (2) **Columnar varints, edges sorted by (way, seq)**: −22 % against interleaved records sorted by
+from-node; node order stays Morton (ordering nodes by first use along ways was tried and was 8 % larger).
+(3) **Files are gzip bodies** decoded with `DecompressionStream('gzip')`, because GitHub Pages does not compress
+`application/octet-stream`; the decoder sniffs the gzip magic so a host that already removed it still works.
+(4) **Trunk roads are walkable by default** (the spike excluded them unless tagged): in the Philippines they are the
+national highways through every town; pedestrians are barred only from limited-access highways (RA 2000), which
+OSM tags `motorway` or `motorroad=yes`, both excluded unless `foot=yes`. The OSM wiki access table could not be
+fetched (connection refused), so this rests on the law and the tagging, not on the wiki. (5) **`access=private`
+is excluded** unless foot is allowed, as in the OSRM and GraphHopper foot profiles; gated subdivisions are therefore
+routable only where mappers added `foot=yes` (map may revisit with a "last mile" exception). (6) **Pedestrian and
+footway areas are kept as their outlines** (`kind=area_outline`) so footways ending on a plaza stay connected;
+crossing a plaza diagonally is not modelled. (7) **Inference rules** I1–I5 only (steps=no on non-steps ways,
+medium; covered for corridors/indoor/tunnels, high; crossing type from the crossing node, high; road surface for an
+untagged sidewalk, low; `est_width`, low); every other attribute stays unknown when untagged — no sidewalk, lighting,
+width or incline defaults. (8) **Admin levels checked in the data:** 3 = regions, 6 = cities and municipalities (with
+PSGC `ref` and `border_type`), 10 = barangays; level 7 is city council districts and 8/9 Manila districts and zones,
+not used. Closed-way boundaries count only with a `ref` or `border_type` (city halls are mis-tagged
+`admin_level=6`). OSM maps only 926 of 1,642 LGUs and ~5,000 of ~42,000 barangays as boundaries: coverage for the
+rest is reported at the national level only. (9) **Tiers from the data:** Tier 1 = the 17 LGUs inside the Metro
+Manila region relation; Tier 2 = `border_type=highly_urbanized_city` outside it (18, incl. Cebu, Davao, Iloilo,
+Baguio, Bacolod, Cagayan de Oro). (10) **Text is NFC; orphan combining marks are dropped** (one street name began
+with a stray Thai mark). *Measured coverage (share of road length with sidewalk known / walkable length with lit
+known / checked):* Manila 41 % / 45 % / 0.48, Makati 47 % / 61 % / 0.64, Quezon City 37 % / 34 % / 0.44, Cebu City
+7 % / 6 % / 0.28, Davao City 9 % / 4 % / 0.42, whole country 2 % / 2 % / 0.15; no city reaches "Well checked",
+60 barangays do. Sources: `data/build/build-stats.json`, `data/build/graph-build.log`; spec `docs/graph-format.md`.
+
 **account backend foundation: what was built, and the choices made on the way.** Schema for every ARCHITECTURE §4.3
 table (Drizzle 0.45, forward-only SQL in `db/migrations/`), PostGIS 3.6, the three runtime roles with grants per
 THREAT_MODEL §6.7, passkey auth (SimpleWebAuthn 14), recovery codes, RBAC, the append-only audit log, rate limits,

@@ -32,6 +32,22 @@ def _level(checked: float) -> str:
     return "well" if checked >= WELL else "partly" if checked >= PARTLY else "not"
 
 
+METRICS = ["walk_km", "road_km", "sidewalk", "lit", "crossings", "crossing_known", "tactile", "checked", "level"]
+CITY_COLUMNS = ["id", "psgc", "name", "key", "region", "type", "tier", "bbox", *METRICS]
+BARANGAY_COLUMNS = ["id", "psgc", "name", "key", "city", "tier", *METRICS]
+
+
+def _table(rows: list[dict], columns: list[str]) -> dict:
+    """Column names once, then one array per area (keeps coverage.json under 1 MB)."""
+    return {"columns": columns, "rows": [[r[c] for c in columns] for r in rows]}
+
+
+def _credible(b) -> bool:
+    """Boundary relations count; a closed way counts only with a PSGC ref or border_type. Some buildings (city halls,
+    3S centres) are wrongly tagged boundary=administrative admin_level=6 as closed ways."""
+    return b[1].startswith("r") or "ref" in b[2] or "border_type" in b[2]
+
+
 def _dedupe(items):
     """Keep one boundary per (name, ref); relations win over closed ways."""
     best = {}
@@ -89,9 +105,9 @@ def compute_coverage(g, extract_date: str) -> dict:
     pos = np.searchsorted(u, cn_ids)
     cnx, cny = allx[pos], ally[pos]
 
-    regions = _dedupe([b for b in g.boundaries if b[0] == "region"])
-    cities = _dedupe([b for b in g.boundaries if b[0] == "city"])
-    brgys = _dedupe([b for b in g.boundaries if b[0] == "barangay"])
+    regions = _dedupe([b for b in g.boundaries if b[0] == "region" and _credible(b)])
+    cities = _dedupe([b for b in g.boundaries if b[0] == "city" and _credible(b)])
+    brgys = _dedupe([b for b in g.boundaries if b[0] == "barangay" and _credible(b)])
 
     def reps(bs):
         return shapely.point_on_surface(np.asarray([b[3] for b in bs])) if bs else np.empty(0)
@@ -147,12 +163,12 @@ def compute_coverage(g, extract_date: str) -> dict:
         checked = s["chk"][i] / walk if walk else 0.0
         return {
             "walk_km": round(float(walk), 1), "road_km": round(float(road_), 1),
-            "sidewalk": round(float(s["sw"][i] / road_), 3) if road_ else None,
-            "lit": round(float(s["lit"][i] / walk), 3) if walk else None,
+            "sidewalk": round(float(s["sw"][i] / road_), 2) if road_ else None,
+            "lit": round(float(s["lit"][i] / walk), 2) if walk else None,
             "crossings": int(cr),
-            "crossing_known": round(float(s["crk"][i] / cr), 3) if cr else None,
-            "tactile": round(float(s["tac"][i] / cr), 3) if cr else None,
-            "checked": round(float(checked), 3), "level": _level(checked),
+            "crossing_known": round(float(s["crk"][i] / cr), 2) if cr else None,
+            "tactile": round(float(s["tac"][i] / cr), 2) if cr else None,
+            "checked": round(float(checked), 2), "level": _level(checked),
         }
 
     cs = sums(e_city, n_city, len(cities))
@@ -179,5 +195,5 @@ def compute_coverage(g, extract_date: str) -> dict:
         "levels": {"well": WELL, "partly": PARTLY},
         "admin_levels": {"region": 3, "city": 6, "barangay": 10},
         "national": metrics(ns, 0),
-        "cities": city_out, "barangays": brgy_out,
+        "cities": _table(city_out, CITY_COLUMNS), "barangays": _table(brgy_out, BARANGAY_COLUMNS),
     }

@@ -113,9 +113,9 @@ Route map (React Router, lazy): `/` map home · `/search` · `/plan` · `/go` (n
 |---|---|---|
 | `basemap.pmtiles` | Protomaps PH extract z0–14 | 311 MB measured (Pages total budget ≤ 950 MB) |
 | `pedestrian.pmtiles` | ways and nodes with fit attributes (three-state), z12–15 | budget 150 MB |
-| `graph/{z12x}/{z12y}.bin` | routing graph tiles (format in ADR-3) | measured by the architecture spike (§7) |
+| `graph/{z}/{x}/{y}.bin` + `graph/tiles.json` | routing graph tiles, z12 grid split to z13+ where dense (format in ADR-3, `docs/graph-format.md`) | 81.8 MB measured by graph (§7) |
 | `search/{shard}.json.br` + `gazetteer.json` | names (`name`, `name:tl`, `alt_name`), PSGC barangays/cities, aliases and Filipino place-word synonyms (palengke → market, simbahan → church) | budget 60 MB |
-| `coverage.json` | per city/barangay: tier, share of roads with sidewalk data, lit, crossings, extract date | < 1 MB |
+| `coverage.json` | per city/barangay: tier, share of roads with sidewalk data, lit, crossings, checked level, extract date | < 1 MB (columnar tables) |
 | `packs/{id}.json` | area pack manifests: bbox, byte ranges or files, sizes, tier | < 1 MB |
 | `flood.pmtiles` | NOAH 5/25/100-year susceptibility, Tier 1–2 | budget 120 MB |
 | `stations.json` | curated LRT-1/LRT-2/MRT-3 stations, entrances, facilities (seed; live status from API) | < 1 MB |
@@ -203,12 +203,16 @@ Neon. *Reversal cost:* high (would make the app fragile on slow networks and cos
 versioned `data/v{n}/` with an immutable layout and a `latest.json` pointer. Measured: Pages serves CORS `*` and byte
 ranges; site limit 1 GB, soft bandwidth 100 GB/month. *If outgrown:* Cloudflare R2 (needs an owner account — reserved).
 
-**ADR-3 Routing graph format.** Tiles on a z12 grid (≈ 9.7 km). Per tile: header (version, tile id, extract date),
-node table (int32 lon/lat ×1e7, delta-coded; boundary nodes carry a 64-bit OSM node id to stitch tiles), edge table
-(from, to, length dm, packed raw attributes with explicit unknowns per §4.2, source/confidence bits, OSM way id),
-shape points (delta-coded). Little-endian, versioned, gzip/brotli on the wire. The router loads tiles lazily along the
-A* frontier and keeps an LRU cache. The pipeline task owns the exact byte layout and must write it to
-`docs/graph-format.md` with a round-trip test before the router consumes it.
+**ADR-3 Routing graph format.** Tiles on a z12 grid (≈ 9.7 km); a z12 tile that would exceed the size budget is
+replaced by its four z13 children, recursively (graph: 40 of 4,417 tiles, from 8 Metro Manila z12 tiles plus one each
+in Baguio and Cagayan de Oro; `graph/tiles.json`
+lists what exists). Per tile: header (magic `LNDG`, version, z/x/y, extract date), string table (NFC names,
+opening hours), deduplicated 40-byte attribute records with explicit unknowns per §4.2 and 2-bit provenance
+(explicit / inferred low, medium, high) per attribute, nodes (int 1e-7 degrees, delta-coded; ghosts for edges that
+cross the border, with OSM node ids and home tiles to stitch), edges (way id, seq, from, to, length dm, attribute,
+name), shape points (delta-coded); all columnar LEB128 varints, little-endian, gzip files decoded with
+`DecompressionStream`. The router loads tiles lazily along the A* frontier and keeps an LRU cache. Exact layout:
+`docs/graph-format.md` (round-trip tested in Python and in TypeScript against the same fixture tile).
 
 **ADR-4 Profiles and standards as data.** `standards.json` versions (`bp344_2024` default, `bp344_1983`, `ada_2010`);
 profiles reference a version; every limit shown in the UI carries its source. Changing a number never needs code.
@@ -229,7 +233,11 @@ contraction to decision vertices **2.37 M vertices, 2.86 M edges, 17.4 M shape p
 (Metro Manila: 245 k vertices, 307 k edges, ~9 MB raw). Expected ~40–60 MB brotli with delta-coded shapes.
 Decision: well under the 250 MB line, so **the whole national graph ships as z12 tiles on Pages** (no per-pack-only
 Tier 3). graph budget: national graph ≤ 120 MB compressed, any single z12 tile ≤ 400 KB compressed, Metro Manila
-≤ 15 MB compressed. OSM coverage (`pipeline/spike_coverage.py`) is summarised in `docs/DECISIONS.md` (spike entry).
+≤ 15 MB compressed. **Built by graph (same extract, measured):** 2.43 M vertices, 2.94 M edges, 13.1 M shape
+points; **81.8 MB gzip nationally**, **largest tile 276 KB**, **Metro Manila 6.0 MB**, p95 tile 59 KB, 4,417 tiles
+(10 dense z12 tiles in Metro Manila, Baguio and Cagayan de Oro split to 40 z13 tiles, ADR-3); `coverage.json` 616 KB (162 KB gzip); build ~5 min on the
+dev PC. OSM coverage (`pipeline/spike_coverage.py`, and per city in `coverage.json`) is summarised in
+`docs/DECISIONS.md` (spike and graph entries).
 
 ## 8. Performance budgets (mid-range Android, slow 4G, 4× CPU)
 

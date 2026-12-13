@@ -15,7 +15,8 @@ const gz = new Uint8Array(readFileSync(resolve(dir, 'manila-3424-1880.bin')));
 const expected = JSON.parse(readFileSync(resolve(dir, 'manila-3424-1880.json'), 'utf8')) as {
   tile: {
     x: number; y: number; z: number; extractDate: number; internalCount: number; strings: string[];
-    attrs: Array<Record<string, number | string | null>>; nodes: number[][]; ids: number[][]; edges: number[][];
+    attrs: Array<Record<string, number | string | null>>; nodes: number[][]; neighbours: number[][];
+    ids: number[][]; edges: number[][];
     shapes: number[][][];
   };
   enums: Record<string, unknown>;
@@ -42,7 +43,8 @@ describe('graph tile format v1', () => {
 
   it('reads the same nodes, stitching ids, edges and shapes', () => {
     expect(e.nodes.map((_, i) => [t.nodeX[i], t.nodeY[i], t.nodeAttr[i]])).toEqual(e.nodes);
-    expect(e.ids.map((_, i) => [t.idNode[i], t.idOsm[i], t.idTileDx[i], t.idTileDy[i]])).toEqual(e.ids);
+    expect(t.neighbours.map((n) => [...n])).toEqual(e.neighbours);
+    expect(e.ids.map((_, i) => [t.idNode[i], t.idOsm[i], t.idHome[i]])).toEqual(e.ids);
     expect(e.edges.map((_, i) => [
       t.edgeFrom[i], t.edgeTo[i], t.edgeLengthDm[i], t.edgeAttr[i], t.edgeName[i], t.edgeWay[i], t.edgeSeq[i],
     ])).toEqual(e.edges);

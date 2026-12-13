@@ -11,10 +11,21 @@ _WS = re.compile(r"\s+")
 
 
 def nfc(text: str | None) -> str | None:
-    """NFC-normalise, trim and collapse internal whitespace. None and blank stay None."""
+    """NFC-normalise, trim and collapse internal whitespace; drop orphan combining marks (marks with no letter
+    before them, a data-entry error no font can draw). None and blank stay None."""
     if text is None:
         return None
     out = _WS.sub(" ", unicodedata.normalize("NFC", text)).strip()
+    if any(unicodedata.combining(c) for c in out):
+        kept, attached = [], False
+        for c in out:
+            if unicodedata.combining(c):
+                if attached:
+                    kept.append(c)
+                continue
+            kept.append(c)
+            attached = not c.isspace()
+        out = _WS.sub(" ", "".join(kept)).strip()
     return out or None
 
 

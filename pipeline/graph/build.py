@@ -22,7 +22,7 @@ import osmium
 from . import attrs as A
 from . import fmt
 from .text import has_combining_marks, nfc
-from .tiles import N, tile_of, tiles_of
+from .tiles import ZOOM, tile_bounds, tiles_of
 
 ADMIN_LEVELS = {"3": "region", "6": "city", "10": "barangay"}
 METRO_MANILA_BBOX = (120.90, 14.34, 121.14, 14.79)
@@ -190,6 +190,40 @@ def read_graph(path: str, with_boundaries: bool = True, log=print) -> Graph:
     return g
 
 
+SPLIT_BYTES = 280_000   # estimated gzip size above which a tile is split into its four children
+MAX_ZOOM = 16
+# Per-tile size model (gzip bytes), fitted on the densest 2026-12-12 tiles: ~9.5 per edge (edge columns + its
+# share of nodes and names) + 3.5 per intermediate shape point.
+EST_PER_EDGE, EST_PER_SHAPE_POINT = 9.5, 3.5
+
+
+def pack(z, x, y):
+    return (np.asarray(z, np.int64) << 40) | (np.asarray(x, np.int64) << 20) | np.asarray(y, np.int64)
+
+
+def unpack(k: int) -> tuple[int, int, int]:
+    return k >> 40, (k >> 20) & 0xFFFFF, k & 0xFFFFF
+
+
+def leaf_tiles(fx, fy, tx, ty, ecount, split_bytes=SPLIT_BYTES, z0=ZOOM, zmax=MAX_ZOOM):
+    """Leaf tile key of every edge endpoint: z12, or a deeper quadtree child where z12 would be too big."""
+    fz = np.full(fx.size, z0, np.int64)
+    tz = np.full(tx.size, z0, np.int64)
+    cost = EST_PER_EDGE + EST_PER_SHAPE_POINT * ecount
+    while True:
+        fk = pack(fz, *tiles_of(fx, fy, fz))
+        tk = pack(tz, *tiles_of(tx, ty, tz))
+        cross = fk != tk
+        keys = np.concatenate([fk, tk[cross]])
+        uk, inv = np.unique(keys, return_inverse=True)
+        est = np.bincount(inv, weights=np.concatenate([cost, cost[cross]]))
+        over = uk[(est > split_bytes) & ((uk >> 40) < zmax)]
+        if not over.size:
+            return fk, tk
+        fz = np.where(np.isin(fk, over), fz + 1, fz)
+        tz = np.where(np.isin(tk, over), tz + 1, tz)
+
+
 def _morton(x: np.ndarray, y: np.ndarray) -> np.ndarray:
     def spread(v):
         v = v.astype(np.uint64) & np.uint64(0xFFFF)
@@ -198,13 +232,15 @@ def _morton(x: np.ndarray, y: np.ndarray) -> np.ndarray:
         v = (v | (v << np.uint64(2))) & np.uint64(0x33333333)
         v = (v | (v << np.uint64(1))) & np.uint64(0x55555555)
         return v
-    qx = ((x - x.min()) >> 4) if x.size else x
-    qy = ((y - y.min()) >> 4) if y.size else y
-    return spread(np.minimum(qx, 0xFFFF)) | (spread(np.minimum(qy, 0xFFFF)) << np.uint64(1))
+    if not x.size:
+        return x.astype(np.uint64)
+    qx = np.minimum((x - x.min()) >> 4, 0xFFFF)
+    qy = np.minimum((y - y.min()) >> 4, 0xFFFF)
+    return spread(qx) | (spread(qy) << np.uint64(1))
 
 
-def write_tiles(g: Graph, outdir: Path, extract_date: int, log=print) -> dict:
-    """Write graph/{x}/{y}.bin (gzip) and graph/tiles.json; return size stats."""
+def write_tiles(g: Graph, outdir: Path, extract_date: int, split_bytes: int = SPLIT_BYTES, log=print) -> dict:
+    """Write graph/{z}/{x}/{y}.bin (gzip) and graph/tiles.json; return size stats."""
     t0 = time.time()
     fid, tid = g.np("from"), g.np("to")
     fx, fy, tx, ty = g.np("fx"), g.np("fy"), g.np("tx"), g.np("ty")
@@ -212,22 +248,20 @@ def write_tiles(g: Graph, outdir: Path, extract_date: int, log=print) -> dict:
         g.np("count")
     sx, sy = g.np("sx"), g.np("sy")
     eoff = np.cumsum(ecount) - ecount
-    ftx, fty = tiles_of(fx, fy)
-    ttx, tty = tiles_of(tx, ty)
-    fkey, tkey = ftx * N + fty, ttx * N + tty
+    fkey, tkey = leaf_tiles(fx, fy, tx, ty, ecount, split_bytes)
     cross = fkey != tkey
     rows = np.concatenate([np.arange(fid.size), np.nonzero(cross)[0]])
     keys = np.concatenate([fkey, tkey[cross]])
     order = np.argsort(keys, kind="stable")
     rows, keys = rows[order], keys[order]
     bounds = np.flatnonzero(np.diff(keys)) + 1
-    starts = np.concatenate([[0], bounds])
-    ends_ = np.concatenate([bounds, [keys.size]])
+    starts = np.concatenate([[0], bounds]).astype(np.int64)
+    ends_ = np.concatenate([bounds, [keys.size]]).astype(np.int64)
     tagged_ids = np.frombuffer(g.tagged_ids, dtype=np.int64)
     tagged_attr = np.frombuffer(g.tagged_attr, dtype=np.uint32).astype(np.int64)
     srt = np.argsort(tagged_ids)
     tagged_ids, tagged_attr = tagged_ids[srt], tagged_attr[srt]
-    attr_items, str_items = g.attrs.items, g.strings.items
+    attr_items = g.attrs.items
     oh_of_attr = np.array([-1 if a.opening_hours is None else g.strings(a.opening_hours) for a in attr_items],
                           dtype=np.int64)
     str_items = g.strings.items
@@ -238,8 +272,9 @@ def write_tiles(g: Graph, outdir: Path, extract_date: int, log=print) -> dict:
     total_raw = total_gz = 0
     for s, e in zip(starts, ends_):
         key = int(keys[s])
-        x, y = key // N, key % N
+        z, x, y = unpack(key)
         idx = rows[s:e]
+        idx = idx[np.lexsort((eseq[idx], eway[idx]))]  # edges in (way, seq) order
         f_ids, t_ids = fid[idx], tid[idx]
         ids = np.concatenate([f_ids, t_ids])
         xs, ys = np.concatenate([fx[idx], tx[idx]]), np.concatenate([fy[idx], ty[idx]])
@@ -247,43 +282,34 @@ def write_tiles(g: Graph, outdir: Path, extract_date: int, log=print) -> dict:
         u, first = np.unique(ids, return_index=True)
         ux, uy, uhome = xs[first], ys[first], homes[first]
         inside = uhome == key
-        mort = _morton(ux, uy)
-        perm = np.lexsort((u, mort, ~inside))  # internal first, then ghosts; each in Morton order
+        perm = np.lexsort((u, _morton(ux, uy), ~inside))  # internal first, then ghosts; each in Morton order
         local = np.empty(u.size, dtype=np.int64)
         local[perm] = np.arange(u.size)
         n_internal = int(inside.sum())
-        # node attributes
         if tagged_ids.size:
             pos = np.minimum(np.searchsorted(tagged_ids, u), tagged_ids.size - 1)
             n_attr_g = np.where(tagged_ids[pos] == u, tagged_attr[pos], -1)
         else:
             n_attr_g = np.full(u.size, -1, dtype=np.int64)
-        # id entries: ghosts + internal endpoints of border-crossing edges
+        # id entries: ghosts + internal endpoints of border-crossing edges; ghosts name their home tile
         cr = cross[idx]
         border_ids = np.unique(np.concatenate([f_ids[cr], t_ids[cr]]))
         need = np.isin(u, border_ids) | ~inside
         id_local = local[need]
         o = np.argsort(id_local)
-        id_local = id_local[o]
-        id_osm = u[need][o]
-        hk = uhome[need][o]
-        id_tdx = np.where(hk == key, 0, hk // N - x)
-        id_tdy = np.where(hk == key, 0, hk % N - y)
-        # edges
+        id_local, id_osm, hk = id_local[o], u[need][o], uhome[need][o]
+        neighbours = np.unique(hk[hk != key])
+        id_home = np.where(hk == key, 0, np.searchsorted(neighbours, hk) + 1)
         e_from = local[np.searchsorted(u, f_ids)]
         e_to = local[np.searchsorted(u, t_ids)]
-        e_way, e_seq = eway[idx], eseq[idx]
-        eo = np.lexsort((e_seq, e_way, e_to, e_from))
-        idx, e_from, e_to, e_way, e_seq = idx[eo], e_from[eo], e_to[eo], e_way[eo], e_seq[eo]
-        # attribute table and strings (local, ordered by global id for determinism)
-        node_attr_sorted = np.full(u.size, -1, dtype=np.int64)
-        node_attr_sorted[local] = n_attr_g
-        used_attr = np.unique(np.concatenate([eattr[idx], node_attr_sorted[node_attr_sorted >= 0]]))
+        node_attr_local = np.full(u.size, -1, dtype=np.int64)
+        node_attr_local[local] = n_attr_g
+        used_attr = np.unique(np.concatenate([eattr[idx], node_attr_local[node_attr_local >= 0]]))
         a_local = lambda v: np.where(v >= 0, np.searchsorted(used_attr, v), -1)  # noqa: E731
         names = ename[idx]
-        used_str = np.unique(np.concatenate([names[names >= 0], oh_of_attr[used_attr][oh_of_attr[used_attr] >= 0]]))
+        ohs = oh_of_attr[used_attr]
+        used_str = np.unique(np.concatenate([names[names >= 0], ohs[ohs >= 0]]))
         s_local = np.where(names >= 0, np.searchsorted(used_str, names), -1)
-        # shapes in edge order
         cnt = ecount[idx]
         tot = int(cnt.sum())
         if tot:
@@ -294,33 +320,38 @@ def write_tiles(g: Graph, outdir: Path, extract_date: int, log=print) -> dict:
         nx_, ny_ = np.empty(u.size, np.int64), np.empty(u.size, np.int64)
         nx_[local], ny_[local] = ux, uy
         body = fmt.encode(
-            x, y, extract_date, [str_items[i] for i in used_str], [attr_items[i] for i in used_attr], n_internal,
-            nx_, ny_, a_local(node_attr_sorted), id_local, id_osm, id_tdx, id_tdy,
-            e_from, e_to, elen[idx], a_local(eattr[idx]), s_local, e_way, e_seq, cnt, shx, shy)
+            z, x, y, extract_date, [str_items[i] for i in used_str], [attr_items[i] for i in used_attr], n_internal,
+            nx_, ny_, a_local(node_attr_local), [unpack(int(k)) for k in neighbours], id_local, id_osm, id_home,
+            e_from, e_to, elen[idx], a_local(eattr[idx]), s_local, eway[idx], eseq[idx], cnt, shx, shy)
         gz = fmt.compress(body)
-        d = gdir / str(x)
-        d.mkdir(exist_ok=True)
+        d = gdir / str(z) / str(x)
+        d.mkdir(parents=True, exist_ok=True)
         (d / f"{y}.bin").write_bytes(gz)
-        index.append([x, y, len(gz), int(idx.size), int(u.size)])
+        index.append([z, x, y, len(gz), int(idx.size), int(u.size)])
         total_raw += len(body)
         total_gz += len(gz)
     index.sort()
     (gdir / "tiles.json").write_text(json.dumps({
-        "format": "landas-graph", "format_version": fmt.VERSION, "zoom": 12, "extract_date": _iso(extract_date),
-        "compression": "gzip", "columns": ["x", "y", "bytes", "edges", "nodes"], "tiles": index},
+        "format": "landas-graph", "format_version": fmt.VERSION, "base_zoom": ZOOM,
+        "max_zoom": max((t[0] for t in index), default=ZOOM), "extract_date": _iso(extract_date),
+        "compression": "gzip", "columns": ["z", "x", "y", "bytes", "edges", "nodes"], "tiles": index},
         separators=(",", ":")), encoding="utf-8")
-    sizes = np.array([t[2] for t in index]) if index else np.zeros(1)
+    sizes = np.array([t[3] for t in index]) if index else np.zeros(1)
     w, s_, e_, n_ = METRO_MANILA_BBOX
-    mx0, my1 = tile_of(int(w * 1e7), int(s_ * 1e7))
-    mx1, my0 = tile_of(int(e_ * 1e7), int(n_ * 1e7))
-    mm = sum(t[2] for t in index if mx0 <= t[0] <= mx1 and my0 <= t[1] <= my1)
-    largest = max(index, key=lambda t: t[2]) if index else [0, 0, 0]
-    stats = {"tiles": len(index), "raw_bytes": total_raw, "gzip_bytes": total_gz,
-             "largest_tile": {"x": largest[0], "y": largest[1], "bytes": largest[2]},
+
+    def in_mm(t):
+        west, south, east, north = tile_bounds(t[1], t[2], t[0])
+        return west < e_ and east > w and south < n_ and north > s_  # tiles touching the Metro Manila box
+    mm = sum(t[3] for t in index if in_mm(t))
+    largest = max(index, key=lambda t: t[3]) if index else [0, 0, 0, 0]
+    by_zoom = {int(zz): int(c) for zz, c in zip(*np.unique([t[0] for t in index], return_counts=True))} \
+        if index else {}
+    stats = {"tiles": len(index), "tiles_by_zoom": by_zoom, "raw_bytes": total_raw, "gzip_bytes": total_gz,
+             "largest_tile": {"z": largest[0], "x": largest[1], "y": largest[2], "bytes": largest[3]},
              "p95_tile_bytes": int(np.percentile(sizes, 95)), "metro_manila_gzip_bytes": int(mm),
              "seconds": round(time.time() - t0)}
-    log(f"tiles {time.time() - t0:.0f}s: {len(index):,} tiles, {total_gz / 1e6:.1f} MB gzip "
-        f"({total_raw / 1e6:.1f} MB raw), largest {largest[2] / 1e3:.0f} KB at {largest[0]}/{largest[1]}, "
+    log(f"tiles {time.time() - t0:.0f}s: {len(index):,} tiles {by_zoom}, {total_gz / 1e6:.1f} MB gzip "
+        f"({total_raw / 1e6:.1f} MB raw), largest {largest[3] / 1e3:.0f} KB at {largest[0]}/{largest[1]}/{largest[2]}, "
         f"Metro Manila {mm / 1e6:.1f} MB")
     return stats
 
@@ -342,7 +373,7 @@ def extract_date_of(path: str) -> int | None:
 
 
 def build(path: str, outdir: str | os.PathLike, extract_date: int | None = None, coverage: bool = True,
-          log=print) -> dict:
+          split_bytes: int = SPLIT_BYTES, log=print) -> dict:
     t0 = time.time()
     outdir = Path(outdir)
     outdir.mkdir(parents=True, exist_ok=True)
@@ -350,17 +381,18 @@ def build(path: str, outdir: str | os.PathLike, extract_date: int | None = None,
     if date is None:
         raise ValueError("no extract date in the file header; pass extract_date")
     g = read_graph(path, with_boundaries=coverage, log=log)
-    stats = {"extract_date": _iso(date), "graph": g.stats, "tiles": write_tiles(g, outdir, date, log=log)}
+    stats = {"extract_date": _iso(date), "graph": g.stats, "tiles": write_tiles(g, outdir, date, split_bytes, log=log)}
     if coverage:
         from .coverage import compute_coverage
         t1 = time.time()
         cov = compute_coverage(g, _iso(date))
         (outdir / "coverage.json").write_text(json.dumps(cov, ensure_ascii=False, separators=(",", ":")),
                                               encoding="utf-8")
-        stats["coverage"] = {"cities": len(cov["cities"]), "barangays": len(cov["barangays"]),
+        stats["coverage"] = {"cities": len(cov["cities"]["rows"]), "barangays": len(cov["barangays"]["rows"]),
                              "bytes": (outdir / "coverage.json").stat().st_size,
                              "seconds": round(time.time() - t1)}
-        log(f"coverage {time.time() - t1:.0f}s: {len(cov['cities'])} cities, {len(cov['barangays'])} barangays")
+        log(f"coverage {time.time() - t1:.0f}s: {stats['coverage']['cities']} cities, "
+            f"{stats['coverage']['barangays']} barangays")
     stats["seconds"] = round(time.time() - t0)
     (outdir / "build-stats.json").write_text(json.dumps(stats, indent=2), encoding="utf-8")
     log(f"total {stats['seconds']}s")

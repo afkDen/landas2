@@ -76,7 +76,9 @@ class Tile:
     attrs: list[Attr] = field(default_factory=list)
     internal_count: int = 0
     nodes: list[tuple[int, int, int]] = field(default_factory=list)            # (x, y, attr)
-    ids: list[tuple[int, int, int, int]] = field(default_factory=list)         # (node, osm_id, tile_dx, tile_dy)
+    neighbours: list[tuple[int, int, int]] = field(default_factory=list)      # (z, x, y) home tiles of ghosts
+    ids: list[tuple[int, int, int]] = field(default_factory=list)              # (node, osm_id, home)
+    # home: 0 = this tile, k = neighbours[k - 1]
     edges: list[tuple[int, int, int, int, int, int, int]] = field(default_factory=list)
     # (from, to, length_dm, attr, name, way_id, seq)
     shapes: list[list[tuple[int, int]]] = field(default_factory=list)          # intermediate points per edge
@@ -90,19 +92,22 @@ def _attr_bytes(a: Attr, string_index: dict[str, int]) -> bytes:
                      a.conveying, a.access, a.barrier, a.audible_signal, oh, a.provenance, 0)
 
 
-def encode(x: int, y: int, extract_date: int, strings: list[str], attrs: list[Attr], internal_count: int,
-           node_x, node_y, node_attr, id_node, id_osm, id_tdx, id_tdy,
+def encode(z: int, x: int, y: int, extract_date: int, strings: list[str], attrs: list[Attr], internal_count: int,
+           node_x, node_y, node_attr, neighbours, id_node, id_osm, id_home,
            e_from, e_to, e_len, e_attr, e_name, e_way, e_seq, e_shape_count, shape_x, shape_y,
-           z: int = 12) -> bytes:
-    """Encode one tile body (not compressed). Arrays are numpy-compatible; edges must be sorted by `from`;
-    shape_x/shape_y are absolute intermediate points concatenated in edge order."""
+           ) -> bytes:
+    """Encode one tile body (not compressed). Arrays are numpy-compatible; edges must be sorted by (way, seq);
+    shape_x/shape_y are absolute intermediate points concatenated in edge order. Sections are columnar: each
+    column is the varints of one field for every record."""
     a = lambda v: np.asarray(v, dtype=np.int64)  # noqa: E731
     node_x, node_y, node_attr = a(node_x), a(node_y), a(node_attr)
-    id_node, id_osm, id_tdx, id_tdy = a(id_node), a(id_osm), a(id_tdx), a(id_tdy)
+    id_node, id_osm, id_home = a(id_node), a(id_osm), a(id_home)
     e_from, e_to, e_len, e_attr, e_name = a(e_from), a(e_to), a(e_len), a(e_attr), a(e_name)
     e_way, e_seq, e_count, shape_x, shape_y = a(e_way), a(e_seq), a(e_shape_count), a(shape_x), a(shape_y)
-    if e_from.size and np.any(np.diff(e_from) < 0):
-        raise ValueError("edges must be sorted by from-node")
+    if e_way.size > 1:
+        dw, ds = np.diff(e_way), np.diff(e_seq)
+        if np.any((dw < 0) | ((dw == 0) & (ds <= 0))):
+            raise ValueError("edges must be sorted by (way, seq)")
     if id_node.size and np.any(np.diff(id_node) <= 0):
         raise ValueError("id entries must be sorted by node index, unique")
 
@@ -114,16 +119,19 @@ def encode(x: int, y: int, extract_date: int, strings: list[str], attrs: list[At
     s_attrs = b"".join(_attr_bytes(r, sidx) for r in attrs)
 
     def prev(v):
-        return np.concatenate(([0], v[:-1])) if v.size else v
+        return np.concatenate(([0], v[:-1])) if v.size else v.copy()
 
-    nodes = np.stack([zigzag(node_x - prev(node_x)), zigzag(node_y - prev(node_y)),
-                      (node_attr + 1).astype(np.uint64)], axis=1) if node_x.size else np.empty((0, 3), np.uint64)
-    ids = np.stack([(id_node - prev(id_node)).astype(np.uint64), zigzag(id_osm - prev(id_osm)),
-                    zigzag(id_tdx), zigzag(id_tdy)], axis=1) if id_node.size else np.empty((0, 4), np.uint64)
-    edges = np.stack([(e_from - prev(e_from)).astype(np.uint64), zigzag(e_to - e_from), e_len.astype(np.uint64),
-                      e_attr.astype(np.uint64), (e_name + 1).astype(np.uint64), zigzag(e_way - prev(e_way)),
-                      e_seq.astype(np.uint64), e_count.astype(np.uint64)], axis=1) \
-        if e_from.size else np.empty((0, 8), np.uint64)
+    def cols(*columns) -> bytes:
+        return b"".join(varints(c) for c in columns)
+
+    nodes = cols(zigzag(node_x - prev(node_x)), zigzag(node_y - prev(node_y)), node_attr + 1)
+    ids = varints([len(neighbours)]) + varints(np.asarray(neighbours, dtype=np.int64).ravel()) + \
+        cols(id_node - prev(id_node), zigzag(id_osm - prev(id_osm)), id_home)
+    # seq is coded against the seq the edge would have if it continued the previous edge of the same way
+    same_way = np.concatenate(([False], e_way[1:] == e_way[:-1])) if e_way.size else np.zeros(0, bool)
+    expect_seq = np.where(same_way, prev(e_seq) + prev(e_count) + 1, 0)
+    edges = cols(zigzag(e_way - prev(e_way)), e_count, zigzag(e_seq - expect_seq),
+                 zigzag(e_from - prev(e_to)), zigzag(e_to - e_from), e_len, e_attr, e_name + 1)
 
     if shape_x.size:
         has = e_count > 0
@@ -131,14 +139,14 @@ def encode(x: int, y: int, extract_date: int, strings: list[str], attrs: list[At
         px, py = prev(shape_x), prev(shape_y)
         px[starts] = node_x[e_from[has]]
         py[starts] = node_y[e_from[has]]
-        shapes = np.stack([zigzag(shape_x - px), zigzag(shape_y - py)], axis=1)
+        shapes = cols(zigzag(shape_x - px), zigzag(shape_y - py))
     else:
-        shapes = np.empty((0, 2), np.uint64)
+        shapes = b""
 
     header = HEADER.pack(MAGIC, VERSION, HEADER.size, z, 0, x, y, 0, extract_date, node_x.size, internal_count,
                          e_from.size, len(attrs), len(strings), shape_x.size, id_node.size)
     out = bytearray(header)
-    for sec in (bytes(s_strings), s_attrs, varints(nodes), varints(ids), varints(edges), varints(shapes)):
+    for sec in (bytes(s_strings), s_attrs, nodes, ids, edges, shapes):
         out += struct.pack("<I", len(sec)) + sec
     return bytes(out)
 
@@ -178,46 +186,61 @@ def decode(data: bytes) -> Tile:
         t.attrs.append(Attr(*f[:25], opening_hours=None if oh == 0 else t.strings[oh - 1], provenance=f[26]))
 
     r = Reader(data, sections[2][0])
-    px = py = 0
-    for _ in range(n_nodes):
-        px += r.zigzag()
-        py += r.zigzag()
-        t.nodes.append((px, py, r.varint() - 1))
+    xs = _cum([r.zigzag() for _ in range(n_nodes)])
+    ys = _cum([r.zigzag() for _ in range(n_nodes)])
+    t.nodes = [(x_, y_, r.varint() - 1) for x_, y_ in zip(xs, ys)]
     r = Reader(data, sections[3][0])
-    pn = pid = 0
-    for _ in range(n_ids):
-        pn += r.varint()
-        pid += r.zigzag()
-        t.ids.append((pn, pid, r.zigzag(), r.zigzag()))
+    t.neighbours = [(r.varint(), r.varint(), r.varint()) for _ in range(r.varint())]
+    nodes_ = _cum([r.varint() for _ in range(n_ids)])
+    osm = _cum([r.zigzag() for _ in range(n_ids)])
+    t.ids = list(zip(nodes_, osm, [r.varint() for _ in range(n_ids)]))
     r = Reader(data, sections[4][0])
-    pf = pw = 0
-    counts = []
-    for _ in range(n_edges):
-        pf += r.varint()
-        to = pf + r.zigzag()
-        length, attr, name = r.varint(), r.varint(), r.varint() - 1
-        pw += r.zigzag()
-        seq, count = r.varint(), r.varint()
-        t.edges.append((pf, to, length, attr, name, pw, seq))
-        counts.append(count)
+    way = _cum([r.zigzag() for _ in range(n_edges)])
+    count = [r.varint() for _ in range(n_edges)]
+    seq = []
+    for i in range(n_edges):
+        expect = seq[i - 1] + count[i - 1] + 1 if i and way[i] == way[i - 1] else 0
+        seq.append(expect + r.zigzag())
+    d_from = [r.zigzag() for _ in range(n_edges)]
+    d_to = [r.zigzag() for _ in range(n_edges)]
+    frm, to = [], []
+    for i in range(n_edges):
+        frm.append((to[i - 1] if i else 0) + d_from[i])
+        to.append(frm[i] + d_to[i])
+    length = [r.varint() for _ in range(n_edges)]
+    attr = [r.varint() for _ in range(n_edges)]
+    name = [r.varint() - 1 for _ in range(n_edges)]
+    t.edges = list(zip(frm, to, length, attr, name, way, seq))
     r = Reader(data, sections[5][0])
-    for (f, *_), count in zip(t.edges, counts):
+    dxs = [r.zigzag() for _ in range(n_shape)]
+    dys = [r.zigzag() for _ in range(n_shape)]
+    k = 0
+    for (f, *_), c in zip(t.edges, count):
         cx, cy = t.nodes[f][0], t.nodes[f][1]
         pts = []
-        for _ in range(count):
-            cx += r.zigzag()
-            cy += r.zigzag()
+        for _ in range(c):
+            cx += dxs[k]
+            cy += dys[k]
+            k += 1
             pts.append((cx, cy))
         t.shapes.append(pts)
     return t
 
 
+def _cum(deltas: list[int]) -> list[int]:
+    out, acc = [], 0
+    for d in deltas:
+        acc += d
+        out.append(acc)
+    return out
+
+
 def encode_tile(t: Tile) -> bytes:
     """Encode a Tile model (used by tests and fixtures; the build uses `encode` with arrays directly)."""
     shp = [p for s in t.shapes for p in s]
-    return encode(t.x, t.y, t.extract_date, t.strings, t.attrs, t.internal_count,
-                  [n[0] for n in t.nodes], [n[1] for n in t.nodes], [n[2] for n in t.nodes],
-                  [i[0] for i in t.ids], [i[1] for i in t.ids], [i[2] for i in t.ids], [i[3] for i in t.ids],
+    return encode(t.z, t.x, t.y, t.extract_date, t.strings, t.attrs, t.internal_count,
+                  [n[0] for n in t.nodes], [n[1] for n in t.nodes], [n[2] for n in t.nodes], t.neighbours,
+                  [i[0] for i in t.ids], [i[1] for i in t.ids], [i[2] for i in t.ids],
                   [e[0] for e in t.edges], [e[1] for e in t.edges], [e[2] for e in t.edges], [e[3] for e in t.edges],
                   [e[4] for e in t.edges], [e[5] for e in t.edges], [e[6] for e in t.edges],
-                  [len(s) for s in t.shapes], [p[0] for p in shp], [p[1] for p in shp], z=t.z)
+                  [len(s) for s in t.shapes], [p[0] for p in shp], [p[1] for p in shp])

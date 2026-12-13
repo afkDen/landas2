@@ -27,9 +27,12 @@ class Built:
     def __init__(self, out: Path):
         self.out = out
         self.tiles = {}
-        for f in (out / "graph").glob("*/*.bin"):
-            self.tiles[(int(f.parent.name), int(f.stem))] = decode(f.read_bytes())
+        for f in (out / "graph").glob("*/*/*.bin"):
+            self.tiles[(int(f.parent.parent.name), int(f.parent.name), int(f.stem))] = decode(f.read_bytes())
         self.coverage = json.loads((out / "coverage.json").read_text(encoding="utf-8"))
+        for k in ("cities", "barangays"):  # columnar tables -> dicts for the assertions
+            t = self.coverage[k]
+            self.coverage[k] = [dict(zip(t["columns"], row)) for row in t["rows"]]
         self.index = json.loads((out / "graph" / "tiles.json").read_text(encoding="utf-8"))
 
     def edges(self, way):
@@ -252,14 +255,15 @@ def test_border_edge_is_in_both_tiles_with_ghosts_that_stitch(manila):
     for t, other in ((a, b), (b, a)):
         ghosts = [i for i in t.ids if i[0] >= t.internal_count]
         assert ghosts, "far endpoint must be a ghost"
-        for node, osm_id, dx, dy in ghosts:
-            assert (t.x + dx, t.y + dy) == (other.x, other.y)
-            assert any(i[1] == osm_id and i[0] < other.internal_count for i in other.ids)
+        for node, osm_id, home in ghosts:
+            assert home > 0 and t.neighbours[home - 1] == (other.z, other.x, other.y)
+            assert any(i[1] == osm_id and i[0] < other.internal_count and i[2] == 0 for i in other.ids)
 
 
 def test_tile_index_lists_every_tile(manila):
     assert manila.index["format_version"] == 1 and manila.index["extract_date"] == "2026-12-12"
-    assert sorted((t[0], t[1]) for t in manila.index["tiles"]) == sorted(manila.tiles)
+    assert manila.index["base_zoom"] == 12
+    assert sorted((t[0], t[1], t[2]) for t in manila.index["tiles"]) == sorted(manila.tiles)
 
 
 # ---- text ---------------------------------------------------------------------------------------------------------
@@ -279,7 +283,7 @@ def test_names_are_nfc_without_combining_marks(manila, cebu):
 def test_coverage_tiers_levels_and_keys(manila, cebu):
     m, c = manila.coverage, cebu.coverage
     assert m["extract_date"] == "2026-12-12" and m["admin_levels"] == {"region": 3, "city": 6, "barangay": 10}
-    (makati,) = m["cities"]
+    (makati,) = m["cities"]  # the city hall closed way tagged admin_level=6 is not a city
     assert makati["tier"] == 1 and makati["psgc"] == "1380300000" and makati["region"] == "Metro Manila"
     (belair,) = m["barangays"]
     assert belair["city"] == makati["id"] and belair["tier"] == 1
@@ -297,3 +301,32 @@ def test_coverage_sidewalk_share_counts_known_roads(cebu):
     # roads: w1 (left yes), w2 (separate), w3 (sidewalk=yes) all known; w12 track unknown -> share < 1
     s = cebu.coverage["national"]["sidewalk"]
     assert 0.5 < s < 1.0
+
+
+# ---- adaptive tiles -----------------------------------------------------------------------------------------------
+
+def test_dense_tiles_split_into_children_and_still_stitch():
+    out = fresh("manila-split")
+    stats = build(str(FIX / "manila.opl"), out, extract_date=20261212, coverage=False, split_bytes=60,
+                  log=lambda m: None)
+    b = Built.__new__(Built)
+    b.tiles = {}
+    for f in (out / "graph").glob("*/*/*.bin"):
+        b.tiles[(int(f.parent.parent.name), int(f.parent.name), int(f.stem))] = decode(f.read_bytes())
+    assert max(z for z, _, _ in b.tiles) > 12 and stats["tiles"]["tiles"] == len(b.tiles)
+    for (z, x, y), t in b.tiles.items():
+        assert (t.z, t.x, t.y) == (z, x, y)
+        for node, osm_id, home in t.ids:
+            if home:
+                assert t.neighbours[home - 1] in b.tiles, "ghost home tile must exist"
+                other = b.tiles[t.neighbours[home - 1]]
+                assert any(i[1] == osm_id and i[0] < other.internal_count for i in other.ids)
+    # every edge of the unsplit build is still present exactly once per (way, seq)
+    keys = {(e[5], e[6]) for t in b.tiles.values() for e in t.edges}
+    whole = Built.__new__(Built)
+    whole.tiles = {}
+    ref = fresh("manila-whole")
+    build(str(FIX / "manila.opl"), ref, extract_date=20261212, coverage=False, log=lambda m: None)
+    for f in (ref / "graph").glob("*/*/*.bin"):
+        whole.tiles[f] = decode(f.read_bytes())
+    assert keys == {(e[5], e[6]) for t in whole.tiles.values() for e in t.edges}

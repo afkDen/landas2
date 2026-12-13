@@ -1,14 +1,15 @@
 /**
  * Reference decoder for LANDAS graph tiles, format v1 (spec: docs/graph-format.md; writer: pipeline/graph/fmt.py).
  *
- * Input is the tile *body*. Files on the wire are gzip; `isGzip` tells the loader whether it must still run
+ * Tiles sit on a z12 grid; a z12 tile too dense for the size budget is replaced by its four z13 children (and so on),
+ * listed in graph/tiles.json. Input is the tile *body*. Files on the wire are gzip; `isGzip` tells the loader whether it must still run
  * `DecompressionStream('gzip')` (a server may already have removed the gzip layer). Pure and synchronous, so it runs
  * the same in a Web Worker and in Node tests. The router (T022) builds adjacency from the edge arrays.
  */
 
 export const GRAPH_MAGIC = 'LNDG';
 export const GRAPH_FORMAT_VERSION = 1;
-export const GRAPH_ZOOM = 12;
+export const GRAPH_BASE_ZOOM = 12;
 const HEADER_BYTES = 48;
 const ATTR_BYTES = 40;
 
@@ -109,13 +110,14 @@ export interface GraphTile {
   nodeY: Int32Array;
   /** Index into attrs, -1 = plain vertex. */
   nodeAttr: Int32Array;
+  /** Tiles that ghosts live in, as [z, x, y] (z may be deeper than 12 where dense tiles were split). */
+  neighbours: Array<readonly [number, number, number]>;
   /** OSM ids of ghosts and of internal nodes on border-crossing edges, for stitching tiles. */
   idNode: Uint32Array;
   idOsm: Float64Array;
-  /** Home tile of the node relative to this tile (0, 0 for internal nodes). */
-  idTileDx: Int32Array;
-  idTileDy: Int32Array;
-  /** Edges follow the OSM way direction (from -> to); walkable both ways. Sorted by edgeFrom. */
+  /** 0 = the node lives in this tile; k = it lives in neighbours[k - 1]. */
+  idHome: Uint32Array;
+  /** Edges follow the OSM way direction (from -> to); walkable both ways. Sorted by (edgeWay, edgeSeq). */
   edgeFrom: Uint32Array;
   edgeTo: Uint32Array;
   edgeLengthDm: Uint32Array;
@@ -143,7 +145,9 @@ export function isGzip(bytes: Uint8Array): boolean {
 class VarintReader {
   pos: number;
   private readonly end: number;
-  constructor(private readonly b: Uint8Array, start: number, end: number) {
+  private readonly b: Uint8Array;
+  constructor(b: Uint8Array, start: number, end: number) {
+    this.b = b;
     this.pos = start;
     this.end = end;
   }
@@ -222,36 +226,32 @@ export function decodeGraphTile(input: ArrayBuffer | Uint8Array): GraphTile {
     });
   }
 
+  // nodes: columns dx, dy, attr+1
   const nodeX = new Int32Array(nNodes);
   const nodeY = new Int32Array(nNodes);
   const nodeAttr = new Int32Array(nNodes);
   r = new VarintReader(b, ...sec(2));
-  let cx = 0;
-  let cy = 0;
-  for (let i = 0; i < nNodes; i++) {
-    cx += r.s();
-    cy += r.s();
-    nodeX[i] = cx;
-    nodeY[i] = cy;
-    nodeAttr[i] = r.u() - 1;
-  }
+  let acc = 0;
+  for (let i = 0; i < nNodes; i++) nodeX[i] = acc += r.s();
+  acc = 0;
+  for (let i = 0; i < nNodes; i++) nodeY[i] = acc += r.s();
+  for (let i = 0; i < nNodes; i++) nodeAttr[i] = r.u() - 1;
 
+  // ids: neighbour table, then columns dNode, dOsm, home
+  r = new VarintReader(b, ...sec(3));
+  const neighbours: Array<readonly [number, number, number]> = [];
+  for (let i = 0, n = r.u(); i < n; i++) neighbours.push([r.u(), r.u(), r.u()] as const);
   const idNode = new Uint32Array(nIds);
   const idOsm = new Float64Array(nIds);
-  const idTileDx = new Int32Array(nIds);
-  const idTileDy = new Int32Array(nIds);
-  r = new VarintReader(b, ...sec(3));
-  let pn = 0;
-  let pid = 0;
-  for (let i = 0; i < nIds; i++) {
-    pn += r.u();
-    pid += r.s();
-    idNode[i] = pn;
-    idOsm[i] = pid;
-    idTileDx[i] = r.s();
-    idTileDy[i] = r.s();
-  }
+  const idHome = new Uint32Array(nIds);
+  acc = 0;
+  for (let i = 0; i < nIds; i++) idNode[i] = acc += r.u();
+  acc = 0;
+  for (let i = 0; i < nIds; i++) idOsm[i] = acc += r.s();
+  for (let i = 0; i < nIds; i++) idHome[i] = r.u();
 
+  // edges: columns dWay, shapeCount, seq (vs. continuing the previous edge of the same way), dFrom (vs. the
+  // previous edge's to), to - from, lengthDm, attr, name+1
   const edgeFrom = new Uint32Array(nEdges);
   const edgeTo = new Uint32Array(nEdges);
   const edgeLengthDm = new Uint32Array(nEdges);
@@ -261,39 +261,39 @@ export function decodeGraphTile(input: ArrayBuffer | Uint8Array): GraphTile {
   const edgeSeq = new Uint32Array(nEdges);
   const edgeShapeStart = new Uint32Array(nEdges + 1);
   r = new VarintReader(b, ...sec(4));
-  let pf = 0;
-  let pw = 0;
+  acc = 0;
+  for (let i = 0; i < nEdges; i++) edgeWay[i] = acc += r.s();
+  for (let i = 0; i < nEdges; i++) edgeShapeStart[i + 1] = (edgeShapeStart[i] as number) + r.u();
   for (let i = 0; i < nEdges; i++) {
-    pf += r.u();
-    edgeFrom[i] = pf;
-    edgeTo[i] = pf + r.s();
-    edgeLengthDm[i] = r.u();
-    edgeAttr[i] = r.u();
-    edgeName[i] = r.u() - 1;
-    pw += r.s();
-    edgeWay[i] = pw;
-    edgeSeq[i] = r.u();
-    edgeShapeStart[i + 1] = (edgeShapeStart[i] as number) + r.u();
+    const continues = i > 0 && edgeWay[i] === edgeWay[i - 1];
+    const expected = continues ? (edgeSeq[i - 1] as number) + (edgeShapeStart[i] as number) - (edgeShapeStart[i - 1] as number) + 1 : 0;
+    edgeSeq[i] = expected + r.s();
   }
+  const dFrom = new Int32Array(nEdges);
+  for (let i = 0; i < nEdges; i++) dFrom[i] = r.s();
+  for (let i = 0; i < nEdges; i++) {
+    const from = (i > 0 ? (edgeTo[i - 1] as number) : 0) + (dFrom[i] as number);
+    edgeFrom[i] = from;
+    edgeTo[i] = from + r.s();
+  }
+  for (let i = 0; i < nEdges; i++) edgeLengthDm[i] = r.u();
+  for (let i = 0; i < nEdges; i++) edgeAttr[i] = r.u();
+  for (let i = 0; i < nEdges; i++) edgeName[i] = r.u() - 1;
   if (edgeShapeStart[nEdges] !== nShape) throw new GraphFormatError('shape count mismatch');
 
+  // shapes: columns dx, dy over all points; each edge's first point is relative to its from node
   const shapeX = new Int32Array(nShape);
   const shapeY = new Int32Array(nShape);
   r = new VarintReader(b, ...sec(5));
-  for (let i = 0; i < nEdges; i++) {
-    const from = edgeFrom[i] as number;
-    let sx = nodeX[from] as number;
-    let sy = nodeY[from] as number;
-    for (let k = edgeShapeStart[i] as number; k < (edgeShapeStart[i + 1] as number); k++) {
-      sx += r.s();
-      sy += r.s();
-      shapeX[k] = sx;
-      shapeY[k] = sy;
+  for (const [out, base] of [[shapeX, nodeX], [shapeY, nodeY]] as const) {
+    for (let i = 0; i < nEdges; i++) {
+      let c = base[edgeFrom[i] as number] as number;
+      for (let k = edgeShapeStart[i] as number; k < (edgeShapeStart[i + 1] as number); k++) out[k] = c += r.s();
     }
   }
 
   return {
-    x, y, z, extractDate, strings, attrs, internalCount, nodeX, nodeY, nodeAttr, idNode, idOsm, idTileDx, idTileDy,
+    x, y, z, extractDate, strings, attrs, internalCount, nodeX, nodeY, nodeAttr, neighbours, idNode, idOsm, idHome,
     edgeFrom, edgeTo, edgeLengthDm, edgeAttr, edgeName, edgeWay, edgeSeq, edgeShapeStart, shapeX, shapeY,
   };
 }

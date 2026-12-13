@@ -18,19 +18,15 @@ def tile_of(x_e7: int, y_e7: int, z: int = ZOOM) -> tuple[int, int]:
     return min(max(tx, 0), n - 1), min(max(ty, 0), n - 1)
 
 
-def tiles_of(x_e7: np.ndarray, y_e7: np.ndarray, z: int = ZOOM) -> tuple[np.ndarray, np.ndarray]:
-    """Vectorised tile_of; same formula, same results."""
-    n = 1 << z
+def tiles_of(x_e7: np.ndarray, y_e7: np.ndarray, z=ZOOM) -> tuple[np.ndarray, np.ndarray]:
+    """Vectorised tile_of; same formula, same results. `z` may be a scalar or one zoom per point."""
+    n = np.left_shift(np.int64(1), np.asarray(z, dtype=np.int64))
     lon = x_e7.astype(np.float64) / 1e7
     lat = np.clip(y_e7.astype(np.float64) / 1e7, -_MAX_LAT, _MAX_LAT)
     tx = ((lon + 180.0) / 360.0 * n).astype(np.int64)
     r = np.radians(lat)
     ty = ((1.0 - np.log(np.tan(r) + 1.0 / np.cos(r)) / np.pi) / 2.0 * n).astype(np.int64)
     return np.clip(tx, 0, n - 1), np.clip(ty, 0, n - 1)
-
-
-def tile_key(tx, ty):
-    return tx * N + ty
 
 
 def tile_bounds(tx: int, ty: int, z: int = ZOOM) -> tuple[float, float, float, float]:

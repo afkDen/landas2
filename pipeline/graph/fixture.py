@@ -15,7 +15,7 @@ from .build import build
 APP = Path(__file__).resolve().parents[2]
 SOURCE = APP / "pipeline" / "tests" / "fixtures" / "manila.opl"
 TARGET = APP / "tests" / "fixtures" / "graph"
-TILE = (3424, 1880)
+TILE = (12, 3424, 1880)
 
 
 def enums() -> dict:
@@ -35,7 +35,8 @@ def dump(t: fmt.Tile) -> dict:
         "x": t.x, "y": t.y, "z": t.z, "extractDate": t.extract_date, "internalCount": t.internal_count,
         "strings": t.strings,
         "attrs": [a._asdict() for a in t.attrs],
-        "nodes": [list(n) for n in t.nodes], "ids": [list(i) for i in t.ids],
+        "nodes": [list(n) for n in t.nodes], "neighbours": [list(n) for n in t.neighbours],
+        "ids": [list(i) for i in t.ids],
         "edges": [list(e) for e in t.edges], "shapes": [[list(p) for p in s] for s in t.shapes],
     }
 
@@ -43,7 +44,7 @@ def dump(t: fmt.Tile) -> dict:
 def generate(work: Path) -> tuple[bytes, str]:
     shutil.rmtree(work, ignore_errors=True)
     build(str(SOURCE), work, extract_date=20261212, coverage=False, log=lambda m: None)
-    gz = (work / "graph" / str(TILE[0]) / f"{TILE[1]}.bin").read_bytes()
+    gz = (work / "graph" / str(TILE[0]) / str(TILE[1]) / f"{TILE[2]}.bin").read_bytes()
     text = json.dumps({"tile": dump(fmt.decode(gz)), "enums": enums()}, ensure_ascii=False, indent=1) + "\n"
     return gz, text
 

@@ -58,6 +58,9 @@ n912 v1 x121.0350 y14.5580
 n913 v1 x120.9950 y14.5580
 n920 v1 x121.0120 y14.5450
 n921 v1 x121.0120 y14.5580
+n930 v1 x121.0010 y14.5521
+n931 v1 x121.0015 y14.5521
+n932 v1 x121.0015 y14.5524
 w1 v1 Thighway=residential,name=Calle%20%Paran%303%aque,sidewalk=both,lit=yes,surface=asphalt Nn1,n2,n3
 w2 v1 Thighway=tertiary,name=Las%20%Pin%303%as%20%Road,sidewalk=separate,surface=concrete Nn3,n20,n21,n4
 w3 v1 Thighway=footway,footway=sidewalk,surface=paving_stones,width=1.5 Nn10,n11,n12,n14
@@ -87,6 +90,7 @@ w26 v1 Thighway=residential Nn80,n81,n82,n83,n84,n85,n80
 w900 v1 Nn900,n901,n902,n903,n900
 w910 v1 Nn910,n911,n912,n913,n910
 w920 v1 Nn910,n920,n921,n913,n910
+w930 v1 Tbuilding=yes,boundary=administrative,admin_level=6,name=Makati%20%City%20%Hall Nn930,n931,n932,n930
 r900 v1 Ttype=boundary,boundary=administrative,admin_level=3,name=Metro%20%Manila,ref=1300000000 Mw900@outer
 r910 v1 Ttype=boundary,boundary=administrative,admin_level=6,name=Makati,ref=1380300000,border_type=highly_urbanized_city Mw910@outer
 r920 v1 Ttype=boundary,boundary=administrative,admin_level=10,name=Bel-Air,ref=1380300002 Mw920@outer

@@ -9,11 +9,18 @@
 ## Files
 
 ```
-graph/tiles.json        index: {format, format_version, zoom: 12, extract_date, compression: "gzip",
-                        columns: [x, y, bytes, edges, nodes], tiles: [[x, y, bytes, edges, nodes], …]}
-graph/{x}/{y}.bin       one z12 tile (Web Mercator / XYZ numbering, y from the north), gzip-compressed body
+graph/tiles.json        index: {format, format_version, base_zoom: 12, max_zoom, extract_date, compression: "gzip",
+                        columns: [z, x, y, bytes, edges, nodes], tiles: [[z, x, y, bytes, edges, nodes], …]}
+graph/{z}/{x}/{y}.bin   one tile (Web Mercator / XYZ numbering, y from the north), gzip-compressed body
 coverage.json           per city/municipality and barangay coverage (see the end of this page)
 ```
+
+**Adaptive tiles.** The grid is z12 (≈ 9.7 km). Where a z12 tile would exceed the size budget, it is replaced by its
+four z13 children, recursively (at most z16). The build decides with a size model (9.5 bytes per edge + 3.5 per
+shape point, fitted on the densest 2026-12-12 tiles; split above 280 KB estimated), so tiles stay under the router's
+300 KB budget (ARCHITECTURE §8). Every point of the country lies in at most one listed tile. To find the tile for a
+point: take its z12 tile; if `tiles.json` does not list it, try the z13 child containing the point, then z14, and so
+on; if none is listed, there is no walkable data there.
 
 The `.bin` files hold **gzip bytes** (level 9, mtime 0, so builds are reproducible). GitHub Pages serves them as
 `application/octet-stream` without `Content-Encoding`, so the loader decompresses with
@@ -28,7 +35,7 @@ instead of `1f 8b`: check with `isGzip()` and skip decompression. Tiles stay com
 | 0 | 4 bytes | magic `LNDG` |
 | 4 | u16 | format version = 1 |
 | 6 | u16 | header length = 48 (sections start here; a later version may grow the header) |
-| 8 | u8 | zoom = 12 |
+| 8 | u8 | zoom (12, or deeper for a split tile) |
 | 9 | u8 | reserved 0 |
 | 10 | u16 | tile x |
 | 12 | u16 | tile y |
@@ -45,6 +52,9 @@ instead of `1f 8b`: check with `isGzip()` and skip decompression. Tiles stay com
 Then six sections in this order, each `u32 byteLength` followed by its bytes:
 **strings, attrs, nodes, ids, edges, shapes**.
 
+**Columns.** The nodes, ids, edges and shapes sections are *columnar*: each column is the varints of one field for
+every record, columns one after another in the order given (this compresses about 20 % better than records).
+
 **Varints.** Unsigned LEB128. `zz(v)` = zigzag (`0, -1, 1, -2 … → 0, 1, 2, 3 …`). OSM ids exceed 2³², so decode with
 arithmetic (`value += (byte & 0x7f) * scale; scale *= 128`), never with 32-bit bitwise operators; JS doubles are
 exact to 2⁵³. "Delta" fields are relative to the same field of the previous record; the first record's previous
@@ -53,8 +63,10 @@ value is 0.
 ### strings
 
 `count` times: `varint byteLength`, then UTF-8 bytes. All text is **NFC** with whitespace collapsed
-(`pipeline/graph/text.py`), so fonts never need combining marks ("Las Piñas", not "Las Piñas"). Holds street
-names and `opening_hours` values, ordered by first use in the build (deterministic).
+(`pipeline/graph/text.py`), so fonts never need combining marks ("Las Piñas" is stored with the precomposed ñ,
+U+00F1, never as n + U+0303). Orphan combining marks (no letter before them, e.g. a stray Thai mark typed before
+"B. Toledo Street") are dropped. Holds street names and `opening_hours` values, ordered by first use in the build
+(deterministic).
 
 ### attrs — fixed 40-byte records
 
@@ -109,33 +121,47 @@ passes through or ends at it.
 
 ### nodes
 
-Per node, in local index order: `zz(Δx)`, `zz(Δy)` (1e-7 degrees, delta from the previous node), `varint attr+1`
-(0 = plain vertex). Nodes `[0, internal)` lie inside the tile (sorted in Morton order); nodes `[internal, count)` are
-**ghosts**: the far ends of edges that cross the tile border.
+Columns: `zz(Δx)`, `zz(Δy)` (1e-7 degrees, delta from the previous node), `attr+1` (0 = plain vertex). Nodes
+`[0, internal)` lie inside the tile (Morton order); nodes `[internal, count)` are **ghosts**: the far ends of edges
+that cross the tile border.
 
 ### ids — stitching tiles
 
-Per entry, sorted by node index: `varint Δnode`, `zz(Δosm_id)`, `zz(tile_dx)`, `zz(tile_dy)`. Entries exist for
-every ghost and for every internal node that ends a border-crossing edge; `tile_dx/dy` give the node's home tile
-relative to this tile (0, 0 for internal nodes). A border-crossing edge is stored in **both** tiles, so each tile
-holds the complete adjacency of its internal nodes. To continue a search past a ghost, load its home tile and find
-the internal node with the same OSM id there (it is always in that tile's ids).
+First the neighbour table: `varint n`, then `n` times `varint z, varint x, varint y` (the tiles ghosts live in; they
+can be at another zoom than this tile). Then columns, one entry per ghost and per internal node that ends a
+border-crossing edge, sorted by node index: `Δnode`, `zz(Δosm_id)`, `home` (0 = this tile, k = neighbour k − 1).
+A border-crossing edge is stored in **both** tiles, so each tile holds the complete adjacency of its internal nodes.
+To continue a search past a ghost, load its home tile and find the entry with the same OSM id and `home = 0` there
+(it is always present).
 
 ### edges
 
-Sorted by `from`. Per edge: `varint Δfrom`, `zz(to − from)`, `varint length_dm`, `varint attr`, `varint name+1`
-(0 unnamed), `zz(Δway_id)`, `varint seq`, `varint shape_count`. `from → to` follows the OSM way direction (so
-`incline` signs hold); every edge is walkable both ways (one-way rules for walkers are not modelled in v1). `seq` is
-the index of the edge's first node within its way: `(way_id, seq)` is the stable segment key for reports and
-checks. Edges are cut at every **vertex**: a node shared by two walkable ways or used twice, a way end, or a node with
-a record (crossing, kerb, elevator, barrier, tactile paving); closed ways are also cut at their middle node, so no
-edge is a self-loop.
+Sorted by `(way_id, seq)`. Columns:
+
+1. `zz(Δway_id)`
+2. `shape_count`
+3. `zz(seq − expected)`, where `expected = previous.seq + previous.shape_count + 1` when the previous edge has the same
+   way id (the edge continues it), else 0
+4. `zz(from − previous.to)` (0 for the first edge's previous)
+5. `zz(to − from)`
+6. `length_dm`
+7. `attr`
+8. `name + 1` (0 unnamed)
+
+Read columns 4 and 5 completely before resolving them (`from[i] = to[i−1] + d4[i]`, `to[i] = from[i] + d5[i]`).
+`from → to` follows the OSM way direction (so `incline` signs hold); every edge is walkable both ways (one-way rules
+for walkers are not modelled in v1); the router builds its adjacency lists from these arrays. `seq` is the index of
+the edge's first node within its way: `(way_id, seq)` is the stable segment key for reports and checks. Edges are
+cut at every **vertex**: a node shared by two walkable ways or used twice, a way end, or a node with a record
+(crossing, kerb, elevator, barrier, tactile paving); closed ways are also cut at their middle node, so no edge is a
+self-loop.
 
 ### shapes
 
-For each edge in edge order, `shape_count` intermediate points (not the end nodes) as `zz(Δx), zz(Δy)`, the first
-relative to the edge's `from` node, each next to the previous point. A decoder may keep prefix sums of
-`shape_count` (`edgeShapeStart` in the TS reader) to find an edge's points.
+Columns `zz(Δx)` for all points, then `zz(Δy)` for all points. Points are the intermediate shape points of each edge
+in edge order (`shape_count` each, end nodes excluded); an edge's first point is relative to its `from` node, each
+next to the previous point of the same edge. A decoder keeps prefix sums of `shape_count` (`edgeShapeStart` in the TS
+reader) to find an edge's points.
 
 ## What a walkable way is
 
@@ -164,10 +190,13 @@ roads carry any sidewalk key), lighting from road class or street-lamp nodes, wi
 
 ```
 {format: "landas-coverage", version: 1, extract_date, levels: {well: 0.8, partly: 0.4},
- admin_levels: {region: 3, city: 6, barangay: 10}, national: {metrics},
- cities: [{id, psgc, name, key, region, type, tier, bbox, …metrics}],
- barangays: [{id, psgc, name, key, city, tier, …metrics}]}
+ admin_levels: {region: 3, city: 6, barangay: 10}, national: {…metrics},
+ cities:    {columns: [id, psgc, name, key, region, type, tier, bbox, …metrics], rows: [[…], …]},
+ barangays: {columns: [id, psgc, name, key, city, tier, …metrics], rows: [[…], …]}}
 ```
+
+Cities and barangays are tables (column names once, one array per area) to keep the file under 1 MB; read them with
+`rows.map(r => Object.fromEntries(columns.map((c, i) => [c, r[i]])))`. Shares are rounded to 2 decimals.
 
 `id` is the OSM boundary (`r123` relation, `w123` closed way); `psgc` the boundary's `ref` (PSGC code) when mapped;
 `name` NFC; `key` the accent- and case-folded search key ("Parañaque" and "Paranaque" → `paranaque`); `city` the
@@ -177,7 +206,9 @@ highly_urbanized_city…).
 Admin levels, checked in the 2026-12-12 extract: **3** = regions (18; Metro Manila has `ref=1300000000`), **6** =
 cities and municipalities (with `border_type` and PSGC `ref`), **10** = barangays (≈ 5,100 mapped as relations or
 closed ways, of ≈ 42,000 barangays). Level 7 is city council districts and 8/9 are Manila districts and zones: not
-used. Cities are kept only when they lie inside a Philippine region.
+used. Cities are kept only when they lie inside a Philippine region. A boundary drawn as a closed way (not a
+relation) counts only with a PSGC `ref` or a `border_type`: some buildings (city halls, "3S centres") are wrongly
+tagged `boundary=administrative` + `admin_level=6`. Where boundaries overlap, an edge goes to the smallest one.
 
 Tiers (SPEC scope tiers): **1** = cities/municipalities inside the Metro Manila region (the 17 LGUs); **2** =
 `border_type=highly_urbanized_city` outside Metro Manila (18 in the extract, including Cebu City, Davao City, Iloilo
