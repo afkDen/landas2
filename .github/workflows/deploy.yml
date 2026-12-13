@@ -1,5 +1,6 @@
-# Optional deploy hooks for "landas2". Inactive until the repository has the VERCEL_TOKEN secret (and project linked),
-# or until the devops-release specialist swaps the deploy step for another host.
+# Deploys landas2 to Vercel (project afkdens-projects/landas2) from GitHub Actions only.
+# Vercel's own Git auto-deploys are off (vercel.json → git.deploymentEnabled=false) so nothing reaches
+# production before CI passes. Secrets: VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID (repo secrets).
 name: Deploy
 
 on:
@@ -14,27 +15,57 @@ permissions:
   contents: read
   pull-requests: write
 
+concurrency:
+  group: deploy-${{ github.event_name == 'pull_request' && github.ref || 'production' }}
+  cancel-in-progress: false
+
+env:
+  VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+  VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+  VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+
 jobs:
   preview:
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
-    env:
-      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - name: Preview deploy
-        if: env.VERCEL_TOKEN != ''
-        working-directory: .
-        run: npx --yes vercel@latest deploy --yes --token "$VERCEL_TOKEN"
+      - name: Skip until the app exists
+        id: app
+        run: if [ -f package.json ]; then echo "ready=true" >> "$GITHUB_OUTPUT"; else echo "No package.json yet: nothing to deploy."; fi
+      - uses: actions/setup-node@v4
+        if: steps.app.outputs.ready == 'true'
+        with:
+          node-version: 22
+      - name: Build and deploy preview
+        if: steps.app.outputs.ready == 'true' && env.VERCEL_TOKEN != ''
+        run: |
+          npx --yes vercel@latest pull --yes --environment=preview --token "$VERCEL_TOKEN"
+          npx --yes vercel@latest build --token "$VERCEL_TOKEN"
+          url=$(npx --yes vercel@latest deploy --prebuilt --token "$VERCEL_TOKEN")
+          echo "Preview: $url" >> "$GITHUB_STEP_SUMMARY"
 
   production:
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
-    env:
-      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - name: Production deploy
-        if: env.VERCEL_TOKEN != ''
-        working-directory: .
-        run: npx --yes vercel@latest deploy --prod --yes --token "$VERCEL_TOKEN"
+        with:
+          # Deploy exactly the commit CI tested, not whatever main points to now.
+          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+      - name: Skip until the app exists
+        id: app
+        run: if [ -f package.json ]; then echo "ready=true" >> "$GITHUB_OUTPUT"; else echo "No package.json yet: nothing to deploy."; fi
+      - uses: actions/setup-node@v4
+        if: steps.app.outputs.ready == 'true'
+        with:
+          node-version: 22
+      - name: Build and deploy production
+        if: steps.app.outputs.ready == 'true' && env.VERCEL_TOKEN != ''
+        run: |
+          npx --yes vercel@latest pull --yes --environment=production --token "$VERCEL_TOKEN"
+          npx --yes vercel@latest build --prod --token "$VERCEL_TOKEN"
+          url=$(npx --yes vercel@latest deploy --prebuilt --prod --token "$VERCEL_TOKEN")
+          echo "Production: $url" >> "$GITHUB_STEP_SUMMARY"

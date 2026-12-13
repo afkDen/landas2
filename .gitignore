@@ -30,3 +30,7 @@ data/raw/
 data/build/
 pipeline/.venv/
 __pycache__/
+
+.vercel
+.env*
+!.env.example
