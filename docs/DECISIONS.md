@@ -5,6 +5,18 @@
 
 ## 2026-12-13
 
+**Mascot and icons go 2.5D (owner feedback on round-1 drafts, brief §0.16 updated 2026-12-13).** Flat single-colour
+silhouettes are rejected. The style is soft volume like modern 3D-style icons: gentle gradients, highlights on the
+shell and head, subtle shading and rim light, a soft contact shadow, a friendly three-quarter view, keeping round 1's
+calm, sleepy, rounded feel. *Plan:* mascot sketches closes as round 1 (flat drafts kept, best concepts named). art research scouts and
+vets character, logo, 2.5D icon and SVG-illustration skills (the maintainer's leads plus wider search) and adds the
+Blender toolchain. vector mascot makes round-2 drafts **both** ways, a scripted headless Blender 5.2 render (already
+installed at `C:/Program Files/Blender Foundation/Blender 5.2/blender.exe`, run only with the isolated profile per
+`registry/coexistence.json`, as Keylotl did) and layered gradient vector art, and picks by how they read at 16 px,
+app-icon and marker sizes. logo, icons icons and animation animations now wait for vector mascot and use the 2.5D style. Icons
+keep a simplified 16 px variant for legibility. No paid key or account needed so far. art research was stopped at the usage
+limit and must be restarted.
+
 **Design direction "Habi" (weave) accepted (design, `DESIGN.md`, specimen in `docs/design/`).** Streets are drawn
 like a woven banig. *Woven in* (fits you), *barred* (blocks you) and *bare* (not checked) give the three states their
 own pattern, width, icon and words, not just colour, on a calm pale ground in natural-dye colours (tayum indigo
