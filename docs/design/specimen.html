@@ -1,0 +1,696 @@
+<!doctype html>
+<html lang="en" data-theme="auto">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LANDAS design specimen: Habi</title>
+<meta name="description" content="Tokens, type, the three-state street encoding, controls and reference screens for LANDAS.">
+<meta name="theme-color" content="#ECEFE6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111715" media="(prefers-color-scheme: dark)">
+<!-- Specimen only: the app self-hosts these files (see DESIGN.md, Type). -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap">
+<style>
+/* ============ TOKENS (the build copies this block to src/styles/tokens.css) ============ */
+:root{
+  --font-sans:"Atkinson Hyperlegible Next","Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  /* type scale, rem; body is 18px on phones */
+  --fs-cap:.875rem; --fs-label:1rem; --fs-body:1.125rem; --fs-lead:1.25rem;
+  --fs-title:1.5rem; --fs-head:2rem; --fs-display:2.75rem; --fs-guide:2.5rem;
+  --lh-tight:1.15; --lh-body:1.5;
+  /* space: counted 4px grid */
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:20px; --s6:24px; --s8:32px; --s10:40px; --s12:48px; --s16:64px;
+  /* radius: rectilinear, woven */
+  --r-xs:4px; --r-sm:8px; --r-md:12px; --r-lg:16px; --r-pill:999px;
+  /* targets */
+  --tap:48px; --tap-primary:56px; --tap-guide:72px;
+  /* motion */
+  --ease-out:cubic-bezier(.23,1,.32,1); --ease-move:cubic-bezier(.32,.72,0,1);
+  --t-press:120ms; --t-ui:180ms; --t-sheet:280ms;
+  --focus-w:3px;
+}
+/* light: buri-fibre day */
+:root,[data-theme="light"]{
+  color-scheme:light;
+  --ground:#ECEFE6; --surface:#FAFBF7; --surface-2:#F1F3EC; --sunk:#E2E6DC;
+  --ink:#172026; --ink-2:#46524F; --ink-3:#8A938E;
+  --line:#D3D8CE; --line-strong:#7C8781;
+  --tayum:#075E80; --tayum-hover:#064E6B; --tayum-press:#053F57; --tayum-soft:#DCEBF1; --on-tayum:#FFFFFF;
+  --fits:#075E80; --blocked:#B83A14; --blocked-soft:#F6E1D8; --unknown:#7D7A74; --unknown-soft:#E9E7E1;
+  --luyang:#E0A112; --luyang-soft:#FBEFCF; --on-luyang:#172026;
+  --sos:#B01A2A; --on-sos:#FFFFFF;
+  --route:#172026; --route-casing:#FFFFFF; --route-done:#A2AAA5;
+  --pawikan:#2F5E5C;--pawikan-shell:#4C7B76;--pawikan-eye:#FAFBF7;--pawikan-ground:#E2E6DC;
+  --map-land:#E8EBE2; --map-road:#FFFFFF; --map-casing:#CDD3C8; --map-water:#BCD3DB; --map-park:#D6DFCC; --map-bldg:#DCE0D6; --map-label:#46524F; --lit:transparent;
+  --focus:#172026; --focus-halo:#FAFBF7;
+  --guide-bg:#075E80; --guide-ink:#FFFFFF; --guide-icon:#FFFFFF;
+  --shadow-1:0 1px 2px rgb(23 32 38/.14),0 2px 6px rgb(23 32 38/.10);
+  --shadow-2:0 -2px 16px rgb(23 32 38/.14);
+}
+@media (prefers-color-scheme:dark){
+  :root[data-theme="auto"]{
+    color-scheme:dark;
+    --ground:#111715; --surface:#18201D; --surface-2:#1E2724; --sunk:#0D1210;
+    --ink:#E7ECE5; --ink-2:#A9B4AE; --ink-3:#6B7871;
+    --line:#2A3430; --line-strong:#6B7871;
+    --tayum:#5DB3D9; --tayum-hover:#7CC3E3; --tayum-press:#4A9CC0; --tayum-soft:#16313D; --on-tayum:#0B1418;
+    --fits:#5DB3D9; --blocked:#F0703C; --blocked-soft:#3A2017; --unknown:#A09A90; --unknown-soft:#26292A;
+    --luyang:#F2BC3B; --luyang-soft:#3A2F12; --on-luyang:#111715;
+    --sos:#D2283A; --on-sos:#FFFFFF;
+    --route:#E7ECE5; --route-casing:#111715; --route-done:#56615B;
+  --pawikan:#8DC2B8;--pawikan-shell:#6FA49A;--pawikan-eye:#111715;--pawikan-ground:#0D1210;
+    --map-land:#141B18; --map-road:#232C28; --map-casing:#2E3833; --map-water:#0F2630; --map-park:#17241C; --map-bldg:#1C2421; --map-label:#A9B4AE; --lit:transparent;
+    --focus:#F2BC3B; --focus-halo:#111715;
+    --guide-bg:#16313D; --guide-ink:#E7ECE5; --guide-icon:#5DB3D9;
+    --shadow-1:0 1px 2px rgb(0 0 0/.5),0 2px 8px rgb(0 0 0/.35);
+    --shadow-2:0 -2px 18px rgb(0 0 0/.5);
+  }
+}
+[data-theme="dark"]{
+  color-scheme:dark;
+  --ground:#111715; --surface:#18201D; --surface-2:#1E2724; --sunk:#0D1210;
+  --ink:#E7ECE5; --ink-2:#A9B4AE; --ink-3:#6B7871;
+  --line:#2A3430; --line-strong:#6B7871;
+  --tayum:#5DB3D9; --tayum-hover:#7CC3E3; --tayum-press:#4A9CC0; --tayum-soft:#16313D; --on-tayum:#0B1418;
+  --fits:#5DB3D9; --blocked:#F0703C; --blocked-soft:#3A2017; --unknown:#A09A90; --unknown-soft:#26292A;
+  --luyang:#F2BC3B; --luyang-soft:#3A2F12; --on-luyang:#111715;
+  --sos:#D2283A; --on-sos:#FFFFFF;
+  --route:#E7ECE5; --route-casing:#111715; --route-done:#56615B;
+  --pawikan:#8DC2B8;--pawikan-shell:#6FA49A;--pawikan-eye:#111715;--pawikan-ground:#0D1210;
+  --map-land:#141B18; --map-road:#232C28; --map-casing:#2E3833; --map-water:#0F2630; --map-park:#17241C; --map-bldg:#1C2421; --map-label:#A9B4AE; --lit:transparent;
+  --focus:#F2BC3B; --focus-halo:#111715;
+  --guide-bg:#16313D; --guide-ink:#E7ECE5; --guide-icon:#5DB3D9;
+  --shadow-1:0 1px 2px rgb(0 0 0/.5),0 2px 8px rgb(0 0 0/.35);
+  --shadow-2:0 -2px 18px rgb(0 0 0/.5);
+}
+/* Night: low glare. Warm fibre text, no pure white, lit streets glow turmeric. */
+[data-theme="night"]{
+  color-scheme:dark;
+  --ground:#0B0F17; --surface:#121826; --surface-2:#171E2E; --sunk:#080B11;
+  --ink:#D9D3C2; --ink-2:#A39E90; --ink-3:#666B7A;
+  --line:#1F2635; --line-strong:#666B7A;
+  --tayum:#5A9FC0; --tayum-hover:#6FB0CF; --tayum-press:#4B8BA9; --tayum-soft:#13263A; --on-tayum:#0B0F17;
+  --fits:#5A9FC0; --blocked:#D9693A; --blocked-soft:#2E1A14; --unknown:#8F8A80; --unknown-soft:#1B1F27;
+  --luyang:#D9A441; --luyang-soft:#2C2314; --on-luyang:#0B0F17;
+  --sos:#B5303C; --on-sos:#F4EEE2;
+  --route:#D9D3C2; --route-casing:#0B0F17; --route-done:#3E4453;
+  --pawikan:#6F9A92;--pawikan-shell:#58807A;--pawikan-eye:#0B0F17;--pawikan-ground:#080B11;
+  --map-land:#0D121B; --map-road:#161C29; --map-casing:#1F2635; --map-water:#0A1A26; --map-park:#0F1A1A; --map-bldg:#121827; --map-label:#9C978A; --lit:rgb(217 164 65/.20);
+  --focus:#D9A441; --focus-halo:#0B0F17;
+  --guide-bg:#171E2E; --guide-ink:#D9D3C2; --guide-icon:#5A9FC0;
+  --shadow-1:0 1px 2px rgb(0 0 0/.6),0 2px 8px rgb(0 0 0/.4);
+  --shadow-2:0 -2px 18px rgb(0 0 0/.6);
+}
+
+/* ============ BASE ============ */
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:var(--ground);color:var(--ink);font-family:var(--font-sans);font-size:var(--fs-body);line-height:var(--lh-body);
+  font-variant-numeric:tabular-nums;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+::selection{background:var(--tayum);color:var(--on-tayum)}
+h1,h2,h3,h4{line-height:var(--lh-tight);margin:0;text-wrap:balance;letter-spacing:-.01em}
+p{margin:0;text-wrap:pretty}
+a{color:var(--tayum);text-underline-offset:.2em;text-decoration-thickness:2px}
+:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:2px;box-shadow:0 0 0 calc(var(--focus-w) + 2px) var(--focus-halo)}
+.skip{position:absolute;left:var(--s4);top:-80px;background:var(--surface);color:var(--ink);padding:var(--s3) var(--s4);border-radius:var(--r-sm);z-index:10;min-height:var(--tap);display:flex;align-items:center}
+.skip:focus{top:var(--s4)}
+.icon{width:24px;height:24px;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ============ PAGE (specimen chrome) ============ */
+.top{position:relative;z-index:5;background:var(--surface);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:var(--s4);min-height:64px;flex-wrap:wrap;padding-block:var(--s2)}
+.wordmark{display:flex;align-items:center;gap:var(--s2);font-weight:800;font-size:var(--fs-lead);letter-spacing:.02em}
+.wordmark small{font-weight:500;font-size:var(--fs-label);color:var(--ink-2);letter-spacing:0}
+.wrap{max-width:1280px;margin-inline:auto;padding-inline:var(--s4)}
+@media (min-width:768px){.wrap{padding-inline:var(--s8)}.top{position:sticky;top:0}}
+.switch{display:flex;gap:var(--s1);margin-left:auto;flex-wrap:wrap}
+.seg{display:inline-flex;background:var(--sunk);border-radius:var(--r-sm);padding:var(--s1);gap:2px}
+.seg button{min-height:40px;min-width:var(--tap);padding:0 var(--s3);border:0;border-radius:6px;background:transparent;color:var(--ink-2);font:600 var(--fs-label)/1 var(--font-sans);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:var(--shadow-1)}
+main section{padding-block:var(--s12);border-bottom:1px solid var(--line)}
+main section > .wrap > h2{font-size:var(--fs-head);margin-bottom:var(--s3)}
+.intro{max-width:64ch;color:var(--ink-2);margin-bottom:var(--s8)}
+.grid{display:grid;gap:var(--s6)}
+@media (min-width:900px){.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}}
+.panel{background:var(--surface);border-radius:var(--r-lg);padding:var(--s6);box-shadow:var(--shadow-1)}
+.panel h3{font-size:var(--fs-title);margin-bottom:var(--s4)}
+.hero-title{font-size:clamp(2rem,6vw,var(--fs-display));max-width:20ch;margin-bottom:var(--s4)}
+
+/* swatches */
+.sw{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:var(--s3)}
+.chip-sw{border-radius:var(--r-md);overflow:hidden;background:var(--surface);box-shadow:var(--shadow-1)}
+.chip-sw b{display:block;height:64px}
+.chip-sw div{padding:var(--s2) var(--s3);font-size:var(--fs-cap);line-height:1.35}
+.chip-sw strong{display:block;font-size:var(--fs-label)}
+
+/* type specimen */
+.type-row{display:grid;grid-template-columns:110px 1fr;gap:var(--s4);align-items:baseline;padding-block:var(--s3);border-top:1px solid var(--line)}
+.type-row code{font-size:var(--fs-cap);color:var(--ink-2);font-family:var(--font-sans)}
+@media (max-width:600px){.type-row{grid-template-columns:1fr;gap:var(--s1)}}
+
+/* ============ COMPONENTS ============ */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--s2);min-height:var(--tap);min-width:var(--tap);padding:0 var(--s5);
+  border-radius:var(--r-sm);border:2px solid transparent;font:700 var(--fs-label)/1.1 var(--font-sans);cursor:pointer;text-decoration:none;
+  transition:background-color var(--t-ui) ease,transform var(--t-press) var(--ease-out)}
+.btn:active{transform:scale(.97)}
+.btn-primary{background:var(--tayum);color:var(--on-tayum);min-height:var(--tap-primary);font-size:var(--fs-lead);padding:0 var(--s6)}
+@media (hover:hover) and (pointer:fine){.btn-primary:hover{background:var(--tayum-hover)}.btn-secondary:hover,.btn-quiet:hover{background:var(--surface-2)}}
+.btn-primary:active{background:var(--tayum-press)}
+.btn-secondary{background:var(--surface);color:var(--ink);border-color:var(--line-strong)}
+.btn-quiet{background:transparent;color:var(--tayum);padding:0 var(--s3)}
+.btn-sos{background:var(--sos);color:var(--on-sos);min-height:var(--tap-primary)}
+.btn[disabled]{background:var(--sunk);color:var(--ink-3);border-color:transparent;cursor:not-allowed;transform:none}
+.btn-icon{padding:0;width:var(--tap);background:var(--surface);color:var(--ink);box-shadow:var(--shadow-1);border-radius:var(--r-md)}
+.btn-block{width:100%}
+.spin{width:20px;height:20px;border:3px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(1turn)}}
+.row{display:flex;flex-wrap:wrap;gap:var(--s3);align-items:center}
+.field{display:flex;align-items:center;gap:var(--s2);min-height:var(--tap-primary);background:var(--surface);border:2px solid var(--line-strong);border-radius:var(--r-md);padding:0 var(--s3);color:var(--ink-2)}
+.field input{flex:1;min-width:0;border:0;background:transparent;font:500 var(--fs-body)/1.2 var(--font-sans);color:var(--ink);height:52px}
+.field input::placeholder{color:var(--ink-2)}
+.field input:focus{outline:none}
+.field:focus-within{outline:var(--focus-w) solid var(--focus);outline-offset:2px}
+
+/* three-state badges: colour + shape + icon + words */
+.state{display:inline-flex;align-items:center;gap:var(--s2);min-height:36px;padding:0 var(--s3) 0 var(--s2);border-radius:var(--r-sm);font-weight:600;font-size:var(--fs-label);color:var(--ink)}
+.state svg{width:22px;height:22px}
+.state.fits{background:var(--tayum-soft)}
+.state.blocked{background:var(--blocked-soft)}
+.state.unknown{background:var(--unknown-soft)}
+.state.hazard{background:var(--luyang-soft)}
+
+/* line samples */
+.lines{display:grid;gap:var(--s4)}
+.line-sample{display:grid;grid-template-columns:1fr minmax(0,1.2fr);gap:var(--s4);align-items:center;background:var(--map-land);border-radius:var(--r-md);padding:var(--s3) var(--s4)}
+.line-sample svg{width:100%;height:56px}
+.line-sample p{font-size:var(--fs-cap);color:var(--ink-2)}
+.line-sample p b{display:block;color:var(--ink);font-size:var(--fs-label)}
+
+/* HABI STRIP: the signature */
+.habi{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:2px;height:14px}
+.habi i{border-radius:2px;background:var(--fits)}
+.habi i.u{background:transparent;box-shadow:inset 0 0 0 2px var(--unknown)}
+.habi i.h{background:var(--luyang)}
+.habi i.done{background:var(--route-done)}
+.habi i.done.u{background:transparent;box-shadow:inset 0 0 0 2px var(--route-done)}
+.habi i.here{position:relative}
+.habi i.here::after{content:"";position:absolute;left:50%;top:-6px;width:4px;height:26px;margin-left:-2px;background:var(--ink);border-radius:2px}
+.habi-lg{height:20px}
+
+/* ============ PHONE MOCKS ============ */
+.phones{display:grid;gap:var(--s8);justify-content:center}
+@media (min-width:1180px){.phones{grid-template-columns:repeat(3,360px)}}
+.phone-wrap h3{font-size:var(--fs-lead);margin-bottom:var(--s3)}
+.phone{width:360px;max-width:100%;height:800px;position:relative;overflow:hidden;border-radius:var(--r-lg);background:var(--map-land);box-shadow:var(--shadow-1);isolation:isolate;font-size:var(--fs-body)}
+@media (max-width:420px){.phone{border-radius:0;width:100%}.phones{margin-inline:calc(-1 * var(--s4));grid-template-columns:minmax(0,1fr)}.phone-wrap h3{padding-inline:var(--s4)}}
+.map{position:absolute;inset:0;width:100%;height:100%}
+.ph-top{position:absolute;left:var(--s3);right:var(--s3);top:var(--s3);display:grid;gap:var(--s2);z-index:2}
+.ph-top .field{box-shadow:var(--shadow-1);border-color:transparent}
+.chips{display:flex;gap:var(--s2);flex-wrap:wrap}
+.pchip{display:inline-flex;align-items:center;gap:6px;min-height:var(--tap);padding:0 var(--s3);border-radius:var(--r-sm);background:var(--surface);color:var(--ink);box-shadow:var(--shadow-1);font:600 var(--fs-cap)/1.15 var(--font-sans);border:0}
+.pchip svg{width:20px;height:20px}
+.side{position:absolute;right:var(--s3);display:grid;gap:var(--s3);z-index:2}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--surface);border-radius:var(--r-lg) var(--r-lg) 0 0;box-shadow:var(--shadow-2);padding:var(--s2) var(--s4) var(--s5);z-index:3}
+.grab{width:40px;height:5px;border-radius:3px;background:var(--line-strong);margin:0 auto var(--s3);opacity:.7}
+.sheet h4{font-size:var(--fs-title);margin-bottom:var(--s3)}
+.place{display:flex;align-items:center;gap:var(--s3);min-height:var(--tap-primary);border-top:1px solid var(--line);padding-block:var(--s2)}
+.place .ic{width:40px;height:40px;border-radius:var(--r-sm);background:var(--surface-2);display:grid;place-items:center;color:var(--ink-2)}
+.place p{font-weight:600;line-height:1.25}
+.place small{display:block;font-weight:400;color:var(--ink-2);font-size:var(--fs-cap)}
+.legend{position:absolute;left:var(--s3);z-index:2;background:var(--surface);border-radius:var(--r-md);box-shadow:var(--shadow-1);padding:var(--s2) var(--s3);display:grid;gap:2px;font-size:var(--fs-cap);font-weight:600}
+.legend span{display:flex;align-items:center;gap:var(--s2);min-height:28px}
+.legend svg{width:34px;height:14px}
+
+/* progressive disclosure: Why? / More info */
+.why{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:var(--tap);padding:0 var(--s2);margin:0 calc(-1 * var(--s2));width:calc(100% + var(--s4));border:0;border-radius:var(--r-sm);background:transparent;color:var(--tayum);font:700 var(--fs-label)/1.2 var(--font-sans);cursor:pointer}
+.why svg{transition:transform var(--t-ui) var(--ease-out)}
+.why[aria-expanded="true"] svg{transform:rotate(180deg)}
+@media (hover:hover) and (pointer:fine){.why:hover{background:var(--surface-2)}}
+.why-body[hidden]{display:none}
+.why-body{display:grid;gap:var(--s3);padding-top:var(--s1)}
+.why-body ul{margin:0;padding:0;list-style:none;font-size:var(--fs-cap);color:var(--ink-2);display:grid;gap:var(--s1)}
+.why-body li{display:flex;gap:6px;align-items:flex-start}
+.why-body li svg{width:18px;height:18px;margin-top:1px}
+.reason{display:flex;gap:var(--s2);align-items:flex-start;font-weight:600;line-height:1.3}
+.reason svg{width:22px;height:22px}
+.meta{display:flex;gap:var(--s3);color:var(--ink-2);font-size:var(--fs-label)}
+.meta span+span::before{content:"·";margin-right:var(--s3)}
+.credit{margin-top:var(--s2)}
+.credit-btn{min-height:var(--tap);padding:0;border:0;background:none;color:var(--ink-2);font:400 var(--fs-cap)/1 var(--font-sans);text-decoration:underline;text-underline-offset:.2em;cursor:pointer}
+/* route card */
+.rsheet{display:flex;flex-direction:column;padding-bottom:var(--s4)}
+.rlist{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin-bottom:var(--s3)}
+.rcard{border:2px solid var(--line);border-radius:var(--r-md);padding:var(--s3);display:grid;gap:var(--s2);margin-bottom:var(--s3);background:var(--surface)}
+.rcard[aria-current="true"]{border-color:var(--tayum)}
+.rcard .rh{display:flex;justify-content:space-between;align-items:baseline;gap:var(--s2)}
+.rcard .rh b{font-size:var(--fs-lead)}
+.rcard .rh span{font-weight:700;font-size:var(--fs-lead)}
+.rcard ul{margin:0;padding:0;list-style:none;font-size:var(--fs-cap);color:var(--ink-2);display:grid;gap:2px}
+.rcard li{display:flex;gap:6px;align-items:flex-start}
+.rcard li svg{width:18px;height:18px;margin-top:1px}
+.known{font-size:var(--fs-cap);font-weight:600;display:flex;justify-content:space-between;color:var(--ink)}
+
+/* guidance */
+.guide{position:absolute;inset:0;display:flex;flex-direction:column;z-index:2}
+.gcard{background:var(--guide-bg);color:var(--guide-ink);padding:var(--s5) var(--s4) var(--s4);display:grid;grid-template-columns:auto 1fr;gap:var(--s3);align-items:start}
+.gcard .turn{color:var(--guide-icon);width:64px;height:64px;stroke:currentColor;fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.gcard .dist{font-size:var(--fs-guide);font-weight:800;line-height:1}
+.gcard .instr{font-size:var(--fs-title);font-weight:700;line-height:1.2;margin-top:var(--s1)}
+.gnext{background:var(--surface);color:var(--ink);padding:var(--s2) var(--s4);display:flex;gap:var(--s2);align-items:center;font-weight:600;font-size:var(--fs-label);border-bottom:1px solid var(--line)}
+.galert{margin:var(--s3);background:var(--luyang-soft);color:var(--ink);border-radius:var(--r-md);padding:var(--s3);display:flex;gap:var(--s2);font-weight:600;font-size:var(--fs-label);box-shadow:var(--shadow-1)}
+.grail{position:absolute;right:var(--s3);bottom:200px;display:grid;gap:var(--s3)}
+.grail .btn{width:var(--tap-guide);min-height:var(--tap-guide);flex-direction:column;gap:2px;font-size:.8125rem;padding:0}
+.gfoot{position:absolute;left:0;right:0;bottom:0;background:var(--surface);padding:var(--s4);display:grid;gap:var(--s3);box-shadow:var(--shadow-2);border-radius:var(--r-lg) var(--r-lg) 0 0}
+.gfoot .eta{display:flex;justify-content:space-between;align-items:baseline;font-weight:700}
+.gfoot .eta span{font-size:var(--fs-title)}
+.gfoot .eta small{color:var(--ink-2);font-weight:500;font-size:var(--fs-cap)}
+
+/* pocket view */
+.pocket{position:absolute;inset:0;background:#000;color:#C9C3B3;display:flex;flex-direction:column;justify-content:space-between;padding:var(--s8) var(--s5);z-index:4}
+.pocket .big{font-size:2.25rem;font-weight:800;line-height:1.15;color:#E4DECD}
+.pocket .hold{border:2px solid #5A5648;border-radius:var(--r-lg);min-height:40%;display:grid;place-items:center;text-align:center;padding:var(--s6);font-weight:700;font-size:var(--fs-lead)}
+.pocket small{font-size:var(--fs-label);color:#9C978A}
+
+/* brand name + English gloss: name first in bold, gloss below in ink-2; inline form: 'Hatid (safe-walk sharing)' */
+.brand-name{display:grid;gap:0;padding:var(--s2) var(--s3);border-radius:var(--r-sm);background:var(--surface-2);line-height:1.25}
+.brand-name b{font-size:var(--fs-label)}
+.brand-name span{font-size:var(--fs-cap);color:var(--ink-2)}
+/* console */
+.cov{display:flex;align-items:center;gap:var(--s3)}
+.cov .habi{flex:1;min-width:120px}
+.cov>span{min-width:3ch;text-align:right;font-weight:600}
+.console{display:grid;gap:var(--s4)}
+.console>*,.grid>*{min-width:0}
+@media (min-width:1000px){.console{grid-template-columns:260px 1fr}}
+.cnav{background:var(--guide-bg);color:var(--guide-ink);border-radius:var(--r-lg);padding:var(--s4);display:grid;gap:var(--s1);align-content:start}
+.cnav a{color:inherit;text-decoration:none;min-height:var(--tap);display:flex;align-items:center;padding:0 var(--s3);border-radius:var(--r-sm);font-weight:600}
+.cnav a[aria-current="page"]{background:rgb(255 255 255/.16)}
+[data-theme="dark"] .cnav a[aria-current="page"],[data-theme="night"] .cnav a[aria-current="page"]{background:rgb(255 255 255/.08);box-shadow:inset 0 0 0 2px var(--guide-icon)}
+table{border-collapse:collapse;width:100%;font-size:var(--fs-label)}
+th,td{text-align:left;padding:var(--s2) var(--s3);border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:var(--fs-cap);color:var(--ink-2);font-weight:600}
+td.num,th.num{text-align:right}
+.tbl-wrap{overflow-x:auto}
+.demo-tag{display:inline-flex;align-items:center;min-height:28px;padding:0 var(--s2);border-radius:var(--r-xs);background:var(--luyang-soft);color:var(--ink);font-size:var(--fs-cap);font-weight:700}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:1ms!important;animation-iteration-count:1!important;transition-duration:1ms!important}
+  .btn:active{transform:none}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<!-- Icon kit: Tabler-style geometry, 24 grid, 2px stroke, round caps. App: Tabler Icons (MIT) + LANDAS custom glyphs. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M21 21l-6-6"/></symbol>
+  <symbol id="i-locate" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 4l8 4-8 4-8-4 8-4z"/><path d="M4 12l8 4 8-4"/><path d="M4 16l8 4 8-4"/></symbol>
+  <symbol id="i-wheelchair" viewBox="0 0 24 24"><circle cx="11" cy="4" r="1.6"/><path d="M11 7v6h5l3 5"/><path d="M11 10h4"/><path d="M8 11.5a5 5 0 1 0 6.7 6.2"/></symbol>
+  <symbol id="i-fits" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.8"/></symbol>
+  <symbol id="i-blocked" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M7 12h10"/></symbol>
+  <symbol id="i-unknown" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" stroke-dasharray="3.2 2.6"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.4"/><path d="M12 16.8v.1"/></symbol>
+  <symbol id="i-hazard" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.1"/></symbol>
+  <symbol id="i-turn-right" viewBox="0 0 24 24"><path d="M6 20v-7a4 4 0 0 1 4-4h9"/><path d="M15 5l4 4-4 4"/></symbol>
+  <symbol id="i-ramp" viewBox="0 0 24 24"><path d="M3 19h18V9z"/><path d="M3 19L21 9"/></symbol>
+  <symbol id="i-crossing" viewBox="0 0 24 24"><path d="M4 5v14M20 5v14"/><path d="M8 7h8M8 11h8M8 15h8M8 19h8"/></symbol>
+  <symbol id="i-volume" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z"/><path d="M12 7v4M12 13.5v.1"/></symbol>
+  <symbol id="i-pocket" viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M6 9h12"/><path d="M10 18h4"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.3 10.8l7.4-3.6M8.3 13.2l7.4 3.6"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/></symbol>
+  <symbol id="i-clinic" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M12 8v8M8 12h8"/></symbol>
+  <symbol id="i-train" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="14" rx="3"/><path d="M5 11h14M8 21l2-4M16 21l-2-4"/><path d="M9 14v.1M15 14v.1"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 20V5M6 11l6-6 6 6"/></symbol>
+  <symbol id="i-steps" viewBox="0 0 24 24"><path d="M3 20h5v-5h5v-5h5V5h3"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></symbol>
+</svg>
+
+<header class="top">
+  <div class="wrap">
+    <div class="wordmark" translate="no">
+      <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="6" fill="var(--tayum)"/><path d="M5 9h18M5 14h18M5 19h18" stroke="var(--on-tayum)" stroke-width="2.4"/><path d="M9 5v18M19 5v18" stroke="var(--tayum)" stroke-width="3.2"/><path d="M9 5v4M9 14v5M19 9v5M19 19v4" stroke="var(--on-tayum)" stroke-width="2.4"/></svg>
+      LANDAS <small>Design specimen: Habi</small>
+    </div>
+    <div class="switch">
+      <div class="seg" role="group" aria-label="Theme">
+        <button type="button" data-set-theme="light" aria-pressed="false">Light</button>
+        <button type="button" data-set-theme="dark" aria-pressed="false">Dark</button>
+        <button type="button" data-set-theme="night" aria-pressed="false">Low glare</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<section>
+  <div class="wrap">
+    <h1 class="hero-title" data-l="Every street is woven in, barred, or still bare.">Every street is woven in, barred, or still bare.</h1>
+    <p class="intro" data-l="Habi borrows the discipline of the banig: strips crossing on a counted grid, coloured with natural dyes. Tayum indigo marks what fits you, achuete marks what blocks you, and bare ash fibre marks what nobody has checked yet. The map, the route cards, guidance and the LGU console all speak this one grammar.">Habi borrows the discipline of the banig: strips crossing on a counted grid, coloured with natural dyes. Tayum indigo marks what fits you, achuete marks what blocks you, and bare ash fibre marks what nobody has checked yet. The map, the route cards, guidance and the LGU console all speak this one grammar.</p>
+    <div class="row">
+      <span class="state fits"><svg class="icon" style="color:var(--fits)"><use href="#i-fits"/></svg><span data-l="Fits you">Fits you</span></span>
+      <span class="state blocked"><svg class="icon" style="color:var(--blocked)"><use href="#i-blocked"/></svg><span data-l="Blocked for you">Blocked for you</span></span>
+      <span class="state unknown"><svg class="icon" style="color:var(--ink-2)"><use href="#i-unknown"/></svg><span data-l="Not checked yet">Not checked yet</span></span>
+      <span class="state hazard"><svg class="icon"><use href="#i-hazard"/></svg><span data-l="Problem reported">Problem reported</span></span>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="h-colour">
+  <div class="wrap">
+    <h2 id="h-colour">Colour</h2>
+    <p class="intro">Natural dyes on buri fibre. Ratios are measured on this theme's surface; the full table for all three themes is in DESIGN.md.</p>
+    <div class="sw" id="swatches"></div>
+  </div>
+</section>
+
+<section aria-labelledby="h-type">
+  <div class="wrap">
+    <h2 id="h-type">Type</h2>
+    <p class="intro">Atkinson Hyperlegible Next, one family for interface, guidance and map labels. Letterforms built by the Braille Institute so I, l and 1, or O and 0, never look alike.</p>
+    <div class="panel">
+      <div class="type-row"><code>display 44/700</code><p style="font-size:var(--fs-display);font-weight:700;line-height:1.1">A path that fits you</p></div>
+      <div class="type-row"><code>guide 40/800</code><p style="font-size:var(--fs-guide);font-weight:800;line-height:1">40 m</p></div>
+      <div class="type-row"><code>head 32/700</code><p style="font-size:var(--fs-head);font-weight:700;line-height:1.15">Where are you going?</p></div>
+      <div class="type-row"><code>title 24/700</code><p style="font-size:var(--fs-title);font-weight:700">Turn right onto the ramp by the pharmacy</p></div>
+      <div class="type-row"><code>lead 20/500</code><p style="font-size:var(--fs-lead);font-weight:500">No stairs. 2 crossings without markings.</p></div>
+      <div class="type-row"><code>body 18/400</code><p style="max-width:62ch">This route is 640 m longer, but it has no stairs and 60% of it is covered. We do not know the kerb height on 3 parts yet.</p></div>
+      <div class="type-row"><code>label 16/600</code><p style="font-size:var(--fs-label);font-weight:600">Pin a barrier · Share with Hatid</p></div>
+      <div class="type-row"><code>caption 14/400</code><p style="font-size:var(--fs-cap);color:var(--ink-2)">Few people have checked this street yet.</p></div>
+      <div class="type-row"><code>OSM place names</code><p style="font-size:var(--fs-title)">Parañaque · Las Piñas · Santo Niño · Dasmariñas · Ñ ñ á à â é è ê í ì î ó ò ô ú ù û</p></div>
+      <div class="type-row"><code>figures</code><p style="font-size:var(--fs-title)">0O 1Il 5S 8B · 12:45 · ₱20 · 1:20 · 1,500 mm</p></div>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="h-states">
+  <div class="wrap">
+    <h2 id="h-states">The three states on the map</h2>
+    <p class="intro">Each state differs in four channels at once: colour (tayum, achuete, ash), pattern (solid, barred, hollow), width, and a shaped icon in every label and list. Remove any one channel and the other three still carry it.</p>
+    <div class="grid g2">
+      <div class="lines">
+        <div class="line-sample">
+          <svg viewBox="0 0 300 56" aria-hidden="true"><path d="M10 28H290" stroke="var(--fits)" stroke-width="8" stroke-linecap="round"/></svg>
+          <p><b data-l="Fits you: woven in">Fits you: woven in</b><span data-l="Solid strip, widest, tayum. Every attribute you need is known and within your limits.">Solid strip, widest, tayum. Every attribute you need is known and within your limits.</span></p>
+        </div>
+        <div class="line-sample">
+          <svg viewBox="0 0 300 56" aria-hidden="true"><path d="M10 28H290" stroke="var(--blocked)" stroke-width="2.5"/><path d="M12 28H290" stroke="var(--blocked)" stroke-width="14" stroke-dasharray="3 9"/></svg>
+          <p><b data-l="Blocked for you: barred">Blocked for you: barred</b><span data-l="Thin core crossed by bars, achuete. A known step, high curb, steep slope or closed gate breaks one of your limits.">Thin core crossed by bars, achuete. A known step, high curb, steep slope or closed gate breaks one of your limits.</span></p>
+        </div>
+        <div class="line-sample">
+          <svg viewBox="0 0 300 56" aria-hidden="true"><path d="M10 28H290" stroke="var(--unknown)" stroke-width="9" stroke-linecap="round"/><path d="M10 28H290" stroke="var(--map-land)" stroke-width="4.5" stroke-linecap="round"/></svg>
+          <p><b data-l="Not checked yet: bare">Not checked yet: bare</b><span data-l="Hollow strip, ash. Nobody has checked it; routes may use it and say so.">Hollow strip, ash. Nobody has checked it; routes may use it and say so.</span></p>
+        </div>
+        <div class="line-sample">
+          <svg viewBox="0 0 300 56" aria-hidden="true"><path d="M10 28H290" stroke="var(--route-casing)" stroke-width="16" stroke-linecap="round"/><path d="M10 28H160" stroke="var(--route)" stroke-width="10" stroke-linecap="round"/><path d="M160 28H290" stroke="var(--route)" stroke-width="10" stroke-linecap="round"/><path d="M172 28H278" stroke="var(--route-casing)" stroke-width="4" stroke-linecap="round"/></svg>
+          <p><b data-l="Your route">Your route</b><span data-l="Ink with a light casing, the boldest line on the map. Where data is missing the route goes hollow too.">Ink with a light casing, the boldest line on the map. Where data is missing the route goes hollow too.</span></p>
+        </div>
+      </div>
+      <div class="panel">
+        <h3 data-l="The habi strip">The habi strip</h3>
+        <p style="color:var(--ink-2);margin-bottom:var(--s4)" data-l="One cell for every 50 m of the walk. Solid cells are known to fit, hollow cells are unknown, turmeric cells have a report on them. A chosen route never contains a barred cell, so the strip answers one question at a glance: how much of this walk do we actually know?">One cell for every 50 m of the walk. Solid cells are known to fit, hollow cells are unknown, turmeric cells have a report on them. A chosen route never contains a barred cell, so the strip answers one question at a glance: how much of this walk do we actually know?</p>
+        <div class="known"><span data-l="1.2 km">1.2 km</span><span data-l="Mostly checked">Mostly checked</span></div>
+        <div class="habi habi-lg" style="margin-top:var(--s2)" role="img" aria-label="Route data: 20 of 24 parts known to fit, 3 unknown, 1 reported hazard">
+          <i></i><i></i><i></i><i></i><i class="u"></i><i></i><i></i><i></i><i></i><i class="h"></i><i></i><i></i><i></i><i class="u"></i><i class="u"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+        </div>
+        <p style="margin-top:var(--s6);font-weight:600" data-l="During guidance it becomes the progress bar:">During guidance it becomes the progress bar:</p>
+        <div class="habi habi-lg" style="margin-top:var(--s3)" role="img" aria-label="Progress: 9 of 24 parts walked">
+          <i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="done u"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="done here"></i><i class="h"></i><i></i><i></i><i></i><i class="u"></i><i class="u"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="h-controls">
+  <div class="wrap">
+    <h2 id="h-controls">Controls</h2>
+    <p class="intro">48 px is the floor for anything tappable; primary actions are 56 px, guidance actions 72 px. Focus is a 3 px ring with a halo, so it shows on the map and on tayum.</p>
+    <div class="grid g2">
+      <div class="panel">
+        <h3>Buttons</h3>
+        <div class="row" style="margin-bottom:var(--s4)">
+          <button class="btn btn-primary" type="button"><span data-l="Start walking">Start walking</span></button>
+          <button class="btn btn-secondary" type="button"><span data-l="Share with Hatid">Share with Hatid</span></button>
+          <button class="btn btn-quiet" type="button"><span data-l="Why not this way?">Why not this way?</span></button>
+        </div>
+        <div class="row" style="margin-bottom:var(--s4)">
+          <button class="btn btn-primary" type="button" aria-busy="true"><span class="spin" aria-hidden="true"></span><span data-l="Finding routes…">Finding routes…</span></button>
+          <button class="btn btn-secondary" type="button" disabled><span data-l="Download (offline)">Download (offline)</span></button>
+        </div>
+        <div class="row">
+          <button class="btn btn-icon" type="button" aria-label="Find my location"><svg class="icon"><use href="#i-locate"/></svg></button>
+          <button class="btn btn-icon" type="button" aria-label="Map layers"><svg class="icon"><use href="#i-layers"/></svg></button>
+          <button class="btn btn-sos" type="button"><svg class="icon"><use href="#i-phone"/></svg><span data-l="Call 911">Call 911</span></button>
+        </div>
+      </div>
+      <div class="panel">
+        <h3 data-l="Search and status">Search and status</h3>
+        <label class="field" style="margin-bottom:var(--s4)"><svg class="icon"><use href="#i-search"/></svg><span class="sr">Search</span><input type="search" autocomplete="off" placeholder="Search a place or address…"></label>
+        <div class="row" style="margin-bottom:var(--s4)">
+          <span class="pchip"><svg class="icon"><use href="#i-wheelchair"/></svg>Wheelchair</span>
+          <span class="pchip"><svg class="icon" style="color:var(--tayum)"><use href="#i-fits"/></svg><span data-l="Ermita · Well checked">Ermita · Well checked</span></span>
+        </div>
+        <div class="row">
+          <span class="pchip"><svg class="icon"><use href="#i-moon"/></svg><span data-l="Night routing on · since 5:42 pm">Night routing on · since 5:42 pm</span></span>
+          <span class="pchip" style="background:var(--luyang-soft)"><span data-l="Rain: using covered paths">Rain: using covered paths</span></span>
+        </div>
+        <h3 style="margin-top:var(--s6)">Brand names</h3>
+        <div class="row">
+          <span class="brand-name"><b translate="no">Hatid</b><span>Safe-walk sharing</span></span>
+          <span class="brand-name"><b translate="no">Ligtas</b><span>Night mode</span></span>
+          <span class="brand-name"><b translate="no">Tagapagmapa</b><span>Community mappers</span></span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="h-screens">
+  <div class="wrap">
+    <h2 id="h-screens" data-l="Reference screens at 360 × 800">Reference screens at 360 × 800</h2>
+    <p class="intro" data-l="Composition references for engineering. The street drawing stands in for the real MapLibre map, which is the only map the app ever shows.">Composition references for engineering. The street drawing stands in for the real MapLibre map, which is the only map the app ever shows.</p>
+
+    <div class="phones">
+      <!-- MAP HOME -->
+      <div class="phone-wrap">
+        <h3 data-l="Map home">Map home</h3>
+        <div class="phone" role="img" aria-label="Map home screen mock">
+          <svg class="map" viewBox="0 0 360 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <rect width="360" height="800" fill="var(--map-land)"/>
+            <path d="M-20 610 C80 590 140 640 380 600 V800 H-20Z" fill="var(--map-water)"/>
+            <rect x="196" y="250" width="120" height="110" rx="4" fill="var(--map-park)"/>
+            <g fill="var(--map-bldg)">
+              <rect x="20" y="150" width="70" height="80" rx="2"/><rect x="110" y="150" width="60" height="80" rx="2"/><rect x="20" y="260" width="150" height="90" rx="2"/>
+              <rect x="20" y="380" width="70" height="120" rx="2"/><rect x="110" y="380" width="60" height="120" rx="2"/><rect x="196" y="380" width="120" height="120" rx="2"/>
+              <rect x="196" y="150" width="120" height="70" rx="2"/>
+            </g>
+            <!-- roads -->
+            <g stroke="var(--map-casing)" stroke-width="22" fill="none"><path d="M0 240H360M0 365H360M0 515H360M100 100V640M183 100V640M330 100V640"/></g>
+            <g stroke="var(--map-road)" stroke-width="19" fill="none"><path d="M0 240H360M0 365H360M0 515H360M100 100V640M183 100V640M330 100V640"/></g>
+            <!-- night lit glow -->
+            <g stroke="var(--lit)" stroke-width="26" fill="none" stroke-linecap="round"><path d="M0 365H360M183 100V640"/></g>
+            <!-- sidewalks: fits -->
+            <g stroke="var(--fits)" stroke-width="5" fill="none" stroke-linecap="round"><path d="M0 352H92M0 378H92M108 378H175M191 378H322M191 352H322M170 100V230M196 100V230M196 250V340M170 390V505M196 390V505M87 390V505"/></g>
+            <!-- blocked -->
+            <g stroke="var(--blocked)" fill="none"><path d="M108 352H175" stroke-width="2"/><path d="M110 352H175" stroke-width="12" stroke-dasharray="2.5 6.5"/><path d="M113 100V230" stroke-width="2"/><path d="M113 102V230" stroke-width="12" stroke-dasharray="2.5 6.5"/></g>
+            <!-- unknown -->
+            <g fill="none" stroke-linecap="round"><g stroke="var(--unknown)" stroke-width="7"><path d="M0 227H92M108 227H175M196 227H322M0 528H92M108 528H322M343 100V640M317 390V505"/></g><g stroke="var(--map-land)" stroke-width="3"><path d="M0 227H92M108 227H175M196 227H322M0 528H92M108 528H322M343 100V640M317 390V505"/></g></g>
+            <!-- crossing -->
+            <g stroke="var(--fits)" stroke-width="3"><path d="M175 370h16M175 375h16M175 360h16M175 365h16"/></g>
+            <!-- report pin -->
+            <g transform="translate(250 340)"><path d="M0 0 L11 -19 H-11Z" fill="var(--luyang)" stroke="var(--route-casing)" stroke-width="2" stroke-linejoin="round"/><path d="M0 -13v5" stroke="var(--on-luyang)" stroke-width="2" stroke-linecap="round"/></g>
+            <!-- me -->
+            <circle cx="183" cy="440" r="20" fill="var(--tayum)" opacity=".16"/><circle cx="183" cy="440" r="9" fill="var(--tayum)" stroke="var(--route-casing)" stroke-width="3"/>
+            <!-- labels -->
+            <g font-family="Atkinson Hyperlegible Next,sans-serif" font-weight="600" font-size="12" fill="var(--map-label)" stroke="var(--map-land)" stroke-width="3" paint-order="stroke">
+              <text x="210" y="261">Padre Faura St</text><text x="20" y="508">Taft Ave</text><text x="206" y="300" font-style="italic" font-weight="400">Plaza</text>
+              <text x="240" y="640" font-style="italic" font-weight="400">Manila Bay</text>
+            </g>
+          </svg>
+          <div class="ph-top">
+            <div class="chips">
+              <button class="pchip" type="button"><svg class="icon"><use href="#i-wheelchair"/></svg>Wheelchair</button>
+              <button class="pchip" type="button"><svg class="icon" style="color:var(--tayum)"><use href="#i-fits"/></svg><span data-l="Ermita · Well checked">Ermita · Well checked</span></button>
+            </div>
+          </div>
+          <div class="legend" style="top:76px">
+            <span><svg viewBox="0 0 34 14"><path d="M2 7H32" stroke="var(--fits)" stroke-width="5" stroke-linecap="round"/></svg><span data-l="Fits you">Fits you</span></span>
+            <span><svg viewBox="0 0 34 14"><path d="M2 7H32" stroke="var(--blocked)" stroke-width="2"/><path d="M3 7H32" stroke="var(--blocked)" stroke-width="12" stroke-dasharray="2.5 5.5"/></svg><span data-l="Blocked">Blocked</span></span>
+            <span><svg viewBox="0 0 34 14"><path d="M3 7H31" stroke="var(--unknown)" stroke-width="7" stroke-linecap="round"/><path d="M3 7H31" stroke="var(--surface)" stroke-width="3" stroke-linecap="round"/></svg><span data-l="Not checked">Not checked</span></span>
+          </div>
+          <div class="side" style="bottom:340px">
+            <button class="btn btn-icon" type="button" aria-label="Map layers"><svg class="icon"><use href="#i-layers"/></svg></button>
+            <button class="btn btn-icon" type="button" aria-label="Find my location"><svg class="icon"><use href="#i-locate"/></svg></button>
+          </div>
+          <div class="sheet">
+            <div class="grab"></div>
+            <label class="field" style="margin-bottom:var(--s2)"><svg class="icon"><use href="#i-search"/></svg><span class="sr">Search</span><input type="search" autocomplete="off" placeholder="Where are you going?"></label>
+            <div class="place"><span class="ic"><svg class="icon"><use href="#i-home"/></svg></span><p><span data-l="Home">Home</span><small>Malate · 15 min walk</small></p></div>
+            <div class="place"><span class="ic"><svg class="icon"><use href="#i-clinic"/></svg></span><p>PGH Outpatient<small><span data-l="Accessible entrance">Accessible entrance</span> · 600 m</small></p></div>
+            <div class="place"><span class="ic"><svg class="icon"><use href="#i-train"/></svg></span><p>LRT-1 Pedro Gil<small><span data-l="Elevator working">Elevator working</span></small></p></div>
+            <p class="credit"><button type="button" class="credit-btn" aria-label="Map credits">© OpenStreetMap</button></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- ROUTE CHOICE -->
+      <div class="phone-wrap">
+        <h3 data-l="Route choice">Route choice</h3>
+        <div class="phone" role="img" aria-label="Route choice screen mock">
+          <svg class="map" viewBox="0 0 360 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <rect width="360" height="800" fill="var(--map-land)"/>
+            <g fill="var(--map-bldg)"><rect x="20" y="40" width="70" height="90" rx="2"/><rect x="120" y="40" width="80" height="90" rx="2"/><rect x="230" y="40" width="110" height="90" rx="2"/><rect x="20" y="160" width="70" height="110" rx="2"/><rect x="120" y="160" width="80" height="110" rx="2"/><rect x="230" y="160" width="110" height="110" rx="2"/></g>
+            <g stroke="var(--map-road)" stroke-width="18" fill="none"><path d="M0 145H360M0 285H360M105 0V320M215 0V320"/></g>
+            <!-- alt route, muted -->
+            <path d="M60 300V145H340" stroke="var(--route-done)" stroke-width="7" fill="none" stroke-linejoin="round"/>
+            <!-- chosen route -->
+            <path d="M60 300V285H215V60H330" stroke="var(--route-casing)" stroke-width="14" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+            <path d="M60 300V285H215V60H330" stroke="var(--route)" stroke-width="9" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+            <path d="M215 200V150" stroke="var(--route-casing)" stroke-width="3.5" stroke-linecap="round"/>
+            <circle cx="60" cy="300" r="8" fill="var(--tayum)" stroke="var(--route-casing)" stroke-width="3"/>
+            <rect x="322" y="52" width="16" height="16" rx="3" fill="var(--route)" stroke="var(--route-casing)" stroke-width="3"/>
+          </svg>
+          <div class="sheet rsheet" style="top:330px">
+            <div class="grab"></div>
+            <h4 data-l="3 routes to PGH Outpatient">3 routes to PGH Outpatient</h4>
+            <div class="rlist" tabindex="0" aria-label="Routes">
+            <div class="rcard" aria-current="true">
+              <div class="rh"><b data-l="Safest">Safest</b><span>14 min</span></div>
+              <p class="reason"><svg class="icon" style="color:var(--fits)"><use href="#i-fits"/></svg><span data-l="Avoids stairs and busy crossings">Avoids stairs and busy crossings</span></p>
+              <p class="meta"><span>1.1 km</span><span data-l="Well checked">Well checked</span></p>
+              <button class="why" type="button" aria-expanded="false" aria-controls="why-1"><span data-l="Why this route?">Why this route?</span><svg class="icon" aria-hidden="true"><use href="#i-chev"/></svg></button>
+              <div class="why-body" id="why-1" role="region" aria-label="Why this route" hidden>
+                <div class="habi" role="img" aria-label="Most of this walk has been checked. 3 short parts have not."><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="u"></i><i class="u"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="u"></i><i></i><i></i><i></i><i></i></div>
+                <ul>
+                  <li><svg class="icon" style="color:var(--fits)"><use href="#i-fits"/></svg><span data-l="No stairs. Both crossings have traffic lights.">No stairs. Both crossings have traffic lights.</span></li>
+                  <li><svg class="icon" style="color:var(--ink-2)"><use href="#i-unknown"/></svg><span data-l="Curb height not checked in 3 short places">Curb height not checked in 3 short places</span></li>
+                  <li><svg class="icon" style="color:var(--ink-2)"><use href="#i-arrow-up"/></svg><span data-l="5 min longer than the fastest way">5 min longer than the fastest way</span></li>
+                </ul>
+              </div>
+            </div>
+            <div class="rcard">
+              <div class="rh"><b data-l="Fastest that fits">Fastest that fits</b><span>9 min</span></div>
+              <p class="reason"><svg class="icon" style="color:var(--ink-2)"><use href="#i-unknown"/></svg><span data-l="Shorter, but parts are not checked yet">Shorter, but parts are not checked yet</span></p>
+              <p class="meta"><span>0.7 km</span><span data-l="Partly checked">Partly checked</span></p>
+              <button class="why" type="button" aria-expanded="false" aria-controls="why-2"><span data-l="Why this route?">Why this route?</span><svg class="icon" aria-hidden="true"><use href="#i-chev"/></svg></button>
+              <div class="why-body" id="why-2" role="region" aria-label="Why this route" hidden></div>
+            </div>
+            </div>
+            <button class="btn btn-primary btn-block" type="button"><span data-l="Start walking">Start walking</span></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- GUIDANCE -->
+      <div class="phone-wrap">
+        <h3 data-l="Guidance">Guidance</h3>
+        <div class="phone" role="img" aria-label="Turn by turn guidance screen mock">
+          <svg class="map" viewBox="0 0 360 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <rect width="360" height="800" fill="var(--map-land)"/>
+            <g fill="var(--map-bldg)"><rect x="20" y="260" width="120" height="160" rx="2"/><rect x="220" y="260" width="120" height="160" rx="2"/><rect x="20" y="470" width="120" height="180" rx="2"/></g>
+            <g stroke="var(--map-road)" stroke-width="30" fill="none"><path d="M180 200V800M180 445H360"/></g>
+            <g stroke="var(--lit)" stroke-width="40" fill="none"><path d="M180 200V800"/></g>
+            <path d="M180 800V445H360" stroke="var(--route-done)" stroke-width="12" fill="none" stroke-linejoin="round"/>
+            <path d="M180 560V445H360" stroke="var(--route-casing)" stroke-width="18" fill="none" stroke-linejoin="round"/>
+            <path d="M180 560V445H360" stroke="var(--route)" stroke-width="12" fill="none" stroke-linejoin="round"/>
+            <path d="M180 470l-8 -10M180 470l8-10" stroke="var(--route-casing)" stroke-width="3" fill="none"/>
+            <g transform="translate(180 560)"><circle r="22" fill="var(--tayum)" opacity=".16"/><path d="M0 -12 L9 9 L0 4 L-9 9Z" fill="var(--tayum)" stroke="var(--route-casing)" stroke-width="2.5" stroke-linejoin="round"/></g>
+          </svg>
+          <div class="guide">
+            <div class="gcard" aria-live="polite">
+              <svg class="turn" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-turn-right"/></svg>
+              <div><div class="dist">40 m</div><div class="instr" data-l="Turn right onto the ramp">Turn right onto the ramp</div></div>
+            </div>
+            <div class="gnext"><svg class="icon"><use href="#i-crossing"/></svg><span data-l="Then a crossing. Traffic light not checked.">Then a crossing. Traffic light not checked.</span></div>
+            <div class="galert" role="status"><svg class="icon"><use href="#i-hazard"/></svg><span data-l="A motorcycle is parked on the sidewalk 120 m ahead.">A motorcycle is parked on the sidewalk 120 m ahead.</span></div>
+          </div>
+          <div class="grail">
+            <button class="btn btn-secondary" type="button"><svg class="icon"><use href="#i-pin"/></svg><span data-l="Pin">Pin</span></button>
+            <button class="btn btn-secondary" type="button"><svg class="icon"><use href="#i-volume"/></svg><span data-l="Repeat">Repeat</span></button>
+            <button class="btn btn-secondary" type="button"><svg class="icon"><use href="#i-pocket"/></svg><span data-l="Pocket">Pocket</span></button>
+          </div>
+          <div class="gfoot">
+            <div class="eta"><span>8 min</span><small data-l="Arrive 7:52 pm">Arrive 7:52 pm</small></div>
+            <div class="habi" role="img" aria-label="Progress: 9 of 22 parts walked"><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="done u"></i><i class="done u"></i><i class="done here"></i><i class="h"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="u"></i><i></i><i></i><i></i><i></i></div>
+            <div class="row" style="flex-wrap:nowrap">
+              <button class="btn btn-secondary" type="button" style="flex:1" aria-label="Hatid: share this walk"><svg class="icon"><use href="#i-share"/></svg><span translate="no">Hatid</span></button>
+              <button class="btn btn-secondary" type="button" style="flex:1"><svg class="icon"><use href="#i-x"/></svg><span data-l="End">End</span></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="phones" style="margin-top:var(--s8)">
+      <div class="phone-wrap">
+        <h3 data-l="Pocket view (screen dimmed, touch-locked)">Pocket view (screen dimmed, touch-locked)</h3>
+        <div class="phone" role="img" aria-label="Pocket view mock">
+          <div class="pocket">
+            <div><small data-l="Guiding by voice and vibration">Guiding by voice and vibration</small><p class="big" style="margin-top:var(--s3)" data-l="40 m · turn right onto the ramp">40 m · turn right onto the ramp</p></div>
+            <div class="hold"><span data-l="Press and hold to unlock">Press and hold to unlock</span></div>
+            <small data-l="Volume keys: repeat the last prompt">Volume keys: repeat the last prompt</small>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="h-console">
+  <div class="wrap">
+    <h2 id="h-console" data-l="LGU console at desktop width">LGU console at desktop width</h2>
+    <p class="intro" data-l="Officers see numbers, but only ones they act on, each explained in words. Small areas with fewer than 5 different reporters are hidden to protect people, and the count of hidden areas is shown.">Officers see numbers, but only ones they act on, each explained in words. Small areas with fewer than 5 different reporters are hidden to protect people, and the count of hidden areas is shown.</p>
+    <div class="console">
+      <nav class="cnav" aria-label="Console">
+        <a href="#h-console" aria-current="page" data-l="Barriers">Barriers</a>
+        <a href="#h-console" data-l="Repairs">Repairs</a>
+        <a href="#h-console" data-l="Coverage">Coverage</a>
+        <a href="#h-console" data-l="Exports (BP 344)">Exports (BP 344)</a>
+      </nav>
+      <div class="panel">
+        <div class="row" style="justify-content:space-between;margin-bottom:var(--s4)">
+          <h3 style="margin:0" data-l="Verified barriers, City of Manila">Verified barriers, City of Manila</h3>
+          <span class="demo-tag" data-l="Demo jurisdiction">Demo jurisdiction</span>
+        </div>
+        <div class="tbl-wrap">
+        <table>
+          <thead><tr><th scope="col">Barangay</th><th scope="col" class="num" data-l="Barriers">Barriers</th><th scope="col" class="num" data-l="Scheduled">Scheduled</th><th scope="col" data-l="Sidewalks checked">Sidewalks checked</th><th scope="col" class="num" data-l="Hidden for privacy">Hidden for privacy</th></tr></thead>
+          <tbody>
+            <tr><td>Brgy 669, Ermita</td><td class="num">42</td><td class="num">6</td><td><span class="cov"><div class="habi" role="img" aria-label="78% of sidewalks checked"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="u"></i><i class="u"></i></div><span>78%</span></span></td><td class="num">3</td></tr>
+            <tr><td>Brgy 701, Malate</td><td class="num">27</td><td class="num">2</td><td><span class="cov"><div class="habi" role="img" aria-label="55% of sidewalks checked"><i></i><i></i><i></i><i></i><i></i><i class="u"></i><i class="u"></i><i class="u"></i><i class="u"></i><i class="u"></i></div><span>55%</span></span></td><td class="num">5</td></tr>
+            <tr><td>Brgy 384, Quiapo</td><td class="num">61</td><td class="num">0</td><td><span class="cov"><div class="habi" role="img" aria-label="31% of sidewalks checked"><i></i><i></i><i></i><i class="u"></i><i class="u"></i><i class="u"></i><i class="u"></i><i class="u"></i><i class="u"></i><i class="u"></i></div><span>31%</span></span></td><td class="num">11</td></tr>
+          </tbody>
+        </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<script>
+const root=document.documentElement;
+const themeBtns=[...document.querySelectorAll('[data-set-theme]')];
+function setTheme(t){root.dataset.theme=t;themeBtns.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.setTheme===t)));renderSwatches();}
+themeBtns.forEach(b=>b.addEventListener('click',()=>setTheme(b.dataset.setTheme)));
+const q=new URLSearchParams(location.search);
+const initial=q.get('theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+// ?expand=1 pads every UI string by ~30% to test layouts for later translations
+function expand(){document.querySelectorAll('[data-l]').forEach(el=>{const t=el.dataset.l;const n=Math.max(2,Math.round(t.length*.3)-1);el.textContent=t+' '+('⁓'.repeat(n).match(/.{1,6}/g).join(' '))});}
+const sw=[['--ground','buri','ground'],['--surface','surface','sheets'],['--ink','tinta','text'],['--ink-2','ink 2','secondary text'],['--tayum','tayum','fits · primary'],['--blocked','achuete','blocked'],['--unknown','abo','unknown (graphics)'],['--luyang','luyang','reports · lit'],['--sos','911','emergency only'],['--route','route','your route']];
+function lum(h){const c=h.match(/\w\w/g).map(x=>parseInt(x,16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);return .2126*c[0]+.7152*c[1]+.0722*c[2]}
+function ratio(a,b){const x=lum(a),y=lum(b);return ((Math.max(x,y)+.05)/(Math.min(x,y)+.05)).toFixed(2)}
+function renderSwatches(){const cs=getComputedStyle(root);const surf=cs.getPropertyValue('--surface').trim();
+  document.getElementById('swatches').innerHTML=sw.map(([v,n,u])=>{const h=cs.getPropertyValue(v).trim();return `<div class="chip-sw"><b style="background:${h}"></b><div><strong translate="no">${n}</strong>${h} · ${u}<br>${ratio(h,surf)}:1 on surface</div></div>`}).join('');}
+document.querySelectorAll('.why').forEach(b=>b.addEventListener('click',()=>{const open=b.getAttribute('aria-expanded')!=='true';b.setAttribute('aria-expanded',String(open));const body=document.getElementById(b.getAttribute('aria-controls'));if(body&&body.children.length)body.hidden=!open;}));
+setTheme(initial);if(q.get('expand'))expand();
+</script>
+</body>
+</html>

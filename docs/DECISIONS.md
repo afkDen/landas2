@@ -5,6 +5,26 @@
 
 ## 2026-12-13
 
+**Design direction "Habi" (weave) accepted (design, `DESIGN.md`, specimen in `docs/design/`).** Streets are drawn
+like a woven banig. *Woven in* (fits you), *barred* (blocks you) and *bare* (not checked) give the three states their
+own pattern, width, icon and words, not just colour, on a calm pale ground in natural-dye colours (tayum indigo
+`#075E80`, achuete, luyang turmeric, ash). Atkinson Hyperlegible Next (OFL, 53 KB variable) with 18 px body text;
+targets 48/56/72 px; Tabler icons (MIT) plus a custom kit sharing the mascot's corner rule. *Verified
+in a real browser:* 0 contrast failures over 170 text elements per theme (light, dark, low glare). State colours
+stay at ΔE ≥ 28 under full-strength protanopia, deuteranopia and tritanopia (Machado 2009); a first green-teal "fits"
+collapsed to ΔE 6 against "unknown" and was replaced. 30 % text expansion holds at 360 px. *Visual review:* looked at
+the phone map-home and route-choice screenshots. Each has one primary action, a plain reason per route, "Well checked"
+instead of numbers, details behind "Why this route?" and a pattern-coded legend. The calm, uncluttered bar is met.
+*Design decisions:* (1) **Ligtas** is the night-walking routing mode, glossed "Ligtas
+(night walking)"; the display theme stays "Low glare", a separate setting. (2) Fonts are self-hosted woff2 subsets
+from the scaffold on (map owns them), and the pipeline normalises names to NFC because the subsets lack combining
+accents (added to graph/search). (3) The **turtle stays off the map** in v1.0: a decorative marker could be mistaken for
+a place or a hazard, which is unsafe for this audience. The maintainer's "readable at map-marker size" is still tested at
+marker scale in mascot sketches and met by the 16 px icon and notification sizes. If the maintainer wants a turtle "you are here"
+marker, that is a small later change. (4) Mascot and logo artwork licence: **CC BY 4.0**, like the docs, recorded by
+mascot sketches/logo. Code stays AGPL and data ODbL. *Rejected:* the white-map-and-blue-route look, neon dashboards and
+postcard-Philippine clichés (per the direction).
+
 **Mascot, logo and brand feel (owner direction, brief §0.16, 2026-12-13).** The mascot is an original sea turtle,
 the walker's calm guide. It matches the *feeling* of Thocci's sleepy cat (soft flat silhouette, tiny closed eyes, small
 gentle animations in an airy UI) and copies none of its design. It appears on the app icon and logo, splash/loading,
