@@ -45,10 +45,10 @@ web app for screen-off guidance.
 | Pedestrian layer | Our own Planetiler 0.11 YAML profile → `pedestrian.pmtiles` | Protomaps drops kerb/incline/surface/lit; we need them, with three states, to style by the active profile |
 | Routing | Custom A* in a Web Worker (Comlink 4) over our binary graph tiles | Per-person hard limits and three-state data at query time (OSRM/CH cannot); same code online/offline; no server |
 | Search | Prebuilt sharded index (MiniSearch 7) + PSGC gazetteer, in a worker | Works offline per area pack; no public Nominatim (bans autocomplete) |
-| i18n | Paraglide JS 3 (compile-time messages, en + fil) | A missing Filipino string fails the build (AC24); tree-shaken per locale |
+| i18n | Paraglide JS 3 (compile-time messages; `en` only in v1.0) | Every string lives in `messages/en.json` (a lint rule bans hardcoded UI text) so another locale is a file, not a rewrite (AC24) |
 | PWA | vite-plugin-pwa 2 (injectManifest, Workbox) | Our own service worker with precache + runtime rules; we control pack storage |
 | Local storage | OPFS for area packs (pmtiles + graph + search); IndexedDB (`idb` 8) for profiles, settings, queued pins | OPFS handles hundreds of MB with random access; IDB for small structured data |
-| Voice | Web Speech API after a voice test → recorded clip pack (CC0, where available) → earcons + haptics (Vibration API) + large text | No free redistributable Filipino TTS exists; the ladder never leaves a walker silent and blind |
+| Voice | Web Speech API after a voice test → recorded clip pack (CC0, where available) → earcons + haptics (Vibration API) + large text | English device voices are widely available; the ladder never leaves a walker silent and blind |
 | Android | Capacitor 9 + `@capacitor-community/background-geolocation` 2 (foreground service) + `text-to-speech` 8 + haptics | Browsers stop geolocation for hidden pages (W3C); screen-off guidance needs a native shell (AC29) |
 | API | Vercel Functions (Node, Web-standard `Request`/`Response` handlers in `api/`), region `sin1` | Already on the maintainer's Vercel; Singapore is next to Neon `ap-southeast-1` |
 | Database | Neon Postgres 18 + PostGIS 3.6 via `@neondatabase/serverless` 1.2 + Drizzle ORM 0.45 / drizzle-kit migrations | Owner-created free account; branches per environment; PostGIS for jurisdictions, proximity checks and k-anonymous grids |
@@ -72,14 +72,14 @@ optional CI oracle), public Nominatim/Photon, Overpass at runtime, Mapillary (ne
 src/
   app/          shell, router, providers, error boundaries, layout (phone bottom sheet / desktop side panel)
   ui/           design-system components and tokens (from DESIGN.md), icons, focus and motion utilities
-  i18n/         Paraglide project (messages/en.json, messages/fil.json), locale switch, number/date/distance formats
+  i18n/         Paraglide project (messages/en.json; more locales later), number/date/distance formats
   map/          MapLibre setup, styles (light/dark/night/high-contrast), pmtiles protocol + OPFS source, layers, legend,
                 coverage badge, keyboard pan/zoom, inspect segment/place
   profiles/     standards.json (bp344_2024, bp344_1983, ada_2010), base profiles, custom limits, profile store (on-device)
   routing/      worker entry, graph tile reader/cache, A*, cost model, route diversity (up to 3), explain/why-not,
                 passability summary, no-route analysis, avoid overrides
   search/       worker, shard loader, ranking, PSGC gazetteer, aliases
-  guidance/     navigation state machine, position filter, speed model, prompt planner (EN/FIL), voice ladder, earcons,
+  guidance/     navigation state machine, position filter, speed model, prompt planner (English, from message files), voice ladder, earcons,
                 haptic rhythms, pocket view, off-route + hazard reroute, arrival + post-trip questions
   offline/      area catalogue, size preview, download manager (OPFS), storage manager, low-data mode, sync queue
   modes/        night (sunrise/sunset), rain (weather + overrides), flood layer, pass-through venue hours
@@ -114,7 +114,7 @@ Route map (React Router, lazy): `/` map home · `/search` · `/plan` · `/go` (n
 | `basemap.pmtiles` | Protomaps PH extract z0–14 | 311 MB measured (Pages total budget ≤ 950 MB) |
 | `pedestrian.pmtiles` | ways and nodes with fit attributes (three-state), z12–15 | budget 150 MB |
 | `graph/{z12x}/{z12y}.bin` | routing graph tiles (format in ADR-3) | measured by the architecture spike (§7) |
-| `search/{shard}.json.br` + `gazetteer.json` | names (`name`, `name:tl`, `alt_name`), PSGC barangays/cities, aliases | budget 60 MB |
+| `search/{shard}.json.br` + `gazetteer.json` | names (`name`, `name:tl`, `alt_name`), PSGC barangays/cities, aliases and Filipino place-word synonyms (palengke → market, simbahan → church) | budget 60 MB |
 | `coverage.json` | per city/barangay: tier, share of roads with sidewalk data, lit, crossings, extract date | < 1 MB |
 | `packs/{id}.json` | area pack manifests: bbox, byte ranges or files, sizes, tier | < 1 MB |
 | `flood.pmtiles` | NOAH 5/25/100-year susceptibility, Tier 1–2 | budget 120 MB |
@@ -227,7 +227,7 @@ Pages and builds Tier 3 tiles per area pack only (graph measures, decides and lo
 ## 8. Performance budgets (mid-range Android, slow 4G, 4× CPU)
 
 - Initial JS ≤ 300 KB gzip excluding MapLibre (≈ 230 KB gzip, loaded in parallel); console, community, Hatid viewer,
-  reports-photo code are lazy chunks. Fonts per `DESIGN.md` budget, `font-display: swap`, subset to Latin + Filipino.
+  reports-photo code are lazy chunks. Fonts per `DESIGN.md` budget, `font-display: swap`, subset to Latin Extended (Filipino place names: ñ, accented vowels).
 - Map usable < 5 s first visit, < 2 s repeat (service-worker shell + cached style, sprites, glyphs, low-zoom tiles).
 - Router: first route in a city < 1.5 s on the throttled profile; graph tile ≤ 300 KB compressed.
 - Lighthouse mobile gates: perf ≥ 90, a11y ≥ 95, best practices ≥ 95, SEO ≥ 90 (public pages).

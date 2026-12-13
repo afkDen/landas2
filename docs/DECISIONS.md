@@ -5,6 +5,18 @@
 
 ## 2026-12-13
 
+**English only for v1.0 (decision, brief §0.1 #5 and §0.15 updated 2026-12-13; supersedes every bilingual
+entry below).** All sentences, instructions, labels, voice guidance and docs are plain English. Filipino feature names
+stay as brand names, always with a short English explanation where they appear: LANDAS, Hatid (safe-walk sharing),
+Ligtas (night mode), Tagapagmapa (community mappers). *Kept:* Paraglide message files (`messages/en.json`) and a lint
+rule against hardcoded UI text, so Filipino or another language is a file later, not a rewrite; search still indexes
+`name:tl`/`alt_name` plus Filipino place-word synonyms (palengke, barangay hall, simbahan). *Changed:* constraint 8,
+AC4, AC11, AC24, AC29 and the open question in `SPEC.md`; the i18n, voice, guidance and search rows in
+`ARCHITECTURE.md`; tasks profiles, search, guidance, Android, trust and first review. *Impact:* the "recorded clip" rung of the voice ladder becomes feasible
+without volunteers. Openly licensed English TTS voices exist, so guidance builds an English clip pack from one and logs
+its licence. That gives guidance a voice on phones with no working device voice. *Superseded:* the "no free
+redistributable Filipino TTS" constraint and the Taglish register setting.
+
 **Architecture set (architecture, `ARCHITECTURE.md`).** Static-first: map, routing, search, guidance and offline run in the
 browser from static files and never depend on the backend (ADR-1). Static data goes to **GitHub Pages of this repo**
 via `actions/deploy-pages` (no second repo, no data in git; CORS and ranges measured) (ADR-2). Basemap = Protomaps PH

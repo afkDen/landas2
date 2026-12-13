@@ -15,7 +15,7 @@ LANDAS v2: an open-source, web-based (desktop and mobile, installable PWA on And
 5. **Open source** from day one: public repo, OSI licence compatible with ODbL/CC BY-SA attribution, README, CONTRIBUTING, CODE_OF_CONDUCT, data attributions.
 6. **Works on a mid-range Android phone over a slow connection**, and keeps guiding offline mid-walk.
 7. **Accessibility and privacy by default** from the first screen, not bolted on.
-8. **Bilingual English/Filipino everywhere**, voice guidance included.
+8. **English only for v1.0** (decision 2026-12-13, brief §0.1 #5, overrides every "bilingual" mention): all sentences, instructions, labels, voice guidance and docs in plain English. Filipino feature names stay as brand names with a short English explanation where they appear — LANDAS, Hatid (safe-walk sharing), Ligtas (night mode), Tagapagmapa (community mappers). All text lives in message files so Filipino or other languages can be added later without a rewrite. Search still understands Filipino place names and place words ("palengke", "barangay hall").
 9. **Honest about data:** confidence and coverage shown; a sparse area is never presented as fully mapped.
 10. **Done means seen working** in a real browser on a phone-sized and a desktop screen, with evidence saved in the repo. Missing data, assets, models, registrations or setup count as not done.
 11. **Review and governance.** Document evidence in docs/DECISIONS.md, revisit research and run persona walkthroughs at each milestone and after release. Obtain explicit approval for system changes, external accounts, payments, outreach, irreversible loss or changes to core goals.
@@ -64,7 +64,7 @@ Final route names are the architect's; the set below is what must exist.
 |---|---|
 | Map (home) | Full-screen map, search, locate me, layers (pedestrian fit, lighting, flood, hazards, rest stops, stops/stations), tap any segment/place to inspect, legend, coverage/confidence badge for the visible area |
 | Plan | From/to (search, tap map, current location, saved places), profile switcher, depart now/later, up to three ranked routes compared, "why not this way?" on any segment, avoid-segment overrides, honest failure view |
-| Navigate | Turn-by-turn with voice (EN/FIL) and haptics, pocket mode, one-tap hazard pin, off-route and hazard-ahead reroute, arrival, post-trip micro-validation |
+| Navigate | Turn-by-turn with English voice and haptics, pocket mode, one-tap hazard pin, off-route and hazard-ahead reroute, arrival, post-trip micro-validation |
 | Report | Quick pin → finish later; full report with category, tier, photo (EXIF stripped, faces/plates blurred before anyone sees it); confirm still-there / cleared; my reports |
 | Places & stations | Place pages with accessible entrance, hours, facilities; station accessibility pages for LRT-1, LRT-2, MRT-3 (more as data allows) with lift/escalator status |
 | Hatid | Start a safe-walk share, copy/share link, revoke; public viewer page (no account) with live position, route, ETA, arrival and overdue states |
@@ -82,7 +82,7 @@ Every criterion is met only when it is **seen working in a real browser at phone
 - [ ] AC1: The home screen is a real vector map of the whole Philippines (OSM-based), smooth to pan and zoom on a mid-range Android phone, with the pedestrian network styled by fit for the active profile through three channels (colour-blind-safe colour, width, dash/pattern) plus text, never colour alone, and OSM/ODbL attribution visible. Street-level detail is served as area packs; where detail is not yet published the map says so instead of showing an empty street grid.
 - [ ] AC2: A repeatable pipeline imports the pedestrian network (footways, sidewalks, crossings, steps, kerbs, ramps, elevators, surface, width, incline, lighting, cover, opening hours) from a fresh OSM extract for the whole country, produces the routing graph and map tiles, records the extract date, and can be re-run on a schedule without manual edits.
 - [ ] AC3: Users can see coverage and freshness: each area is labelled Tier 1/2/3 with a data-confidence level, and routes through sparsely mapped areas say so plainly.
-- [ ] AC4: Search finds places, addresses, landmarks, barangays and stations across the Philippines in English and Filipino, and works for already-downloaded areas while offline.
+- [ ] AC4: Search finds places, addresses, landmarks, barangays and stations across the Philippines, including Filipino place names and common Filipino words for places (e.g. "palengke", "barangay hall", "simbahan"), and works for already-downloaded areas while offline.
 
 **Routing**
 - [ ] AC5: Walkers can pick from five base profiles (Wheelchair & Stroller, Cane & Senior, Blind & Low Vision, Ligtas night, Standard), adjust hard limits (max incline, min width, max kerb height, stairs allowed, speed) and a "when data is missing" setting (cautious or optimistic), and save several named profiles. Profiles stay on the device by default (a mobility profile reveals health data: RA 10173 §3(l)); syncing them needs separate, explicit consent. Every limit shows its source (e.g. "BP 344 amended IRR 2024: ramps 1:20").
@@ -93,9 +93,9 @@ Every criterion is met only when it is **seen working in a real browser at phone
 - [ ] AC10: Pass-through venues (malls, skywalks, station concourses) are used only when open for the whole expected passage plus a buffer; routes end at a recorded accessible entrance when one exists; trips can be planned for a later departure time.
 
 **Guidance and offline**
-- [ ] AC11: Active navigation (screen on, in the browser or installed PWA) gives turn-by-turn prompts timed by the walker's measured speed, in English and Filipino, covering crossings (type and signal known/unknown, never "safe to cross"), ramps, kerbs and hazards ahead; a voice ladder (device speech when a working voice is confirmed in a voice test → recorded clips where available → earcons, distinct haptic rhythms and large text); a dimmed touch-locked pocket view; automatic off-route rerouting and reroute offers for new blocking hazards ahead.
+- [ ] AC11: Active navigation (screen on, in the browser or installed PWA) gives turn-by-turn prompts timed by the walker's measured speed, in plain English, covering crossings (type and signal known/unknown, never "safe to cross"), ramps, kerbs and hazards ahead; a voice ladder (device speech when a working voice is confirmed in a voice test → recorded clips where available → earcons, distinct haptic rhythms and large text); a dimmed touch-locked pocket view; automatic off-route rerouting and reroute offers for new blocking hazards ahead.
 - [ ] AC12: The app installs as a PWA on Android (manifest, icons, registered service worker), and once a route or area is downloaded it keeps guiding with no network, including rerouting inside the downloaded area; hazard pins made offline are queued and synced when back online.
-- [ ] AC29: An Android app build (the same web app wrapped with Capacitor, published as an APK on GitHub Releases) keeps guiding with the screen off: location through a foreground service with its notification, native text-to-speech (Filipino where the phone has the voice) and vibration. The web app tells users plainly that screen-off guidance needs the app build (browsers stop location updates for hidden pages).
+- [ ] AC29: An Android app build (the same web app wrapped with Capacitor, published as an APK on GitHub Releases) keeps guiding with the screen off: location through a foreground service with its notification, native English text-to-speech and vibration. The web app tells users plainly that screen-off guidance needs the app build (browsers stop location updates for hidden pages).
 - [ ] AC13: Walkers can download an area (their barangay, city or a drawn box) for offline use and see its size first; a low-data mode keeps guidance working with text-first screens and minimal downloads.
 
 **Community data**
@@ -113,7 +113,7 @@ Every criterion is met only when it is **seen working in a real browser at phone
 
 **Quality bars**
 - [ ] AC23: The app meets WCAG 2.2 AA: full screen-reader use (TalkBack, NVDA/VoiceOver), keyboard use on desktop, text up to 200%, high-contrast and colour-blind-safe map styles, 44 px touch targets, no information by colour alone; every map fact has a non-visual twin (route as a step list, a "nearby" list, a "describe this area" summary, keyboard pan and zoom); automated axe checks pass on every main screen and the main flows are tested with TalkBack and NVDA.
-- [ ] AC24: Every screen, message and voice prompt exists in English and Filipino, switchable at any time; no hardcoded English in the Filipino UI.
+- [ ] AC24: Every screen, message and voice prompt is in plain English (low reading level), with Filipino brand names (LANDAS, Hatid, Ligtas, Tagapagmapa) always explained in English where they appear; every user-facing string comes from message files (no hardcoded text in components), so another language can be added later without a rewrite.
 - [ ] AC25: Privacy by default (RA 10173): mobility profiles and age treated as sensitive personal information, no stored continuous GPS traces, coarse anonymous analytics only, pseudonymous reporters in moderator/LGU views, self-service data export and deletion, role-based access control on every endpoint, append-only audit log for moderator, officer and admin actions.
 - [ ] AC26: On a throttled mid-range Android profile (slow 4G, 4× CPU) the map is usable in under 5 s on first visit and under 2 s on repeat visits; Lighthouse mobile scores meet the profile gates (performance ≥ 90, accessibility ≥ 95, best practices ≥ 95, SEO ≥ 90) on the main public pages.
 - [ ] AC27: Every criterion above has saved evidence (screenshots at phone and desktop size, scripted walkthroughs or recordings) in `docs/evidence/`, and persona walkthroughs (wheelchair user, blind walker, senior, night-shift worker, caregiver, LGU officer) have been run in Metro Manila and in at least one non-Manila city, with findings fixed or logged, including a head-to-head against Google Maps walking directions on at least 10 Metro Manila trips with the results published.
@@ -134,5 +134,5 @@ Every criterion is met only when it is **seen working in a real browser at phone
 
 Answered by research (see `docs/RESEARCH.md`): screen-off guidance needs the Capacitor build (AC29); backend = Vercel Functions + Neon; data sizes and tiering are settled by the pipeline spike. Still open, owned during review:
 
-- Default voice register (Taglish-light vs formal Filipino): a setting from day one; default chosen by a prompt-comprehension test.
+- Prompt wording: plain-English prompt set validated by a comprehension check in the persona walkthroughs (Filipino voice deferred past v1.0).
 - Exact profile thresholds (cross-slope, width, prompt lead times): provisional until user testing; stored in a versioned `standards.json`.
