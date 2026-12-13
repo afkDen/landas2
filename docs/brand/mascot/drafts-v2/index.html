@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LANDAS pawikan: round 2 drafts (soft, rounded)</title>
+<link rel="stylesheet" href="../../../../src/ui/mascot/pawikan-tokens.css">
+<style>
+/* Page tokens: a subset copied from docs/design/specimen.html. Mascot tokens come from src/ui/mascot/pawikan-tokens.css. */
+:root{--font-sans:"Atkinson Hyperlegible Next","Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s6:24px;--s8:32px;--s12:48px;--s16:64px;--r-sm:8px;--r-md:12px;--r-lg:16px}
+:root,[data-theme="light"]{--ground:#ECEFE6;--surface:#FAFBF7;--surface-2:#F1F3EC;--sunk:#E2E6DC;--ink:#172026;--ink-2:#46524F;
+  --line:#D3D8CE;--tayum:#075E80;--on-tayum:#FFFFFF;--map-land:#E8EBE2;--map-road:#FFFFFF;--map-casing:#CDD3C8;--map-water:#BCD3DB}
+[data-theme="dark"]{--ground:#111715;--surface:#18201D;--surface-2:#1E2724;--sunk:#0D1210;--ink:#E7ECE5;--ink-2:#A9B4AE;
+  --line:#2A3430;--tayum:#5DB3D9;--on-tayum:#0B1418;--map-land:#141B18;--map-road:#232C28;--map-casing:#2E3833;--map-water:#0F2630}
+[data-theme="night"]{--ground:#0B0F17;--surface:#121826;--surface-2:#171E2E;--sunk:#080B11;--ink:#D9D3C2;--ink-2:#A39E90;
+  --line:#1F2635;--tayum:#5A9FC0;--on-tayum:#0B0F17;--map-land:#0D121B;--map-road:#161C29;--map-casing:#1F2635;--map-water:#0A1A26}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ground);color:var(--ink);font:400 18px/1.5 var(--font-sans)}
+main{max-width:1200px;margin:0 auto;padding:var(--s12) var(--s4) var(--s16)}
+h1{font-size:2rem;line-height:1.15;margin:0 0 var(--s3)}
+h2{font-size:1.5rem;line-height:1.2;margin:var(--s16) 0 var(--s3)}
+h3{font-size:1.125rem;margin:0 0 var(--s1)}
+p{margin:0 0 var(--s3);max-width:68ch}
+.lead{font-size:1.25rem;color:var(--ink-2)}
+a{color:var(--tayum)}
+.small{font-size:.875rem;color:var(--ink-2)}
+.grid{display:grid;gap:var(--s4)}
+.cards{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:var(--s4)}
+.card img{display:block;width:100%;max-width:192px;height:auto;margin:0 auto var(--s3)}
+.tag{display:inline-block;font-size:.875rem;font-weight:700;color:var(--ink-2);border:1px solid var(--line);border-radius:6px;padding:0 6px;margin-bottom:var(--s2)}
+.pick{border:2px solid var(--tayum)}
+.strip{display:flex;flex-wrap:wrap;gap:var(--s3);align-items:flex-end}
+.tile{border-radius:var(--r-md);padding:var(--s3);display:flex;flex-wrap:wrap;gap:var(--s3);align-items:flex-end;background:var(--ground);border:1px solid var(--line)}
+.tile figure{margin:0;text-align:center}
+.tile figcaption{font-size:.75rem;color:var(--ink-2);margin-top:2px}
+.tile img{display:block;margin:0 auto}
+.rowlabel{min-width:150px;font-weight:700}
+.sizes{display:grid;grid-template-columns:150px repeat(3,minmax(0,1fr));gap:var(--s2);align-items:center;margin-bottom:var(--s3)}
+@media (max-width:767px){.sizes{grid-template-columns:1fr}.rowlabel{min-width:0}}
+table{border-collapse:collapse;width:100%;background:var(--surface);border-radius:var(--r-md);overflow:hidden}
+th,td{text-align:left;vertical-align:top;padding:var(--s2) var(--s3);border-bottom:1px solid var(--line);font-size:1rem}
+th{font-weight:700}
+.tablewrap{overflow-x:auto}
+.ctx{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s4)}
+@media (max-width:900px){.ctx{grid-template-columns:1fr}}
+.phone{background:var(--ground);border:1px solid var(--line);border-radius:20px;padding:var(--s4);color:var(--ink)}
+.empty{background:var(--surface);border-radius:var(--r-lg);padding:var(--s8) var(--s4);text-align:center}
+.empty .fig{width:80px;height:80px;margin:0 auto var(--s4)}
+.empty p{margin:0 auto var(--s4);max-width:28ch}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 var(--s4);border-radius:var(--r-sm);
+  background:var(--tayum);color:var(--on-tayum);font:700 1rem/1.1 var(--font-sans);border:0}
+.why{background:var(--surface);border-radius:var(--r-lg);padding:var(--s4);margin-top:var(--s4)}
+.why h3{font-size:1.25rem;margin-bottom:var(--s3)}
+.why .first{display:flex;gap:var(--s3);align-items:flex-start}
+.why .first .fig{flex:0 0 32px;width:32px;height:32px;margin-top:2px}
+.why ul{margin:var(--s3) 0 0;padding-left:1.2em;color:var(--ink-2)}
+.fig svg{width:100%;height:100%;display:block}
+.mapbox{position:relative;width:220px;height:140px;border-radius:var(--r-md);overflow:hidden;background:var(--map-land)}
+.mapbox .road{position:absolute;left:-10px;right:-10px;top:62px;height:14px;background:var(--map-road);box-shadow:0 0 0 2px var(--map-casing);transform:rotate(-8deg)}
+.mapbox .water{position:absolute;right:-30px;bottom:-40px;width:120px;height:90px;border-radius:50%;background:var(--map-water)}
+.mapbox .marker{position:absolute;left:92px;top:44px;width:40px;height:40px;border-radius:10px;background:var(--surface);
+  box-shadow:0 1px 2px rgb(23 32 38/.2),0 2px 6px rgb(23 32 38/.14);display:grid;place-items:center}
+.safe{position:relative;width:256px;height:256px}
+.safe img{width:256px;height:256px;display:block;border-radius:0}
+.safe::after{content:"";position:absolute;left:25.6px;top:25.6px;width:204.8px;height:204.8px;border-radius:50%;border:2px dashed #B83A14}
+.launcher{background:linear-gradient(160deg,#3b4a5a,#1b2430);border-radius:var(--r-lg);padding:var(--s6);display:flex;gap:var(--s6);align-items:flex-end}
+.launcher figure{margin:0;text-align:center;color:#fff;font-size:.8rem}
+.launcher img{display:block;margin:0 auto 4px}
+.circle{border-radius:50%}
+.squircle{border-radius:28%}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:var(--s4)}
+@media (max-width:767px){.pair{grid-template-columns:1fr}}
+.shot{width:100%;border:1px solid var(--line);border-radius:var(--r-md)}
+</style>
+</head>
+<body>
+<main>
+<h1>The pawikan, round 2: soft and rounded</h1>
+<p class="lead">New drafts of the LANDAS sea turtle with soft light, shading and shadow, checked at the sizes people will see. The flat first round is <a href="../drafts/index.html">here</a>.</p>
+
+<section aria-labelledby="pick">
+<h2 id="pick">The pick: B. Pahinga, drawn as a soft vector</h2>
+<p>A resting sea turtle, seen from a little above, eyes closed, settled on a soft shadow. It keeps round 1's sleepy, rounded calm and now has volume: a light from the upper left, a gentle highlight on the shell and head, a faint cool edge light and a soft shadow underneath.</p>
+<p>Both methods were tried. The Blender render looks a little more solid, but it reads like a glossy vinyl toy. The vector drawing looks calmer. It also changes colour with the app's light, dark and low-glare themes, stays sharp on every screen, can breathe and blink, and is about 1 KB instead of about 160 KB. For the app icon, the same drawing is turned to head up and to the right.</p>
+<div class="strip" style="margin-top:var(--s4)">
+  <div class="tile" data-theme="light"><div class="fig" data-inline="rest" style="width:192px;height:192px"></div></div>
+  <div class="tile" data-theme="dark"><div class="fig" data-inline="rest" style="width:192px;height:192px"></div></div>
+  <div class="tile" data-theme="night"><div class="fig" data-inline="rest" style="width:192px;height:192px"></div></div>
+  <div class="tile" data-theme="light"><img src="../../../../public/icons/icon-512.png" width="192" height="192" alt="App icon: the turtle from above, heading up and to the right"></div>
+</div>
+<p class="small" style="margin-top:var(--s2)">Light, dark and low glare (one file, coloured by the theme), then the app icon.</p>
+</section>
+
+<section aria-labelledby="drafts">
+<h2 id="drafts">Five drafts</h2>
+<p>Built from round 1: the body of C (a long, low shell, long front flippers, a blunt round head), posed with the sleepy roundness of B and E, and A's heading for the app icon.</p>
+<div class="grid cards">
+  <div class="card"><img src="render/r-rest-light.png" alt="Rendered turtle resting, three-quarter view"><span class="tag">Blender render</span><h3>R1. Pahinga, rendered</h3><p class="small">Resting, three-quarter from above, eyes closed. Real light and a real contact shadow; looks like a soft vinyl toy.</p></div>
+  <div class="card pick"><img src="vector/v-pahinga.svg" alt="Vector turtle resting, three-quarter view"><span class="tag">Vector drawing</span><h3>V1. Pahinga, drawn (the pick)</h3><p class="small">The same pose as layered gradients. Calmer and quieter; recolours per theme; about 1 KB.</p></div>
+  <div class="card"><img src="vector/v-bato.svg" alt="Vector turtle as a round pebble"><span class="tag">Vector drawing</span><h3>V2. Bato, drawn</h3><p class="small">The round pebble: a taller dome, head tucked, only two faint plates. The softest, but it drifts toward a land tortoise.</p></div>
+  <div class="card"><img src="render/r-icon-light.png" alt="Rendered turtle from above heading up and right"><span class="tag">Blender render</span><h3>R2. Lakad, rendered</h3><p class="small">From above, heading up and to the right, for the app icon. Clear turtle; the shine on the plates gets busy when small.</p></div>
+  <div class="card"><img src="vector/v-lakad.svg" alt="Vector turtle from above heading up and right"><span class="tag">Vector drawing</span><h3>V3. Lakad, drawn</h3><p class="small">The same heading drawn as vector, no eyes (round 1 showed eyes from above look like goggles). Used for the app icon.</p></div>
+</div>
+</section>
+
+<section aria-labelledby="compare">
+<h2 id="compare">The two methods, side by side</h2>
+<p>Same pose, same light direction, same colours. In each box the Blender render comes first, then the vector drawing.</p>
+<div class="pair" id="pairs"></div>
+<div class="tablewrap" style="margin-top:var(--s4)"><table>
+<thead><tr><th></th><th>Blender render</th><th>Vector drawing</th></tr></thead>
+<tbody>
+<tr><td>Look</td><td>Most solid; true soft shadow; a little glossy and toy-like</td><td>Soft and calm; volume is suggested, not simulated</td></tr>
+<tr><td>Small sizes (16 to 32 px)</td><td>Plates blur into spots</td><td>Same issue; both use the simple 16 px drawing below 24 px</td></tr>
+<tr><td>Themes</td><td>One picture per theme (3 files per pose)</td><td>One file; colours follow the theme</td></tr>
+<tr><td>Gentle motion</td><td>Only the whole picture can move; blinking needs new renders</td><td>Head, shell and flippers move on their own; blink and breathe in CSS</td></tr>
+<tr><td>Size</td><td>About 160 to 175 KB per 512 px picture (PNG), times 3 themes</td><td>About 1.1 KB per pose (compressed)</td></tr>
+<tr><td>Build time</td><td>About 12 s per picture (15 s with start-up)</td><td>Under 1 s for all of them</td></tr>
+</tbody></table></div>
+</section>
+
+<section aria-labelledby="sizes">
+<h2 id="sizes">Every draft at real sizes</h2>
+<p>192, 48, 32 and 16 pixels on the light, dark and low-glare grounds. The last tile in each row is the simple 16 px drawing, which replaces the full drawing at that size.</p>
+<div id="sizerows"></div>
+</section>
+
+<section aria-labelledby="icon">
+<h2 id="icon">App icon</h2>
+<p>The turtle from above, heading up and to the right, on a pale ground. Android crops icons to different shapes, so the turtle stays inside the dashed circle (the safe zone).</p>
+<div class="strip">
+  <figure class="tile" style="flex-direction:column;align-items:center"><img src="../../../../public/icons/icon-512.png" width="256" height="256" alt="App icon at 512"><figcaption>Icon, 512</figcaption></figure>
+  <figure class="tile" style="flex-direction:column;align-items:center"><div class="safe"><img src="../../../../public/icons/icon-512-maskable.png" alt="Android icon with its safe zone marked"></div><figcaption>Android icon, safe zone dashed</figcaption></figure>
+  <div class="launcher" role="img" aria-label="Icons on a phone home screen">
+    <figure><img class="circle" src="../../../../public/icons/icon-512-maskable.png" width="72" height="72" alt=""><span>circle</span></figure>
+    <figure><img class="squircle" src="../../../../public/icons/icon-512-maskable.png" width="72" height="72" alt=""><span>rounded</span></figure>
+    <figure><img src="../../../../public/icons/icon-192.png" width="48" height="48" alt=""><span>48</span></figure>
+    <figure><img src="../../../../public/favicon.svg" width="32" height="32" alt=""><span>32</span></figure>
+    <figure><img src="../../../../public/favicon.svg" width="16" height="16" alt=""><span>16 (tab)</span></figure>
+  </div>
+</div>
+</section>
+
+<section aria-labelledby="marker">
+<h2 id="marker">Map-marker size (a size check only)</h2>
+<p>The turtle never goes on the map. This only checks that it still reads at marker size, about 28 pixels on a 40 pixel plate.</p>
+<div class="strip">
+  <div class="mapbox" data-theme="light"><div class="water"></div><div class="road"></div><div class="marker"><img src="vector/v-lakad.svg" width="30" height="30" alt="Turtle at marker size, light"></div></div>
+  <div class="mapbox" data-theme="dark"><div class="water"></div><div class="road"></div><div class="marker"><img src="vector/v-lakad-dark.svg" width="30" height="30" alt="Turtle at marker size, dark"></div></div>
+  <div class="mapbox" data-theme="night"><div class="water"></div><div class="road"></div><div class="marker"><img src="vector/v-lakad-lowglare.svg" width="30" height="30" alt="Turtle at marker size, low glare"></div></div>
+  <div class="mapbox" data-theme="light"><div class="water"></div><div class="road"></div><div class="marker"><img src="render/r-icon-light.png" width="30" height="30" alt="Rendered turtle at marker size"></div></div>
+</div>
+<p class="small" style="margin-top:var(--s2)">The last one is the Blender render, for comparison.</p>
+</section>
+
+<section aria-labelledby="ui">
+<h2 id="ui">Beside the real screens</h2>
+<p>An empty screen (turtle at 80 px) and a "Why this route?" panel (turtle at 32 px), in light, dark and low glare. The turtle is the same single file in all three.</p>
+<div class="ctx">
+  <div class="phone" data-theme="light"></div>
+  <div class="phone" data-theme="dark"></div>
+  <div class="phone" data-theme="night"></div>
+</div>
+<p class="small" style="margin-top:var(--s3)">For comparison, the Blender render in the same empty screen:</p>
+<div class="ctx"><div class="phone" data-theme="light"><div class="empty"><img src="render/r-rest-light.png" width="80" height="80" alt="" style="display:block;margin:0 auto 16px"><p>No saved places yet. Tap the heart on a place to keep it here.</p><span class="btn">Search for a place</span></div></div></div>
+</section>
+
+<section aria-labelledby="next">
+<h2 id="next">What happens next</h2>
+<p>The logo, the icon set and the gentle animations all use this drawing and its light: one light from the upper left, a soft highlight, a faint cool edge, a soft shadow. Below 24 px everything switches to the simple two-tone drawing. The turtle stays off the map and off the walking screens.</p>
+<p class="small">Rebuild everything: <code>node pipeline/brand/build-drafts-v2.mjs</code>, <code>node pipeline/brand/build-mascot-v2.mjs</code>, and for the renders <code>pipeline/brand/pawikan_blender.py</code> (the command is at the top of that file). Licence: "LANDAS pawikan mascot" by the LANDAS project, licensed CC BY 4.0.</p>
+</section>
+</main>
+<script>
+// Inline the themable pick (one file, recoloured by each container's theme). Ids get a unique prefix per copy.
+const SRC = { rest: '../../../../src/ui/mascot/pawikan-rest.svg', heading: '../../../../src/ui/mascot/pawikan-heading.svg' };
+const cache = {};
+let n = 0;
+async function svgFor(kind) {
+  cache[kind] ??= fetch(SRC[kind]).then(r => r.text());
+  const text = await cache[kind];
+  const p = 'u' + (n++) + '_';
+  return text.replace(/id="(pw[a-z])/g, `id="${p}$1`).replace(/url\(#(pw[a-z])/g, `url(#${p}$1`);
+}
+const grounds = [['light', 'Light'], ['dark', 'Dark'], ['night', 'Low glare']];
+const suffix = { light: 'light', dark: 'dark', night: 'lowglare' };
+const drafts = [
+  ['R1. Pahinga, rendered', t => `render/r-rest-${suffix[t]}.png`],
+  ['V1. Pahinga, drawn (pick)', t => `vector/v-pahinga-${suffix[t]}.svg`],
+  ['V2. Bato, drawn', t => `vector/v-bato-${suffix[t]}.svg`],
+  ['R2. Lakad, rendered', t => `render/r-icon-${suffix[t]}.png`],
+  ['V3. Lakad, drawn', t => `vector/v-lakad-${suffix[t]}.svg`],
+];
+const rows = document.getElementById('sizerows');
+for (const [name, src] of drafts) {
+  const row = document.createElement('div'); row.className = 'sizes';
+  row.innerHTML = `<div class="rowlabel">${name}</div>` + grounds.map(([t, label]) =>
+    `<div class="tile" data-theme="${t}" aria-label="${name}, ${label}">` +
+    [192, 48, 32, 16].map(s => `<figure><img src="${src(t)}" width="${s}" height="${s}" alt=""><figcaption>${s}</figcaption></figure>`).join('') +
+    `<figure><div class="fig" data-inline16 style="width:16px;height:16px"></div><figcaption>16 simple</figcaption></figure></div>`).join('');
+  rows.append(row);
+}
+const pairs = document.getElementById('pairs');
+for (const [a, b, label] of [['render/r-rest-', 'vector/v-pahinga-', 'Pahinga'], ['render/r-icon-', 'vector/v-lakad-', 'Lakad']]) {
+  for (const [t] of grounds) {
+    const el = document.createElement('div'); el.className = 'tile'; el.dataset.theme = t;
+    el.setAttribute('aria-label', `${label}: render and drawing, ${t}`);
+    el.innerHTML = [[a, 'render'], [b, 'drawing']].map(([pre, cap]) =>
+      [128, 48, 24].map(s => `<figure><img src="${pre}${suffix[t]}.${pre.startsWith('render') ? 'png' : 'svg'}" width="${s}" height="${s}" alt=""><figcaption>${cap} ${s}</figcaption></figure>`).join('')).join('');
+    pairs.append(el);
+  }
+}
+for (const ph of document.querySelectorAll('.ctx .phone:empty')) {
+  ph.innerHTML = `<div class="empty"><div class="fig" data-inline="rest"></div><p>No saved places yet. Tap the heart on a place to keep it here.</p><span class="btn">Search for a place</span></div>` +
+    `<div class="why"><h3>Why this route?</h3><div class="first"><div class="fig" data-inline="rest"></div><p style="margin:0">This way takes 3 minutes longer, but there are no steps.</p></div>` +
+    `<ul><li>The crossing at Taft has a ramp. Fits you.</li><li>We don't know the curb at the last corner yet.</li></ul></div>`;
+}
+(async () => {
+  const small = await fetch('../../../../src/ui/mascot/pawikan-16.svg').then(r => r.text());
+  for (const el of document.querySelectorAll('[data-inline16]')) el.innerHTML = small;
+  for (const el of document.querySelectorAll('[data-inline]')) el.innerHTML = await svgFor(el.dataset.inline);
+  document.documentElement.dataset.ready = '1';
+})();
+</script>
+</body>
+</html>

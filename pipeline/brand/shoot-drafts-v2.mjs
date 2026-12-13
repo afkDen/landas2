@@ -1,0 +1,38 @@
+// T050: screenshot the round 2 drafts page at 1440x900 and 390x844 (Playwright, Chromium).
+// Run from the app root: node pipeline/brand/shoot-drafts-v2.mjs  (starts and stops its own static server)
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { extname, join, normalize } from 'node:path';
+import { chromium } from 'playwright';
+
+const root = process.cwd();
+const types = { '.html': 'text/html', '.svg': 'image/svg+xml', '.png': 'image/png', '.css': 'text/css', '.js': 'text/javascript' };
+const server = createServer(async (req, res) => {
+  const path = normalize(join(root, decodeURIComponent(new URL(req.url, 'http://x').pathname)));
+  if (!path.startsWith(root)) { res.writeHead(403).end(); return; }
+  try { const body = await readFile(path); res.writeHead(200, { 'content-type': types[extname(path)] ?? 'application/octet-stream' }).end(body); }
+  catch { res.writeHead(404).end(); }
+}).listen(0, '127.0.0.1');
+await new Promise(r => server.once('listening', r));
+const url = `http://127.0.0.1:${server.address().port}/docs/brand/mascot/drafts-v2/index.html`;
+const dir = 'docs/brand/mascot/drafts-v2';
+const browser = await chromium.launch();
+const errors = [];
+for (const [w, h, tag] of [[1440, 900, '1440'], [390, 844, '390']]) {
+  const page = await browser.newPage({ viewport: { width: w, height: h } });
+  page.on('console', m => m.type() === 'error' && errors.push(m.text()));
+  page.on('requestfailed', r => errors.push('failed ' + r.url()));
+  await page.goto(url, { waitUntil: 'networkidle' });
+  await page.waitForFunction(() => document.documentElement.dataset.ready === '1');
+  await page.screenshot({ path: `${dir}/v2-${tag}-top.png` });
+  for (const id of ['drafts', 'compare', 'sizes', 'icon', 'marker', 'ui']) {
+    await page.locator(`#${id}`).scrollIntoViewIfNeeded();
+    await page.evaluate(i => document.getElementById(i).scrollIntoView({ block: 'start' }), id);
+    await page.screenshot({ path: `${dir}/v2-${tag}-${id}.png` });
+  }
+  await page.screenshot({ path: `${dir}/v2-${tag}-full.png`, fullPage: true });
+  await page.close();
+}
+await browser.close();
+server.close();
+console.log(errors.length ? 'ERRORS:\n' + errors.join('\n') : 'no console errors, no failed requests');
