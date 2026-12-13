@@ -1,32 +1,248 @@
-<!-- factory:unfilled — delete this line when the architecture is written -->
-# ARCHITECTURE — landas2
+# ARCHITECTURE — landas2 (LANDAS v1.0)
 
-> Decision of record for **how** it is built. Keep it current: the reconciler flags dependencies and routes that exist in code but not here.
+> Starts from `SPEC.md`, `docs/RESEARCH.md`, `docs/CAPABILITIES.md`.
+> Every choice here is logged with evidence and rejected options in `docs/DECISIONS.md`; ADRs below cover the ones
+> that are expensive to reverse. Use these choices for implementation and security review.
 
-## Stack
+## 1. Shape in one paragraph
 
-- TBD in the architecture task (framework, language, data, auth, hosting) with one line of why for each.
+A static-first app. Everything a walker needs (map, routing, search, guidance, offline) runs **in the browser** from
+static files: a Vite + React SPA on Vercel, and map tiles, routing-graph tiles and search shards built from
+OpenStreetMap by a scheduled pipeline and published to **GitHub Pages** of this same repo. Routing is a custom A*
+over a tiled pedestrian graph in a **Web Worker**, identical online and offline. A thin **community backend**
+(Vercel Functions in `sin1` + Neon Postgres/PostGIS + Vercel Blob) holds only what needs other people: reports,
+votes, photos, stations, mapathons, roles, the LGU console and the end-to-end-encrypted Hatid mailbox. If the
+backend is down, map, routing, search, guidance and offline keep working. A Capacitor Android shell wraps the same
+web app for screen-off guidance.
 
-## Modules
+```
+          ┌───────────── GitHub Actions (weekly + on demand) ─────────────┐
+ Geofabrik PH PBF ─► pyosmium graph build ─► graph tiles (.bin)            │
+ Protomaps daily ──► pmtiles extract ──────► basemap.pmtiles (PH z0–14)    │──► GitHub Pages (static data, CORS, ranges)
+ PBF ─► Planetiler YAML profile ───────────► pedestrian.pmtiles (z12–15)   │      afkden.github.io/landas2/data/v{n}/…
+ PBF + PSGC ─► search shards; coverage.json; area-pack manifests           │
+ NOAH (HF mirror) ─► flood.pmtiles (Tier 1–2)                              │
+          └────────────────────────────────────────────────────────────────┘
+ Browser / installed PWA / Capacitor APK
+   React UI ── MapLibre GL (pmtiles://) ── Router worker (A*) ── Search worker ── Guidance engine
+   Service worker (app shell) · OPFS (downloaded area packs) · IndexedDB (profiles, queue, settings)
+        │ (only for community features)
+        ▼
+ Vercel Functions sin1 (/api/*) ── Neon Postgres 18 + PostGIS 3.6 (branches: production / preview / dev)
+                                └─ Vercel Blob (photos: private until approved) · Web Push (VAPID) · Open-Meteo
+```
 
-- Single module at the repository root.
+## 2. Stack (one line of why each; versions checked on npm 2026-12-13, the scaffold pins exact versions)
 
-## Data model
+| Layer | Choice | Why |
+|---|---|---|
+| Language | TypeScript 7 (strict) everywhere in the app; Python 3.12 in `pipeline/` | One type system front to back; pyosmium is the fastest open OSM reader with a Windows wheel |
+| Build | Vite 8 | Fast, boring, first-class Vercel support; no SSR weight we do not use |
+| UI | React 19 + React Router 8 (data routers, lazy routes) | Mature a11y ecosystem; lazy routes keep the console and community code out of the walker's first load |
+| Components | Own design-system components from `DESIGN.md` tokens; Radix-style primitives only where they save real a11y work (dialog, popover, tabs) | Full control of touch targets, focus and contrast; no default-template look |
+| Map | MapLibre GL JS 6.22 + `pmtiles` 4.5 protocol | Open vector renderer; PMTiles = one static file per layer served by HTTP ranges, works offline from OPFS |
+| Basemap data | Protomaps daily build, cut to the Philippines z0–14 (311 MB measured), overzoomed above | Maintained daily, no build cost; we restyle it to the brand |
+| Pedestrian layer | Our own Planetiler 0.11 YAML profile → `pedestrian.pmtiles` | Protomaps drops kerb/incline/surface/lit; we need them, with three states, to style by the active profile |
+| Routing | Custom A* in a Web Worker (Comlink 4) over our binary graph tiles | Per-person hard limits and three-state data at query time (OSRM/CH cannot); same code online/offline; no server |
+| Search | Prebuilt sharded index (MiniSearch 7) + PSGC gazetteer, in a worker | Works offline per area pack; no public Nominatim (bans autocomplete) |
+| i18n | Paraglide JS 3 (compile-time messages, en + fil) | A missing Filipino string fails the build (AC24); tree-shaken per locale |
+| PWA | vite-plugin-pwa 2 (injectManifest, Workbox) | Our own service worker with precache + runtime rules; we control pack storage |
+| Local storage | OPFS for area packs (pmtiles + graph + search); IndexedDB (`idb` 8) for profiles, settings, queued pins | OPFS handles hundreds of MB with random access; IDB for small structured data |
+| Voice | Web Speech API after a voice test → recorded clip pack (CC0, where available) → earcons + haptics (Vibration API) + large text | No free redistributable Filipino TTS exists; the ladder never leaves a walker silent and blind |
+| Android | Capacitor 9 + `@capacitor-community/background-geolocation` 2 (foreground service) + `text-to-speech` 8 + haptics | Browsers stop geolocation for hidden pages (W3C); screen-off guidance needs a native shell (AC29) |
+| API | Vercel Functions (Node, Web-standard `Request`/`Response` handlers in `api/`), region `sin1` | Already on the maintainer's Vercel; Singapore is next to Neon `ap-southeast-1` |
+| Database | Neon Postgres 18 + PostGIS 3.6 via `@neondatabase/serverless` 1.2 + Drizzle ORM 0.45 / drizzle-kit migrations | Owner-created free account; branches per environment; PostGIS for jurisdictions, proximity checks and k-anonymous grids |
+| Auth | Passkeys (`@simplewebauthn/server` 14 + browser) + one-time recovery codes; signed HttpOnly session cookies | No passwords, no email provider account; phishing-resistant |
+| Files | Vercel Blob: `landas2-photos` (public, approved photos only) and `landas2-private` (uploads awaiting moderation) | Already created in `sin1`; private until a moderator approves |
+| Push | Web Push with VAPID (`web-push` 4) | Free, no provider account; Hatid overdue/arrival notices |
+| Scheduled server work | Vercel Workflow (`workflow` 5, durable `sleep` until a Hatid deadline) + a 10-minute GitHub Actions sweep as a safety net | Vercel Hobby cron is daily only |
+| Weather | Open-Meteo, called only from `/api/weather` on a coarse 0.1° grid, cached 15 min | Users' positions never reach a third party; per-IP limits not hit |
+| Photo privacy | Client-side: canvas re-encode (drops EXIF/GPS), MediaPipe Tasks Vision 1.4 face detector, manual blur brush required before upload | Nothing un-blurred ever leaves the phone |
+| Tests | Vitest 5 (units, router golden tests), Playwright 1.66 + `@axe-core/playwright` 4.14 (phone 390×844 + desktop 1440×900 projects), Lighthouse CI 0.17, pytest for the pipeline | Every AC is checked in a real browser at both sizes with saved evidence |
+| CI/CD | GitHub Actions: CI → Vercel prebuilt deploys (already live); data pipeline → Pages; APK → GitHub Releases | All free on a public repo |
 
-- TBD
+Declined (from `docs/CAPABILITIES.md` and research; nothing below depends on them): Next.js, Expo/React Native,
+payments, paid TTS/voice generation, Supabase, a routing server (Valhalla/OSRM/GraphHopper — Valhalla only as an
+optional CI oracle), public Nominatim/Photon, Overpass at runtime, Mapillary (needs an owner token), any chart library
+(MapLibre heatmap + hand-built SVG charts with table twins), marketing site.
 
-## Interfaces (routes, APIs, events)
+## 3. Modules (repo layout)
 
-- TBD
+```
+src/
+  app/          shell, router, providers, error boundaries, layout (phone bottom sheet / desktop side panel)
+  ui/           design-system components and tokens (from DESIGN.md), icons, focus and motion utilities
+  i18n/         Paraglide project (messages/en.json, messages/fil.json), locale switch, number/date/distance formats
+  map/          MapLibre setup, styles (light/dark/night/high-contrast), pmtiles protocol + OPFS source, layers, legend,
+                coverage badge, keyboard pan/zoom, inspect segment/place
+  profiles/     standards.json (bp344_2024, bp344_1983, ada_2010), base profiles, custom limits, profile store (on-device)
+  routing/      worker entry, graph tile reader/cache, A*, cost model, route diversity (up to 3), explain/why-not,
+                passability summary, no-route analysis, avoid overrides
+  search/       worker, shard loader, ranking, PSGC gazetteer, aliases
+  guidance/     navigation state machine, position filter, speed model, prompt planner (EN/FIL), voice ladder, earcons,
+                haptic rhythms, pocket view, off-route + hazard reroute, arrival + post-trip questions
+  offline/      area catalogue, size preview, download manager (OPFS), storage manager, low-data mode, sync queue
+  modes/        night (sunrise/sunset), rain (weather + overrides), flood layer, pass-through venue hours
+  reports/      quick pin, full report, photo pipeline (EXIF strip, face detect, blur brush), lifecycle, votes, my reports
+  places/       place pages, stations (LRT-1, LRT-2, MRT-3), facility status, venue manager, rest stops and stops
+  hatid/        AES-GCM crypto, share/revoke, walker publisher, public viewer, push opt-in
+  community/    mapathons, audit tasks, guided offline audit checklist, OSM suggestion export
+  console/      LGU/PDAO dashboard (k ≥ 5 grid), repair workflow, CSV/PDF exports, moderator queue, admin, audit log view
+  trust/        coverage and freshness, data sources and licences, privacy notice, safety notice, about
+  platform/     Capacitor bridges with web fallbacks (geolocation, TTS, haptics, keep-awake, share)
+  lib/          shared pure utilities (geo math, units, binary readers, time)
+api/            Vercel Functions: thin handlers that validate input (zod) and call server/
+server/         db client, auth (passkeys, sessions, recovery), RBAC, audit log, rate limiting, domain services
+db/             Drizzle schema, SQL migrations, seed (demo jurisdictions and clearly marked demo accounts)
+pipeline/       Python (pyosmium) graph + coverage + search builders, Planetiler YAML profile, pack builder, tests
+android/        Capacitor project (generated, committed)
+tests/          e2e/ (Playwright), a11y/, perf/ (Lighthouse CI), fixtures/ (small OSM extracts, graph tiles)
+docs/           BRIEF, RESEARCH, DECISIONS, CAPABILITIES, DESIGN refs, evidence/<ACn>/…, walkthroughs/
+```
 
-## Decisions (ADRs)
+Route map (React Router, lazy): `/` map home · `/search` · `/plan` · `/go` (navigate) · `/report/new`, `/report/:id`,
+`/me/reports` · `/place/:id`, `/station/:id` · `/hatid/new`, `/h/:id` (public viewer, no account) · `/offline` ·
+`/profiles`, `/settings` · `/community`, `/mapathon/:id`, `/audit/:taskId` · `/console/*` (role-gated) ·
+`/about/coverage`, `/about/data`, `/privacy`, `/safety`. Public trust pages are prerendered at build for SEO.
 
-Record only decisions that are expensive to reverse. One line each here; long form in `docs/adr/NNN-title.md`.
+## 4. Data model
 
-- none yet
+### 4.1 Static data (published by the pipeline; versioned path `data/v{n}/`)
 
-## Dependencies
+| File | Contents | Size (measured / budget) |
+|---|---|---|
+| `basemap.pmtiles` | Protomaps PH extract z0–14 | 311 MB measured (Pages total budget ≤ 950 MB) |
+| `pedestrian.pmtiles` | ways and nodes with fit attributes (three-state), z12–15 | budget 150 MB |
+| `graph/{z12x}/{z12y}.bin` | routing graph tiles (format in ADR-3) | measured by the architecture spike (§7) |
+| `search/{shard}.json.br` + `gazetteer.json` | names (`name`, `name:tl`, `alt_name`), PSGC barangays/cities, aliases | budget 60 MB |
+| `coverage.json` | per city/barangay: tier, share of roads with sidewalk data, lit, crossings, extract date | < 1 MB |
+| `packs/{id}.json` | area pack manifests: bbox, byte ranges or files, sizes, tier | < 1 MB |
+| `flood.pmtiles` | NOAH 5/25/100-year susceptibility, Tier 1–2 | budget 120 MB |
+| `stations.json` | curated LRT-1/LRT-2/MRT-3 stations, entrances, facilities (seed; live status from API) | < 1 MB |
+| `standards.json` | versioned limits with sources (bp344_2024 default) | < 50 KB |
 
-List every runtime dependency with its purpose.
+Area packs are not separate copies: a pack is the list of tile ranges for a bbox from the published PMTiles files,
+graph tiles and search shards, downloaded into OPFS as small PMTiles archives (`pmtiles extract` in the pipeline for
+named areas — barangay, city — and client-side range assembly for drawn boxes).
 
-- none yet
+### 4.2 Three-state attributes (the core contract between pipeline, map and router)
+
+Every pedestrian attribute is `known-ok`, `known-bad` or `unknown` **relative to a profile**, computed from raw values
+that keep an explicit unknown: `incline` (‰, unknown), `width` (cm, unknown), `kerb` (raised/lowered/flush/unknown +
+height mm), `steps`, `surface` (class), `smoothness`, `crossing` (marked/unmarked/signals/unknown, island),
+`tactile_paving` (yes/no/unknown), `lit` (yes/no/unknown), `covered` (yes/no/unknown), `sidewalk` (separate/
+both/left/right/no/unknown), `elevator`, `opening_hours`, `flood_susceptibility` (0–3). Inferred values (e.g.
+sidewalk likely on a primary road in a dense area) carry `source = inferred` and a confidence; they never count as
+known for hard limits.
+
+### 4.3 Postgres (Neon; Drizzle schema in `db/schema.ts`; all geometry EPSG:4326)
+
+| Table | Key columns | Notes |
+|---|---|---|
+| `users` | id uuid, handle (pseudonym), locale, trust, created_at, deleted_at | no real name, no email, no phone |
+| `passkeys` | user_id, credential_id, public_key, counter, transports | |
+| `sessions` | id_hash, user_id, expires_at, created_at | cookie holds the raw id; DB holds a hash |
+| `recovery_codes` | user_id, code_hash, used_at | |
+| `roles` | user_id, role (moderator, venue_manager, lgu_officer, organiser, admin), psgc_code, granted_by, granted_at | jurisdiction-scoped |
+| `jurisdictions` | psgc_code, name, level, parent, geom MultiPolygon | from faeldon PSGC 3Q 2026 |
+| `reports` | id, reporter_id, category, tier (temporary/permanent), status, geom Point, segment_key, note, created_at, expires_at, verified_at, merged_into | segment_key = stable OSM way id + offset |
+| `report_votes` | report_id, user_id, kind (still_there/cleared/confirm), distance_m, created_at | unique (report, user); reporter cannot vote on own |
+| `photos` | id, report_id, private_key, public_url, status (pending/approved/rejected), width, height | |
+| `segment_checks` | segment_key, user_id, question, answer, distance_m, created_at | post-trip micro-validation |
+| `repairs` | report_id, psgc_code, status (scheduled/resolved), officer_id, note, updated_at | walker confirmation closes |
+| `stations` / `facilities` | station: line, name, osm_ref, geom; facility: kind, label, status, planned_until, updated_by, updated_at | stale status → unknown |
+| `venues` | osm_ref, hours_override, accessible_entrance geom | venue manager edits |
+| `mapathons` / `audit_tasks` / `audits` | area geom, organiser; task segment_key + status; answers jsonb | two-auditor disagreement → moderator |
+| `hatid_sessions` | id (128-bit random), owner_id, ciphertext, iv, updated_at, deadline_at, grace_s, snooze_until, status, expires_at | **latest ciphertext only, no history; deleted at end** |
+| `hatid_push` | session_id, endpoint, p256dh, auth | deleted with the session |
+| `weather_overrides` | psgc_code or geom, mode (rain/typhoon/flood), source, set_by, until | moderator/LGU |
+| `rate_limits` | key, window_start, count | Postgres token bucket (no Redis account) |
+| `audit_log` | id bigserial, actor_id, role, action, target, details jsonb, at | append-only: `REVOKE UPDATE, DELETE`; trigger rejects changes |
+
+Postgres roles: `app_rw` (functions), `console_ro` (console reads through k ≥ 5 views only), `snapshot_ro` (exports).
+Mobility profiles are **not** stored server-side in v1.0 (on-device only; export/import as a file). Trips are never
+stored. Console heatmaps come from a SQL function over `ST_SquareGrid` cells that returns only cells with ≥ 5 distinct
+reporters or independent sources, plus the count of hidden cells.
+
+## 5. Interfaces
+
+**Router worker (Comlink):** `route(from, to, profile, options) → { routes: Route[≤3], unreachable?: NoRoute }`;
+`explainSegment(edgeKey, profile) → SegmentExplanation`; `nearestReachable(point, profile)`. `Route` = polyline,
+steps (with crossings, kerbs, ramps), distance, duration (profile speed), fit score, confidence, reasons[],
+passability summary, unknowns[]. Pure and deterministic; golden-tested in Node.
+
+**Search worker:** `search(query, locale, bbox?) → Result[]`; offline uses only shards in OPFS.
+
+**Guidance engine:** event-driven state machine (`idle → previewing → navigating ⇄ rerouting → arrived`), input =
+position fixes (web Geolocation or the Capacitor plugin through `platform/`), output = prompts (text, voice, earcon,
+haptic pattern) timed by measured speed.
+
+**HTTP API (`/api/*`, JSON, zod-validated, RBAC on every handler, audit log on every privileged write):**
+`auth/register|login|logout|recovery`, `me` (export, delete), `reports` (list by bbox, create, get), `reports/:id/votes`,
+`photos` (upload URL → private Blob; moderation approve/reject), `checks` (post-trip), `stations` + `facilities`,
+`venues`, `mapathons` + `audit-tasks` + `audits`, `hatid` (create, `PUT /:id/pos` ciphertext, `GET /:id` viewer poll,
+`POST /:id/push`, `POST /:id/heartbeat`, `DELETE /:id`), `weather?cell=`, `console/heatmap|repairs|export.csv|export.pdf`,
+`moderation/queue`, `admin/roles|jurisdictions|audit-log`. Errors use RFC 9457 problem+json.
+
+**Hatid crypto:** the walker's device creates a random AES-GCM-256 key; the share link is `/h/{id}#k={base64url key}`
+(the fragment never reaches the server). Positions are encrypted on the device and `PUT` as ciphertext (overwriting the
+last one). The server sees only the session id, timing and deadline — needed to send overdue push messages — never
+positions.
+
+## 6. Architecture decision records
+
+**ADR-1 Static-first, backend optional.** Map, routing, search, guidance and offline must never depend on the API or
+Neon. *Reversal cost:* high (would make the app fragile on slow networks and cost money to host routing).
+
+**ADR-2 Static data on GitHub Pages of this repo** (deployed by `actions/deploy-pages`, never committed to git),
+versioned `data/v{n}/` with an immutable layout and a `latest.json` pointer. Measured: Pages serves CORS `*` and byte
+ranges; site limit 1 GB, soft bandwidth 100 GB/month. *If outgrown:* Cloudflare R2 (needs an owner account — reserved).
+
+**ADR-3 Routing graph format.** Tiles on a z12 grid (≈ 9.7 km). Per tile: header (version, tile id, extract date),
+node table (int32 lon/lat ×1e7, delta-coded; boundary nodes carry a 64-bit OSM node id to stitch tiles), edge table
+(from, to, length dm, packed raw attributes with explicit unknowns per §4.2, source/confidence bits, OSM way id),
+shape points (delta-coded). Little-endian, versioned, gzip/brotli on the wire. The router loads tiles lazily along the
+A* frontier and keeps an LRU cache. The pipeline task owns the exact byte layout and must write it to
+`docs/graph-format.md` with a round-trip test before the router consumes it.
+
+**ADR-4 Profiles and standards as data.** `standards.json` versions (`bp344_2024` default, `bp344_1983`, `ada_2010`);
+profiles reference a version; every limit shown in the UI carries its source. Changing a number never needs code.
+
+**ADR-5 Privacy boundaries.** On-device by default (profiles, routes, history); server stores the minimum (§4.3);
+Hatid is E2E; the console only ever reads k ≥ 5 aggregates; audit log is append-only. Threat model threat analysis refines this
+before any backend code ships.
+
+**ADR-6 Licences.** Code AGPL-3.0-or-later; derived data ODbL-1.0 (attribution on map and `/about/data`); recorded
+voice CC0; docs CC BY 4.0; OpenSidewalks spec linked, never copied.
+
+## 7. Measured sizes (pipeline spike, Geofabrik extract of 2026-12-13)
+
+Basemap (Protomaps build 2026-12-13, `pmtiles extract --dry-run`, measured): Philippines z0–12 **78 MB**, z0–14
+**311 MB**, z0–15 740 MB; Metro Manila z15 **52 MB**; Cebu City z15 **6.8 MB**. Decision: publish PH z0–14 and overzoom.
+Routing graph and OSM coverage: `pipeline/spike_graph_size.py` and `pipeline/spike_coverage.py` run on the
+2026-12-13 Geofabrik extract (617 MB); their results are logged in `docs/DECISIONS.md` (spike entry) and set the graph
+tile budget that graph must meet. If the national graph exceeds 250 MB compressed, graph ships Tier 1–2 graph tiles on
+Pages and builds Tier 3 tiles per area pack only (graph measures, decides and logs which).
+
+## 8. Performance budgets (mid-range Android, slow 4G, 4× CPU)
+
+- Initial JS ≤ 300 KB gzip excluding MapLibre (≈ 230 KB gzip, loaded in parallel); console, community, Hatid viewer,
+  reports-photo code are lazy chunks. Fonts per `DESIGN.md` budget, `font-display: swap`, subset to Latin + Filipino.
+- Map usable < 5 s first visit, < 2 s repeat (service-worker shell + cached style, sprites, glyphs, low-zoom tiles).
+- Router: first route in a city < 1.5 s on the throttled profile; graph tile ≤ 300 KB compressed.
+- Lighthouse mobile gates: perf ≥ 90, a11y ≥ 95, best practices ≥ 95, SEO ≥ 90 (public pages).
+
+## 9. Environments and secrets
+
+Vercel Production ↔ Neon `production`, Preview ↔ Neon `preview`, local dev ↔ Neon `dev` (`vercel env pull`). Secrets
+(never printed or committed): `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `BLOB_READ_WRITE_TOKEN`, `BLOB_PRIVATE_TOKEN`,
+`AUTH_SECRET`, `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY`, `HATID_SIGNING_SECRET`, `CRON_SECRET` — generated during review
+or the backend task straight into Vercel env. Public config: `VITE_DATA_BASE_URL` (Pages data root).
+
+## 10. Testing and evidence
+
+Unit: router (golden routes on a Malate/Ermita fixture and a Cebu fixture, three-state behaviour, no-route analysis),
+cost model, prompt planner, crypto, graph reader round-trip. Pipeline: pytest on small OPL fixtures + a Metro Manila run
+in CI. E2E: Playwright phone (390×844, touch) and desktop (1440×900) projects; axe on every main screen; offline tests
+with the network cut mid-route. `npm run evidence` saves per-AC screenshots under `docs/evidence/AC{n}/`. Manual
+TalkBack/NVDA passes and persona walkthroughs are written up in `docs/walkthroughs/`.

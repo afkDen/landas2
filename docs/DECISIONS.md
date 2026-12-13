@@ -5,6 +5,24 @@
 
 ## 2026-12-13
 
+**Architecture set (architecture, `ARCHITECTURE.md`).** Static-first: map, routing, search, guidance and offline run in the
+browser from static files and never depend on the backend (ADR-1). Static data goes to **GitHub Pages of this repo**
+via `actions/deploy-pages` (no second repo, no data in git; CORS and ranges measured) (ADR-2). Basemap = Protomaps PH
+z0–14, **311 MB measured** (z0–15 would be 740 MB; overzoom instead). Routing graph = z12 binary tiles with explicit
+unknowns, A* in a Web Worker (ADR-3). Profiles/standards as data (ADR-4). Privacy boundaries: profiles and trips
+on-device, Hatid E2E, console k ≥ 5 only, append-only audit log (ADR-5). Versions checked on npm today (MapLibre 6.22,
+React 19.3, Vite 8.4, Paraglide 3.5, SimpleWebAuthn 14, Capacitor 9, Drizzle 0.45). Hatid overdue timing uses Vercel
+Workflow durable sleep plus a 10-minute GitHub Actions sweep because Vercel Hobby cron is daily-only. *Rejected:* a
+separate data repo (needless; Pages on this repo works), committing data to git (bloat, 100 MB file cap), Vercel Blob
+for tiles (1 GB / transfer caps), Redis for rate limits (needs an account; Postgres token bucket instead), storing
+mobility profiles server-side in v1.0 (sensitive PI; on-device + file export instead).
+
+**Implementation order.** Start with the data
+pipeline and backend foundation first, then the real map, routing, profiles and search, then plan → guidance →
+offline, then reports, stations, Hatid, console, community, Android, non-visual twin, trust pages. Milestone persona
+walkthroughs (first walkthrough, second walkthrough) and research scans (first review, second review) per Standing Rules 5 and 8; release evidence with the
+Google Maps head-to-head.
+
 **Research concluded (four tracks, ~250 sources; synthesis in `docs/RESEARCH.md`). Decisions taken from it:**
 - *Three-state data (known-ok / known-bad / unknown) with a "when data is missing" setting.* Wheelchair routers lose
   to Google Maps when they treat missing tags as barriers (Tannert et al., INTERACT 2019); OSM sidewalk tags cover only
