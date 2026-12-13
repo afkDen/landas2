@@ -87,6 +87,26 @@ drafts and final assets (the Visual reviews the drafts before the pick); icon ma
 same matte style. icons is narrowed to the flat 16/24 px glyphs and the map sprites. logo (logo) and animation (animations)
 now build on rendered mascot's renders. The vector mascot vector files stay in the repo as superseded until rendered mascot replaces them.
 
+**Icon set: our own flat glyphs, one drawing for three renders, and the map sprite built as composable SDF images
+.** All 67 glyphs in the manifest are drawn from scratch on one 24 grid (`pipeline/brand/icons-def.mjs`), chunky
+and rounded (2 px round stroke, radius 3 outer corners, at most four details) so they sit beside the matte pawikan;
+DESIGN §6 named Tabler as the base set, but one hand for every LANDAS glyph keeps the set consistent, needs no
+dependency, and Tabler stays available for anything outside the manifest. The 16 px master is the same drawing at
+stroke 2.4 with the parts marked `x16` dropped, instead of a second hand-drawn set, so the two sizes can never drift.
+The map sprite is SDF (tinted per theme by the style, one sheet for light, dark and low glare); places and reports are
+two-colour, so they are composed from layers with identical layout (plate + glyph + state badge; triangle + category
+glyph), drawn with `icon-allow-overlap` on the upper layers so they always appear together. The sheets are written by a
+small in-repo PNG encoder (adaptive filters, zlib 9) after Chromium rasterises the SVGs: 32 KB for both PNGs against the
+40 KB budget, with no new dependency. Accessible names live in `messages/en.json` as `app_icon_<id>_aria` (VOICE §13.1:
+area `app`, element `aria`). The 19 icons DESIGN §6 gives a 2.5D master are marked "pending-round-3" for icon masters.
+*Rejected:* spritezero or spreet (a native or Rust tool for 35 images we can rasterise with Playwright, already a dev
+dependency); non-SDF colour plates (three themes would triple the sheet past the budget); a merged single-image
+plate-with-glyph SDF (one tint only, so the glyph would have to be a cut-out showing the land through it). Sources:
+MapLibre style spec `sprite` and symbol `icon-color` (SDF only) https://maplibre.org/maplibre-style-spec/sprite/ ,
+https://maplibre.org/maplibre-style-spec/layers/#symbol ; SDF encoding as read by the `symbol_sdf` shader (edge 0.75,
+SDF_PX 8) in maplibre-gl-js `src/shaders/symbol_sdf.fragment.glsl`; Felzenszwalb and Huttenlocher, "Distance
+Transforms of Sampled Functions" (2012).
+
 **Mascot round 2: layered vector wins over the Blender render.** Five 2.5D drafts were made both ways from
 scripts (`pipeline/brand/`): headless Blender 5.2 Cycles renders (isolated profile, 12 to 15 s and 158 to 173 KB per
 512 px PNG, one per theme) and layered SVG gradients (1.1 KB gzip per pose, one file for all themes). *Choice:* the
