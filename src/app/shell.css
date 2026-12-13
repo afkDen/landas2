@@ -1,0 +1,7 @@
+/* Neutral scaffold styles only. DESIGN.md tokens replace this in the UI tasks. */
+body { margin: 0; font-family: system-ui, sans-serif; line-height: 1.5; color: #111; background: #fff; }
+header, main { padding: 1rem; }
+header a { color: inherit; font-weight: 700; }
+.skip-link { position: absolute; left: -999px; }
+.skip-link:focus { left: 0; top: 0; background: #fff; padding: 0.5rem; z-index: 10; }
+:focus-visible { outline: 3px solid #1f3a5f; outline-offset: 2px; }

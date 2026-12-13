@@ -36,7 +36,7 @@ web app for screen-off guidance.
 
 | Layer | Choice | Why |
 |---|---|---|
-| Language | TypeScript 7 (strict) everywhere in the app; Python 3.12 in `pipeline/` | One type system front to back; pyosmium is the fastest open OSM reader with a Windows wheel |
+| Language | TypeScript 6.0 (strict; TS 7 is not yet supported by typescript-eslint, revisit later) everywhere in the app; Python 3.12 in `pipeline/` | One type system front to back; pyosmium is the fastest open OSM reader with a Windows wheel |
 | Build | Vite 8 | Fast, boring, first-class Vercel support; no SSR weight we do not use |
 | UI | React 19 + React Router 8 (data routers, lazy routes) | Mature a11y ecosystem; lazy routes keep the console and community code out of the walker's first load |
 | Components | Own design-system components from `DESIGN.md` tokens; Radix-style primitives only where they save real a11y work (dialog, popover, tabs) | Full control of touch targets, focus and contrast; no default-template look |
