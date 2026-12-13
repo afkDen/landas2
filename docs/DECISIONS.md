@@ -5,6 +5,25 @@
 
 ## 2026-12-13
 
+**Community backend: Vercel Functions (Singapore `sin1`) + Neon Postgres/PostGIS Free (Singapore), signed up
+directly by the maintainer; photos on Vercel Blob; Hatid positions end-to-end encrypted.** From research track D
+(`docs/research/D-community-backend.md`, ~56 sources). Why Neon: PostGIS on the free plan (needed for proximity-checked
+confirmations, nearest-segment snapping and k-anonymous grid aggregation in SQL), Singapore region, compute suspends
+but the project is never paused, plain Postgres (portable). Direct sign-up rather than the Vercel Marketplace button:
+Neon's own docs say the Marketplace install creates a Neon org that cannot be transferred out and is deleted on
+uninstall. Hatid: the phone encrypts each position with AES-GCM; the key exists only in the contact link's URL
+fragment, which browsers never send to servers, so the server stores ~130-character ciphertext it cannot read —
+"no role can browse live sessions" holds by construction, not by policy. Overdue/arrival alerts via Web Push (VAPID
+keys we generate, no account) triggered by delayed messages, with a GitHub Actions sweep as backup. Nostr ephemeral
+events carry the same ciphertext as a no-server fallback transport (measured: 4 of 11 public relays accept and deliver
+kind 20000 without auth). Sign-in: passkeys (no email/SMS provider needed); staff enrolled by invite code.
+*Rejected:* Supabase as primary (free projects pause after one week idle; kept as the swap target — same SQL),
+Cloudflare D1/Workers (no PostGIS, rewrite), Firebase (no Functions/Storage on the free plan, lock-in), Prisma Postgres
+(200k ops/month), reports on Nostr (public and permanent, RA 10173 erasure impossible), plaintext positions in any
+database (admins could read them), a Blob-JSON "demo mode" datastore (2,000 writes/month; not built since the maintainer
+offered the sign-up). *Risks logged:* Neon's 100 CU-hours/month (monitored; Hatid can switch to Nostr transport),
+Vercel Hobby "non-commercial" wording for LGU use (owner contact with Vercel later).
+
 **Backend may use a free database service the maintainer signs up for.** Decision: don't limit the backend to
 "no new account"; if a free service (e.g. Supabase, Neon) is better, pick the best and tell the maintainer exactly what
 to create and connect. Research track D now compares free tiers on equal terms and ends with exact deployment
@@ -59,4 +78,7 @@ performance on a throttled phone (AC26), open-source deliverables (AC28). Number
 ## Pre-release checks
 
 - ~~Vercel token~~ — done by the maintainer on 2026-12-13.
-- **Database sign-up:** exact steps follow once research track D picks the service.
+- **Neon sign-up (free, ~10 min):** neon.com → Sign up with GitHub (afkDen) → Free plan → project `landas2`, region
+  AWS Asia Pacific (Singapore), database `landas`, leave PostGIS/Auth/Realtime off. From Connect, put the pooled
+Store local settings in the ignored .env.local file. Set deployment secrets separately in Vercel and configure the read-only DATABASE_URL_SNAPSHOT role for GitHub Actions.
+  syncs them to the app and to Vercel. If a card is requested, stop and tell the maintainer.
