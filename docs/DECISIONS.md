@@ -5,6 +5,22 @@
 
 ## 2026-12-13
 
+**Spike results: graph size and OSM coverage, measured on the 2026-12-13 Geofabrik extract (617 MB).**
+*Graph:* 1.47 M walkable ways contract to 2.37 M vertices, 2.86 M edges, 17.4 M shape points, ~123 MB raw nationally;
+Metro Manila ~9 MB raw. *Decision:* ship the whole national graph as z12 tiles on Pages; the per-area-pack fallback
+in ARCHITECTURE §7 is not needed. Budgets for graph: ≤ 120 MB compressed nationally, ≤ 400 KB per tile, Metro Manila ≤ 15 MB.
+*Coverage* (share of roads with any sidewalk key / ways lit / footways with surface / crossings with tactile paving):
+Metro Manila 18.2% / 14.2% / 22.8% / 0.34; Davao core 13.7% / 6.8% / 43.2% / 0.01; Iloilo City 12.3% / 10.6% / 10.7% / 0.08;
+Cebu metro 6.6% / 3.5% / 26.3% / 0.06; Baguio 3.9% / 1.6% / 48.9% / 0.03; whole country 3.7% / 2.9% / 25.1% / 0.18.
+Elevators tagged: 266 nationally (154 in Metro Manila). *Consequences:* (1) three-state attributes are essential:
+"not checked yet" is the normal case outside Manila, so the UI must make "unknown" calm, not alarming (DESIGN Habi
+"bare" state); (2) the Ligtas night mode cannot lean on `lit` outside Metro Manila; it uses road class, open
+businesses and community checks as proxies and says plainly when lighting is unknown; (3) Tagapagmapa (community
+checks) is a core feature, not an extra, for Tier 2 cities; (4) step-free routing defaults to avoiding *known* steps
+and flags unknown kerbs at crossings rather than refusing routes. These numbers agree with track B's Overpass sample
+(Manila corridors higher because they were chosen corridors). Sources: `data/build/coverage-spike.json`,
+`data/build/graph-spike.log` (regenerate with `pipeline/spike_coverage.py` and `pipeline/spike_graph_size.py`).
+
 **Mascot and icons go 2.5D (owner feedback on round-1 drafts, brief §0.16 updated 2026-12-13).** Flat single-colour
 silhouettes are rejected. The style is soft volume like modern 3D-style icons: gentle gradients, highlights on the
 shell and head, subtle shading and rim light, a soft contact shadow, a friendly three-quarter view, keeping round 1's

@@ -219,10 +219,12 @@ voice CC0; docs CC BY 4.0; OpenSidewalks spec linked, never copied.
 
 Basemap (Protomaps build 2026-12-13, `pmtiles extract --dry-run`, measured): Philippines z0–12 **78 MB**, z0–14
 **311 MB**, z0–15 740 MB; Metro Manila z15 **52 MB**; Cebu City z15 **6.8 MB**. Decision: publish PH z0–14 and overzoom.
-Routing graph and OSM coverage: `pipeline/spike_graph_size.py` and `pipeline/spike_coverage.py` run on the
-2026-12-13 Geofabrik extract (617 MB); their results are logged in `docs/DECISIONS.md` (spike entry) and set the graph
-tile budget that graph must meet. If the national graph exceeds 250 MB compressed, graph ships Tier 1–2 graph tiles on
-Pages and builds Tier 3 tiles per area pack only (graph measures, decides and logs which).
+Routing graph (`pipeline/spike_graph_size.py`, 2026-12-13 extract, measured): walkable ways 1.47 M; after
+contraction to decision vertices **2.37 M vertices, 2.86 M edges, 17.4 M shape points, ~123 MB raw** nationally
+(Metro Manila: 245 k vertices, 307 k edges, ~9 MB raw). Expected ~40–60 MB brotli with delta-coded shapes.
+Decision: well under the 250 MB line, so **the whole national graph ships as z12 tiles on Pages** (no per-pack-only
+Tier 3). graph budget: national graph ≤ 120 MB compressed, any single z12 tile ≤ 400 KB compressed, Metro Manila
+≤ 15 MB compressed. OSM coverage (`pipeline/spike_coverage.py`) is summarised in `docs/DECISIONS.md` (spike entry).
 
 ## 8. Performance budgets (mid-range Android, slow 4G, 4× CPU)
 
