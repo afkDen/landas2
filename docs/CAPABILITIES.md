@@ -103,3 +103,61 @@ Need: every user-facing sentence and voice prompt is calm, plain English at a lo
 - https://www.w3.org/TR/WCAG22/ (3.1.3, 3.1.5)
 - https://developers.google.com/assistant/conversation-design/welcome (voice prompts)
 - https://skills.sh and https://github.com/anthropics/knowledge-work-plugins, https://github.com/owl-listener/inclusive-design-skills
+
+## Mascot, character sheet, logo, 2.5D icons and SVG art (art research, scouted 2026-12-13)
+
+Need: a 2.5D sea-turtle mascot, its character sheet, a logo, and a matching soft-3D icon set (gentle gradients, one highlight, subtle shading, faint rim light, soft contact shadow, three-quarter view; calm, sleepy, rounded). Route: headless Blender renders or layered SVG, whichever looks softer. The 2.5D direction supersedes the original flat style.
+
+### References and licences
+
+| Skill | Source and commit | Licence | Routed to |
+|---|---|---|---|
+| logo-designer | neonwatty/logo-designer-skill@589b412081 | MIT | Project |
+| character-design | omer-metin/skills-for-antigravity@e8dcf4e873 | Apache-2.0 | Project |
+| icon-design | Jaksenc/icon-design@da41f91f2d | MIT | Project |
+
+- `logo-designer`: SVG logo interview, concepts, side-by-side previews, PNG export at standard sizes (script uses resvg, sharp, inkscape or rsvg-convert, no network). Its question flow asks the user; use the guidance from `DESIGN.md` section 15.
+- `character-design`: shape language, silhouette, the 3-read rule, sheet and expression guidance, sharp edges. Persona-style text; use the references.
+- `icon-design`: draws icons to fit an app's own set, with a local sanitising SVG tool (`icon_tool.py`, no network). Young repo (created 2026-12-09), so keep the pin. It follows the Codrops icon design approach.
+- `landas-soft3d-art`: the missing piece. No skill covers 2.5D soft-3D icons or Blender soft rendering without a paid image model, so this one gives the two routes (Blender, layered SVG), the exact isolated Blender command, the light and shading recipe, the sheet and logo hand-offs, and checks.
+
+### Blender method and smoke result
+
+Command (run from the app root, Git Bash; path has a space, Blender is not on PATH):
+
+```
+BLENDER_USER_RESOURCES="<app>/data/build/blender-profile" "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --factory-startup --python-exit-code 1 -P script.py -- <args>
+```
+
+**Use direct scripted renders in an isolated process.** Keep repeatable builds in `pipeline/brand/`. Avoid dependencies on interactive sessions and connection timeouts.
+
+### Design references and verdicts
+
+| Reference | Real source | Verdict |
+|---|---|---|
+| Mascot Character Sheet | smithery.ai `mascot-character-sheet`, 1 install; page not found in a live check (Smithery proxy shut down 2026-10-31) | Rejected: not a vettable skill, no repo. |
+| Sprite Forge | `tdimino/minoan-starter-kit@sprite-forge` (27 installs, MIT, 103-skill repo, 17 scripts; other same-name skills have 1 to 14 installs) | Rejected: 2D game sprite sheets through image-generation providers (keys), vet flags pipe-to-shell in its docs and `gen_image.py`. |
+| IP as Logo | `s1dashu/ip-as-logo-skill@ip-as-logo` (MIT, 6.9k stars, 4.3k installs) | Rejected: a prompt workflow that requires paid image and animation services, an API key, and forbids SVG. It also wants flat 3-colour logos. |
+| SVG Logo Designer (rknall) | `rknall SVG Logo Designer` (100 stars, 10.6k installs) | Rejected: no licence, last push 2025-10-20, 640-line SKILL.md. Written for generic company logos. |
+| Logo Designer (neonwatty) | `neonwatty/logo-designer-skill@logo-designer` | **Installed.** MIT, clean vet, pushed 2026-11-28, SVG-only. |
+| Codrops Icon Design | a Codrops showcase page for `Jaksenc/icon-design` (a skill, not an article); tympanus.net/codrops/discover/icon-design | **Installed**, with the note that it targets flat UI icons that fit an existing set; the 2.5D look comes from `landas-soft3d-art`. |
+
+### Other candidates rejected
+
+- Need a paid key or account: `samyost1/3dicon` (paid image and animation services via OpenRouter, ffmpeg and pip install), `mengto/skills@character-turnaround-sheet` (good method, but runs on Fil or Higgsfield image MCP with credits), `scenario-labs/*`, `picsart/*`, `freepik-company/*`, `devkindhq/ideogram-ai-toolkit`, `openai/skills@imagegen` and `hatch-pet`, and the MCP Registry mascot servers (`com.lumorig/mascots`, `ai.masko/mascot-advice`, `dev.mascotline/mascotline`: remote hosted, account needed).
+- Tied to a live Blender MCP, which is excluded (never attach to a running Blender): `roble3/cc-blender-skill` skills (`blender-rendering`, `blender-lighting`, `blender-materials`, `reference-to-3d`; their `allowed-tools` call `mcp__blender__*`). Their lighting ideas are folded into `landas-soft3d-art`.
+- Wrong look: `el4cteo/blender-skills@blender-stylized-npr` (hard cel bands, outlines; needs the rest of that repo's `blender-core` runner), `mengto/skills@illustration-grainy-gouache` (grainy gouache).
+- Thin or unlicensed: `bergside/awesome-design-skills@claymorphism` (generic UI tokens, Montserrat and blue palette, nothing about icons or rendering), `chunkithwang/design-playful-app-icons` (no licence; its dimensional-icon rules are good but it assumes an image model; reference only), `owl-listener/designer-skills@illustration-style` and `@icon-system` (28 and 42 generic lines), `kaankiziltug/logo-design-skill` (10 MB repo, 1,462 files).
+
+### Needs a key or account
+
+Nothing installed does. The artwork uses local rendering tools. If the maintainer later wants generated concepts, that is the maintainer-reserved list (paid API plans).
+
+### Sources (read 2026-12-13)
+
+- https://skills.sh search API for each need, and the GitHub repositories named above (commits in the table)
+- https://tympanus.net/codrops/discover/icon-design/ and https://github.com/Jaksenc/icon-design
+- https://github.com/s1dashu/ip-as-logo-skill, https://github.com/rknall/claude-skills, https://github.com/neonwatty/logo-designer-skill
+- https://github.com/tdimino/minoan-starter-kit, https://github.com/mengto/skills, https://github.com/samyost1/3dicon, https://github.com/roble3/cc-blender-skill, https://github.com/el4cteo/blender-skills
+- https://registry.modelcontextprotocol.io (mascot servers)
+- Blender 5.2.2 LTS run on this machine; `apps/axokey/docs/CAPABILITIES.md` line 58 for the isolated command
