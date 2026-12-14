@@ -1,9 +1,11 @@
-# Weekly data build (T019): routing graph (T018) + map tiles (basemap, pedestrian, flood) + area packs.
-# Uploads the result as a workflow artifact only. Publishing to GitHub Pages is a separate step (T020).
+# Weekly data build and publish: routing graph (T018) + map tiles (basemap, pedestrian, flood) + area packs (T019),
+# then GitHub Pages (T020). The data is never committed to git; Pages deploys a site built in the job.
+# Last good version is safe: the deploy job needs the build job, so a failed build or failed check never deploys and
+# Pages keeps serving the previous deployment. Only one full version fits Pages' 1 GB limit, so each deploy replaces it.
 # Hardened like ci.yml (docs/THREAT_MODEL.md section 6): read-only token, no persisted credentials, actions pinned
 # by commit, every downloaded tool checked against a pinned SHA-256.
 # Fits a standard GitHub-hosted runner (4 vCPU, 16 GB RAM, ~14 GB free disk): see docs/DECISIONS.md (T019).
-name: Data build
+name: Data
 
 on:
   workflow_dispatch:
@@ -16,11 +18,11 @@ on:
     - cron: '17 19 * * 0' # Sundays 19:17 UTC (Monday 03:17 in Manila), after Geofabrik's daily extract
 
 concurrency:
-  group: data-build
+  group: data-publish
   cancel-in-progress: false
 
 permissions:
-  contents: read
+  contents: read # build job; the deploy job adds pages and id-token for itself
 
 env:
   PLANETILER_VERSION: 0.11.2
@@ -90,11 +92,14 @@ jobs:
           PROTOMAPS_BUILD: ${{ inputs.protomaps_build }}
         run: npm run pipeline:tiles
 
+      - name: Assemble and check the Pages site (fails the job on any problem)
+        run: node scripts/publish-site.mjs --out _site --pmtiles pipeline/tools/pmtiles --published-url "https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}/"
+
       - name: Disk after and build stats
         if: always()
         run: |
           df -h .
-          du -sh data/raw data/build/* 2>/dev/null || true
+          du -sh data/raw data/build/* _site 2>/dev/null || true
           cat data/build/tiles/stats.json 2>/dev/null || true
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -108,3 +113,32 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           retention-days: 7
+
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: _site
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+      - name: Check the published URL (CORS and byte ranges)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: node scripts/data-check.mjs --url "${{ steps.deployment.outputs.page_url }}" --retries 10

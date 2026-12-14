@@ -22,6 +22,8 @@
     "test:e2e": "playwright test",
     "pipeline:test": "node scripts/pipeline-test.mjs",
     "pipeline:tiles": "node pipeline/maptiles/run.mjs",
+    "data:publish": "node scripts/publish-site.mjs",
+    "data:check": "node scripts/data-check.mjs",
     "verify": "npm run lint && npm run typecheck && npm run test:unit",
     "evidence": "node scripts/evidence.mjs",
     "lhci": "lhci autorun --config=lighthouserc.json",
