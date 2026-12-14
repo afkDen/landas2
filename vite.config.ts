@@ -2,11 +2,22 @@ import { paraglideVitePlugin } from '@inlang/paraglide-js';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import { serveData } from './server/dev/data-files';
 
 const port = Number(process.env.PORT ?? 3100);
 
 export default defineConfig({
   plugins: [
+    // Dev only: /data/… serves the local pipeline output (data/build) with Range support. Never in the build.
+    {
+      name: 'landas-local-data',
+      apply: 'serve',
+      configureServer(server) {
+        server.middlewares.use((req, res, next) => {
+          if (!serveData(req, res)) next();
+        });
+      },
+    },
     react(),
     paraglideVitePlugin({
       project: './project.inlang',
@@ -36,7 +47,7 @@ export default defineConfig({
           { src: '/icons/icon-512-maskable.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
-      injectManifest: { globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest}'] },
+      injectManifest: { globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest,woff2}'] },
       devOptions: { enabled: false },
     }),
   ],

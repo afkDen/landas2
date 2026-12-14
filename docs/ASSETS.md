@@ -51,3 +51,11 @@ Blender, no new dependency).
 | Search fixture | national search build (OSM © OpenStreetMap contributors, ODbL; PSGC 2Q 2026, PSA), cut to the six z13 shards meeting 120.975,14.555–121.000,14.605 plus the national gazetteer | `cd pipeline && .venv/Scripts/python.exe -m search fixture` (after `python -m search build …`) | `tests/fixtures/search/gazetteer.json.gz`, `13-{6848,6849}-{3759,3760,3761}.json.gz`, `README.md` (attribution) | 474,634 B | unit tests (`src/search/*.test.ts`) and `@search` e2e; ODbL derived database |
 | Shared normalisation cases | hand-written | — | `tests/fixtures/search/normalize-cases.json` | 1,077 B | Python and TypeScript key tests agree |
 | Search evidence | `tests/e2e/search.spec.ts` | `E2E_DIST=… npx playwright test --grep @search` | `docs/evidence/search/*.png` (14) | — | evidence only, not shipped |
+
+## Fonts and map glyphs
+
+| Asset | Path | Source / licence | Size | How made |
+|---|---|---|---|---|
+| UI font, Latin | public/fonts/atkinson-hyperlegible-next-latin.woff2 | Braille Institute, OFL 1.1 (public/fonts/OFL.txt) | 33,996 B (sha256 18b2a1a3…) | Google Fonts CSS2 v7 subset, variable 200–800 |
+| UI font, Latin Ext | public/fonts/atkinson-hyperlegible-next-latin-ext.woff2 | same | 19,092 B (sha256 7dae0c6c…) | same |
+| Map glyphs | public/glyphs/Atkinson Hyperlegible Next {Regular,SemiBold,Italic}/{0-255,256-511,7680-7935,8192-8447}.pbf | OFL 1.1, from googlefonts repo @7925f50f | 12 files, 425,953 B raw / 76,807 B gzip | `node scripts/build-glyphs.mjs` (TinySDF 24 px, buffer 3, radius 8) |

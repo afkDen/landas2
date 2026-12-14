@@ -1,0 +1,252 @@
+/**
+ * The Habi map style (DESIGN.md §10): the Protomaps basemap restyled as calm context, and the LANDAS pedestrian
+ * layer as the subject, drawn by fit for the active profile through colour, width and dash (never colour alone).
+ * Built from the live design tokens (palette.ts); theme and contrast changes go through `map.setStyle(style)`, which
+ * MapLibre diffs into paint-property changes, so no tiles or style are downloaded again.
+ *
+ * Data: `{dataBase}/basemap.pmtiles` (z0–14), `pedestrian.pmtiles` (z12–15, layers ways/areas/points) and
+ * `flood.pmtiles` (z13–14), all through the pmtiles:// protocol. Glyphs and sprite are self-hosted under /glyphs and
+ * /sprites, so the map makes no third-party requests.
+ */
+import type {
+  ExpressionSpecification, FilterSpecification, LayerSpecification, StyleSpecification,
+} from 'maplibre-gl';
+import { DEFAULT_FIT_STATE, fitIs } from './fit';
+import type { MapPalette } from './palette';
+
+export interface StyleOptions {
+  palette: MapPalette;
+  highContrast: boolean;
+  /** Absolute URL of the data root (no trailing slash). */
+  dataBase: string;
+  /** Absolute origin for /glyphs and /sprites. */
+  assetBase: string;
+  layers: { fit: boolean; flood: boolean };
+  credits: { osm: string; flood: string };
+}
+
+export const FONT_REGULAR = 'Atkinson Hyperlegible Next Regular';
+export const FONT_SEMIBOLD = 'Atkinson Hyperlegible Next SemiBold';
+export const FONT_ITALIC = 'Atkinson Hyperlegible Next Italic';
+
+/** Layer ids of the pedestrian fit layer (the legend, the tests and the "no street details" check use them). */
+export const FIT_LAYERS = [
+  'ped-unknown-line', 'ped-unknown-casing', 'ped-unknown-core', 'ped-blocked-line', 'ped-blocked-core',
+  'ped-blocked-bars', 'ped-fits',
+];
+export const ROAD_LAYERS = ['road-minor', 'road-major', 'road-highway'];
+export const FLOOD_LAYER = 'flood-hatch';
+
+/** Pedestrian lines appear from this zoom (DESIGN §10: 14–15 single lines, ≥ 16 full patterns). */
+export const STREET_ZOOM = 14;
+
+type Interp = ExpressionSpecification;
+/** A zoom curve (zoom expressions must stay top-level, so scale and offset are applied to the stops). */
+const zoomInterp = (stops: Array<[number, number]>, k = 1, add = 0): Interp =>
+  ['interpolate', ['linear'], ['zoom'], ...stops.flatMap(([z, v]) => [z, v * k + add])] as Interp;
+
+/**
+ * Seas and places far from the Philippines carry names in other scripts (the South China Sea is labelled in Chinese);
+ * the English name comes first there. Streets and shops keep their local name, as the walker sees it on the sign.
+ */
+const NAME_EN: ExpressionSpecification = ['coalesce', ['get', 'name:en'], ['get', 'name']];
+
+function pmtiles(dataBase: string, file: string): string {
+  return `pmtiles://${dataBase}/${file}/{z}/{x}/{y}`;
+}
+
+const isLine: FilterSpecification = ['==', ['geometry-type'], 'LineString'];
+const and = (...f: ExpressionSpecification[]): FilterSpecification => ['all', ...f] as FilterSpecification;
+
+export function buildStyle(o: StyleOptions): StyleSpecification {
+  const p = o.palette;
+  const hc = o.highContrast;
+  // High contrast: the basemap drops to two greys, state lines gain an ink casing and 1.5× width (DESIGN §10).
+  const land = hc ? p.surface : p.land;
+  const water = hc ? p.sunk : p.water;
+  const park = hc ? p.surface : p.park;
+  const bldg = hc ? p.surface : p.bldg;
+  const road = hc ? p.sunk : p.road;
+  const casing = hc ? p.sunk : p.casing;
+  const label = hc ? p.ink : p.label;
+  const k = hc ? 1.5 : 1;
+  const W = (mult = 1, add = 0) => zoomInterp([[14, 2], [15, 2.5], [16, 3], [18, 6], [20, 10]], k * mult, add);
+  const fitVis = o.layers.fit ? 'visible' : 'none';
+  const halo = { 'text-halo-color': land, 'text-halo-width': 1.5 } as const;
+
+  const ped = (id: string, filter: FilterSpecification, extra: Partial<LayerSpecification>): LayerSpecification =>
+    ({
+      id,
+      type: 'line',
+      source: 'pedestrian',
+      'source-layer': 'ways',
+      minzoom: STREET_ZOOM,
+      filter,
+      layout: { visibility: fitVis, 'line-join': 'round' },
+      ...extra,
+    }) as LayerSpecification;
+
+  const layers: LayerSpecification[] = [
+    { id: 'background', type: 'background', paint: { 'background-color': water } },
+    { id: 'earth', type: 'fill', source: 'basemap', 'source-layer': 'earth', paint: { 'fill-color': land } },
+    {
+      id: 'park', type: 'fill', source: 'basemap', 'source-layer': 'landuse',
+      filter: ['in', ['get', 'kind'], ['literal', ['park', 'forest', 'wood', 'nature_reserve', 'grass', 'garden', 'golf_course', 'cemetery', 'playground', 'national_park']]],
+      paint: { 'fill-color': park },
+    },
+    { id: 'water', type: 'fill', source: 'basemap', 'source-layer': 'water', filter: ['==', ['geometry-type'], 'Polygon'], paint: { 'fill-color': water } },
+    {
+      id: FLOOD_LAYER, type: 'fill', source: 'flood', 'source-layer': 'flood_25yr', minzoom: 13,
+      layout: { visibility: o.layers.flood ? 'visible' : 'none' },
+      paint: { 'fill-pattern': `pattern-flood-${p.theme}` },
+    },
+    {
+      id: 'buildings', type: 'fill', source: 'basemap', 'source-layer': 'buildings', minzoom: 15,
+      paint: { 'fill-color': bldg },
+    },
+    // Roads: one colour, hierarchy by width only (no orange or yellow; yellow belongs to reports).
+    {
+      id: 'road-minor-casing', type: 'line', source: 'basemap', 'source-layer': 'roads', minzoom: 13,
+      filter: ['==', ['get', 'kind'], 'minor_road'],
+      layout: { 'line-join': 'round', 'line-cap': 'round' },
+      paint: { 'line-color': casing, 'line-width': zoomInterp([[13, 1.5], [14, 4], [16, 9], [18, 18]]) },
+    },
+    {
+      id: 'road-major-casing', type: 'line', source: 'basemap', 'source-layer': 'roads', minzoom: 10,
+      filter: ['in', ['get', 'kind'], ['literal', ['major_road', 'highway']]],
+      layout: { 'line-join': 'round', 'line-cap': 'round' },
+      paint: { 'line-color': casing, 'line-width': zoomInterp([[10, 1.5], [14, 7], [16, 13], [18, 26]]) },
+    },
+    {
+      id: 'road-minor', type: 'line', source: 'basemap', 'source-layer': 'roads', minzoom: 13,
+      filter: ['==', ['get', 'kind'], 'minor_road'],
+      layout: { 'line-join': 'round', 'line-cap': 'round' },
+      paint: { 'line-color': road, 'line-width': zoomInterp([[13, 0.8], [14, 2.5], [16, 7], [18, 15]]) },
+    },
+    {
+      id: 'road-major', type: 'line', source: 'basemap', 'source-layer': 'roads', minzoom: 7,
+      filter: ['==', ['get', 'kind'], 'major_road'],
+      layout: { 'line-join': 'round', 'line-cap': 'round' },
+      paint: { 'line-color': hc ? p.ink3 : road, 'line-width': zoomInterp([[7, 0.5], [10, 0.9], [14, 5], [16, 10], [18, 22]]) },
+    },
+    {
+      id: 'road-highway', type: 'line', source: 'basemap', 'source-layer': 'roads', minzoom: 5,
+      filter: ['==', ['get', 'kind'], 'highway'],
+      layout: { 'line-join': 'round', 'line-cap': 'round' },
+      paint: { 'line-color': hc ? p.ink3 : road, 'line-width': zoomInterp([[5, 0.6], [10, 1.4], [14, 6], [16, 11], [18, 24]]) },
+    },
+    {
+      id: 'rail', type: 'line', source: 'basemap', 'source-layer': 'roads', minzoom: 11,
+      filter: ['==', ['get', 'kind'], 'rail'],
+      paint: { 'line-color': p.ink3, 'line-width': zoomInterp([[11, 0.8], [16, 2]]), 'line-dasharray': ['literal', [3, 2]] },
+    },
+    // ---- pedestrian layer (≤ 12 layers) ----
+    ped('ped-hc-casing', isLine, {
+      layout: { visibility: hc && o.layers.fit ? 'visible' : 'none', 'line-join': 'round', 'line-cap': 'round' },
+      paint: { 'line-color': p.ink, 'line-width': W(1, 2) },
+    }),
+    ped('ped-lit-glow', and(['==', ['get', 'lit'], 'yes']), {
+      layout: { visibility: p.theme === 'night' && o.layers.fit ? 'visible' : 'none', 'line-cap': 'round' },
+      paint: { 'line-color': p.lit, 'line-width': W(4), 'line-blur': W(2) },
+    }),
+    // Unknown: dotted at 14–15, hollow strip (ash casing, land-coloured centre) from 16.
+    ped('ped-unknown-line', and(fitIs('unknown')), {
+      maxzoom: 16,
+      layout: { visibility: fitVis, 'line-cap': 'round', 'line-join': 'round' },
+      paint: { 'line-color': p.unknown, 'line-width': W(), 'line-dasharray': ['literal', [0.01, 2]] },
+    }),
+    ped('ped-unknown-casing', and(fitIs('unknown')), {
+      minzoom: 16,
+      paint: { 'line-color': p.unknown, 'line-width': W() },
+    }),
+    ped('ped-unknown-core', and(fitIs('unknown')), {
+      minzoom: 16,
+      paint: { 'line-color': land, 'line-width': W(0.45) },
+    }),
+    // Blocked: short dashes at 14–15; from 16 a thin core crossed by bars (the kerb-paint stripe).
+    ped('ped-blocked-line', and(fitIs('blocked')), {
+      maxzoom: 16,
+      layout: { visibility: fitVis, 'line-cap': 'butt' },
+      paint: { 'line-color': p.blocked, 'line-width': W(), 'line-dasharray': ['literal', [1, 1]] },
+    }),
+    ped('ped-blocked-core', and(fitIs('blocked')), {
+      minzoom: 16,
+      paint: { 'line-color': p.blocked, 'line-width': zoomInterp([[16, 1.5], [20, 2.5]], k) },
+    }),
+    ped('ped-blocked-bars', and(fitIs('blocked')), {
+      minzoom: 16,
+      layout: { visibility: fitVis, 'line-cap': 'butt' },
+      paint: { 'line-color': p.blocked, 'line-width': zoomInterp([[16, 4.5], [20, 7.5]], k), 'line-dasharray': ['literal', [0.25, 0.75]] },
+    }),
+    // Fits: the widest, solid strip.
+    ped('ped-fits', and(fitIs('fits')), {
+      layout: { visibility: fitVis, 'line-cap': 'round', 'line-join': 'round' },
+      paint: { 'line-color': p.fits, 'line-width': W() },
+    }),
+    // ---- labels ----
+    {
+      id: 'label-water', type: 'symbol', source: 'basemap', 'source-layer': 'water', minzoom: 5,
+      filter: ['all', ['==', ['geometry-type'], 'Point'], ['has', 'name']],
+      layout: { 'text-field': NAME_EN, 'text-font': [FONT_ITALIC], 'text-size': zoomInterp([[5, 12], [12, 14]]), 'text-max-width': 8 },
+      paint: { 'text-color': label, ...halo },
+    },
+    {
+      id: 'label-road', type: 'symbol', source: 'basemap', 'source-layer': 'roads', minzoom: 14,
+      filter: ['all', ['has', 'name'], ['in', ['get', 'kind'], ['literal', ['highway', 'major_road', 'minor_road']]]],
+      layout: {
+        'symbol-placement': 'line', 'text-field': ['get', 'name'], 'text-font': [FONT_REGULAR],
+        'text-size': zoomInterp([[14, 12], [18, 15]]), 'text-max-angle': 30,
+      },
+      paint: { 'text-color': label, ...halo },
+    },
+    {
+      id: 'label-poi', type: 'symbol', source: 'basemap', 'source-layer': 'pois', minzoom: 16,
+      filter: ['in', ['get', 'kind'], ['literal', [
+        'train_station', 'station', 'bus_stop', 'bus_station', 'hospital', 'clinic', 'doctors', 'pharmacy', 'marketplace',
+        'mall', 'supermarket', 'toilets', 'townhall', 'government', 'school', 'university', 'college', 'place_of_worship',
+      ]]],
+      layout: { 'text-field': ['get', 'name'], 'text-font': [FONT_SEMIBOLD], 'text-size': 12.5, 'text-max-width': 8 },
+      paint: { 'text-color': label, ...halo },
+    },
+    {
+      id: 'label-place', type: 'symbol', source: 'basemap', 'source-layer': 'places',
+      filter: ['all', ['in', ['get', 'kind'], ['literal', ['locality', 'neighbourhood', 'macrohood', 'region']]],
+        ['<=', ['coalesce', ['get', 'min_zoom'], 0], ['+', ['zoom'], 0.5]]],
+      layout: {
+        'text-field': NAME_EN, 'text-font': [FONT_SEMIBOLD], 'text-max-width': 8,
+        'text-size': ['interpolate', ['linear'], ['zoom'], 5, ['match', ['get', 'kind'], 'region', 13, 14], 12,
+          ['match', ['get', 'kind'], 'locality', 20, 15], 16, ['match', ['get', 'kind'], 'locality', 22, 16]],
+        'symbol-sort-key': ['coalesce', ['get', 'sort_key'], ['-', 0, ['coalesce', ['get', 'population'], 0]]],
+      },
+      paint: { 'text-color': label, ...halo },
+    },
+    {
+      id: 'me', type: 'circle', source: 'me',
+      paint: { 'circle-color': p.fits, 'circle-radius': 8, 'circle-stroke-color': p.surface, 'circle-stroke-width': 3 },
+    },
+  ];
+
+  return {
+    version: 8,
+    name: `LANDAS Habi ${p.theme}${hc ? ' high contrast' : ''}`,
+    glyphs: `${o.assetBase}/glyphs/{fontstack}/{range}.pbf`,
+    sprite: `${o.assetBase}/sprites/landas`,
+    state: Object.fromEntries(Object.entries(DEFAULT_FIT_STATE).map(([key, v]) => [key, { default: v }])),
+    sources: {
+      basemap: {
+        type: 'vector', tiles: [pmtiles(o.dataBase, 'basemap.pmtiles')], minzoom: 0, maxzoom: 14,
+        bounds: [116.9, 4.5, 126.7, 21.2], attribution: o.credits.osm,
+      },
+      pedestrian: {
+        type: 'vector', tiles: [pmtiles(o.dataBase, 'pedestrian.pmtiles')], minzoom: 12, maxzoom: 15,
+        bounds: [112.1661, 4.3826, 127.0742, 21.5303], attribution: o.credits.osm,
+      },
+      flood: {
+        type: 'vector', tiles: [pmtiles(o.dataBase, 'flood.pmtiles')], minzoom: 13, maxzoom: 14,
+        bounds: [118.2992, 5.9101, 125.7456, 16.4443], attribution: o.credits.flood,
+      },
+      me: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
+    },
+    layers,
+  };
+}

@@ -2,8 +2,15 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createBrowserRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
+import '../styles/fonts.css';
+import '../styles/tokens.css';
+import '../styles/base.css';
+import { applyDisplay } from './display';
 import { appRoutes } from './routes';
 import './shell.css';
+
+// Theme before the first paint, so a dark or low-glare screen never flashes light.
+applyDisplay();
 
 const router = createBrowserRouter(appRoutes);
 const root = document.getElementById('root');

@@ -5,6 +5,9 @@
  *
  *   npm run build && npm run serve:local -- --port 4173
  *
+ * `/data/…` serves the local pipeline output (data/build) with Range support, standing in for the published data
+ * root (see server/dev/data-files.ts).
+ *
  * E2E_DIST (default dist) picks another build folder, so two e2e runs can work in one checkout side by side.
  *
  * Test-only: the `x-test-client-ip` header sets the client address, so e2e runs can exercise per-address rate
@@ -15,6 +18,7 @@ import { createServer } from 'node:http';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { extname, join, normalize, resolve } from 'node:path';
 import { GET as health } from '../../api/health';
+import { serveData } from './data-files';
 import { dispatch } from '../http/router';
 import { routes } from '../routes';
 
@@ -34,6 +38,8 @@ const headerRules = vercel.headers.map((h) => ({
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.pbf': 'application/x-protobuf',
   '.css': 'text/css; charset=utf-8',
   '.json': 'application/json',
   '.webmanifest': 'application/manifest+json',
@@ -87,6 +93,7 @@ const server = createServer(async (req, res) => {
   const url = new URL(req.url ?? '/', 'http://local');
   applyHeaders(url.pathname, res);
   try {
+    if (serveData(req, res)) return; // /data/… → the local pipeline output, with Range support
     if (url.pathname === '/api/health') return send(res, health());
     if (url.pathname.startsWith('/api/')) return send(res, await dispatch(await toRequest(req), routes));
     let file = normalize(join(root, decodeURIComponent(url.pathname)));

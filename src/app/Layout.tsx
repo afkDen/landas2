@@ -1,16 +1,20 @@
-import { Link, Outlet } from 'react-router';
+import { Link, Outlet, useLocation } from 'react-router';
 import { m } from '../i18n/paraglide/messages.js';
 
 export function Layout() {
+  // The map home is full-bleed and carries its own wordmark; every other screen gets the plain header.
+  const home = useLocation().pathname === '/';
   return (
     <>
       <a className="skip-link" href="#main">
         {m.app_skip_to_content()}
       </a>
-      <header>
-        <Link to="/">{m.app_name()}</Link>
-      </header>
-      <main id="main" tabIndex={-1}>
+      {!home && (
+        <header className="app-header">
+          <Link to="/">{m.app_name()}</Link>
+        </header>
+      )}
+      <main id="main" tabIndex={-1} className={home ? 'app-main app-main-home' : 'app-main'}>
         <Outlet />
       </main>
     </>

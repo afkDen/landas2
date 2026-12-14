@@ -1,0 +1,18 @@
+{
+  "measured": "2026-12-14",
+  "build": "npx vite build (dist/), served by npm run serve:local on :4173 with local data/build tiles",
+  "method": "Playwright Chromium 1.66, CDP Emulation.setCPUThrottlingRate, requestAnimationFrame intervals + PerformanceObserver longtask while doing 3 mouse-drag pans (30 steps each) and 10 wheel-in + 10 wheel-out steps. Script: perf-panzoom.mjs",
+  "gpu": "ANGLE D3D11 on NVIDIA RTX 3060 Ti (hardware). CPU is throttled; the GPU is not, so this is CPU-bound evidence only.",
+  "runs": [
+    {"viewport":"390x844","dpr":1,"view":"#15 Manila","theme":"light","profile":"standard","cpu":"4x","fps":60.0,"p95Ms":16.8,"p99Ms":16.8,"maxMs":16.8,"framesOver50ms":0,"longTasks":0},
+    {"viewport":"390x844","dpr":1,"view":"#16 Manila","theme":"night","profile":"ligtas_night","cpu":"4x","fps":59.6,"p95Ms":16.8,"p99Ms":16.8,"maxMs":50.0,"framesOver50ms":0,"longTasks":1,"longestTaskMs":50},
+    {"viewport":"390x844","dpr":2,"view":"#15 Manila","theme":"light","profile":"wheelchair","cpu":"4x","fps":60.0,"p95Ms":16.7,"p99Ms":16.8,"maxMs":16.8,"framesOver50ms":0,"longTasks":0},
+    {"viewport":"390x844","dpr":2,"view":"#15 Manila","theme":"light","profile":"standard","cpu":"6x","fps":59.5,"p95Ms":16.8,"p99Ms":16.8,"maxMs":33.4,"framesOver50ms":0,"longTasks":0},
+    {"viewport":"390x844","dpr":1,"view":"#12 Metro Manila","theme":"dark","profile":"standard","cpu":"4x","fps":60.0,"p95Ms":16.8,"p99Ms":16.8,"maxMs":16.8,"framesOver50ms":0,"longTasks":0},
+    {"viewport":"1440x900","dpr":1,"view":"#15 Manila","theme":"light","profile":"standard","cpu":"4x","fps":59.5,"p95Ms":16.7,"p99Ms":16.8,"maxMs":33.3,"framesOver50ms":0,"longTasks":0},
+    {"viewport":"1440x900","dpr":1,"view":"#16 Manila","theme":"light","profile":"wheelchair","cpu":"4x","fps":59.5,"p95Ms":16.8,"p99Ms":16.8,"maxMs":33.4,"framesOver50ms":0,"longTasks":0},
+    {"viewport":"1440x900","dpr":1,"view":"#15 Manila","theme":"light","profile":"standard","cpu":"1x","fps":60.0,"p95Ms":16.7,"p99Ms":16.8,"maxMs":16.8,"framesOver50ms":0,"longTasks":0}
+  ],
+  "outlier": {"viewport":"1440x900","cpu":"4x","fps":40.0,"p95Ms":66.6,"p99Ms":150.0,"maxMs":316.7,"longTasks":33,"longestTaskMs":319,"note":"first desktop run; the same script took 11.8 s wall time instead of about 5.5 s (machine busy with a parallel e2e run). Repeated twice afterwards with the results above."},
+  "softwareGl": {"note":"Default headless Chromium uses SwiftShader (software WebGL). Under it: 390x844 4x = 44 fps (p95 33 ms); 1440x900 4x = 21 fps, 1x = 29 fps. Those numbers measure CPU rasterisation, not the map; not used for the verdict."}
+}

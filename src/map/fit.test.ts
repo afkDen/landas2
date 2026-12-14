@@ -1,0 +1,58 @@
+import { featureFilter } from '@maplibre/maplibre-gl-style-spec';
+import { describe, expect, test } from 'vitest';
+import { BASE_PROFILES } from '../routing/profiles';
+import type { BaseProfileId } from '../routing/types';
+import { type Fit, fitIs, fitStateFor } from './fit';
+
+/** Evaluates the style's fit for a `ways` feature with the given properties, as MapLibre would. */
+function fitOf(profile: BaseProfileId, props: Record<string, string | number>): Fit {
+  const state = fitStateFor(BASE_PROFILES[profile]);
+  const feature = { type: 2 as const, properties: props, geometry: [] };
+  for (const fit of ['blocked', 'unknown', 'fits'] as const) {
+    if (featureFilter(fitIs(fit), 'filter', state).filter({ zoom: 16 }, feature)) return fit;
+  }
+  throw new Error('no fit matched');
+}
+
+describe('fit for the wheelchair profile (incline 83‰, width 90 cm, no stairs)', () => {
+  test('steps block', () => expect(fitOf('wheelchair', { kind: 'steps', steps: 'yes', steps_state: 'bad' })).toBe('blocked'));
+  test('a known steep slope blocks', () => expect(fitOf('wheelchair', { kind: 'footway', incline: 120, width: 200 })).toBe('blocked'));
+  test('a known narrow path blocks', () => expect(fitOf('wheelchair', { kind: 'footway', incline: 10, width: 60 })).toBe('blocked'));
+  test('an inferred width is never known', () =>
+    expect(fitOf('wheelchair', { kind: 'footway', incline: 10, width: 60, inferred: 'width' })).toBe('unknown'));
+  test('a known gentle, wide, paved path fits', () =>
+    expect(fitOf('wheelchair', { kind: 'footway', incline: 20, width: 180, surface: 'paved' })).toBe('fits'));
+  test('a path with no slope or width mapped is not checked yet', () => expect(fitOf('wheelchair', { kind: 'footway' })).toBe('unknown'));
+  test('a direction-only slope is not a known value', () =>
+    expect(fitOf('wheelchair', { kind: 'footway', incline: 'up', width: 180, surface: 'paved' })).toBe('unknown'));
+  test('a way tagged not usable by wheelchair blocks', () =>
+    expect(fitOf('wheelchair', { kind: 'footway', incline: 0, width: 200, surface: 'paved', wheelchair: 'no' })).toBe('blocked'));
+  test('horrible ground blocks without stairs', () =>
+    expect(fitOf('wheelchair', { kind: 'path', incline: 0, width: 200, surface: 'unpaved', smoothness: 'horrible' })).toBe('blocked'));
+});
+
+describe('fit for the standard profile (no hard limits)', () => {
+  test('steps fit', () => expect(fitOf('standard', { kind: 'steps', steps: 'yes' })).toBe('fits'));
+  test('an unmapped street fits: none of its missing details matter here', () => expect(fitOf('standard', { kind: 'residential' })).toBe('fits'));
+  test('a crossing of unknown type is not checked yet', () => expect(fitOf('standard', { kind: 'crossing' })).toBe('unknown'));
+  test('a closed crossing blocks everyone', () => expect(fitOf('standard', { kind: 'crossing', crossing: 'prohibited' })).toBe('blocked'));
+  test('access=no blocks everyone', () => expect(fitOf('standard', { kind: 'service', access: 'no' })).toBe('blocked'));
+  test('impassable ground blocks everyone', () => expect(fitOf('standard', { kind: 'path', smoothness: 'impassable' })).toBe('blocked'));
+});
+
+describe('fit for Ligtas (night walking)', () => {
+  test('unknown lighting is not checked yet', () => expect(fitOf('ligtas_night', { kind: 'footway' })).toBe('unknown'));
+  test('known lighting fits', () => expect(fitOf('ligtas_night', { kind: 'footway', lit: 'yes', lit_state: 'ok' })).toBe('fits'));
+  test('covered walkways need no street light', () => expect(fitOf('ligtas_night', { kind: 'footway', covered: 'yes' })).toBe('fits'));
+});
+
+describe('fit for cane and senior walkers (surface matters)', () => {
+  test('unknown surface is not checked yet', () => expect(fitOf('cane_senior', { kind: 'footway' })).toBe('unknown'));
+  test('an inferred surface is not known', () => expect(fitOf('cane_senior', { kind: 'footway', surface: 'paved', inferred: 'surface' })).toBe('unknown'));
+  test('a known surface and slope fit (gentle slopes are a preference)', () => expect(fitOf('cane_senior', { kind: 'footway', surface: 'paved', incline: 30 })).toBe('fits'));
+});
+
+test('the global state carries the profile limits, -1 meaning none', () => {
+  expect(fitStateFor(BASE_PROFILES.wheelchair)).toMatchObject({ fitStairs: false, fitMaxIncline: 83, fitMinWidth: 90, fitWheelchair: true });
+  expect(fitStateFor(BASE_PROFILES.standard)).toMatchObject({ fitStairs: true, fitMaxIncline: -1, fitMinWidth: -1, fitInclineMatters: false });
+});

@@ -223,6 +223,23 @@ rate limits; `api/health.ts` stays separate. Local runs and e2e use `npm run ser
 last one). The server sees only the session id, timing and deadline — needed to send overdue push messages — never
 positions.
 
+**Map home** (`src/map`):
+
+```
+Map home (src/map, map)
+  HomePage.tsx   route component: profile chip, checked badge (+More info, data-disclosure="more"), layers card,
+                 legend, notices, search entry (Link to /search, "/" shortcut). Desktop: 360–400 px left panel.
+  MapView.tsx    owns the MapLibre Map. Style from style.ts; theme/contrast/layer changes = setStyle(diff);
+                 profile changes = setGlobalStateProperty. Sets data-idle on [data-testid=map] for tests.
+  style.ts       buildStyle(): ≤45 layers (pedestrian ≤12), palette read from tokens.css CSS variables.
+  fit.ts         profile → global state; BLOCKED/UNKNOWN/FIT expressions mirroring src/routing/cost.ts.
+  coverage.ts    coverage.json (columnar cities) → areaAt(lon, lat).
+  data-url.ts    VITE_DATA_BASE_URL (default /data); asset base for /glyphs and /sprites.
+Data: {dataBase}/basemap.pmtiles (z0–14), pedestrian.pmtiles (z12–15), flood.pmtiles (z13–14), coverage.json.
+Dev/e2e: server/dev/data-files.ts serves data/build under /data with Range (Vite plugin apply:'serve' + serve:local).
+Static assets: public/fonts (woff2 + OFL), public/glyphs (SDF PBFs, scripts/build-glyphs.mjs).
+```
+
 ## 6. Architecture decision records
 
 **ADR-1 Static-first, backend optional.** Map, routing, search, guidance and offline must never depend on the API or

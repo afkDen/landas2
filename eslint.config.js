@@ -7,7 +7,7 @@ import tseslint from 'typescript-eslint';
 export default tseslint.config(
   {
     ignores: [
-      'dist/**', 'node_modules/**', 'src/i18n/paraglide/**', 'test-results/**', 'playwright-report/**',
+      'dist/**', 'dist-*/**', 'data/**', 'node_modules/**', 'src/i18n/paraglide/**', 'test-results/**', 'playwright-report/**',
       '.lighthouseci/**', 'pipeline/.venv/**', 'pipeline/tools/**', 'android/**', '.agents/**', '.claude/**',
       '.factory/**', '.impeccable/**', 'graphify-out/**', 'docs/**',
     ],

@@ -5,6 +5,162 @@
 
 ## 2026-12-14
 
+**Map home: Map glyphs: self-hosted SDF PBFs generated from the pinned Atkinson Hyperlegible Next TTFs.**
+
+- **Choice.** `scripts/build-glyphs.mjs` downloads the three TTFs (Regular, SemiBold, Italic) from
+  github.com/googlefonts/atkinson-hyperlegible-next at commit 7925f50f649b3813257faf2f4c0b381011f434f1, checks each
+  file's git blob SHA1, and renders signed-distance glyphs with TinySDF inside Chromium (Playwright). Settings match
+  MapLibre's own local renderer: 24 px, buffer 3, radius 8, cutoff 0.25. A small protobuf encoder writes the
+  ranges into `public/glyphs/{fontstack}/{range}.pbf`. Ranges shipped: 0-255, 256-511, 7680-7935, 8192-8447
+  (Latin, Latin Extended-A/B, Latin Extended Additional for ñ/ẽ-type marks, and punctuation such as the middle dot,
+  the dashes and the curly quotes). That is 12 files: 425,953 B raw and 76,807 B gzip. Labels in other scripts fall
+  back to `localIdeographFontFamily: 'sans-serif'`.
+- **Why.** AC: no third-party font or glyph requests. The map labels use the same face as the UI. No build-time
+  native tools are needed (no fontnik/node-gyp), and the output can be reproduced from the pinned source.
+- **Rejected.**
+  - (a) Protomaps' hosted glyphs (`protomaps.github.io/basemaps-assets`). This is a third-party request, and the
+    font would be Noto Sans, not ours.
+  - (b) MapLibre `font-faces` / local glyph rendering only. Per-glyph canvas rendering costs main-thread time on
+    every new label, and it is still marked experimental.
+  - (c) `fontnik` / `build_pbf_glyphs`. These need native builds or Rust toolchains. That is a global-install risk
+    under project rules.
+- **Sources.**
+  - https://github.com/mapbox/tiny-sdf (2026-12-13)
+  - https://maplibre.org/maplibre-style-spec/glyphs/ (2026-12-13)
+  - https://github.com/googlefonts/atkinson-hyperlegible-next/tree/7925f50f649b3813257faf2f4c0b381011f434f1 (2026-12-13)
+  - https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/MapOptions/#localideographfontfamily (2026-12-13)
+
+**Map home: UI fonts: self-hosted woff2 subsets, variable weight.**
+
+- **Choice.**
+  - Fonts: `public/fonts/atkinson-hyperlegible-next-latin.woff2` (33,996 B) and `-latin-ext.woff2` (19,092 B).
+    These are the Google Fonts CSS2 v7 variable subsets, weight 200–800.
+  - CSS: `@font-face` with `unicode-range` and `font-display: swap`, plus a metric-matched local fallback ("Atkinson
+    Hyperlegible Next Fallback" on Arial: size-adjust 99.3%, ascent-override 99%, descent-override 31.8%,
+    line-gap-override 0%) to limit layout shift.
+  - Preload: the Latin file is preloaded from `index.html`, and woff2 is added to the service-worker precache.
+  - Licence: `public/fonts/OFL.txt` comes from the pinned repo commit.
+- **Rejected.** The Google Fonts CSS link (a third-party request, and the CSP `font-src 'self'` forbids it).
+- **Sources.**
+  - https://fonts.google.com/specimen/Atkinson+Hyperlegible+Next (2026-12-13)
+  - https://web.dev/articles/css-size-adjust (2026-12-13)
+
+**Map home: Tiles through the pmtiles protocol with hand-wired tile URLs.**
+
+- **Choice.**
+  - Each source is declared as `tiles: ['pmtiles://{dataBase}/{file}/{z}/{x}/{y}']` with explicit minzoom/maxzoom,
+    bounds and attribution. There is no `url: 'pmtiles://…'` TileJSON fetch.
+  - `dataBase` comes from `VITE_DATA_BASE_URL` and defaults to `/data`.
+  - Dev (Vite plugin `landas-local-data`, `apply: 'serve'`) and `serve:local` (e2e) serve `data/build/tiles/*` and
+    `data/build/*` under `/data` with Range support (`server/dev/data-files.ts`, with a path-traversal guard and
+    206/416 responses). None of it reaches the production bundle.
+- **Why.** The style is ready synchronously (no header round-trip before first paint). The same style works against
+  any static host that honours Range, including GitHub Pages.
+- **Sources.**
+  - https://docs.protomaps.com/pmtiles/maplibre (2026-12-13)
+  - https://github.com/protomaps/PMTiles/tree/main/js (pmtiles 4.5.0, 2026-12-13)
+
+**Map home: Fit layer driven by style global state, mirroring the router's cost rules.**
+
+- **Choice.**
+  - `src/map/fit.ts` turns the active profile into seven global-state values: fitStairs, fitMaxIncline,
+    fitInclineMatters, fitMinWidth, fitSurfaceMatters, fitLitMatters and fitWheelchair.
+  - The pedestrian layers filter on `['global-state', …]` expressions that mirror `src/routing/cost.ts`: only a
+    known, non-inferred bad value blocks; an inferred value counts as unknown; a detail counts only if the profile
+    has a limit or preference for it.
+  - A profile change is `map.setGlobalStateProperty`, with no style rebuild and no tile reload.
+  - Three channels, never colour alone:
+    - Fits: solid line, widest.
+    - Blocked: achuete line plus cross-bars (dash 0.25/0.75) and a centre core.
+    - Not checked yet: dotted at z14–16, then a hollow double line from z16.
+  - High contrast adds an ink casing.
+  - Night adds a soft glow under lit ways (night theme only).
+  - 22 unit tests check the expressions with the style-spec `featureFilter` against `cost.ts` cases.
+- **Rejected.**
+  - `setFilter` per profile. It rebuilds the layer filters and re-evaluates on the main thread.
+  - Feature-state. It needs feature ids and a pass over every feature.
+- **Sources.**
+  - https://maplibre.org/maplibre-style-spec/expressions/#global-state (2026-12-13)
+  - https://maplibre.org/maplibre-gl-js/docs/API/classes/Map/#setglobalstateproperty (2026-12-13)
+
+**Map home: MapLibre worker loaded from our own origin.**
+
+- **Choice.** `setWorkerUrl()` with the `maplibre-gl/dist/maplibre-gl-worker.mjs?url` import. `.mjs` is served
+  as JavaScript by `serve:local`.
+- **Why.** MapLibre 6 resolves its worker relative to `import.meta.url`. After bundling, that path is wrong and the
+  worker fails to load. It also keeps CSP `worker-src 'self' blob:` honest.
+- **Sources.**
+  - https://maplibre.org/maplibre-gl-js/docs/API/functions/setWorkerUrl/ (2026-12-13)
+
+**Map home: "How well checked" note at city level only; no coverage fills.**
+
+- **Choice.**
+  - The badge reads `coverage.json` cities (bbox, level) and shows the smallest city bbox that contains the map
+    centre at zoom ≥ 10: "<City> · Well checked / Partly checked / Not checked yet".
+  - The share ("about N in 100 streets") and the update date sit only behind More info.
+- **Rejected.**
+  - Barangay-level notes: barangays have no bbox in coverage.json.
+  - Coverage fill polygons on the map: there are no admin polygons in our tiles, and fills would add clutter
+    (Standing Rule 11).
+- **Follow-up.** If the pipeline later emits barangay bboxes or polygons, `areaAt` can take them without UI changes.
+
+**Map home: Missing street detail is said in words.**
+
+- **Choice.** At zoom ≥ 14, if pedestrian tiles fail, or roads are drawn but no pedestrian ways are, the notice
+  reads "Street details are not ready for this area yet." Between z11 and z14 it reads "Zoom in to see which streets
+  fit you."
+- **Rejected.** A grey "empty grid" or a coverage hatch.
+
+**Map home: Smaller choices.**
+
+- **Flood layer.** Uses `flood_25yr` only, as a theme-coloured wave hatch, off by default. The credit "Flood map:
+  Project NOAH" appears in the attribution only while it is on. One plain legend line is shown: "Floods in heavy
+  rain. This is a model, not live water."
+- **Kerb and crossing point symbols.** Skipped on the home map. They need icons per state and add clutter; they
+  belong on route and "Why?" views (T02x).
+- **Night theme.** Never auto-switches on the home map. `auto` follows `prefers-color-scheme` (light/dark). Night
+  is chosen in display settings or by the Ligtas night mode (modes task).
+- **Labels.** Seas and places use `coalesce(name:en, name)`, because the South China Sea label comes through in
+  Chinese otherwise. Streets and shops keep the local `name`, as on the sign.
+- **Display state.** `src/app/display.ts`: localStorage `landas.display.v1`, overridable by `?theme=` and
+  `?contrast=high|normal` (used by evidence and tests).
+- **Active profile.** `src/app/active-profile.ts`: localStorage `landas.profile.active.v1`, overridable by
+  `?profile=`.
+- **Rotation.** Disabled (drag-rotate and touch-rotate) so north stays up for low-vision users and for the legend.
+
+---
+
+**Map home: measured bundle sizes and pan/zoom smoothness (2026-12-14).**
+
+**Bundle sizes** (`npx vite build`, 2026-12-14):
+
+| File | Raw | Gzip |
+|---|---|---|
+| HomePage-*.js (MapLibre, pmtiles, home UI; lazy route chunk) | 1,159.7 KB | 322.6 KB |
+| HomePage-*.css (MapLibre CSS + map.css) | 76.7 KB | 11.7 KB |
+| maplibre-gl-worker-*.mjs | 197.1 KB | 150.9 KB |
+| index-*.js (shell) | 327.9 KB | 104.2 KB |
+
+The service worker precaches 78 entries (1,809 KiB). The HomePage chunk exceeds Vite's 500 KB warning because
+MapLibre itself is about 800 KB minified. It is already split off the shell.
+
+**Pan/zoom smoothness** (full table: docs/evidence/map/perf-panzoom.json; script: perf-panzoom.mjs):
+
+- **Method.** Playwright Chromium with CDP `Emulation.setCPUThrottlingRate`. Measured with rAF intervals plus
+  long-task observer during 3 drag-pans and 20 wheel steps. GPU: hardware D3D11 (RTX 3060 Ti); the GPU is not
+  throttled.
+- **Phone, 390×844 at Manila z15–16, 4× CPU, all themes tested** (light, dark, night with lit glow,
+  wheelchair/standard/ligtas_night profiles, DPR 1 and 2): 59.6–60.0 fps, p95 16.8 ms, p99 16.8 ms, 0 frames over
+  50 ms, at most one 50 ms long task.
+- **Phone, 6× CPU, DPR 2:** 59.5 fps, max 33.4 ms.
+- **Desktop, 1440×900, 4× CPU:** 59.5 fps, p95 16.7 ms, max 33.3 ms (two runs). The first run was an outlier on a
+  busy machine: 40 fps, p95 66.6 ms, 33 long tasks up to 319 ms, and 11.8 s wall time against 5.5 s normally. It is
+  recorded in the JSON.
+- **Software GL (SwiftShader, default headless):** 44 fps at 390×844 4×, and 21 fps at 1440×900 4×. This measures
+  CPU rasterisation and is not used for the verdict.
+
+---
+
 **search place search: an offline index of OSM names, PSGC places, curated aliases and Filipino place words, split into a
 national gazetteer and spatial shards, searched with MiniSearch in a Web Worker (code in `pipeline/search/`,
 `src/search/`).**

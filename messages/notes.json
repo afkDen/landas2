@@ -1,0 +1,312 @@
+{
+  "$schema": "Translator notes for messages/en.json (docs/VOICE.md §13.7). Not read by Paraglide. Each entry: note, optional spoken, maxWords, sample (placeholder values used by tests/unit/plain-language.test.ts).",
+  "app_error_read_only": {
+    "note": "Shown when the service is paused. Hatid is a brand name: keep it, with its gloss.",
+    "sample": {}
+  },
+  "settings_account_signout_all_body": {
+    "note": "Account screen. Hatid is a brand name: keep it, with its gloss.",
+    "sample": {}
+  },
+  "settings_account_delete_body": {
+    "note": "Account screen, before deleting. Hatid is a brand name: keep it.",
+    "sample": {}
+  },
+  "app_icon_profile_ligtas_night_aria": {
+    "note": "Screen-reader name of the Ligtas profile icon. Ligtas is a brand name.",
+    "sample": {}
+  },
+  "profile_base_ligtas_night_name": {
+    "note": "Name of the night walking profile. Ligtas is a brand name; keep the gloss.",
+    "sample": {}
+  },
+  "settings_account_codes_left": {
+    "note": "How many recovery codes are left.",
+    "sample": {
+      "count": 3
+    }
+  },
+  "route_why_curbs_fit": {
+    "note": "One line in the 'Why this route?' panel. 'count' is how many places on the route.",
+    "sample": {
+      "count": 3
+    }
+  },
+  "route_why_signal_crossings": {
+    "note": "One line in the 'Why this route?' panel. 'count' is how many places on the route.",
+    "sample": {
+      "count": 3
+    }
+  },
+  "route_why_crossings_no_signal": {
+    "note": "One line in the 'Why this route?' panel. 'count' is how many places on the route.",
+    "sample": {
+      "count": 3
+    }
+  },
+  "route_why_has_steps": {
+    "note": "One line in the 'Why this route?' panel. 'count' is how many places on the route.",
+    "sample": {
+      "count": 3
+    }
+  },
+  "route_why_unknown_curb": {
+    "note": "One line in the 'Why this route?' panel. 'count' is how many places on the route.",
+    "sample": {
+      "count": 3
+    }
+  },
+  "route_why_unknown_crossing": {
+    "note": "One line in the 'Why this route?' panel. 'count' is how many places on the route.",
+    "sample": {
+      "count": 3
+    }
+  },
+  "route_why_unknown_barrier": {
+    "note": "One line in the 'Why this route?' panel. 'count' is how many places on the route.",
+    "sample": {
+      "count": 3
+    }
+  },
+  "route_why_tradeoff_longer": {
+    "note": "'Why this route?' panel. 'count' is minutes longer than the fastest route.",
+    "sample": {
+      "count": 5
+    }
+  },
+  "plan_no_route_block_steps_named": {
+    "note": "One barrier in the 'No route fits your limits' list. 'streetName' is a street name from the map.",
+    "sample": {
+      "streetName": "Mabini Street"
+    }
+  },
+  "plan_no_route_block_steep_named": {
+    "note": "One barrier in the 'No route fits your limits' list. 'streetName' is a street name from the map.",
+    "sample": {
+      "streetName": "Mabini Street"
+    }
+  },
+  "plan_no_route_block_narrow_named": {
+    "note": "One barrier in the 'No route fits your limits' list. 'streetName' is a street name from the map.",
+    "sample": {
+      "streetName": "Mabini Street"
+    }
+  },
+  "plan_no_route_block_curb_named": {
+    "note": "One barrier in the 'No route fits your limits' list. 'streetName' is a street name from the map.",
+    "sample": {
+      "streetName": "Mabini Street"
+    }
+  },
+  "plan_no_route_block_rough_named": {
+    "note": "One barrier in the 'No route fits your limits' list. 'streetName' is a street name from the map.",
+    "sample": {
+      "streetName": "Mabini Street"
+    }
+  },
+  "plan_no_route_block_crossing_named": {
+    "note": "One barrier in the 'No route fits your limits' list. 'streetName' is a street name from the map.",
+    "sample": {
+      "streetName": "Mabini Street"
+    }
+  },
+  "plan_no_route_block_barrier_named": {
+    "note": "One barrier in the 'No route fits your limits' list. 'streetName' is a street name from the map.",
+    "sample": {
+      "streetName": "Mabini Street"
+    }
+  },
+  "plan_no_route_block_closed_named": {
+    "note": "One barrier in the 'No route fits your limits' list. 'streetName' is a street name from the map.",
+    "sample": {
+      "streetName": "Mabini Street"
+    }
+  },
+  "plan_no_route_block_not_wheelchair_named": {
+    "note": "One barrier in the 'No route fits your limits' list. 'streetName' is a street name from the map.",
+    "sample": {
+      "streetName": "Mabini Street"
+    }
+  },
+  "plan_no_route_block_avoided_named": {
+    "note": "One barrier in the 'No route fits your limits' list. 'streetName' is a street name from the map.",
+    "sample": {
+      "streetName": "Mabini Street"
+    }
+  },
+  "plan_no_route_unknown_curb_named": {
+    "note": "One barrier in the 'No route fits your limits' list. 'streetName' is a street name from the map.",
+    "sample": {
+      "streetName": "Mabini Street"
+    }
+  },
+  "plan_no_route_unknown_crossing_named": {
+    "note": "One barrier in the 'No route fits your limits' list. 'streetName' is a street name from the map.",
+    "sample": {
+      "streetName": "Mabini Street"
+    }
+  },
+  "plan_no_route_unknown_other_named": {
+    "note": "One barrier in the 'No route fits your limits' list. 'streetName' is a street name from the map.",
+    "sample": {
+      "streetName": "Mabini Street"
+    }
+  },
+  "map_profile_chip_aria": {
+    "note": "Screen-reader name of the profile chip on the map. 'profileName' is a profile name.",
+    "sample": {
+      "profileName": "Wheelchair and stroller"
+    }
+  },
+  "map_checked_badge_well": {
+    "note": "Badge at the top of the map: the area name, then how well it is checked. Keep it short.",
+    "sample": {
+      "placeName": "Ermita"
+    }
+  },
+  "map_checked_badge_partly": {
+    "note": "Badge at the top of the map: the area name, then how well it is checked. Keep it short.",
+    "sample": {
+      "placeName": "Ermita"
+    }
+  },
+  "map_checked_badge_not": {
+    "note": "Badge at the top of the map: the area name, then how well it is checked. Keep it short.",
+    "sample": {
+      "placeName": "Ermita"
+    }
+  },
+  "map_checked_more_title": {
+    "note": "Title of the More info panel about an area. 'placeName' is a city or town.",
+    "sample": {
+      "placeName": "Ermita"
+    }
+  },
+  "map_checked_more_area_well": {
+    "note": "First line of the More info panel about an area.",
+    "sample": {
+      "placeName": "Ermita"
+    }
+  },
+  "map_checked_more_area_partly": {
+    "note": "First line of the More info panel about an area.",
+    "sample": {
+      "placeName": "Ermita"
+    }
+  },
+  "map_checked_more_share": {
+    "note": "More info only. 'count' is a whole number from 0 to 100.",
+    "sample": {
+      "count": 48
+    }
+  },
+  "map_checked_more_updated": {
+    "note": "More info only. 'date' is a full date like 12 December 2026.",
+    "sample": {
+      "date": "12 December 2026"
+    }
+  },
+  "app_credit_osm": {
+    "note": "The map credit. Required by the map's licence. Do not translate the name.",
+    "sample": {}
+  },
+  "app_credit_flood": {
+    "note": "Credit shown when the flood layer is on. Do not translate the name.",
+    "sample": {}
+  },
+  "fmt_walk_minutes": {
+    "note": "Walking time on screen. 'minutes' is a number.",
+    "sample": {
+      "minutes": 25
+    }
+  },
+  "fmt_walk_hours": {
+    "note": "Walking time on screen, whole hours.",
+    "sample": {
+      "hours": 2
+    }
+  },
+  "fmt_walk_hours_minutes": {
+    "note": "Walking time on screen.",
+    "sample": {
+      "hours": 1,
+      "minutes": 20
+    }
+  },
+  "fmt_spoken_minutes": {
+    "note": "Walking time, spoken.",
+    "spoken": true,
+    "sample": {
+      "minutes": 4
+    }
+  },
+  "fmt_spoken_hours": {
+    "note": "Walking time, spoken, whole hours.",
+    "spoken": true,
+    "sample": {
+      "hours": 2
+    }
+  },
+  "fmt_spoken_hours_minutes": {
+    "note": "Walking time, spoken.",
+    "spoken": true,
+    "sample": {
+      "hours": 1,
+      "minutes": 20
+    }
+  },
+  "fmt_distance_m": {
+    "note": "Distance on screen in meters.",
+    "sample": {
+      "meters": 350
+    }
+  },
+  "fmt_distance_km": {
+    "note": "Distance on screen in kilometers, one decimal.",
+    "sample": {
+      "km": "1.2"
+    }
+  },
+  "fmt_spoken_distance_m": {
+    "note": "Distance, spoken.",
+    "spoken": true,
+    "sample": {
+      "meters": 350
+    }
+  },
+  "fmt_spoken_distance_km": {
+    "note": "Distance, spoken.",
+    "spoken": true,
+    "sample": {
+      "km": "1.2"
+    }
+  },
+  "fmt_arrive": {
+    "note": "Arrival time. 'time' is a clock time like 7:52 pm.",
+    "sample": {
+      "time": "7:52 pm"
+    }
+  },
+  "search_status_count": {
+    "note": "Read aloud by screen readers when search results change. count = how many places are listed.",
+    "sample": {
+      "count": 5
+    }
+  },
+  "search_status_recent": {
+    "note": "Read aloud when the search field is empty and recent places are listed.",
+    "sample": {
+      "count": 3
+    }
+  },
+  "search_no_match_body": {
+    "note": "Search found nothing. searchText is exactly what the person typed.",
+    "sample": {
+      "searchText": "Pedro Gill"
+    }
+  },
+  "search_hint": {
+    "note": "Under the empty search field. 'palengke' is the Filipino word for market: keep it untranslated, it shows search understands Filipino place words.",
+    "sample": {}
+  }
+}

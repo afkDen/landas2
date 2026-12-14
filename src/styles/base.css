@@ -1,0 +1,57 @@
+/* Base and shared components, from the specimen's BASE and COMPONENTS blocks (docs/design/specimen.html).
+   Colours, sizes, radii and durations come only from tokens.css. */
+:root {
+  --font-ui: 'Atkinson Hyperlegible Next', 'Atkinson Hyperlegible Next Fallback', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--ground); color: var(--ink); font-family: var(--font-ui); font-size: var(--fs-body);
+  line-height: var(--lh-body); font-variant-numeric: tabular-nums; -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+::selection { background: var(--tayum); color: var(--on-tayum); }
+h1, h2, h3, h4 { line-height: var(--lh-tight); margin: 0; text-wrap: balance; letter-spacing: -0.01em; }
+p { margin: 0; text-wrap: pretty; }
+a { color: var(--tayum); text-underline-offset: 0.2em; text-decoration-thickness: 2px; }
+:focus-visible {
+  outline: var(--focus-w) solid var(--focus); outline-offset: 2px;
+  box-shadow: 0 0 0 calc(var(--focus-w) + 2px) var(--focus-halo);
+}
+.icon { width: 24px; height: 24px; flex: none; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.skip-link {
+  position: absolute; left: var(--s4); top: -80px; z-index: 50; display: flex; align-items: center;
+  min-height: var(--tap); padding: var(--s3) var(--s4); border-radius: var(--r-sm); background: var(--surface); color: var(--ink);
+}
+.skip-link:focus { top: var(--s4); }
+
+/* buttons: one family (primary, secondary, quiet, icon) */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--s2); min-height: var(--tap); min-width: var(--tap);
+  padding: 0 var(--s5); border-radius: var(--r-sm); border: 2px solid transparent; font: 700 var(--fs-label)/1.1 var(--font-ui);
+  cursor: pointer; text-decoration: none; transition: background-color var(--t-ui) ease, transform var(--t-press) var(--ease-out);
+}
+.btn:active { transform: scale(0.97); }
+.btn-primary { background: var(--tayum); color: var(--on-tayum); min-height: var(--tap-primary); font-size: var(--fs-lead); padding: 0 var(--s6); }
+.btn-primary:active { background: var(--tayum-press); }
+.btn-secondary { background: var(--surface); color: var(--ink); border-color: var(--line-strong); }
+.btn-quiet { background: transparent; color: var(--tayum); padding: 0 var(--s3); }
+.btn-icon { padding: 0; width: var(--tap); background: var(--surface); color: var(--ink); box-shadow: var(--shadow-1); border-radius: var(--r-md); }
+.btn-icon[aria-expanded='true'] { background: var(--tayum-soft); color: var(--ink); }
+.btn-icon-quiet {
+  display: inline-grid; place-items: center; width: var(--tap); height: var(--tap); flex: none; border: 0; border-radius: var(--r-sm);
+  background: transparent; color: var(--ink-2); cursor: pointer;
+}
+@media (hover: hover) and (pointer: fine) {
+  .btn-primary:hover { background: var(--tayum-hover); }
+  .btn-secondary:hover, .btn-quiet:hover, .btn-icon:hover, .btn-icon-quiet:hover { background: var(--surface-2); }
+}
+.card { background: var(--surface); color: var(--ink); border-radius: var(--r-md); box-shadow: var(--shadow-1); padding: var(--s3) var(--s4); }
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); margin: calc(-1 * var(--s1)) calc(-1 * var(--s2)) 0 0; }
+.card-head h2 { font-size: var(--fs-lead); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
+  .btn:active { transform: none; }
+}
