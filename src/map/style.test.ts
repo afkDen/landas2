@@ -2,6 +2,7 @@ import { validateStyleMin } from '@maplibre/maplibre-gl-style-spec';
 import { readFileSync } from 'node:fs';
 import type { LineLayerSpecification } from 'maplibre-gl';
 import { describe, expect, test } from 'vitest';
+import { flatArchives } from './archives';
 import type { MapPalette, MapTheme } from './palette';
 import { normaliseColor } from './palette';
 import { FIT_LAYERS, buildStyle } from './style';
@@ -21,7 +22,7 @@ function paletteFromTokens(theme: MapTheme): MapPalette {
 
 const style = (theme: MapTheme, highContrast = false) =>
   buildStyle({
-    palette: paletteFromTokens(theme), highContrast, dataBase: 'https://example.test/data', assetBase: 'https://app.test',
+    palette: paletteFromTokens(theme), highContrast, archives: flatArchives('https://example.test/data'), assetBase: 'https://app.test',
     layers: { fit: true, flood: false }, credits: { osm: '© OpenStreetMap', flood: 'Flood map' },
   });
 

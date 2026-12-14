@@ -4,21 +4,22 @@
  * Built from the live design tokens (palette.ts); theme and contrast changes go through `map.setStyle(style)`, which
  * MapLibre diffs into paint-property changes, so no tiles or style are downloaded again.
  *
- * Data: `{dataBase}/basemap.pmtiles` (z0–14), `pedestrian.pmtiles` (z12–15, layers ways/areas/points) and
- * `flood.pmtiles` (z13–14), all through the pmtiles:// protocol. Glyphs and sprite are self-hosted under /glyphs and
+ * Data: the basemap archive (z0–14), the pedestrian archive (z12–15, layers ways/areas/points) and the flood archive
+ * (z13–14), all through the pmtiles:// protocol, at the URLs archives.ts resolves. Glyphs and sprite are self-hosted under /glyphs and
  * /sprites, so the map makes no third-party requests.
  */
 import type {
   ExpressionSpecification, FilterSpecification, LayerSpecification, StyleSpecification,
 } from 'maplibre-gl';
+import type { MapArchives } from './archives';
 import { DEFAULT_FIT_STATE, fitIs } from './fit';
 import type { MapPalette } from './palette';
 
 export interface StyleOptions {
   palette: MapPalette;
   highContrast: boolean;
-  /** Absolute URL of the data root (no trailing slash). */
-  dataBase: string;
+  /** Absolute URLs of the three map archives (archives.ts). */
+  archives: Pick<MapArchives, 'basemap' | 'pedestrian' | 'flood'>;
   /** Absolute origin for /glyphs and /sprites. */
   assetBase: string;
   layers: { fit: boolean; flood: boolean };
@@ -51,8 +52,8 @@ const zoomInterp = (stops: Array<[number, number]>, k = 1, add = 0): Interp =>
  */
 const NAME_EN: ExpressionSpecification = ['coalesce', ['get', 'name:en'], ['get', 'name']];
 
-function pmtiles(dataBase: string, file: string): string {
-  return `pmtiles://${dataBase}/${file}/{z}/{x}/{y}`;
+function pmtiles(archiveUrl: string): string {
+  return `pmtiles://${archiveUrl}/{z}/{x}/{y}`;
 }
 
 const isLine: FilterSpecification = ['==', ['geometry-type'], 'LineString'];
@@ -234,15 +235,15 @@ export function buildStyle(o: StyleOptions): StyleSpecification {
     state: Object.fromEntries(Object.entries(DEFAULT_FIT_STATE).map(([key, v]) => [key, { default: v }])),
     sources: {
       basemap: {
-        type: 'vector', tiles: [pmtiles(o.dataBase, 'basemap.pmtiles')], minzoom: 0, maxzoom: 14,
+        type: 'vector', tiles: [pmtiles(o.archives.basemap)], minzoom: 0, maxzoom: 14,
         bounds: [116.9, 4.5, 126.7, 21.2], attribution: o.credits.osm,
       },
       pedestrian: {
-        type: 'vector', tiles: [pmtiles(o.dataBase, 'pedestrian.pmtiles')], minzoom: 12, maxzoom: 15,
+        type: 'vector', tiles: [pmtiles(o.archives.pedestrian)], minzoom: 12, maxzoom: 15,
         bounds: [112.1661, 4.3826, 127.0742, 21.5303], attribution: o.credits.osm,
       },
       flood: {
-        type: 'vector', tiles: [pmtiles(o.dataBase, 'flood.pmtiles')], minzoom: 13, maxzoom: 14,
+        type: 'vector', tiles: [pmtiles(o.archives.flood)], minzoom: 13, maxzoom: 14,
         bounds: [118.2992, 5.9101, 125.7456, 16.4443], attribution: o.credits.flood,
       },
       me: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },

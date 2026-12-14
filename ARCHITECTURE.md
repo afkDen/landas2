@@ -112,6 +112,11 @@ Route map (React Router, lazy): `/` map home · `/search` · `/plan` · `/go` (n
 
 Published names: `basemap.pmtiles.gz`, `pedestrian.pmtiles.gz`, `flood.pmtiles.gz` (see ADR-2); `latest.json` has
 `path`, `manifest`, `packs_index`, `archive_suffix`, `archives`, `previous`.
+The app resolves archive URLs in `src/map/archives.ts`: `latest.json` first, then the flat local layout of the dev and e2e servers
+(`/data/basemap.pmtiles`, checked by its PMTiles header). The data root is `VITE_DATA_BASE_URL` (production and Lighthouse builds:
+`https://afkden.github.io/landas2`), else `/data`. On a first visit the home shows `MapPreview` (a country outline mask,
+`public/map/philippines-land.svg`, built by `scripts/build-map-preview.mjs`) and loads the map chunk only when the walker reaches
+for the map; see DECISIONS 2026-12-14.
 
 | File | Contents | Size (measured / budget) |
 |---|---|---|

@@ -92,6 +92,9 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run build
+      - name: Build against the published map data (as production does)
+        run: npm run build
+        env:
+          VITE_DATA_BASE_URL: https://afkden.github.io/landas2
       - name: Assert thresholds (lighthouserc.json)
         run: npm run lhci

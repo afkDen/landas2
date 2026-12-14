@@ -5,6 +5,41 @@
 
 ## 2026-12-14
 
+**Map home: the map reads its archives from `latest.json`, and a first visit shows a country preview until the walker reaches for the map.**
+*Problem.* CI's Lighthouse run scored performance 0.44 and 0.66 (gate 0.90), so nothing deployed. Measured locally (Lighthouse 13.8,
+mobile, simulated throttling): the largest paint was the late "The map did not load" notice at 4.8–5.2 s, because the build had no
+data root and the app still booted the whole map; against the real published data the score stayed at 0.68–0.76. The map code
+(MapLibre, 306 KB gzipped) evaluated as one 260–320 ms task and building the map added 150–250 ms more, about 400 ms of blocking
+time in all, more on CI's slower runners. No amount of deferral removes that cost from a first visit.
+*Choice.* (1) `src/map/archives.ts` reads `{data root}/latest.json` and uses its `archives` URLs (the published `*.pmtiles.gz`
+names), with the flat local layout (`/data/basemap.pmtiles`, checked by its PMTiles header) as the fallback for the dev and e2e
+servers; when neither answers, the map is never downloaded and the screen says the map did not load, with Try again.
+(2) The map code is its own lazy chunk; the home screen's own code is 15 KB gzipped. (3) **First visit (map never seen in this
+browser, no map position in the address):** the home paints the panel, the hints and `MapPreview`, the country's land as one
+10 KB (gzipped) outline drawn from our own basemap (`scripts/build-map-preview.mjs`, `public/map/philippines-land.svg`), used as a
+CSS mask over the theme's land colour and framed exactly like the map's first view. Touching, scrolling, pressing a key or tabbing
+into the map area, or using the map buttons, loads the live map, which draws over the preview at the same place; a Locate tap
+made before the map is ready is applied once it is. **Returning visits** (`landas.map.seen.v1`, set once the map has drawn; its
+code is then in the service worker and HTTP cache) and addresses with a map position load the live map right after the first
+paint. (4) The checked-areas file (168 KB) loads only once the view is close enough to name a town. (5) MapLibre's runtime
+style validation is off (`validateStyle: false`): the style is validated against the spec in `style.test.ts`. (6) Production and
+Lighthouse builds set `VITE_DATA_BASE_URL=https://afkden.github.io/landas2`; LHCI runs three times (its documented minimum for
+stable results). *Result:* local Lighthouse performance 0.94–0.96, accessibility 1, best practices 1, SEO 0.91; blocking time 0–60 ms;
+31 map and smoke e2e tests pass, including a new first-visit test (no map code or tiles requested before the walker reaches for
+the map). Evidence: `docs/evidence/map/preview/` (phone light and dark, desktop; preview, then live map).
+*Why this is right for walkers, not only for the score.* A first-time walker on a slow phone gets a usable screen (search, the
+plain hint, the country) at once, instead of sharing the connection with 300 KB of map code and tiles; an installed app or any
+return visit is unchanged. This is the facade pattern Lighthouse documents for heavy embeds such as maps.
+*Sources.* Chrome for Developers, "Lazy load third-party resources with facades"
+(https://developer.chrome.com/docs/lighthouse/performance/third-party-facades); "Lighthouse performance scoring"
+(https://developer.chrome.com/docs/lighthouse/performance/performance-scoring); Lighthouse CI configuration, `numberOfRuns`
+(https://github.com/GoogleChrome/lighthouse-ci/blob/main/docs/configuration.md); MapLibre GL JS `MapOptions.validateStyle`
+(https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/MapOptions/).
+*Rejected.* Lowering the performance gate or measuring the desktop preset only (the walker is on a phone); deferring the map by a
+timer (still counted as blocking time, and an arbitrary wait for real users); a screenshot per theme and screen size as the
+preview (12+ images to keep in step; the mask follows every theme from one file); waiting on fonts before loading the map
+(measured: no change).
+
 **Static data published to GitHub Pages: one workflow, one full version, archives served as `.gz`, first runner measurements.**
 *Choice.* `.github/workflows/data.yml` (formerly `data-build.yml`, renamed and extended, so there is exactly one weekly build)
 runs Sundays 19:17 UTC and on `workflow_dispatch`: tests, OSM extract, graph, tiles and packs, then

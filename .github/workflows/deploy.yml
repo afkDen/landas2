@@ -51,6 +51,9 @@ jobs:
           npx --yes "$VERCEL_CLI" pull --yes --environment=preview --token "$VERCEL_TOKEN"
       - name: Build (no token in this step's environment)
         if: steps.app.outputs.ready == 'true'
+        env:
+          # The map data root (GitHub Pages); the app reads latest.json there for the archive URLs.
+          VITE_DATA_BASE_URL: https://afkden.github.io/landas2
         run: npx --yes "$VERCEL_CLI" build
       - name: Deploy prebuilt
         if: steps.app.outputs.ready == 'true'
@@ -94,6 +97,9 @@ jobs:
           npx --yes "$VERCEL_CLI" pull --yes --environment=production --token "$VERCEL_TOKEN"
       - name: Build (no token in this step's environment)
         if: steps.app.outputs.ready == 'true'
+        env:
+          # The map data root (GitHub Pages); the app reads latest.json there for the archive URLs.
+          VITE_DATA_BASE_URL: https://afkden.github.io/landas2
         run: npx --yes "$VERCEL_CLI" build --prod
       - name: Deploy prebuilt
         if: steps.app.outputs.ready == 'true'

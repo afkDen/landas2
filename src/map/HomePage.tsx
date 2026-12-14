@@ -1,5 +1,5 @@
 import type { Map as MapLibreMap } from 'maplibre-gl';
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useActiveProfile } from '../app/active-profile';
 import { useDisplay } from '../app/display';
@@ -8,10 +8,13 @@ import { formatLongDate } from '../i18n/format';
 import type { BaseProfileId } from '../routing/types';
 import { Icon } from '../ui/Icon';
 import { COVERAGE_MIN_ZOOM, type CoverageArea, type CoverageIndex, areaAt, loadCoverage } from './coverage';
+import { type MapArchives, resolveArchives } from './archives';
 import { assetBaseUrl, dataBaseUrl } from './data-url';
 import { fitStateFor } from './fit';
 import { Legend } from './Legend';
-import { MapView, type MapViewState, prefersReducedMotion } from './MapView';
+import type { MapViewState } from './MapView';
+import { MapPreview } from './MapPreview';
+import { parseMapHash, prefersReducedMotion } from './motion';
 import './map.css';
 
 const PROFILE_ICON: Record<BaseProfileId, string> = {
@@ -20,6 +23,49 @@ const PROFILE_ICON: Record<BaseProfileId, string> = {
 };
 const LEVEL_ICON = { well: 'state-ok', partly: 'checked-partly', not: 'state-unknown' } as const;
 const LEGEND_SEEN = 'landas.legend.seen.v1';
+
+// The map library is most of this screen's code. On a first visit the home shows MapPreview and loads it only when
+// the walker reaches for the map; once it has been seen (its code is then cached), or when the address names a place
+// on the map, it loads straight after the first paint. Either way only when the map data can be reached.
+const MapView = lazy(() => import('./MapView').then((mod) => ({ default: mod.MapView })));
+const loadMapModule = () => import('./MapView');
+const MAP_SEEN = 'landas.map.seen.v1';
+
+function mapSeen(): boolean {
+  try {
+    return localStorage.getItem(MAP_SEEN) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function rememberMapSeen() {
+  try {
+    localStorage.setItem(MAP_SEEN, '1');
+  } catch {
+    /* storage blocked: the preview shows again next time */
+  }
+}
+
+/**
+ * Runs `fn` once the browser has painted the current frame and has a quiet moment (an idle callback, or a short
+ * timer where those are missing), so the first screen is on the glass before heavier work starts. Returns a cancel.
+ */
+function afterPaint(fn: () => void): () => void {
+  let idle = 0;
+  let timer = 0;
+  const frame = requestAnimationFrame(() => {
+    timer = window.setTimeout(() => {
+      if ('requestIdleCallback' in window) idle = window.requestIdleCallback(fn, { timeout: 300 });
+      else fn();
+    }, 0);
+  });
+  return () => {
+    cancelAnimationFrame(frame);
+    clearTimeout(timer);
+    if (idle) window.cancelIdleCallback(idle);
+  };
+}
 
 const profileName = (key: string): string => (m as unknown as Record<string, () => string>)[key]?.() ?? key;
 
@@ -46,18 +92,66 @@ export function Component() {
   const [layersOpen, setLayersOpen] = useState(false);
   const [legendOpen, setLegendOpen] = useState(() => !legendSeen());
   const [loadError, setLoadError] = useState(false);
+  /** undefined while looking for the map data, null when none can be reached. */
+  const [archives, setArchives] = useState<MapArchives | null | undefined>(undefined);
+  const [attempt, setAttempt] = useState(0);
+  const [startView] = useState(() => parseMapHash(window.location.hash));
+  /** The live map is wanted: seen before, a place in the address, or the walker reached for the preview. */
+  const [mapWanted, setMapWanted] = useState(() => startView !== null || mapSeen());
+  /** The walker reached for the preview, so a visible "Loading the map" is owed while it comes. */
+  const [reached, setReached] = useState(false);
+  const previewRef = useRef<HTMLDivElement>(null);
   const [locateError, setLocateError] = useState(false);
   const mapRef = useRef<MapLibreMap | null>(null);
   const moreId = useId();
   const layersId = useId();
 
   useEffect(() => {
+    const ctrl = new AbortController();
+    // Start after the panel has painted, so the search and the hint appear first instead of sharing a slow line with the
+    // map code. Then fetch that code alongside the data check: both are needed before the first tile draws.
+    const start = () => {
+      const code = loadMapModule().catch(() => null);
+      resolveArchives(dataBase, undefined, ctrl.signal).then(
+        async (found) => {
+          if (found && !(await code)) found = null;
+          if (!ctrl.signal.aborted) setArchives(found);
+        },
+        () => undefined,
+      );
+    };
+    if (!mapWanted) return;
+    const cancel = afterPaint(start);
+    return () => {
+      cancel();
+      ctrl.abort();
+    };
+  }, [dataBase, attempt, mapWanted]);
+
+  // The checked badge needs the coverage file only once the view is close enough to name a town, so a first visit to
+  // the whole-country view does not spend a slow connection on it.
+  const startZoom = startView?.zoom ?? 0;
+  const wantCoverage = (view?.zoom ?? startZoom) >= COVERAGE_MIN_ZOOM;
+  useEffect(() => {
+    if (!archives || !wantCoverage) return;
     let live = true;
-    loadCoverage(dataBase).then((c) => live && setCoverage(c), () => undefined);
+    loadCoverage(archives.coverage).then((c) => live && setCoverage(c), () => undefined);
     return () => {
       live = false;
     };
-  }, [dataBase]);
+  }, [archives, wantCoverage]);
+
+  const wakeMap = () => {
+    if (mapWanted) return;
+    setReached(true);
+    setMapWanted(true);
+  };
+
+  const retry = () => {
+    setLoadError(false);
+    setArchives(undefined);
+    setAttempt((n) => n + 1);
+  };
 
   // "/" opens search (DESIGN §5, desktop keyboard); Escape closes an open panel.
   useEffect(() => {
@@ -77,7 +171,8 @@ export function Component() {
   }, [navigate]);
 
   const area: CoverageArea | null = coverage && view && view.zoom >= COVERAGE_MIN_ZOOM ? areaAt(coverage, view.lon, view.lat) : null;
-  const zoomedOut = view !== null && view.zoom < COVERAGE_MIN_ZOOM;
+  // Known before the map has drawn: the first view is the whole country unless the address names a closer one.
+  const zoomedOut = (view?.zoom ?? startZoom) < COVERAGE_MIN_ZOOM && archives !== null;
 
   const dismissLegend = () => {
     setLegendOpen(false);
@@ -88,23 +183,52 @@ export function Component() {
     }
   };
 
+  /** Marks the walker's position and moves there; waits for the map's style when it is still loading. */
+  const showPosition = useCallback((map: MapLibreMap, center: [number, number]) => {
+    const apply = () => {
+      const src = map.getSource('me') as { setData?: (d: unknown) => void } | undefined;
+      src?.setData?.({ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: center } });
+      const zoom = Math.max(map.getZoom(), 16);
+      if (prefersReducedMotion()) map.jumpTo({ center, zoom });
+      else map.easeTo({ center, zoom, duration: 600 });
+    };
+    if (map.loaded()) apply();
+    else map.once('load', apply);
+  }, []);
+
+  const pendingPosition = useRef<[number, number] | null>(null);
   const locate = useCallback(() => {
     setLocateError(false);
     if (!('geolocation' in navigator)) return setLocateError(true);
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        const map = mapRef.current;
-        if (!map) return;
         const center: [number, number] = [pos.coords.longitude, pos.coords.latitude];
-        const src = map.getSource('me') as { setData?: (d: unknown) => void } | undefined;
-        src?.setData?.({ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: center } });
-        const zoom = Math.max(map.getZoom(), 16);
-        if (prefersReducedMotion()) map.jumpTo({ center, zoom });
-        else map.easeTo({ center, zoom, duration: 600 });
+        const map = mapRef.current;
+        // The map may still be on its way (a first visit loads it on this tap): show the place once it is here.
+        if (map) showPosition(map, center);
+        else pendingPosition.current = center;
       },
       () => setLocateError(true),
       { enableHighAccuracy: true, timeout: 15_000, maximumAge: 60_000 },
     );
+  }, [showPosition]);
+
+  const onMap = useCallback(
+    (map: MapLibreMap | null) => {
+      mapRef.current = map;
+      if (!map) return;
+      // Keyboard focus was on the preview: hand it to the real map so the arrow keys keep working.
+      if (previewRef.current && document.activeElement === previewRef.current) map.getCanvas().focus();
+      const center = pendingPosition.current;
+      pendingPosition.current = null;
+      if (center) showPosition(map, center);
+    },
+    [showPosition],
+  );
+
+  const onView = useCallback((v: MapViewState) => {
+    rememberMapSeen();
+    setView(v);
   }, []);
 
   const zoomBy = (d: number) => {
@@ -116,6 +240,7 @@ export function Component() {
 
   let notice: string | null = null;
   if (locateError) notice = m.map_locate_error();
+  else if (reached && archives === undefined) notice = m.map_loading();
   else if (view?.streetDetail === 'missing' && layers.fit) notice = m.map_no_detail_body();
   else if (view && layers.fit && view.zoom >= 11 && view.zoom < 14) notice = m.map_zoom_streets_hint();
 
@@ -139,20 +264,29 @@ export function Component() {
         </div>
       </section>
 
-      <div className="home-map">
-        <MapView
-          theme={display.resolved}
-          highContrast={display.highContrast}
-          fitState={fitState}
-          layers={layers}
-          dataBase={dataBase}
-          assetBase={assetBase}
-          onView={setView}
-          onLoadError={() => setLoadError(true)}
-          onMap={(map) => {
-            mapRef.current = map;
-          }}
-        />
+      {/* Reaching for the map (a touch, a scroll, a key or focus) loads the real one on a first visit. */}
+      <div className="home-map" onPointerDownCapture={wakeMap} onWheelCapture={wakeMap} onKeyDownCapture={wakeMap} onFocusCapture={wakeMap}>
+        <MapPreview ref={previewRef} interactive={!mapWanted} />
+        {archives && (
+          <Suspense fallback={null}>
+            <MapView
+              theme={display.resolved}
+              highContrast={display.highContrast}
+              fitState={fitState}
+              layers={layers}
+              archives={archives}
+              assetBase={assetBase}
+              onView={onView}
+              onLoadError={() => setLoadError(true)}
+              onMap={onMap}
+            />
+          </Suspense>
+        )}
+        {mapWanted && !reached && archives === undefined && (
+          <p className="sr" role="status">
+            {m.map_loading()}
+          </p>
+        )}
 
         <div className="map-top">
           <div className="map-status">
@@ -265,12 +399,12 @@ export function Component() {
           </section>
         )}
 
-        {(notice || loadError) && (
+        {(notice || loadError || archives === null) && (
           <div className="map-notice" role="status">
-            {loadError ? (
+            {loadError || archives === null ? (
               <>
                 <p>{m.map_load_error_body()}</p>
-                <button type="button" className="btn btn-secondary" onClick={() => window.location.reload()}>
+                <button type="button" className="btn btn-secondary" onClick={loadError ? () => window.location.reload() : retry}>
                   {m.map_load_error_button()}
                 </button>
               </>

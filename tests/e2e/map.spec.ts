@@ -12,8 +12,12 @@ const MANILA = '#16/14.5785/120.9845';
 const banned = bannedRules(JSON.parse(readFileSync('src/i18n/banned-terms.json', 'utf8')));
 
 async function openMap(page: Page, query: string, hash = '') {
-  // The first-use legend card is shown once; tests that need it clear the flag themselves.
-  await page.addInitScript(() => localStorage.setItem('landas.legend.seen.v1', '1'));
+  // The first-use legend card is shown once; tests that need it clear the flag themselves. These tests are a returning
+  // walker (the map was seen before), so the live map loads at once; the first visit has its own test below.
+  await page.addInitScript(() => {
+    localStorage.setItem('landas.legend.seen.v1', '1');
+    localStorage.setItem('landas.map.seen.v1', '1');
+  });
   await page.goto(`/${query}${hash}`);
   await expect(page.locator('[data-testid=map][data-idle=true]')).toBeVisible({ timeout: 30_000 });
 }
@@ -35,6 +39,30 @@ async function walkerText(page: Page): Promise<string> {
 }
 
 test.describe('@map home', () => {
+  test('@map a first visit shows the country at once and loads the live map when the walker reaches for it', async ({ page }) => {
+    const mapCode: string[] = [];
+    page.on('request', (r) => {
+      if (/\/assets\/MapView-|\.pmtiles/.test(r.url())) mapCode.push(r.url());
+    });
+    await page.addInitScript(() => localStorage.setItem('landas.legend.seen.v1', '1'));
+    await page.goto('/?theme=light');
+    const preview = page.getByTestId('map-preview');
+    await expect(preview).toBeVisible();
+    await expect(page.getByText('Zoom in to see how well streets are checked')).toBeVisible();
+    await page.waitForTimeout(1000);
+    expect(mapCode, 'no map code or tiles before the walker reaches for the map').toEqual([]);
+
+    await preview.click();
+    await expect(page.locator('[data-testid=map][data-idle=true]')).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator('.maplibregl-ctrl-attrib')).toContainText('OpenStreetMap');
+    expect(await page.evaluate(() => localStorage.getItem('landas.map.seen.v1'))).toBe('1');
+
+    // The next visit goes straight to the live map.
+    await page.reload();
+    await expect(page.locator('[data-testid=map][data-idle=true]')).toBeVisible({ timeout: 30_000 });
+  });
+
+
   test('@map the whole country loads from own-origin data, with the credit shown', async ({ page }) => {
     const foreign: string[] = [];
     page.on('request', (r) => {

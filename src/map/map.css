@@ -8,7 +8,8 @@
   padding: var(--s3) var(--s4) calc(var(--s4) + env(safe-area-inset-bottom, 0px));
   background: var(--surface); border-radius: var(--r-lg) var(--r-lg) 0 0; box-shadow: var(--shadow-2);
 }
-.map-canvas { position: absolute; inset: 0; }
+/* .maplibregl-map sets position: relative and loads later with the map code, so this rule needs the extra weight. */
+.map-canvas, .map-canvas.maplibregl-map { position: absolute; inset: 0; }
 .map-canvas canvas:focus-visible { outline: var(--focus-w) solid var(--focus); outline-offset: calc(-1 * var(--focus-w) - 2px); }
 
 .wordmark { font-size: var(--fs-lead); font-weight: 800; letter-spacing: 0.02em; }
@@ -107,4 +108,13 @@
 }
 @media (min-width: 1200px) {
   .home-panel { width: 400px; }
+}
+
+/* First-visit stand-in for the map (MapPreview.tsx): water, and the land as a mask, inset like fitBounds' padding. */
+.map-preview { background: var(--map-water); }
+.map-preview:focus-visible { outline: var(--focus-w) solid var(--focus); outline-offset: calc(-1 * var(--focus-w) - 2px); }
+.map-preview-land {
+  position: absolute; inset: 16px; background: var(--map-land);
+  -webkit-mask: url('/map/philippines-land.svg') center / contain no-repeat;
+  mask: url('/map/philippines-land.svg') center / contain no-repeat;
 }

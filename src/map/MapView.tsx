@@ -6,7 +6,9 @@ import { Protocol } from 'pmtiles';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ResolvedTheme } from '../app/display';
 import { m } from '../i18n';
+import type { MapArchives } from './archives';
 import { type FitState } from './fit';
+import { parseMapHash, prefersReducedMotion } from './motion';
 import { readPalette } from './palette';
 import { FIT_LAYERS, ROAD_LAYERS, STREET_ZOOM, buildStyle } from './style';
 
@@ -26,7 +28,7 @@ export interface MapViewProps {
   highContrast: boolean;
   fitState: FitState;
   layers: { fit: boolean; flood: boolean };
-  dataBase: string;
+  archives: MapArchives;
   assetBase: string;
   onView: (v: MapViewState) => void;
   onLoadError: () => void;
@@ -53,14 +55,7 @@ function applyFitState(map: MapLibreMap, state: FitState) {
   });
 }
 
-/** `#zoom/lat/lng` (MapLibre's hash format) → a camera, or null. */
-export function parseMapHash(hash: string): { zoom: number; center: [number, number] } | null {
-  const m = /^#(\d+(?:\.\d+)?)\/(-?\d+(?:\.\d+)?)\/(-?\d+(?:\.\d+)?)/.exec(hash);
-  if (!m) return null;
-  return { zoom: Number(m[1]), center: [Number(m[3]), Number(m[2])] };
-}
-
-export const prefersReducedMotion = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
+export { parseMapHash, prefersReducedMotion };
 
 /**
  * The MapLibre map. Created once; theme, contrast and layer changes go through `setStyle` (diffed into paint
@@ -82,7 +77,7 @@ export function MapView(props: MapViewProps) {
     buildStyle({
       palette: readPalette(p.theme),
       highContrast: p.highContrast,
-      dataBase: p.dataBase,
+      archives: p.archives,
       assetBase: p.assetBase,
       layers: p.layers,
       credits: {
@@ -115,6 +110,9 @@ export function MapView(props: MapViewProps) {
       fadeDuration: prefersReducedMotion() ? 0 : 300,
       localIdeographFontFamily: 'sans-serif',
       cancelPendingTileRequestsWhileZooming: true,
+      // The style is checked against the spec in unit tests (style.test.ts); validating it again on every start costs
+      // a phone a long main-thread pause before the first frame.
+      validateStyle: false,
     });
     map.touchZoomRotate.disableRotation();
     map.keyboard.disableRotation();

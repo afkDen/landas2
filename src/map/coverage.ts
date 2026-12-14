@@ -68,8 +68,9 @@ export const COVERAGE_MIN_ZOOM = 10;
 
 let cache: Promise<CoverageIndex> | null = null;
 
-export function loadCoverage(dataBase: string): Promise<CoverageIndex> {
-  cache ??= fetch(`${dataBase}/coverage.json`)
+/** `url` is the coverage file next to the map archives (archives.ts). */
+export function loadCoverage(url: string): Promise<CoverageIndex> {
+  cache ??= fetch(url)
     .then((r) => {
       if (!r.ok) throw new Error(`coverage ${r.status}`);
       return r.json();
