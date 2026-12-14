@@ -85,10 +85,13 @@ if (head.status === 206 || head.status === 200) {
   }
 }
 
-// 4. CORS preflight for a ranged cross-origin fetch
+// 4. CORS preflight. Pages answers OPTIONS with 405, so a request must never need one. A GET whose only extra header is
+// a single-range Range is CORS-safelisted (no preflight), which is all the pmtiles library sends (it avoids If-Match).
 const pf = await fetch(pm, { method: 'OPTIONS', headers: { origin, 'access-control-request-method': 'GET', 'access-control-request-headers': 'range' } });
-const allowHeaders = pf.headers.get('access-control-allow-headers');
-check(pf.ok && corsOk(pf), `preflight OPTIONS ${pf.status}, allow-origin ${acao(pf)}, allow-headers ${allowHeaders}`, `preflight failed: HTTP ${pf.status}`);
+console.log(`  info OPTIONS preflight answers HTTP ${pf.status}: keep reads to a plain GET with only a Range header`);
+const cross = await req(pm, { headers: { range: 'bytes=0-6' } });
+check(cross.status === 206 && corsOk(cross), `cross-origin simple Range GET from ${origin} works (206 with allow-origin ${acao(cross)})`, `cross-origin Range GET failed: HTTP ${cross.status}`);
+await cross.arrayBuffer().catch(() => {});
 const expose = head.headers.get('access-control-expose-headers');
 console.log(`  info access-control-expose-headers: ${expose ?? '(none)'}; cache-control: ${head.headers.get('cache-control')}`);
 
