@@ -1,0 +1,110 @@
+# Weekly data build (T019): routing graph (T018) + map tiles (basemap, pedestrian, flood) + area packs.
+# Uploads the result as a workflow artifact only. Publishing to GitHub Pages is a separate step (T020).
+# Hardened like ci.yml (docs/THREAT_MODEL.md section 6): read-only token, no persisted credentials, actions pinned
+# by commit, every downloaded tool checked against a pinned SHA-256.
+# Fits a standard GitHub-hosted runner (4 vCPU, 16 GB RAM, ~14 GB free disk): see docs/DECISIONS.md (T019).
+name: Data build
+
+on:
+  workflow_dispatch:
+    inputs:
+      protomaps_build:
+        description: Protomaps daily build to cut the basemap from (YYYYMMDD); empty = latest
+        required: false
+        default: ''
+  schedule:
+    - cron: '17 19 * * 0' # Sundays 19:17 UTC (Monday 03:17 in Manila), after Geofabrik's daily extract
+
+concurrency:
+  group: data-build
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  PLANETILER_VERSION: 0.11.2
+  PLANETILER_SHA256: ef972d7ce4688c182fe05399dbebc877cb23ea38467f91454f61c9d95fb32248
+  PMTILES_VERSION: 1.31.2
+  PMTILES_SHA256: 3ed7dbf4ec2e6dfe5e25b6f70d1ffc932729f93c86db353bf514dd71010a312f
+  PBF_URL: https://download.geofabrik.de/asia/philippines-latest.osm.pbf
+  PLANETILER_HEAP: 6g
+
+jobs:
+  build:
+    name: Graph, tiles and packs
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Disk before
+        run: df -h . && free -g && nproc
+
+      - name: Fetch Planetiler and the pmtiles CLI (SHA-256 pinned)
+        run: |
+          mkdir -p pipeline/tools
+          cd pipeline/tools
+          curl -fsSL -o planetiler.jar "https://github.com/onthegomap/planetiler/releases/download/v${PLANETILER_VERSION}/planetiler.jar"
+          echo "${PLANETILER_SHA256}  planetiler.jar" | sha256sum -c -
+          curl -fsSL -o pmtiles.tar.gz "https://github.com/protomaps/go-pmtiles/releases/download/v${PMTILES_VERSION}/go-pmtiles_${PMTILES_VERSION}_Linux_x86_64.tar.gz"
+          echo "${PMTILES_SHA256}  pmtiles.tar.gz" | sha256sum -c -
+          tar -xzf pmtiles.tar.gz pmtiles
+          rm pmtiles.tar.gz
+          ./pmtiles version
+
+      - name: Download the Philippines OSM extract (Geofabrik, MD5 checked)
+        run: |
+          mkdir -p data/raw
+          curl -fsSL -o data/raw/philippines-latest.osm.pbf "${PBF_URL}"
+          curl -fsSL -o data/raw/philippines-latest.osm.pbf.md5 "${PBF_URL}.md5"
+          (cd data/raw && sed 's/  .*$/  philippines-latest.osm.pbf/' philippines-latest.osm.pbf.md5 | md5sum -c -)
+          ls -l data/raw
+
+      - name: Pipeline environment
+        run: |
+          python -m venv pipeline/.venv
+          pipeline/.venv/bin/python -m pip install --disable-pip-version-check -r pipeline/requirements.txt
+
+      - name: Pipeline tests (profile fixtures run through Planetiler)
+        run: npm run pipeline:test
+
+      - name: Routing graph and coverage (T018)
+        working-directory: pipeline
+        run: .venv/bin/python -m graph build ../data/raw/philippines-latest.osm.pbf ../data/build
+
+      - name: Map tiles and area packs (T019)
+        env:
+          PROTOMAPS_BUILD: ${{ inputs.protomaps_build }}
+        run: npm run pipeline:tiles
+
+      - name: Disk after and build stats
+        if: always()
+        run: |
+          df -h .
+          du -sh data/raw data/build/* 2>/dev/null || true
+          cat data/build/tiles/stats.json 2>/dev/null || true
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: landas-data-${{ github.run_number }}
+          path: |
+            data/build/tiles/
+            data/build/graph/
+            data/build/coverage.json
+            data/build/build-stats.json
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7

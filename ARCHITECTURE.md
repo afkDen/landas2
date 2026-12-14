@@ -43,6 +43,7 @@ web app for screen-off guidance.
 | Map | MapLibre GL JS 6.22 + `pmtiles` 4.5 protocol | Open vector renderer; PMTiles = one static file per layer served by HTTP ranges, works offline from OPFS |
 | Basemap data | Protomaps daily build, cut to the Philippines z0–14 (311 MB measured), overzoomed above | Maintained daily, no build cost; we restyle it to the brand |
 | Pedestrian layer | Our own Planetiler 0.11 YAML profile → `pedestrian.pmtiles` | Protomaps drops kerb/incline/surface/lit; we need them, with three states, to style by the active profile |
+| Map-tile pipeline | Planetiler 0.11.2 (Java 25, Temurin in CI) + go-pmtiles CLI 1.31.2 (`extract`, `verify`); Python `pmtiles` 3.8.2 and `PyYAML` 6.0.3; brand assets encoded with `sharp` 0.35.6 (rendered mascot, dev only) | JDK, jar and CLI live in gitignored `pipeline/tools/` locally and are downloaded with SHA-256 pins in `.github/workflows/data-build.yml` |
 | Routing | Custom A* in a Web Worker (Comlink 4) over our binary graph tiles | Per-person hard limits and three-state data at query time (OSRM/CH cannot); same code online/offline; no server |
 | Search | Prebuilt sharded index (MiniSearch 7) + PSGC gazetteer, in a worker | Works offline per area pack; no public Nominatim (bans autocomplete) |
 | i18n | Paraglide JS 3 (compile-time messages; `en` only in v1.0) | Every string lives in `messages/en.json` (a lint rule bans hardcoded UI text) so another locale is a file, not a rewrite (AC24) |
@@ -112,18 +113,22 @@ Route map (React Router, lazy): `/` map home · `/search` · `/plan` · `/go` (n
 | File | Contents | Size (measured / budget) |
 |---|---|---|
 | `basemap.pmtiles` | Protomaps PH extract z0–14 | 311 MB measured (Pages total budget ≤ 950 MB) |
-| `pedestrian.pmtiles` | ways and nodes with fit attributes (three-state), z12–15 | budget 150 MB |
+| `pedestrian.pmtiles` | layers `ways`, `areas`, `points` with raw values and `<attr>_state` ok/bad (absent = unknown), z12–15; contract in `pipeline/maptiles/props.py` | 163.4 MB measured tiles (budget 170 MB, raised during review 2026-12-14) |
 | `graph/{z}/{x}/{y}.bin` + `graph/tiles.json` | routing graph tiles, z12 grid split to z13+ where dense (format in ADR-3, `docs/graph-format.md`) | 81.8 MB measured by graph (§7) |
 | `search/{shard}.json.br` + `gazetteer.json` | names (`name`, `name:tl`, `alt_name`), PSGC barangays/cities, aliases and Filipino place-word synonyms (palengke → market, simbahan → church) | budget 60 MB |
 | `coverage.json` | per city/barangay: tier, share of roads with sidewalk data, lit, crossings, checked level, extract date | < 1 MB (columnar tables) |
-| `packs/{id}.json` | area pack manifests: bbox, byte ranges or files, sizes, tier | < 1 MB |
-| `flood.pmtiles` | NOAH 5/25/100-year susceptibility, Tier 1–2 | budget 120 MB |
+| `packs/{id}.json`, `packs/index.json` | 36 area packs (Metro Manila + 17 LGUs + 18 Tier 2 cities): per-area basemap/pedestrian/flood archives plus graph-tile references, each file with exact bytes and SHA-256 | manifests < 1 MB published; the per-pack archives (283.9 MB, tiles) are a build output, not published |
+| `manifest.json` | every published file with bytes and SHA-256, `data_version` (monotonic, YYYYMMDDHHMM), sources and extract date | < 100 KB |
+| `flood.pmtiles` | NOAH 5/25/100-year flood hazard (layers `flood_5yr`, `flood_25yr`, `flood_100yr`, `Var` 1–3), Tier 1–2 city boxes, z13–14, ODbL with attribution in metadata | 83.4 MB measured tiles (budget 120 MB) |
 | `stations.json` | curated LRT-1/LRT-2/MRT-3 stations, entrances, facilities (seed; live status from API) | < 1 MB |
 | `standards.json` | versioned limits with sources (bp344_2024 default) | < 50 KB |
 
-Area packs are not separate copies: a pack is the list of tile ranges for a bbox from the published PMTiles files,
-graph tiles and search shards, downloaded into OPFS as small PMTiles archives (`pmtiles extract` in the pipeline for
-named areas — barangay, city — and client-side range assembly for drawn boxes).
+Area packs: for each named area the pipeline cuts small PMTiles archives from the national files with
+`pmtiles extract --bbox` (basemap, pedestrian, flood) and lists the national graph tiles that meet the bbox. The
+manifest gives every file's exact size and SHA-256, so the app can show the download size first (AC13) and check what
+it stored. Only the national files and the manifests are published:
+the device assembles a pack from range requests into OPFS, so packs cost no extra space on Pages (Decision,
+`docs/DECISIONS.md` 2026-12-14).
 
 ### 4.2 Three-state attributes (the core contract between pipeline, map and router)
 
@@ -248,6 +253,13 @@ points; **81.8 MB gzip nationally**, **largest tile 276 KB**, **Metro Manila 6.0
 (10 dense z12 tiles in Metro Manila, Baguio and Cagayan de Oro split to 40 z13 tiles, ADR-3); `coverage.json` 616 KB (162 KB gzip); build ~5 min on the
 dev PC. OSM coverage (`pipeline/spike_coverage.py`, and per city in `coverage.json`) is summarised in
 `docs/DECISIONS.md` (spike and graph entries).
+
+**Map tiles built by tiles (2026-12-12 extract, Protomaps build 20261213, `npm run pipeline:tiles`, measured):**
+basemap **311.2 MB** (z0–14), pedestrian **163.4 MB** (z12–15, 204,155 tiles; z15 = 88.4 MB of it), flood **83.4 MB**
+(z13–14, Tier 1–2), 36 area packs **283.9 MB** of archives (largest Metro Manila 47.6 MB; Quezon City 20.7 MB; Davao
+City 26.2 MB; Cebu City 8.8 MB). Full build 10.5 min cold on the dev PC (Planetiler 4 threads), peak disk 3.9 GB under
+`data/build/tiles/`; every archive passes `pmtiles verify`. Runner fit is a projection, not yet run on GitHub:
+~5.2 GB of 14 GB disk, ~25–40 min of the 120-min timeout (details in `docs/DECISIONS.md`, 2026-12-14).
 
 ## 8. Performance budgets (mid-range Android, slow 4G, 4× CPU)
 

@@ -5,6 +5,89 @@
 
 ## 2026-12-14
 
+**tiles map tiles built and measured: basemap, pedestrian layer, flood layer and 36 area packs from one command
+(`npm run pipeline:tiles`, code in `pipeline/maptiles/`).** *Measured* (OSM extract of 2026-12-12, Protomaps build
+20261213, dev PC: Ryzen 5 5600 6-core, 16 GB RAM, Planetiler limited to `--threads 4` to match the runner): full cold
+build **630.8 s** (basemap 40.6 s, pedestrian 468.0 s, flood 77.5 s, packs 42.7 s); a warm re-run of pedestrian +
+packs took 157.5 s (pedestrian 138.9 s; the cold run was I/O bound at 0.4–1 cores used while other processes were running).
+Sizes: `basemap.pmtiles` **311,240,155 B** (z0–14); `pedestrian.pmtiles` **163,359,451 B** (z12–15, 204,155 tiles;
+z12 3.6 MB, z13 12.0 MB, z14 58.9 MB, z15 88.4 MB; layer `ways` is 96 % of z15 bytes, `points` 4 %);
+`flood.pmtiles` **83,376,908 B** (z13–14, 3,721 tiles, layers `flood_5yr`, `flood_25yr`, `flood_100yr`, 35 Tier 1–2
+cities); packs: 36 manifests (Metro Manila region + its 17 LGUs + 18 Tier 2 cities), **283,902,314 B** of per-pack
+archives, largest Metro Manila 47,611,107 B, smallest Lucena 2,539,688 B. Peak disk under `data/build/tiles/`
+**3.38 GB** (cold run) / **3.90 GB** (re-run with outputs already present); Planetiler heap peak ~0.9 GB of the 6 GB
+given. `pmtiles verify` passes on all 111 archives.
+*Decisions:*
+(1) **Pedestrian layer = Planetiler 0.11.2 YAML profile generated from Python** (`profile.py` writes
+`pedestrian.yml` and its test cases `pedestrian.spec.yml` from `props.py`, which is built on graph's `graph.attrs`).
+`planetiler verify` runs in `npm run pipeline:test`, so the map and the router read OSM tags the same way.
+Three-state contract: `<attr>_state` = `ok` / `bad`, and **an absent property means unknown**, for 11 attributes
+(incline, width, kerb, steps, surface, crossing, tactile, lit, covered, sidewalk, elevator). Raw values ship too, so a
+profile with other limits restyles without a rebuild; baseline states use bp344_2024 (50 ‰, 150 cm). Rejected: a Java
+Planetiler profile (a second language to maintain), tippecanoe from GeoJSON (needs a separate OSM-to-GeoJSON step and
+loses Planetiler's test harness), and the Protomaps schema (has no kerb, incline, surface or lit).
+(2) **Names are NFC-normalised after Planetiler** with a small protobuf rewrite (`mvt.py`; only the value tables are
+touched, 33 of 204,155 tiles changed, 33–42 s). Planetiler's YAML has no Unicode normalisation.
+(3) **Basemap = `pmtiles extract` of the Protomaps daily build**, bbox 116.9,4.5,126.7,21.2, z0–14 (range requests
+only, nothing built). Note: the bbox leaves out the Kalayaan island group.
+(4) **Flood = Project NOAH 5/25/100-year flood hazard from the bettergovph Hugging Face mirror, pinned to commit
+3820095a7e40b6bc852390d43a8c6d368d6fe081**, cut to the Tier 1–2 city boxes (+0.01°) at **z13–14 only**, with the three
+layers merged into one archive. The mirror's z10–12 tiles are unsimplified (about 1 MB a tile), and the whole national
+z0–14 layers are 509.7 / 590.4 / 1,016.5 MB. The metadata carries `attribution` (Project NOAH and contributors, UP
+NOAH Center, PAGASA flood modelling, ODbL 1.0 link), `license: ODbL-1.0`, the source URL and commit, the licence-check
+date and the list of areas. The style must label it "modelled, not current water level". Rejected: the mirror's
+z10–12 (size), the full country (the 120 MB budget only covers Tier 1–2), and live NOAH endpoints (not pinned, no
+licence file).
+(5) **Packs = small PMTiles archives cut per area with `pmtiles extract --bbox`, plus references to the national
+graph tiles.** Each `packs/{id}.json` lists every file with its exact `bytes` and `sha256`, and `total_bytes` is their
+sum (the size shown before download, AC13). `packs/index.json` lists the packs with each manifest's own size and
+SHA-256. `manifest.json` covers every published file. `data_version` is YYYYMMDDHHMM (UTC) and only ever goes up
+(previous + 1 if the clock would repeat or go back), so the client can refuse a downgrade (§11.10).
+(6) **The build runs `pmtiles verify` on every archive and fails if any is invalid.** This was added after the first
+full build: Planetiler wrote header CenterZoom=5 into the z12–15 pedestrian archive, which `pmtiles verify` rejects.
+The writer now clamps the center zoom into the archive's zoom range (tested).
+(7) **Runs on a standard GitHub-hosted runner (projection, not yet run there).** `.github/workflows/data-build.yml`
+runs weekly (Sun 19:17 UTC) and on demand. Tool downloads are checked against SHA-256 pins (planetiler.jar
+`ef972d7c…` matches the local jar; go-pmtiles Linux tarball `3ed7dbf4…` matches the GitHub release digest), and the
+result is uploaded as a 7-day artifact. Publishing is publishing's job. Budget, ubuntu-latest public repo: 4 vCPU, 16 GB
+RAM, 14 GB SSD, 6 h per job. Disk at peak: tiles 3.9 GB + PBF 0.62 GB + graph 0.09 GB + planetiler.jar 0.09 GB +
+JDK ~0.3 GB + venv ~0.2 GB ≈ **5.2 GB of 14 GB**. RAM: same 16 GB as the dev PC, 6 GB heap, 0.9 GB used. Time: tiles
+10.5 min cold + graph 5.5 min locally. Assuming runner cores are up to 2× slower, plus downloads and setup, the
+projection is **~25–40 min**, against the workflow's 120-min timeout and the 6 h limit. The first real run must confirm
+this. The workflow prints `df`, `du` and `stats.json` for that check.
+*Open for the maintainer (measured, needs a call):* (a) `pedestrian.pmtiles` is **163.4 MB against a 150 MB budget**
+(+9 %). Dropping z15 (overzoom from z14) would bring it to ~75 MB, but the requirements fix z12–15. I recommend
+raising the budget to 170 MB. (b) **The GitHub Pages 1 GB limit is tight:** basemap 311.2 + pedestrian 163.4 + flood
+83.4 + pack archives 283.9 + graph 81.8 ≈ **924 MB before search (60 MB budget) ≈ 984 MB**, over the 950 MB budget.
+Options: serve packs as byte ranges into the national archives (no copies, ~284 MB saved; the client assembles them,
+as §4.1 first intended), drop the Metro Manila region pack (−47.6 MB; it duplicates the 17 LGU packs), or put the
+pack archives on a second Pages repo. Decide before publishing publishes.
+*Sources (all accessed 2026-12-14):* GitHub-hosted runner specs
+https://docs.github.com/en/actions/reference/runners/github-hosted-runners · job limit 6 h
+https://docs.github.com/en/actions/reference/limits · Pages 1 GB
+https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits · Planetiler 0.11.2
+https://github.com/onthegomap/planetiler/releases/tag/v0.11.2 and the YAML schema / `verify` docs
+https://github.com/onthegomap/planetiler/blob/main/planetiler-custommap/README.md · go-pmtiles 1.31.2 digests
+https://api.github.com/repos/protomaps/go-pmtiles/releases/tags/v1.31.2 · PMTiles CLI (`extract`, `verify`)
+https://docs.protomaps.com/pmtiles/cli · Protomaps daily builds https://build-metadata.protomaps.dev/builds.json ·
+NOAH mirror (tree at the pinned commit, `NOAH_License.pdf` 42,365 B)
+https://huggingface.co/datasets/bettergovph/project-noah-hazard-maps · ODbL 1.0
+https://opendatacommons.org/licenses/odbl/1-0/ · skill `maplibre-pmtiles-patterns` (run `pmtiles verify` and
+`show --metadata` before upload; `vector_layers` is required in the metadata).
+
+**Decision on the two tile size questions (2026-12-14).** (a) **`pedestrian.pmtiles` budget raised from 150 MB
+to 170 MB.** The task fixes z12–15, and z15 (88.4 MB) is where kerbs, crossings and narrow paths become visible at
+walking zoom; overzooming from z14 would blur exactly what the fit layer exists to show. (b) **Pages publishes the
+national archives and the pack manifests, not per-pack archive copies.** That is the §4.1 design: a pack is a list of
+tile ranges in the published national files, assembled on the device into OPFS (the `pmtiles` JS library reads by
+range, so the same code serves online and offline). The per-pack archives that `pmtiles extract` cuts stay a build
+output: they give each manifest its exact on-device size and SHA-256 (AC13), and the workflow artifact keeps them for
+checking. Published total ≈ basemap 311.2 + pedestrian 163.4 + flood 83.4 + graph 81.8 + search ≤ 60 ≈ **700 MB of
+the 1 GB limit**, leaving room for growth. *Rejected:* dropping the Metro Manila region pack (saves 47.6 MB, still
+≈ 936 MB, too close to the limit); a second Pages repository (creates a repo on the maintainer's account, which is
+owner-reserved, and splits CORS origins); dropping z15 (see a). publishing publishes accordingly; the offline-pack task
+builds the range assembly and must show the stored size matches the manifest within the directory overhead.
+
 **Mascot round 3 done: the matte Blender render replaces the round 2 vector pick (rendered mascot; decision 2026-12-13,
 drafts approved).** The maintainer picked the Blender render over vector mascot's layered vector drawing and
 asked for it refined in the *feel* of the Thocci sleepy cat (feel only; the turtle is original). Four matte drafts

@@ -1,0 +1,17 @@
+"""`planetiler verify` on pedestrian.yml + pedestrian.spec.yml. Planetiler exits 0 even when cases fail, so the
+summary line ("N passed" or "N failed, M passed, T total") decides."""
+import re
+import subprocess
+
+from . import profile, tools
+
+
+def verify() -> tuple[bool, str]:
+    java, jar = tools.find_java(), tools.find_planetiler()
+    r = subprocess.run([java, "-jar", jar, "verify", profile.PROFILE.name], cwd=profile.PROFILE.parent,
+                       capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=600)
+    text = r.stdout + r.stderr
+    failures = [line for line in text.splitlines() if line.lstrip().startswith(("FAIL", "?"))]
+    summary = re.findall(r"^(?:(\d+) failed, )?(\d+) passed(?:, \d+ total)?\s*$", text, re.M)
+    ok = r.returncode == 0 and bool(summary) and not summary[-1][0] and not failures
+    return ok, ("\n".join(failures) + "\n" if failures else "") + (f"{summary[-1][0] or 0} failed, {summary[-1][1]} passed" if summary else text[-2000:])

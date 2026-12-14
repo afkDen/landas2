@@ -2,3 +2,5 @@ osmium==4.4.0
 shapely
 numpy
 pytest
+pmtiles==3.8.2
+PyYAML==6.0.3
