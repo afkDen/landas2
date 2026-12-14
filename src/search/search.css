@@ -1,0 +1,212 @@
+/*
+ * Place search (DESIGN.md §5, §7, §11.2). Values are DESIGN tokens from src/styles/tokens.css; the fallbacks are the
+ * light-theme values so the field reads right wherever it is mounted. No motion except colour (DESIGN §8): the list
+ * does not slide, keyboard moves are never animated.
+ */
+.srch {
+  --_surface: var(--surface, #fafbf7);
+  --_surface-2: var(--surface-2, #f1f3ec);
+  --_ink: var(--ink, #172026);
+  --_ink-2: var(--ink-2, #46524f);
+  --_line: var(--line, #d3d8ce);
+  --_line-strong: var(--line-strong, #7c8781);
+  --_tayum: var(--tayum, #075e80);
+  --_tayum-soft: var(--tayum-soft, #dcebf1);
+  --_focus: var(--focus, #172026);
+  --_focus-halo: var(--focus-halo, #fafbf7);
+
+  position: relative;
+  color: var(--_ink);
+  font-size: var(--fs-body, 1.125rem);
+  line-height: var(--lh-body, 1.5);
+}
+
+.srch-page {
+  max-width: 40rem;
+  padding: var(--s4, 16px) 0 var(--s12, 48px);
+}
+.srch-title {
+  margin: 0 0 var(--s4, 16px);
+  font-size: var(--fs-title, 1.5rem);
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.srch-label {
+  display: block;
+  margin-bottom: var(--s2, 8px);
+  font-size: var(--fs-label, 1rem);
+  font-weight: 600;
+}
+
+.srch-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: var(--tap-primary, 56px);
+  background: var(--_surface);
+  border: 2px solid var(--_line-strong);
+  border-radius: var(--r-sm, 8px);
+}
+.srch-field:focus-within {
+  border-color: var(--_tayum);
+  outline: var(--focus-w, 3px) solid var(--_focus);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 calc(2px + var(--focus-w, 3px) + 2px) var(--_focus-halo);
+}
+.srch-field-icon {
+  flex: none;
+  margin-inline: var(--s3, 12px) var(--s2, 8px);
+  color: var(--_ink-2);
+}
+.srch-input {
+  flex: 1;
+  min-width: 0;
+  min-height: calc(var(--tap-primary, 56px) - 4px);
+  padding: 0 var(--s2, 8px) 0 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: var(--fs-lead, 1.25rem);
+}
+.srch-input:focus,
+.srch-input:focus-visible {
+  outline: none; /* the whole field carries the ring (:focus-within above) */
+  box-shadow: none;
+}
+.srch-input::placeholder {
+  color: var(--_ink-2);
+  opacity: 1;
+}
+.srch-clear {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--tap, 48px);
+  height: var(--tap, 48px);
+  margin-inline-end: var(--s1, 4px);
+  border: 0;
+  border-radius: var(--r-sm, 8px);
+  background: transparent;
+  color: var(--_ink-2);
+  cursor: pointer;
+  transition: background-color var(--t-ui, 180ms) ease;
+}
+.srch-clear:hover {
+  background: var(--_surface-2);
+}
+.srch-clear:focus-visible,
+.srch-again:focus-visible {
+  outline: var(--focus-w, 3px) solid var(--_focus);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 calc(var(--focus-w, 3px) + 4px) var(--_focus-halo);
+}
+
+.srch-hint,
+.srch-note {
+  margin: var(--s2, 8px) 0 0;
+  color: var(--_ink-2);
+  font-size: var(--fs-label, 1rem);
+}
+
+.srch-list {
+  list-style: none;
+  margin: var(--s2, 8px) 0 0;
+  padding: var(--s1, 4px) 0;
+  background: var(--_surface);
+  border: 1px solid var(--_line);
+  border-radius: var(--r-md, 12px);
+}
+.srch-list[hidden] {
+  display: none;
+}
+.srch-opt {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s3, 12px);
+  min-height: var(--tap-primary, 56px);
+  padding: var(--s2, 8px) var(--s4, 16px);
+  cursor: pointer;
+  transition: background-color var(--t-ui, 180ms) ease;
+}
+.srch-opt + .srch-opt {
+  border-top: 1px solid var(--_line);
+}
+.srch-opt:hover {
+  background: var(--_surface-2);
+}
+/* The highlighted option: tinted ground plus a bar, so it never depends on colour alone. */
+.srch-opt[aria-selected='true'] {
+  background: var(--_tayum-soft);
+  box-shadow: inset 4px 0 0 var(--_tayum);
+}
+.srch-opt-icon {
+  flex: none;
+  margin-top: 2px;
+  color: var(--_tayum);
+}
+.srch-opt-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.srch-opt-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.srch-opt-meta,
+.srch-opt-note {
+  color: var(--_ink-2);
+  font-size: var(--fs-label, 1rem);
+  line-height: 1.35;
+}
+.srch-opt-area::before {
+  content: ' · ';
+  content: ' · ' / '';
+}
+
+.srch-empty {
+  margin-top: var(--s4, 16px);
+}
+.srch-empty p {
+  margin: 0 0 var(--s3, 12px);
+}
+.srch-again {
+  min-height: var(--tap, 48px);
+  padding: 0 var(--s5, 20px);
+  border: 2px solid var(--_tayum);
+  border-radius: var(--r-sm, 8px);
+  background: var(--_surface);
+  color: var(--_tayum);
+  font: inherit;
+  font-size: var(--fs-label, 1rem);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.srch-vh {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (min-width: 768px) {
+  .srch-page {
+    padding-top: var(--s8, 32px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .srch-clear,
+  .srch-opt {
+    transition: none;
+  }
+}

@@ -43,3 +43,11 @@ Blender, no new dependency).
 | MapLibre sprite 1x | same + map shapes in `build-icons.mjs` | same (Chromium raster, 8x oversampled SDF, in-repo PNG writer) | `public/sprites/landas.png`, `.json` | 9.7 KB + 2.7 KB | 32 SDF images + 3 flood hatch patterns |
 | MapLibre sprite 2x | same | same | `public/sprites/landas@2x.png`, `@2x.json` | 22.6 KB + 2.8 KB | retina |
 | Contact sheet and map screenshots | `docs/brand/icons/index.html`, `map-test.html` | `node pipeline/brand/shoot-icons.mjs` | `docs/brand/icons/shots/*.png` | — | evidence (light, dark, night; 1280 and 390) |
+
+## Search test data
+
+| Asset | Source | Tool and command | Output | Size | Use |
+|---|---|---|---|---|---|
+| Search fixture | national search build (OSM © OpenStreetMap contributors, ODbL; PSGC 2Q 2026, PSA), cut to the six z13 shards meeting 120.975,14.555–121.000,14.605 plus the national gazetteer | `cd pipeline && .venv/Scripts/python.exe -m search fixture` (after `python -m search build …`) | `tests/fixtures/search/gazetteer.json.gz`, `13-{6848,6849}-{3759,3760,3761}.json.gz`, `README.md` (attribution) | 474,634 B | unit tests (`src/search/*.test.ts`) and `@search` e2e; ODbL derived database |
+| Shared normalisation cases | hand-written | — | `tests/fixtures/search/normalize-cases.json` | 1,077 B | Python and TypeScript key tests agree |
+| Search evidence | `tests/e2e/search.spec.ts` | `E2E_DIST=… npx playwright test --grep @search` | `docs/evidence/search/*.png` (14) | — | evidence only, not shipped |

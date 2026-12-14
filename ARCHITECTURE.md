@@ -115,7 +115,7 @@ Route map (React Router, lazy): `/` map home · `/search` · `/plan` · `/go` (n
 | `basemap.pmtiles` | Protomaps PH extract z0–14 | 311 MB measured (Pages total budget ≤ 950 MB) |
 | `pedestrian.pmtiles` | layers `ways`, `areas`, `points` with raw values and `<attr>_state` ok/bad (absent = unknown), z12–15; contract in `pipeline/maptiles/props.py` | 163.4 MB measured tiles (budget 170 MB, raised during review 2026-12-14) |
 | `graph/{z}/{x}/{y}.bin` + `graph/tiles.json` | routing graph tiles, z12 grid split to z13+ where dense (format in ADR-3, `docs/graph-format.md`) | 81.8 MB measured by graph (§7) |
-| `search/{shard}.json.br` + `gazetteer.json` | names (`name`, `name:tl`, `alt_name`), PSGC barangays/cities, aliases and Filipino place-word synonyms (palengke → market, simbahan → church) | budget 60 MB |
+| `search/gazetteer.json.gz` + `search/{z}-{x}-{y}.json.gz` | gzip columnar JSON. The gazetteer is national (regions, provinces, cities and towns, Manila districts, rail stations, curated landmarks, the place-word table, spelling shortcuts, stopwords, shard list `[z,x,y,bytes,count,sha16]`). Shards are an adaptive quadtree z8–z13 of names (`name`, `name:tl`, `alt_name`), PSGC barangays and OSM places with kind, plain area label and position (search, `pipeline/search/`) | 9.71 MB measured search (gazetteer 52 KB, 209 shards, max 141 KB) / budget 60 MB |
 | `coverage.json` | per city/barangay: tier, share of roads with sidewalk data, lit, crossings, checked level, extract date | < 1 MB (columnar tables) |
 | `packs/{id}.json`, `packs/index.json` | 36 area packs (Metro Manila + 17 LGUs + 18 Tier 2 cities): per-area basemap/pedestrian/flood archives plus graph-tile references, each file with exact bytes and SHA-256 | manifests < 1 MB published; the per-pack archives (283.9 MB, tiles) are a build output, not published |
 | `manifest.json` | every published file with bytes and SHA-256, `data_version` (monotonic, YYYYMMDDHHMM), sources and extract date | < 100 KB |
@@ -187,7 +187,21 @@ reachable point and `hopefulWouldWork`. All walker text is a message key from `m
 `count` and `streetName`. Pure and deterministic; golden-tested in Node on the Malate–Ermita and Cebu fixtures
 (`src/routing/engine.test.ts`, `api.test.ts` over a MessageChannel).
 
-**Search worker:** `search(query, locale, bbox?) → Result[]`; offline uses only shards in OPFS.
+**Search worker** (`src/search/worker.ts`, Comlink; client `getSearch()` in `src/search/client.ts`):
+- `init(config)` and `ready()`.
+- `search(query, { near?, bbox?, limit? }, id)` returns `{ query, results, incomplete, offline, id, stale, ms }`.
+  Each result is `{ id, name, kind, area, lon, lat, fromDevice, approx }`. An answer to an older query comes back with
+  `stale: true`, and the UI drops it.
+- Every file is read through one seam, `readDataFile(path, { baseUrl })` in `src/search/data.ts`, in this order:
+  1. OPFS `landas-data/<path>`
+  2. Cache API cache `landas-data`
+  3. the network
+
+  `storeDataFile` and `removeDataFile` write and delete; offline's area downloads use them. Offline, only stored shards
+  answer, and `incomplete` / `offline` say so; the UI then shows "From your downloaded area" on results.
+- The search UI (`src/search/SearchBox.tsx`) follows the WAI-ARIA APG editable combobox with list autocomplete:
+  `aria-activedescendant`, Arrow keys, Enter, Escape (first closes the list, then clears the field), a polite count
+  announcement after a pause in typing, and recent places in localStorage `landas:search:recent`.
 
 **Guidance engine:** event-driven state machine (`idle → previewing → navigating ⇄ rerouting → arrived`), input =
 position fixes (web Geolocation or the Capacitor plugin through `platform/`), output = prompts (text, voice, earcon,
@@ -260,6 +274,9 @@ basemap **311.2 MB** (z0–14), pedestrian **163.4 MB** (z12–15, 204,155 tiles
 City 26.2 MB; Cebu City 8.8 MB). Full build 10.5 min cold on the dev PC (Planetiler 4 threads), peak disk 3.9 GB under
 `data/build/tiles/`; every archive passes `pmtiles verify`. Runner fit is a projection, not yet run on GitHub:
 ~5.2 GB of 14 GB disk, ~25–40 min of the 120-min timeout (details in `docs/DECISIONS.md`, 2026-12-14).
+
+**Search index** (search, 2026-12-12 extract + PSGC 2Q 2026): 574,509 places. Size 9,709,456 B total: gazetteer 52,343 B
+  and 209 shards (max 141,473 B, p50 38,450 B, p95 121,661 B). Build time 152.3 s, of which OSM read 110.4 s.
 
 ## 8. Performance budgets (mid-range Android, slow 4G, 4× CPU)
 

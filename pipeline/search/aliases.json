@@ -1,0 +1,48 @@
+{
+  "note": "Curated by hand (T025). 'landmarks': everyday names people type, each resolved at build time to the OSM place with that name nearest 'near' (lon, lat; within 'km'); the build adds the aliases as alternative names and copies the place into the national gazetteer, so it is found from anywhere. 'rail': LRT-1, LRT-2 and MRT-3 station names per line, as published by LRTA/DOTr, cross-checked against OSM station names in Metro Manila (the build reports any station it cannot find). 'terms': spelling shortcuts folded the same way in the index and in queries.",
+  "landmarks": [
+    {"find": ["Taft Avenue"], "kind": "street", "near": [120.9935, 14.5650], "km": 3, "aliases": ["Taft", "Taft Ave"]},
+    {"find": ["Epifanio de los Santos Avenue", "EDSA"], "kind": "street", "near": [121.0300, 14.5870], "km": 4, "aliases": ["EDSA"]},
+    {"find": ["Cubao"], "kind": "neighbourhood", "near": [121.0540, 14.6190], "km": 2, "aliases": ["Cubao"]},
+    {"find": ["Araneta Coliseum Plaza", "Smart Araneta Coliseum"], "near": [121.0545, 14.6212], "km": 1, "aliases": ["Araneta", "Araneta Center", "Big Dome"]},
+    {"find": ["Quiapo Church", "Minor Basilica and National Shrine of Jesus Nazareno", "Minor Basilica of the Black Nazarene"], "near": [120.9837, 14.5986], "km": 1, "aliases": ["Quiapo Church", "Simbahan ng Quiapo", "Black Nazarene"]},
+    {"find": ["Divisoria Mall", "Divisoria"], "kind": "mall", "near": [120.9717, 14.6017], "km": 1.5, "aliases": ["Divisoria", "Divi"]},
+    {"find": ["Baclaran Church", "National Shrine of Our Mother of Perpetual Help", "Redemptorist Church"], "near": [120.9960, 14.5300], "km": 1.5, "aliases": ["Baclaran Church", "Baclaran"]},
+    {"find": ["Rizal Park", "Luneta Park", "Luneta"], "near": [120.9790, 14.5826], "km": 1.5, "aliases": ["Luneta", "Rizal Park"]},
+    {"find": ["Intramuros"], "near": [120.9750, 14.5906], "km": 1.5, "aliases": ["Intramuros", "Walled City"]},
+    {"find": ["SM Mall of Asia"], "near": [120.9822, 14.5352], "km": 1.5, "aliases": ["MOA", "Mall of Asia"]},
+    {"find": ["SM Megamall"], "near": [121.0566, 14.5850], "km": 1.5, "aliases": ["Megamall"]},
+    {"find": ["Bonifacio Global City", "BGC"], "near": [121.0490, 14.5500], "km": 2.5, "aliases": ["BGC", "The Fort", "Fort Bonifacio"]},
+    {"find": ["University of the Philippines Diliman", "UP Diliman"], "near": [121.0650, 14.6537], "km": 2.5, "aliases": ["UP Diliman", "UP"]},
+    {"find": ["Andres Bonifacio Monument", "Bonifacio Monument"], "kind": "landmark", "near": [120.9840, 14.6571], "km": 1.5, "aliases": ["Monumento"]},
+    {"find": ["Fuente Osmeña Circle", "Fuente Osmeña"], "near": [123.8915, 10.3110], "km": 1.5, "aliases": ["Fuente", "Fuente Osmeña"]},
+    {"find": ["Carbon Unit 1 Public Market", "Carbon Market"], "kind": "market", "near": [123.8980, 10.2920], "km": 1.5, "aliases": ["Carbon", "Carbon Market"]},
+    {"find": ["Colon Street"], "kind": "street", "near": [123.9010, 10.2960], "km": 1.5, "aliases": ["Colon"]},
+    {"find": ["People's Park"], "near": [125.6090, 7.0710], "km": 2, "aliases": ["People's Park Davao"]},
+    {"find": ["Burnham Park"], "near": [120.5950, 16.4120], "km": 1.5, "aliases": ["Burnham"]},
+    {"find": ["Session Road"], "kind": "street", "near": [120.5980, 16.4135], "km": 1.5, "aliases": ["Session"]}
+  ],
+  "rail": {
+    "bbox": [120.90, 14.35, 121.25, 14.80],
+    "lines": {
+      "LRT-1": ["Fernando Poe Jr.", "Balintawak", "Monumento", "5th Avenue", "R. Papa", "Abad Santos", "Blumentritt", "Tayuman", "Bambang", "Doroteo Jose", "Carriedo", "Central Terminal", "United Nations", "Pedro Gil", "Quirino", "Vito Cruz", "Gil Puyat", "Libertad", "EDSA", "Baclaran", "Redemptorist–Aseana", "MIA Road", "PITX", "Ninoy Aquino Avenue", "Dr. Santos"],
+      "LRT-2": ["Recto", "Legarda", "Pureza", "V. Mapa", "J. Ruiz", "Gilmore", "Betty Go-Belmonte", "Araneta Center–Cubao", "Anonas", "Katipunan", "Santolan", "Marikina–Pasig", "Antipolo"],
+      "MRT-3": ["North Avenue", "Quezon Avenue", "GMA–Kamuning", "Araneta Center–Cubao", "Santolan–Annapolis", "Ortigas", "Shaw Boulevard", "Boni", "Guadalupe", "Buendia", "Ayala", "Magallanes", "Taft Avenue"]
+    },
+    "line_words": {
+      "LRT-1": ["LRT-1", "LRT 1", "LRT1", "LRT", "Line 1"],
+      "LRT-2": ["LRT-2", "LRT 2", "LRT2", "LRT", "Line 2"],
+      "MRT-3": ["MRT-3", "MRT 3", "MRT3", "MRT", "Line 3"]
+    },
+    "former_names": {"Fernando Poe Jr.": ["Roosevelt"], "Araneta Center–Cubao": ["Cubao"], "GMA–Kamuning": ["Kamuning"], "Santolan–Annapolis": ["Annapolis"], "Betty Go-Belmonte": ["Betty Go"]}
+  },
+  "terms": {
+    "brgy": "barangay", "bgy": "barangay", "bry": "barangay",
+    "sto": "santo", "sta": "santa", "sn": "san",
+    "ave": "avenue", "av": "avenue", "blvd": "boulevard", "rd": "road", "hwy": "highway",
+    "gen": "general", "pres": "president", "pob": "poblacion",
+    "mkt": "market", "hosp": "hospital", "univ": "university", "stn": "station",
+    "ste": "sainte", "nat'l": "national", "natl": "national"
+  },
+  "stopwords": ["ng", "sa", "the", "of", "and", "at", "mga", "na", "in"]
+}

@@ -1,0 +1,65 @@
+{
+ "note": "Shared by src/search/normalize.test.ts and pipeline/tests/test_search.py: the TypeScript and Python search keys must agree.",
+ "cases": [
+  {
+   "input": "Parañaque",
+   "key": "paranaque"
+  },
+  {
+   "input": "PARAÑAQUE",
+   "key": "paranaque"
+  },
+  {
+   "input": "Paranaque",
+   "key": "paranaque"
+  },
+  {
+   "input": "Parñanaque",
+   "key": "parnanaque"
+  },
+  {
+   "input": "Las Piñas",
+   "key": "las pinas"
+  },
+  {
+   "input": "Las Piñas",
+   "key": "las pinas"
+  },
+  {
+   "input": "Santo Niño de Cebú",
+   "key": "santo nino de cebu"
+  },
+  {
+   "input": "  Taft   Avenue ",
+   "key": "taft avenue"
+  },
+  {
+   "input": "Dasmariñas",
+   "key": "dasmarinas"
+  },
+  {
+   "input": "Biñan",
+   "key": "binan"
+  },
+  {
+   "input": "ÑAÑO",
+   "key": "nano"
+  },
+  {
+   "input": "Quezon City",
+   "key": "quezon city"
+  },
+  {
+   "input": "Malacañang",
+   "key": "malacanang"
+  },
+  {
+   "input": "Peñafrancia",
+   "key": "penafrancia"
+  },
+  {
+   "input": "",
+   "key": ""
+  }
+ ]
+}

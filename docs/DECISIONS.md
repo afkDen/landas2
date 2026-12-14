@@ -5,6 +5,85 @@
 
 ## 2026-12-14
 
+**search place search: an offline index of OSM names, PSGC places, curated aliases and Filipino place words, split into a
+national gazetteer and spatial shards, searched with MiniSearch in a Web Worker (code in `pipeline/search/`,
+`src/search/`).**
+*Measured* (`python -m search build`, 152.3 s total, of which OSM read 110.4 s): **574,509 places**; national
+`search/gazetteer.json.gz` **52,343 B** (1,872 places: regions, provinces, cities and towns, Manila districts, every
+LRT-1/LRT-2/MRT-3 station, curated landmarks, plus the place-word table, spelling shortcuts, stopwords and the shard
+list); **209 shards totalling 9,657,113 B** (max 141,473 B, p50 38,450 B, p95 121,661 B; by zoom z8 55, z9 57, z10 32,
+z11 26, z12 19, z13 20). **Total 9.71 MB against the 60 MB budget.** PSGC placed: cities 149/149 (112 by code on an OSM
+boundary, 37 by name), towns 1,431/1,493 (62 not found), barangays 40,743/42,010 (3,114 by code, 28,510 by name, 9,119
+only at their town and shown as "Exact spot not known yet", 1,267 not found). Query times, in Chromium at 4× CPU
+throttle with the national data, measured from typing to the first result on screen (includes the 120 ms typing pause
+and render): first query of a session 1.17–1.25 s (loads the gazetteer and indexes up to six shards), a first query in
+another region (Davao) 0.87–0.92 s, later queries 0.24–0.27 s. In Node: first query 0.40–0.55 s, later ones 1–20 ms.
+*Choice.*
+(1) **Format:** columnar JSON (names, other names joined by `|`, kind and area as indexes into small tables,
+coordinates as 1e-5° integers delta-coded in Morton order), gzip-compressed, decoded with `DecompressionStream('gzip')`
+in the worker. The worker builds the MiniSearch 7.2.0 index from each file when it is loaded (fields name, other names,
+kind words, area).
+(2) **Split:** a national gazetteer, always loaded, plus an adaptive quadtree of shards. The quadtree starts at z8 and
+splits while a tile holds more than 9,000 places, down to z13. A query loads at most six shards nearest its focus, and
+keeps 16 in memory. The focus is the map centre or position. If the query names a place ("palengke cubao", "simbahan
+quiapo"), the focus is that place, and the rest of the words are searched near it.
+(3) **PSGC areas get positions** in this order: the OSM admin boundary whose `ref` is the PSGC code; else a name match
+near the parent; else the parent town's point, flagged approximate.
+(4) **Area labels** are plain: "Quiapo, Manila", "Baclaran, Parañaque", and NCR as "Metro Manila". The locality is the
+nearest suburb or quarter; numbered barangays are never used as labels.
+(5) **Ranking** is built from what matched, because BM25 scores from different files cannot be compared:
+- the field matched, weighted name 3, other name 2.5, kind 1.4, area 0.9; kind weighs 3 when every word is a place word;
+- exact, prefix or typo match, scored by real edit distance. A two-typo match ranks after every match with at most one
+  typo, as typo-tolerant engines do ("Paranaque" no longer shows "Aranque Fire Volunteer" above places in Parañaque);
+- how much of the name is covered, place rank, an exact-name bonus, a curated-landmark bonus;
+- distance decay. Cities and towns only fade toward 300 km, with a floor.
+(6) **Text:** NFC everywhere. Keys fold accents, ñ and case. The Python and TypeScript sides share
+`tests/fixtures/search/normalize-cases.json`.
+(7) **One data-access seam** for offline: `readDataFile(path, {baseUrl})` in `src/search/data.ts`. It reads OPFS
+`landas-data/<path>`, then the Cache API cache `landas-data`, then the network, and throws `DataUnavailableError`.
+`storeDataFile` and `removeDataFile` are the matching writers.
+*Why.*
+- MiniSearch is already a dependency, small, and has fuzzy and prefix search.
+- Building the index at load time keeps the files small (a serialised MiniSearch index stores every term and posting list as well as the data; not measured here).
+- Spatial shards fit the offline area packs: a downloaded area holds the shards that cover it.
+- A small national gazetteer means cities, towns and stations are found from anywhere, even offline.
+- gzip follows graph's decision: `DecompressionStream` has no brotli in every target browser.
+*Sources (all read 2026-12-14):*
+- MiniSearch docs, https://lucaong.github.io/minisearch/
+- WAI-ARIA APG combobox with list autocomplete, https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-autocomplete-list/
+- MDN DecompressionStream, https://developer.mozilla.org/en-US/docs/Web/API/DecompressionStream
+- MDN OPFS, https://developer.mozilla.org/en-US/docs/Web/API/File_System_API/Origin_private_file_system
+- Unicode UAX #15 normalisation forms, https://unicode.org/reports/tr15/
+- Algolia ranking criteria (typo tier first), https://www.algolia.com/doc/guides/managing-results/relevance-overview/in-depth/ranking-criteria/
+- OSMF Nominatim usage policy, https://operations.osmfoundation.org/policies/nominatim/
+- OSM copyright and ODbL, https://www.openstreetmap.org/copyright
+- PSA PSGC page, https://psa.gov.ph/classification/psgc (answers 403 to scripts)
+*Rejected:*
+- brotli `.json.br`, the ARCHITECTURE §4.1 name: needs a JS decoder (see graph).
+- Shipping serialised MiniSearch indexes: larger files (not measured) and tied to the library version.
+- Sharding by name prefix: a downloaded area would need every shard.
+- One national index: about 9.7 MB of JSON, too slow to index on a mid-range phone.
+- Public Nominatim or Photon: no offline use, and the usage policy forbids autocomplete-style load.
+- openpyxl for the PSGC file: a 60-line stdlib xlsx reader (`pipeline/search/xlsx.py`) is enough.
+
+**search PSGC source: the PSA 2Q 2026 publication file, fetched from the Internet Archive copy because psa.gov.ph
+answers 403 to scripts.** URL
+https://web.archive.org/web/20260904120257id_/https://psa.gov.ph/system/files/scd/PSGC-2Q-2026-Publication-Datafile.xlsx
+(the `id_` form returns the original bytes), saved as `data/raw/psgc/PSGC-2Q-2026-Publication-Datafile.xlsx` (gitignored),
+3,250,889 B, SHA-256 `31892bc2bdde3ea0682562d9412b5bab4d45a0be5e5a5b4f6c9d7714b94bca5d`. The file's metadata sheet gives
+publication date 30 June 2026, access constraints "None", use constraint "Acknowledgement of the Philippine Statistics
+Authority (PSA) as the source". A 3Q 2026 file was not found: the Archive's only later entry (3Q 2025) is a 2,856-byte
+error page. *To do:* when PSA publishes 3Q or 4Q 2026, replace the file, re-run `python -m search build`. CI
+ should download PSGC with the same pinned URL and hash, or keep the file as a release asset.
+*Rejected:* scraping PSA pages, or third-party PSGC mirrors on GitHub, whose provenance cannot be checked.
+
+**search Filipino place words and curated aliases are hand-written, pending native-speaker review.** The kind table
+(`pipeline/search/kinds.py`: palengke, talipapa, tiangge → market; simbahan, kapilya → church; munisipyo → city hall;
+barangay hall, brgy hall; ospital, botika, paaralan, …) and `pipeline/search/aliases.json` (Taft, Cubao, EDSA, Luneta,
+Divisoria, Monumento, Quiapo Church, the LRT-1/LRT-2/MRT-3 station lists with line words and former names) were written
+from general knowledge and checked against OSM names. *To do:* a Tagalog, Cebuano and Ilocano speaker review before v1.0 (add to
+the persona walkthroughs).
+
 **tiles map tiles built and measured: basemap, pedestrian layer, flood layer and 36 area packs from one command
 (`npm run pipeline:tiles`, code in `pipeline/maptiles/`).** *Measured* (OSM extract of 2026-12-12, Protomaps build
 20261213, dev PC: Ryzen 5 5600 6-core, 16 GB RAM, Planetiler limited to `--threads 4` to match the runner): full cold

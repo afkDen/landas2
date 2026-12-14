@@ -411,5 +411,206 @@
   "map_street_why_not_blocked": "This way is blocked for you.",
   "map_street_why_not_unchecked": "This way is not checked yet, and you chose Be careful.",
   "map_street_why_not_costlier": "This way fits you, but the chosen way is easier.",
-  "map_street_why_not_fits": "This way fits you. The chosen way is shorter or easier."
+  "map_street_why_not_fits": "This way fits you. The chosen way is shorter or easier.",
+  "map_canvas_aria": "Map. Use arrow keys to move, plus and minus to zoom.",
+  "map_search_button": "Where are you going?",
+  "map_layers_button": "Map layers",
+  "map_locate_button": "Show where I am",
+  "map_zoom_in_button": "Zoom in",
+  "map_zoom_out_button": "Zoom out",
+  "map_profile_chip_aria": "Streets shown for: {profileName}",
+  "map_checked_badge_well": "{placeName} · Well checked",
+  "map_checked_badge_partly": "{placeName} · Partly checked",
+  "map_checked_badge_not": "{placeName} · Not checked yet",
+  "map_checked_zoom_hint": "Zoom in to see how well streets are checked",
+  "map_checked_more_title": "About {placeName}",
+  "map_checked_more_area_well": "{placeName} is well checked.",
+  "map_checked_more_area_partly": "Parts of {placeName} are not checked yet.",
+  "map_checked_more_area_not": "Few people have checked this area yet.",
+  "map_checked_more_basic": "Basic map here. Fewer details checked.",
+  "map_checked_more_how": "We call a street checked when we know its steps, curbs, slopes and crossings.",
+  "map_checked_more_share": "Here we know this for about {count} in 100 streets.",
+  "map_checked_more_updated": "The map was last updated on {date}.",
+  "map_checked_more_help_link": "Help check streets",
+  "map_checked_more_about_link": "How we check the map",
+  "map_checked_more_close_aria": "Close more info",
+  "map_legend_title": "What the lines mean",
+  "map_legend_fits": "Fits you",
+  "map_legend_blocked": "Blocked for you",
+  "map_legend_unknown": "Not checked yet",
+  "map_legend_flood": "Floods in heavy rain. This is a model, not live water.",
+  "map_legend_dismiss_button": "Got it",
+  "map_layers_title": "Map layers",
+  "map_layer_fit_label": "Streets that fit you",
+  "map_layer_flood_label": "Flood areas",
+  "map_layers_close_aria": "Close map layers",
+  "map_no_detail_body": "Street details are not ready for this area yet.",
+  "map_zoom_streets_hint": "Zoom in to see which streets fit you.",
+  "map_load_error_body": "The map did not load. Check your connection.",
+  "map_load_error_button": "Try again",
+  "map_locate_error": "We could not find you. Check that location is on.",
+  "map_loading": "Loading the map",
+  "app_credit_osm": "© OpenStreetMap",
+  "app_credit_flood": "Flood map: Project NOAH",
+  "fmt_walk_less_than_minute": "Less than 1 min",
+  "fmt_walk_minutes": "{minutes} min",
+  "fmt_walk_hours": "{hours} hr",
+  "fmt_walk_hours_minutes": "{hours} hr {minutes} min",
+  "fmt_spoken_less_than_minute": "less than a minute",
+  "fmt_spoken_minutes": [
+    {
+      "declarations": [
+        "input minutes",
+        "local minutesPlural = minutes: plural"
+      ],
+      "selectors": [
+        "minutesPlural"
+      ],
+      "match": {
+        "minutesPlural=one": "about 1 minute",
+        "minutesPlural=other": "about {minutes} minutes"
+      }
+    }
+  ],
+  "fmt_spoken_hours": [
+    {
+      "declarations": [
+        "input hours",
+        "local hoursPlural = hours: plural"
+      ],
+      "selectors": [
+        "hoursPlural"
+      ],
+      "match": {
+        "hoursPlural=one": "about 1 hour",
+        "hoursPlural=other": "about {hours} hours"
+      }
+    }
+  ],
+  "fmt_spoken_hours_minutes": [
+    {
+      "declarations": [
+        "input hours",
+        "input minutes",
+        "local hoursPlural = hours: plural"
+      ],
+      "selectors": [
+        "hoursPlural"
+      ],
+      "match": {
+        "hoursPlural=one": "about 1 hour {minutes} minutes",
+        "hoursPlural=other": "about {hours} hours {minutes} minutes"
+      }
+    }
+  ],
+  "fmt_distance_m": "{meters} m",
+  "fmt_distance_km": "{km} km",
+  "fmt_spoken_distance_m": "about {meters} meters",
+  "fmt_spoken_distance_km": "about {km} kilometers",
+  "fmt_arrive": "Arrive {time}",
+  "fmt_checked_today": "Checked today",
+  "fmt_checked_yesterday": "Checked yesterday",
+  "fmt_checked_this_week": "Checked this week",
+  "fmt_checked_last_week": "Checked last week",
+  "fmt_checked_few_weeks": "Checked a few weeks ago",
+  "fmt_checked_few_months": "Checked a few months ago",
+  "fmt_checked_over_year": "Checked over a year ago",
+  "fmt_checked_unknown": "We don't know when this was last checked.",
+  "fmt_reported_today": "Reported today",
+  "fmt_reported_yesterday": "Reported yesterday",
+  "fmt_reported_this_week": "Reported this week",
+  "fmt_reported_last_week": "Reported last week",
+  "fmt_reported_few_weeks": "Reported a few weeks ago",
+  "fmt_reported_few_months": "Reported a few months ago",
+  "fmt_reported_over_year": "Reported over a year ago",
+  "fmt_reported_unknown": "We don't know when this was reported.",
+  "search_title": "Find a place",
+  "search_field_label": "Search for a place",
+  "search_field_placeholder": "Place, street or landmark",
+  "search_hint": "Try a name, a street, or a word like palengke.",
+  "search_clear_button": "Clear search",
+  "search_results_aria": "Places found",
+  "search_recent_aria": "Recent places",
+  "search_status_count": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "1 place found.",
+        "countPlural=other": "{count} places found."
+      }
+    }
+  ],
+  "search_status_recent": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "1 recent place.",
+        "countPlural=other": "{count} recent places."
+      }
+    }
+  ],
+  "search_status_searching": "Looking for places",
+  "search_no_match_body": "No match for '{searchText}'. Check the spelling, or try a nearby landmark.",
+  "search_no_match_button": "Search again",
+  "search_offline_no_match_body": "No match in your downloaded areas. Connect to search all of the Philippines.",
+  "search_offline_button": "Try again",
+  "search_offline_note": "No signal. Some places near you may be missing.",
+  "search_result_downloaded": "From your downloaded area",
+  "search_result_approx": "Exact spot not known yet",
+  "search_kind_region": "Region",
+  "search_kind_province": "Province",
+  "search_kind_city": "City",
+  "search_kind_town": "Town",
+  "search_kind_district": "District",
+  "search_kind_barangay": "Barangay",
+  "search_kind_neighbourhood": "Area",
+  "search_kind_island": "Island",
+  "search_kind_station": "Train station",
+  "search_kind_terminal": "Bus terminal",
+  "search_kind_port": "Port",
+  "search_kind_stop": "Bus or jeepney stop",
+  "search_kind_city_hall": "Town or city hall",
+  "search_kind_barangay_hall": "Barangay hall",
+  "search_kind_government": "Government office",
+  "search_kind_police": "Police station",
+  "search_kind_fire_station": "Fire station",
+  "search_kind_post_office": "Post office",
+  "search_kind_community": "Community center",
+  "search_kind_market": "Market",
+  "search_kind_mall": "Mall",
+  "search_kind_supermarket": "Supermarket",
+  "search_kind_church": "Church",
+  "search_kind_mosque": "Mosque",
+  "search_kind_temple": "Temple",
+  "search_kind_hospital": "Hospital",
+  "search_kind_clinic": "Clinic",
+  "search_kind_pharmacy": "Pharmacy",
+  "search_kind_school": "School",
+  "search_kind_college": "College or university",
+  "search_kind_bank": "Bank",
+  "search_kind_toilets": "Toilet",
+  "search_kind_library": "Library",
+  "search_kind_museum": "Museum",
+  "search_kind_park": "Park",
+  "search_kind_sports": "Sports place",
+  "search_kind_landmark": "Landmark",
+  "search_kind_food": "Place to eat",
+  "search_kind_hotel": "Hotel",
+  "search_kind_fuel": "Gas station",
+  "search_kind_shop": "Shop",
+  "search_kind_building": "Building",
+  "search_kind_street": "Street",
+  "search_kind_place": "Place"
 }
