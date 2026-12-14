@@ -29,7 +29,7 @@ env:
   PLANETILER_SHA256: ef972d7ce4688c182fe05399dbebc877cb23ea38467f91454f61c9d95fb32248
   PMTILES_VERSION: 1.31.2
   PMTILES_SHA256: 3ed7dbf4ec2e6dfe5e25b6f70d1ffc932729f93c86db353bf514dd71010a312f
-  PBF_URL: https://download.geofabrik.de/asia/philippines-latest.osm.pbf
+  PBF_URL: https://download.geofabrik.de/asia/philippines-latest.osm.pbf # redirects to /asia/philippines/
   PLANETILER_HEAP: 6g
 
 jobs:
@@ -67,14 +67,6 @@ jobs:
           rm pmtiles.tar.gz
           ./pmtiles version
 
-      - name: Download the Philippines OSM extract (Geofabrik, MD5 checked)
-        run: |
-          mkdir -p data/raw
-          curl -fsSL -o data/raw/philippines-latest.osm.pbf "${PBF_URL}"
-          curl -fsSL -o data/raw/philippines-latest.osm.pbf.md5 "${PBF_URL}.md5"
-          (cd data/raw && sed 's/  .*$/  philippines-latest.osm.pbf/' philippines-latest.osm.pbf.md5 | md5sum -c -)
-          ls -l data/raw
-
       - name: Pipeline environment
         run: |
           python -m venv pipeline/.venv
@@ -82,6 +74,11 @@ jobs:
 
       - name: Pipeline tests (profile fixtures run through Planetiler)
         run: npm run pipeline:test
+
+      - name: Download the Philippines OSM extract (Geofabrik, 8 parallel ranges, MD5 checked)
+        run: |
+          bash scripts/fetch-pbf.sh "${PBF_URL}" data/raw/philippines-latest.osm.pbf 8
+          ls -l data/raw
 
       - name: Routing graph and coverage (T018)
         working-directory: pipeline

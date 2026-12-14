@@ -21,13 +21,10 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
-      - name: Download speed of mirrors
-        continue-on-error: true
+      - name: Parallel download
         run: |
-          for u in https://download.openstreetmap.fr/extracts/asia/philippines-latest.osm.pbf https://download.openstreetmap.fr/extracts/asia/philippines.osm.pbf https://download.geofabrik.de/asia/philippines-latest.osm.pbf; do
-            echo "== $u"; curl -sSI -L "$u" | grep -ai "^HTTP\|content-length\|last-modified"
-            curl -sS -L -m 40 -r 0-49999999 -o /dev/null -w "50MB: %{speed_download} B/s %{time_total}s\n" "$u" || true
-          done
+          time bash scripts/fetch-pbf.sh https://download.geofabrik.de/asia/philippines-latest.osm.pbf data/raw/philippines-latest.osm.pbf 8
+          df -h .
       - name: Tools
         run: |
           mkdir -p pipeline/tools && cd pipeline/tools

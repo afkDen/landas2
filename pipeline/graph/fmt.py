@@ -152,7 +152,9 @@ def encode(z: int, x: int, y: int, extract_date: int, strings: list[str], attrs:
 
 
 def compress(body: bytes) -> bytes:
-    return gzip.compress(body, compresslevel=9, mtime=0)
+    out = bytearray(gzip.compress(body, compresslevel=9, mtime=0))
+    out[9] = 255  # header OS byte = "unknown": zlib writes 3 on Linux and 255 elsewhere, which made builds differ by platform
+    return bytes(out)
 
 
 def decode(data: bytes) -> Tile:

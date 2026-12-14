@@ -10,7 +10,7 @@ def verify() -> tuple[bool, str]:
     java, jar = tools.find_java(), tools.find_planetiler()
     r = subprocess.run([java, "-jar", jar, "verify", profile.PROFILE.name], cwd=profile.PROFILE.parent,
                        capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=600)
-    text = r.stdout + r.stderr
+    text = re.sub(r"\x1b\[[0-9;]*m", "", r.stdout + r.stderr)  # Planetiler colours its output on Linux runners
     failures = [line for line in text.splitlines() if line.lstrip().startswith(("FAIL", "?"))]
     summary = re.findall(r"^(?:(\d+) failed, )?(\d+) passed(?:, \d+ total)?\s*$", text, re.M)
     ok = r.returncode == 0 and bool(summary) and not summary[-1][0] and not failures
