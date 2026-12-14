@@ -1,4 +1,4 @@
-// Assemble and check the GitHub Pages site for the static data (T020).
+// Assemble and check the GitHub Pages site for the static data.
 //   node scripts/publish-site.mjs [--tiles data/build/tiles] [--graph data/build/graph] [--coverage data/build/coverage.json]
 //                                 [--search data/build/search] [--out _site] [--published-url https://afkden.github.io/landas2/]
 //                                 [--pmtiles <path to pmtiles CLI>] [--check-only]
@@ -6,7 +6,7 @@
 // Layout (ADR-2): _site/data/v{n}/{basemap,pedestrian,flood}.pmtiles, graph/, search/ (if built), coverage.json,
 // packs/index.json + packs/{id}.json, manifest.json; and _site/latest.json pointing at data/v{n}/.
 // Published: national archives + manifests only. Per-pack archive copies (packs/{id}/*.pmtiles) are never copied
-// (Lead decision 2026-12-14, Pages limit 1 GB); they stay in the workflow artifact.
+// (decided 2026-12-14; Pages limit 1 GB); they stay in the workflow artifact.
 // Any failed check exits non-zero and removes the output folder, so the deploy job never receives a bad site.
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
@@ -34,7 +34,7 @@ const publishedUrl = String(opt('--published-url', 'https://afkden.github.io/lan
 const pmtilesCli = opt('--pmtiles', process.env.PMTILES || '');
 
 const MB = 1024 * 1024;
-// Budgets: ARCHITECTURE section 4.1 and the Lead decisions of 2026-12-14. Site total is the 950 MB line under Pages' 1 GB.
+// Budgets: ARCHITECTURE section 4.1 and docs/DECISIONS.md (2026-12-14). Site total is the 950 MB line under Pages' 1 GB.
 const BUDGET = { 'basemap.pmtiles': 330 * MB, 'pedestrian.pmtiles': 170 * MB, 'flood.pmtiles': 120 * MB };
 const BUDGET_GRAPH = 120 * MB;
 const BUDGET_SEARCH = 60 * MB;

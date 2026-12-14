@@ -1,5 +1,5 @@
-# Weekly data build and publish: routing graph (T018) + map tiles (basemap, pedestrian, flood) + area packs (T019),
-# then GitHub Pages (T020). The data is never committed to git; Pages deploys a site built in the job.
+# Weekly data build and publish: routing graph + map tiles (basemap, pedestrian, flood) + area packs,
+# then GitHub Pages. The data is never committed to git; Pages deploys a site built in the job.
 # Last good version is safe: the deploy job needs the build job, so a failed build or failed check never deploys and
 # Pages keeps serving the previous deployment. Only one full version fits Pages' 1 GB limit, so each deploy replaces it.
 # Hardened like ci.yml (docs/THREAT_MODEL.md section 6): read-only token, no persisted credentials, actions pinned
@@ -80,7 +80,7 @@ jobs:
           bash scripts/fetch-pbf.sh "${PBF_URL}" data/raw/philippines-latest.osm.pbf 8
           ls -l data/raw
 
-      - name: Routing graph and coverage (T018)
+      - name: Routing graph and coverage
         working-directory: pipeline
         run: .venv/bin/python -m graph build ../data/raw/philippines-latest.osm.pbf ../data/build
 

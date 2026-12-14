@@ -1,5 +1,5 @@
 // npm run data:check [-- --url https://afkden.github.io/landas2/] [--origin https://example.org] [--retries N]
-// Checks the PUBLISHED static data (T020, ADR-2): latest.json, manifest.json, CORS, and HTTP byte ranges on
+// Checks the PUBLISHED static data (ADR-2): latest.json, manifest.json, CORS, and HTTP byte ranges on
 // basemap.pmtiles (206, exact Content-Range, no content-encoding, PMTiles v3 header). Plain Node 22, no dependencies.
 const argv = process.argv.slice(2);
 const get = (k, d) => {
