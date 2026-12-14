@@ -89,6 +89,10 @@ jobs:
           PROTOMAPS_BUILD: ${{ inputs.protomaps_build }}
         run: npm run pipeline:tiles
 
+      - name: Planetiler log (only when a build step failed)
+        if: failure()
+        run: tail -n 80 data/build/tiles/planetiler.log 2>/dev/null | cut -c1-300 || true
+
       - name: Assemble and check the Pages site (fails the job on any problem)
         run: node scripts/publish-site.mjs --out _site --pmtiles pipeline/tools/pmtiles --published-url "https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}/"
 
