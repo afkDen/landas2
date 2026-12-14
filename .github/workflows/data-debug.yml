@@ -21,15 +21,13 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
-      - name: Download speed
+      - name: Download speed of mirrors
         continue-on-error: true
         run: |
-          for u in https://download.geofabrik.de/asia/philippines/philippines-latest.osm.pbf; do
-            curl -sS -L -r 0-49999999 -o /dev/null -w "single 50MB: %{speed_download} B/s %{time_total}s\n" "$u"
+          for u in https://download.openstreetmap.fr/extracts/asia/philippines-latest.osm.pbf https://download.openstreetmap.fr/extracts/asia/philippines.osm.pbf https://download.geofabrik.de/asia/philippines-latest.osm.pbf; do
+            echo "== $u"; curl -sSI -L "$u" | grep -ai "^HTTP\|content-length\|last-modified"
+            curl -sS -L -m 40 -r 0-49999999 -o /dev/null -w "50MB: %{speed_download} B/s %{time_total}s\n" "$u" || true
           done
-          for i in 0 1 2 3; do
-            curl -sS -L -r $((i*25000000))-$((i*25000000+24999999)) -o /dev/null -w "part $i: %{speed_download} B/s %{time_total}s\n" https://download.geofabrik.de/asia/philippines/philippines-latest.osm.pbf &
-          done; wait
       - name: Tools
         run: |
           mkdir -p pipeline/tools && cd pipeline/tools
@@ -42,6 +40,6 @@ jobs:
       - name: Planetiler verify raw
         continue-on-error: true
         run: |
-          cd pipeline/maptiles && java -jar ../tools/planetiler.jar verify pedestrian.yml 2>&1 | cat -v | grep -v PASS | head -40
+          cd pipeline/maptiles && java -jar ../tools/planetiler.jar verify pedestrian.yml 2>&1 > /tmp/v.txt; grep -a -n -B2 -A14 "width inches" /tmp/v.txt | cat -v | cut -c1-300
       - name: Pipeline tests
         run: npm run pipeline:test
