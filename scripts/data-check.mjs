@@ -1,6 +1,6 @@
 // npm run data:check [-- --url https://afkden.github.io/landas2/] [--origin https://example.org] [--retries N]
 // Checks the PUBLISHED static data (ADR-2): latest.json, manifest.json, CORS, and HTTP byte ranges on
-// basemap.pmtiles (206, exact Content-Range, no content-encoding, PMTiles v3 header). Plain Node 22, no dependencies.
+// the basemap archive (206, exact Content-Range, no content-encoding, PMTiles v3 header). Plain Node 22, no dependencies.
 const argv = process.argv.slice(2);
 const get = (k, d) => {
   const i = argv.indexOf(k);
@@ -59,7 +59,10 @@ check(pi.ok, 'packs/index.json reachable', `packs/index.json HTTP ${pi.status}`)
 await pi.arrayBuffer().catch(() => {});
 
 // 3. basemap.pmtiles: byte ranges
-const pm = new URL('basemap.pmtiles', root);
+const basemapPath = latest.archives?.basemap;
+check(typeof basemapPath === 'string', `latest.json names the basemap archive (${basemapPath})`, 'latest.json has no archives.basemap');
+if (typeof basemapPath !== 'string') finish();
+const pm = new URL(basemapPath, base);
 const expected = manifest?.files?.find((f) => f.path === 'basemap.pmtiles')?.bytes;
 const head = await req(pm, { headers: { range: 'bytes=0-126' } });
 check(head.status === 206, 'Range bytes=0-126 returns 206 Partial Content', `Range request returned HTTP ${head.status} (expected 206)`);
@@ -73,7 +76,7 @@ if (head.status === 206 || head.status === 200) {
   if (expected) check(total === expected, `size ${total} equals the manifest (${expected})`, `size ${total} differs from the manifest (${expected})`);
   check(!head.headers.get('content-encoding'), 'no content-encoding on the range response', `content-encoding ${head.headers.get('content-encoding')} would break range reads`);
   check(head.headers.get('accept-ranges') === 'bytes', 'Accept-Ranges: bytes', `Accept-Ranges is "${head.headers.get('accept-ranges')}"`);
-  check(corsOk(head), `basemap.pmtiles CORS (access-control-allow-origin: ${acao(head)})`, 'basemap.pmtiles has no CORS header');
+  check(corsOk(head), `basemap archive CORS (access-control-allow-origin: ${acao(head)})`, 'basemap archive has no CORS header');
   // a range from the far end of the 300 MB file proves ranges are real, not a truncated first read
   if (total) {
     const tail = await req(pm, { headers: { range: `bytes=${total - 64}-${total - 1}` } });

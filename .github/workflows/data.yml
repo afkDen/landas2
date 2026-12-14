@@ -4,7 +4,7 @@
 # Pages keeps serving the previous deployment. Only one full version fits Pages' 1 GB limit, so each deploy replaces it.
 # Hardened like ci.yml (docs/THREAT_MODEL.md section 6): read-only token, no persisted credentials, actions pinned
 # by commit, every downloaded tool checked against a pinned SHA-256.
-# Fits a standard GitHub-hosted runner (4 vCPU, 16 GB RAM, ~14 GB free disk): see docs/DECISIONS.md (T019).
+# Fits a standard GitHub-hosted runner (4 vCPU, 16 GB RAM, ~14 GB free disk): measured 5.2 GB disk and about 25 min for a full build.
 name: Data
 
 on:
@@ -84,7 +84,7 @@ jobs:
         working-directory: pipeline
         run: .venv/bin/python -m graph build ../data/raw/philippines-latest.osm.pbf ../data/build
 
-      - name: Map tiles and area packs (T019)
+      - name: Map tiles and area packs
         env:
           PROTOMAPS_BUILD: ${{ inputs.protomaps_build }}
         run: npm run pipeline:tiles
@@ -134,12 +134,12 @@ jobs:
       - id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
 
-      - name: Check the published URL (CORS and byte ranges)
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           sparse-checkout: scripts
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
-      - run: node scripts/data-check.mjs --url "${{ steps.deployment.outputs.page_url }}" --retries 10
+      - name: Check the published URL (CORS and byte ranges)
+        run: node scripts/data-check.mjs --url "${{ steps.deployment.outputs.page_url }}" --retries 10

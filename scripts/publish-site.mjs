@@ -3,7 +3,7 @@
 //                                 [--search data/build/search] [--out _site] [--published-url https://afkden.github.io/landas2/]
 //                                 [--pmtiles <path to pmtiles CLI>] [--check-only]
 //
-// Layout (ADR-2): _site/data/v{n}/{basemap,pedestrian,flood}.pmtiles, graph/, search/ (if built), coverage.json,
+// Layout (ADR-2): _site/data/v{n}/{basemap,pedestrian,flood}.pmtiles.gz (see ARCHIVE_SUFFIX), graph/, search/ (if built), coverage.json,
 // packs/index.json + packs/{id}.json, manifest.json; and _site/latest.json pointing at data/v{n}/.
 // Published: national archives + manifests only. Per-pack archive copies (packs/{id}/*.pmtiles) are never copied
 // (decided 2026-12-14; Pages limit 1 GB); they stay in the workflow artifact.
@@ -40,6 +40,11 @@ const BUDGET_GRAPH = 120 * MB;
 const BUDGET_SEARCH = 60 * MB;
 const BUDGET_SITE = 950 * MB;
 const PUBLISHED = ['basemap.pmtiles', 'pedestrian.pmtiles', 'flood.pmtiles'];
+// GitHub Pages compresses responses for unknown file types (application/octet-stream, so .pmtiles) whenever the browser
+// sends Accept-Encoding: gzip, and byte ranges then address the compressed stream, which breaks PMTiles. Files with a
+// known binary type (.gz is application/gzip) are served untouched. Measured 2026-12-14: .pmtiles .bin .dat .br .pbf
+// .sqlite are compressed; .gz .zip .png .mp4 .pdf .7z .bz2 .xz are not. The archives are therefore published as <name>.gz.
+const ARCHIVE_SUFFIX = '.gz';
 
 const problems = [];
 const fail = (m) => problems.push(m);
@@ -99,7 +104,7 @@ async function main() {
       const r = spawnSync(pmtilesCli, ['verify', file], { encoding: 'utf8' });
       if (r.status !== 0) fail(`pmtiles verify ${name} failed: ${(r.stdout + r.stderr).trim().slice(0, 300)}`);
     }
-    siteFiles.push({ from: file, to: name, bytes: size });
+    siteFiles.push({ from: file, to: name + ARCHIVE_SUFFIX, bytes: size });
   }
 
   // 2. Pack manifests and index: every pack listed has its json, with files that match manifest.json (not published).
@@ -132,7 +137,7 @@ async function main() {
   }
   siteFiles.push({ from: join(tilesDir, 'manifest.json'), to: 'manifest.json', bytes: (await stat(join(tilesDir, 'manifest.json'))).size });
 
-  // 3. Graph tiles (T018): tiles.json lists what exists; every listed tile must be there.
+  // 3. Graph tiles: tiles.json lists what exists; every listed tile must be there.
   const graphIndexFile = join(graphDir, 'tiles.json');
   let graphBytes = 0;
   if (!existsSync(graphIndexFile)) fail('graph/tiles.json missing');
@@ -191,6 +196,8 @@ async function main() {
     path: `data/v${n}/`,
     manifest: `data/v${n}/manifest.json`,
     packs_index: `data/v${n}/packs/index.json`,
+    archive_suffix: ARCHIVE_SUFFIX,
+    archives: Object.fromEntries(PUBLISHED.map((f) => [f.replace('.pmtiles', ''), `data/v${n}/${f}${ARCHIVE_SUFFIX}`])),
     extract_date: manifest.extract_date,
     built: manifest.built,
     published: new Date().toISOString(),
