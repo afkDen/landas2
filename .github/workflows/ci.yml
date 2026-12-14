@@ -30,6 +30,8 @@ jobs:
       - run: npm ci
       - run: npm run verify
       - run: npm run build
+      - name: Inline styles and scripts are allowed by the production CSP (vercel.json)
+        run: node scripts/check-csp.mjs
       - name: Impeccable anti-slop detector
         # exit 2 = findings, exit 1 = a target could not be scanned
         run: |

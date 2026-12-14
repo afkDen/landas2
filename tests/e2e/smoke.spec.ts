@@ -28,3 +28,15 @@ test('@smoke the web manifest names the app', async ({ request }) => {
   expect(manifest.name).toBe('LANDAS');
   expect(manifest.short_name).toBe('LANDAS');
 });
+
+test('@smoke the production security policy blocks nothing the app itself uses', async ({ page }) => {
+  // The local server applies vercel.json's headers, so a style or script the policy does not allow shows up here.
+  const violations: string[] = [];
+  page.on('console', (m) => {
+    if (m.type() === 'error' && /Content Security Policy/i.test(m.text())) violations.push(m.text());
+  });
+  await page.goto('/');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await page.waitForLoadState('networkidle');
+  expect(violations).toEqual([]);
+});

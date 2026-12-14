@@ -5,6 +5,17 @@
 
 ## 2026-12-14
 
+**The launch splash's inline style is allowed by its hash in the production CSP, and a check keeps the two in step.**
+*Found* on the first production deploy after CI went green: Chrome reported "Applying inline style violates ... style-src 'self'"
+on https://landas2.vercel.app, so the splash in `index.html` painted unstyled (its wordmark unsized) until the app replaced it.
+*Choice.* Keep the splash inline (it must paint before any stylesheet loads) and add its SHA-256 to `style-src` in
+`vercel.json`. `scripts/check-csp.mjs` hashes every inline `<style>`/`<script>` in the built `dist/index.html` and fails CI when
+the policy lacks one (`--fix` rewrites the hashes); a smoke test fails on any CSP violation logged in the browser (the local
+server applies the same headers). *Rejected:* `'unsafe-inline'` (weakens the policy for every page); moving the splash CSS to a
+file (one more render-blocking request before the first paint). *Source:* CSP Level 3, hash-source
+(https://www.w3.org/TR/CSP3/#grammardef-hash-source); MDN, "CSP: style-src"
+(https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Content-Security-Policy/style-src).
+
 **Map home: the map reads its archives from `latest.json`, and a first visit shows a country preview until the walker reaches for the map.**
 *Problem.* CI's Lighthouse run scored performance 0.44 and 0.66 (gate 0.90), so nothing deployed. Measured locally (Lighthouse 13.8,
 mobile, simulated throttling): the largest paint was the late "The map did not load" notice at 4.8–5.2 s, because the build had no
