@@ -5,6 +5,8 @@
  *
  *   npm run build && npm run serve:local -- --port 4173
  *
+ * E2E_DIST (default dist) picks another build folder, so two e2e runs can work in one checkout side by side.
+ *
  * Test-only: the `x-test-client-ip` header sets the client address, so e2e runs can exercise per-address rate
  * limits without tripping each other. Any client-sent `x-real-ip`/`x-forwarded-for` is overwritten.
  */
@@ -21,7 +23,7 @@ const portArg = process.argv.indexOf('--port');
 const port = Number(portArg > -1 ? process.argv[portArg + 1] : (process.env.SERVE_PORT ?? 4173));
 process.env.APP_ORIGINS ??= `http://localhost:${port},http://127.0.0.1:${port}`;
 
-const root = resolve('dist');
+const root = resolve(process.env.E2E_DIST ?? 'dist');
 type HeaderRule = { source: string; headers: { key: string; value: string }[] };
 const vercel = JSON.parse(readFileSync('vercel.json', 'utf8')) as { headers: HeaderRule[] };
 const headerRules = vercel.headers.map((h) => ({
