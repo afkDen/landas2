@@ -3,7 +3,7 @@
   "version": 1,
   "updated": "2026-12-13",
   "default": "bp344_2024",
-  "description": "Versioned accessibility limits with their sources (ADR-4). Profiles (src/routing/profiles.ts) point to items here; every limit shown to a walker carries the item's plain label. Benchmarks, not compliance tests: BP 344's 2024 rules apply to new construction (docs/RESEARCH.md §1.2). Owner: T023; reused by profiles (T024) and the console (T034).",
+  "description": "Versioned accessibility limits with their sources (ADR-4). Profiles (src/routing/profiles.ts) point to items here; every limit shown to a walker carries the item's plain label. Benchmarks, not compliance tests: BP 344's 2024 rules apply to new construction (docs/RESEARCH.md §1.2). Owner: routing; reused by profiles and the console.",
   "standards": {
     "bp344_2024": {
       "name": "Amended IRR of BP 344 (2024)",
@@ -64,7 +64,7 @@
     },
     "landas": {
       "name": "LANDAS proposal",
-      "citation": "LANDAS defaults derived from the sources above and research (docs/RESEARCH.md track A §3.4); to be tested in persona walkthroughs (T038)",
+      "citation": "LANDAS defaults derived from the sources above and research (docs/RESEARCH.md track A §3.4); to be tested in persona walkthroughs",
       "verified": "2026-12-13",
       "items": {
         "wheelchair_max_slope": { "permille": 83, "note": "hard cap at the ADA ramp maximum (about the slope 85 % of manual wheelchair users can climb); slopes over 1:20 cost extra" },

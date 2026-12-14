@@ -4,14 +4,14 @@ import type { CDPSession, Page } from '@playwright/test';
 import { mkdirSync, readFileSync } from 'node:fs';
 
 /**
- * T021 evidence: passkey sign-up, sign-in, sign-out, recovery codes, data export and account deletion in a real
+ * account evidence: passkey sign-up, sign-in, sign-out, recovery codes, data export and account deletion in a real
  * Chromium with a CDP virtual authenticator (a phone's screen lock), at phone and desktop size.
  * Needs the Neon dev branch (DATABASE_URL_APP in .env.local) and `npm run build`.
  */
-const evidenceDir = 'docs/evidence/T021';
+const evidenceDir = 'docs/evidence/account';
 mkdirSync(evidenceDir, { recursive: true });
 
-// Words a walker must never see on these screens (DESIGN §12.2, the brief for T021).
+// Words a walker must never see on these screens (DESIGN §12.2, the brief for account).
 const technical = /webauthn|credential|authenticator|assertion|attestation|\btoken\b|\bsession\b|\bapi\b/i;
 
 async function virtualAuthenticator(page: Page): Promise<{ cdp: CDPSession; authenticatorId: string }> {

@@ -18,7 +18,7 @@ const LABELS: Record<string, () => string> = {
   street: m.search_kind_street, place: m.search_kind_place,
 };
 
-/** Glyph names from the T047 sprite (src/ui/icons). Anything not listed uses the place pin. */
+/** Glyph names from the icons sprite (src/ui/icons). Anything not listed uses the place pin. */
 const ICONS: Record<string, string> = { station: 'station', terminal: 'bus', stop: 'jeepney', toilets: 'toilet' };
 
 export function kindLabel(kind: string): string {

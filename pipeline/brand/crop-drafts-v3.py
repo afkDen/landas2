@@ -1,4 +1,4 @@
-# T051: crop the round 3 draft renders to a tight square (same box for every theme of a draft, so they align), so the
+# rendered mascot: crop the round 3 draft renders to a tight square (same box for every theme of a draft, so they align), so the
 # 48 and 32 px checks show the turtle at the size it would really have. Drafts only: the final build frames the camera
 # tightly instead. Run from the app root: python pipeline/brand/crop-drafts-v3.py
 # Needs Pillow (used here for draft previews only; the shipped assets will be made with an app-local tool).

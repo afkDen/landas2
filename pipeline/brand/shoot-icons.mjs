@@ -1,4 +1,4 @@
-// T047: screenshot the icon contact sheet and the MapLibre sprite test (Playwright, Chromium).
+// icons: screenshot the icon contact sheet and the MapLibre sprite test (Playwright, Chromium).
 // Run from the app root: node pipeline/brand/shoot-icons.mjs  (starts and stops its own static server)
 //
 // Writes docs/brand/icons/shots/:

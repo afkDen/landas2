@@ -4,7 +4,7 @@
  * Tiles sit on a z12 grid; a z12 tile too dense for the size budget is replaced by its four z13 children (and so on),
  * listed in graph/tiles.json. Input is the tile *body*. Files on the wire are gzip; `isGzip` tells the loader whether it must still run
  * `DecompressionStream('gzip')` (a server may already have removed the gzip layer). Pure and synchronous, so it runs
- * the same in a Web Worker and in Node tests. The router (T022) builds adjacency from the edge arrays.
+ * the same in a Web Worker and in Node tests. The router builds adjacency from the edge arrays.
  */
 
 export const GRAPH_MAGIC = 'LNDG';

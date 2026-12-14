@@ -478,7 +478,7 @@ export const weatherOverrides = pgTable(
 
 // ---------------------------------------------------------------- platform
 
-/** Fixed-window counters (docs/DECISIONS.md, T021). Keys are HMAC(IP, daily salt) or a user id, never a raw IP. */
+/** Fixed-window counters (docs/DECISIONS.md, account). Keys are HMAC(IP, daily salt) or a user id, never a raw IP. */
 export const rateLimits = pgTable(
   'rate_limits',
   {

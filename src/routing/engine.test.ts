@@ -1,5 +1,5 @@
 /**
- * Golden tests of the routing engine (T023) on two real graph fixtures built by the T018 pipeline from the
+ * Golden tests of the routing engine on two real graph fixtures built by the graph pipeline from the
  * 2026-12-12 Geofabrik extract (pipeline/graph/fixture_routing.py): Malate–Ermita (Manila) and downtown Cebu City.
  * Each fixture is routed with seeded origin–destination pairs for every base profile (invariants), plus pinned cases
  * found by probing both ends of every staircase in the fixtures (stairs avoided, no route, not connected).
@@ -89,7 +89,7 @@ function shared(a: Route, b: Route): number {
   return sum / Math.max(1, a.distanceM);
 }
 
-// Pinned cases (found with the staircase probe, see docs/DECISIONS.md T023).
+// Pinned cases (found with the staircase probe, see docs/DECISIONS.md routing).
 const CASES = {
   malateStairs: { area: 'malate-ermita' as Area, from: { lon: 120.98141945, lat: 14.5859866 }, to: { lon: 120.98168365, lat: 14.5861594 } },
   cebuStairs: { area: 'cebu' as Area, from: { lon: 123.8890936, lat: 10.30060505 }, to: { lon: 123.88858, lat: 10.30040365 } },

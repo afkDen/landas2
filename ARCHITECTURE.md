@@ -110,6 +110,9 @@ Route map (React Router, lazy): `/` map home · `/search` · `/plan` · `/go` (n
 
 ### 4.1 Static data (published by the pipeline; versioned path `data/v{n}/`)
 
+Published names: `basemap.pmtiles.gz`, `pedestrian.pmtiles.gz`, `flood.pmtiles.gz` (see ADR-2); `latest.json` has
+`path`, `manifest`, `packs_index`, `archive_suffix`, `archives`, `previous`.
+
 | File | Contents | Size (measured / budget) |
 |---|---|---|
 | `basemap.pmtiles` | Protomaps PH extract z0–14 | 311 MB measured (Pages total budget ≤ 950 MB) |
@@ -246,8 +249,11 @@ Static assets: public/fonts (woff2 + OFL), public/glyphs (SDF PBFs, scripts/buil
 Neon. *Reversal cost:* high (would make the app fragile on slow networks and cost money to host routing).
 
 **ADR-2 Static data on GitHub Pages of this repo** (deployed by `actions/deploy-pages`, never committed to git),
-versioned `data/v{n}/` with an immutable layout and a `latest.json` pointer. Measured: Pages serves CORS `*` and byte
-ranges; site limit 1 GB, soft bandwidth 100 GB/month. *If outgrown:* Cloudflare R2 (needs an owner account — reserved).
+versioned `data/v{n}/` with an immutable layout and a `latest.json` pointer. Measured: Pages serves CORS `*`, `Accept-Ranges: bytes` and 206, but compresses
+`application/octet-stream` responses (so `.pmtiles`, `.bin`) when the client accepts gzip, which corrupts range reads. The
+national archives are therefore published as `<name>.pmtiles.gz` (application/gzip, never re-encoded) and clients must read their URLs
+from `latest.json` (`archives`). Pages answers `OPTIONS` with 405: data fetches must be plain GETs with only a `Range` header. Only one
+full version (about 611 MB) fits the 1 GB site limit; each deploy replaces `data/v{n}/`, and a failed build or check never deploys. Soft bandwidth limit 100 GB/month. *If outgrown:* Cloudflare R2 (needs an owner account — reserved).
 
 **ADR-3 Routing graph format.** Tiles on a z12 grid (≈ 9.7 km); a z12 tile that would exceed the size budget is
 replaced by its four z13 children, recursively (graph: 40 of 4,417 tiles, from 8 Metro Manila z12 tiles plus one each
@@ -289,8 +295,9 @@ dev PC. OSM coverage (`pipeline/spike_coverage.py`, and per city in `coverage.js
 basemap **311.2 MB** (z0–14), pedestrian **163.4 MB** (z12–15, 204,155 tiles; z15 = 88.4 MB of it), flood **83.4 MB**
 (z13–14, Tier 1–2), 36 area packs **283.9 MB** of archives (largest Metro Manila 47.6 MB; Quezon City 20.7 MB; Davao
 City 26.2 MB; Cebu City 8.8 MB). Full build 10.5 min cold on the dev PC (Planetiler 4 threads), peak disk 3.9 GB under
-`data/build/tiles/`; every archive passes `pmtiles verify`. Runner fit is a projection, not yet run on GitHub:
-~5.2 GB of 14 GB disk, ~25–40 min of the 120-min timeout (details in `docs/DECISIONS.md`, 2026-12-14).
+`data/build/tiles/`; every archive passes `pmtiles verify`. Runner (measured, ubuntu-latest 4 vCPU / 15 GB / 145 GB
+disk): full weekly build and deploy 8 min 48 s (best) to 16 min (slow Geofabrik day); disk used grew about 3 GB (peak not sampled);
+published site 611 MB of the 1 GB limit (basemap 311.2, pedestrian 163.4, flood 83.3, graph 81.7 + 4,417 files, coverage 0.6).
 
 **Search index** (search, 2026-12-12 extract + PSGC 2Q 2026): 574,509 places. Size 9,709,456 B total: gazetteer 52,343 B
   and 209 shards (max 141,473 B, p50 38,450 B, p95 121,661 B). Build time 152.3 s, of which OSM read 110.4 s.
@@ -304,6 +311,9 @@ City 26.2 MB; Cebu City 8.8 MB). Full build 10.5 min cold on the dev PC (Planeti
 - Lighthouse mobile gates: perf ≥ 90, a11y ≥ 95, best practices ≥ 95, SEO ≥ 90 (public pages).
 
 ## 9. Environments and secrets
+
+`data.yml` weekly (Sun 19:17 UTC) and on demand; `npm run data:check` verifies the live URL; the artifact
+`landas-data-<run>` keeps the per-pack archives for 7 days.
 
 Vercel Production ↔ Neon `production`, Preview ↔ Neon `preview`, local dev ↔ Neon `dev` (`vercel env pull`). Secrets
 (never printed or committed): `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `BLOB_READ_WRITE_TOKEN`, `BLOB_PRIVATE_TOKEN`,
@@ -347,3 +357,7 @@ TalkBack/NVDA passes and persona walkthroughs are written up in `docs/walkthroug
     retention table in `docs/THREAT_MODEL.md`.
 12. **Private photos only through an authenticated proxy**; the server rejects uploads that still carry EXIF/GPS; the
     moderator screen re-runs face detection and blocks approval while a face is unblurred.
+
+## Package references
+
+The interface mounts with `react-dom` and navigates with `react-router`. Map rendering uses `maplibre-gl`. The offline shell uses `workbox-core`, `workbox-precaching` and `workbox-routing`. Passkey registration and authentication use `@simplewebauthn/browser`. The server uses `drizzle-orm` for PostgreSQL and includes `@vercel/blob` for object storage. Keep the database owner role for migrations. APP_ORIGINS lists the origins allowed to call the API and initiate passkey operations.

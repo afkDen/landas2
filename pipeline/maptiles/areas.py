@@ -1,6 +1,6 @@
 """Tier 1-2 areas: the 17 Metro Manila LGUs (Tier 1) and the other highly urbanised cities (Tier 2).
 
-`areas.json` (committed, small) is generated from T018's coverage.json (`python -m maptiles areas <coverage.json>`),
+`areas.json` (committed, small) is generated from graph's coverage.json (`python -m maptiles areas <coverage.json>`),
 which reads them from OSM boundaries in the same extract (admin_level=6, PSGC `ref`, border_type). Committing the
 list keeps the tile build independent of the graph build and makes a change of area list visible in review.
 """
@@ -34,7 +34,7 @@ def from_coverage(coverage_path: Path) -> dict:
     mm = [c["bbox"] for c in cities if c["tier"] == 1]
     region = dict(METRO_MANILA, bbox=[min(b[0] for b in mm), min(b[1] for b in mm), max(b[2] for b in mm),
                                       max(b[3] for b in mm)])
-    return {"source": "coverage.json (T018) from the OSM extract of " + cov["extract_date"],
+    return {"source": "coverage.json from the OSM extract of " + cov["extract_date"],
             "extract_date": cov["extract_date"], "areas": [region, *cities]}
 
 

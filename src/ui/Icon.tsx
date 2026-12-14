@@ -1,7 +1,7 @@
 import spriteUrl from './icons/sprite.svg?url';
 
 /**
- * A LANDAS glyph (DESIGN.md §6) from the T047 sprite, drawn in `currentColor`. Decorative by default; pass `label`
+ * A LANDAS glyph (DESIGN.md §6) from the icons sprite, drawn in `currentColor`. Decorative by default; pass `label`
  * when the icon is the only name of its control.
  */
 export function Icon({ name, size = 24, label, className }: { name: string; size?: 16 | 20 | 24 | 32; label?: string; className?: string }) {

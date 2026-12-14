@@ -1,5 +1,5 @@
 /**
- * The active mobility profile the map draws fit for. Read-only here: the profile screens (T024) choose it with
+ * The active mobility profile the map draws fit for. Read-only here: the profile screens choose it with
  * `setActiveProfile`. Default "standard"; a `?profile=wheelchair` address parameter overrides it for one visit.
  * Limits come from src/routing/profiles.ts (never duplicated here).
  */

@@ -1,4 +1,4 @@
--- T021: grants per role, the append-only audit log and its hash chain (docs/THREAT_MODEL.md §6.7, C8).
+-- account: grants per role, the append-only audit log and its hash chain (docs/THREAT_MODEL.md §6.7, C8).
 -- Everything here is owned by the migration (owner) role. Nothing at runtime uses that role.
 
 -- Nobody gets anything by default.
@@ -28,12 +28,12 @@ GRANT INSERT ON audit_log TO app_rw;
 GRANT USAGE ON SEQUENCE audit_log_id_seq, segment_checks_id_seq TO app_rw;
 --> statement-breakpoint
 
--- console_ro: console reads. Only reference data until T033 adds the k >= 5 views (console_cells and friends).
+-- console_ro: console reads. Only reference data until console adds the k >= 5 views (console_cells and friends).
 -- No grant on users, reports, report_votes, segment_checks, photos, sessions, passkeys, recovery_codes,
 -- hatid_*, rate_limits or audit_log.
 GRANT SELECT ON jurisdictions TO console_ro;
 --> statement-breakpoint
--- snapshot_ro: monthly snapshot job. Gets SELECT on the snapshot views when T033 creates them; nothing else.
+-- snapshot_ro: monthly snapshot job. Gets SELECT on the snapshot views when console creates them; nothing else.
 
 -- ------------------------------------------------------------------ audit log: append-only + hash chain
 

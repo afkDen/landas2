@@ -86,7 +86,7 @@ async function main() {
     }
   }
   if (Object.keys(updates).length) {
-    writeFileSync(outFile, upsertEnvLines(current, updates, '# T021 runtime roles and server secrets (npm run db:roles)'));
+    writeFileSync(outFile, upsertEnvLines(current, updates, '# account runtime roles and server secrets (npm run db:roles)'));
   }
 }
 

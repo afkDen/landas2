@@ -1,5 +1,5 @@
 /**
- * The one way search reads its data files, and the seam the offline-area download (T028) writes through.
+ * The one way search reads its data files, and the seam the offline-area download writes through.
  *
  *   readDataFile('search/gazetteer.json.gz', { baseUrl })  ->  { bytes, from: 'device' | 'network' }
  *

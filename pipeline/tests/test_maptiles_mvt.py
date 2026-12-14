@@ -1,4 +1,4 @@
-"""T019 vector-tile rewriting: NFC names, archive copy with metadata, and the layer merge used for flood.pmtiles."""
+"""tiles vector-tile rewriting: NFC names, archive copy with metadata, and the layer merge used for flood.pmtiles."""
 import gzip
 import unicodedata
 

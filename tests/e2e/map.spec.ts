@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { bannedHits, bannedRules } from '../../src/i18n/plain-language';
 
 /**
- * T022 map home (SPEC AC1, AC2, AC3, AC30). Runs against the built app served by server/dev/serve.ts, which serves the
+ * map home (SPEC AC1, AC2, AC3, AC30). Runs against the built app served by server/dev/serve.ts, which serves the
  * local data/build tiles and coverage under /data (Range requests), so it needs a local data build. Every wait on the
  * map uses `[data-testid=map][data-idle=true]`, set by MapView once all tiles and glyphs have drawn.
  */
@@ -34,7 +34,7 @@ async function walkerText(page: Page): Promise<string> {
   });
 }
 
-test.describe('@map map home', () => {
+test.describe('@map home', () => {
   test('@map the whole country loads from own-origin data, with the credit shown', async ({ page }) => {
     const foreign: string[] = [];
     page.on('request', (r) => {

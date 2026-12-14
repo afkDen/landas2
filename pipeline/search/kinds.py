@@ -5,7 +5,7 @@ Each kind has:
   words  the words a walker may type for it. They are not stored in the shards: the gazetteer carries this table
          once and the search worker indexes them for every place of that kind, so "palengke" finds every market.
 The Filipino words are everyday Tagalog/Taglish place words (plus a few shared with Cebuano, like "merkado"), curated
-by hand in T025; native-speaker review is an open item in docs/DECISIONS.md. Adding a word here needs no data rebuild
+by hand in search; native-speaker review is an open item in docs/DECISIONS.md. Adding a word here needs no data rebuild
 of the shards, only of the gazetteer.
 """
 

@@ -1,11 +1,11 @@
 /**
  * The five base profiles of SPEC AC5, as data. Every hard limit names its source in src/profiles/standards.json
- * (ADR-4); the profile screens (T024) show each limit in plain words with that source behind More info.
+ * (ADR-4); the profile screens show each limit in plain words with that source behind More info.
  * Soft preferences (`prefs`) are internal costs; they never exclude a street.
  *
  * Default "When details are missing" is optimistic ("Be hopeful") for every base profile: the 2026-12-13 spike found
  * sidewalk, lighting and curb details missing on most streets outside a few Manila districts, so a cautious default
- * would refuse most routes. Unknowns still cost extra and are always listed (docs/DECISIONS.md, T023).
+ * would refuse most routes. Unknowns still cost extra and are always listed (docs/DECISIONS.md, routing).
  */
 import standards from '../profiles/standards.json';
 import type { BaseProfileId, HardLimits, Profile, SourceRef } from './types';
@@ -161,7 +161,7 @@ export interface ProfileChanges {
   limits?: Partial<{ [K in keyof HardLimits]: HardLimits[K]['value'] }>;
 }
 
-/** A named custom profile: a base profile with the walker's own limits (T024 stores these on the device). */
+/** A named custom profile: a base profile with the walker's own limits (profiles stores these on the device). */
 export function makeProfile(base: BaseProfileId, changes: ProfileChanges = {}): Profile {
   const b = BASE_PROFILES[base];
   const l: HardLimits = structuredClone(b.limits);

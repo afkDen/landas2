@@ -1,4 +1,4 @@
-"""T019 pedestrian profile: the tile properties contract, the generated YAML and its Planetiler fixtures."""
+"""tiles pedestrian profile: the tile properties contract, the generated YAML and its Planetiler fixtures."""
 import pytest
 import yaml
 

@@ -6,7 +6,7 @@
   search/{z}-{x}-{y}.json.gz one per tile of an adaptive quadtree (z8, split to z9..z13 where dense): every named
                              place, street, neighbourhood and PSGC barangay inside it
 
-Files are gzip bodies (the browser decodes them with DecompressionStream('gzip'), as for the graph tiles: T018 found
+Files are gzip bodies (the browser decodes them with DecompressionStream('gzip'), as for the graph tiles: graph found
 brotli is not decodable in every target browser). Columnar JSON: one array per field, coordinates as 1e-5 degree
 integers delta-coded in Morton order. The search worker builds a MiniSearch index from a shard when it loads it;
 indexes are not shipped (MiniSearch's JSON is several times larger than the documents).
@@ -51,7 +51,7 @@ def tile_bbox(z: int, x: int, y: int) -> tuple[float, float, float, float]:
 
 
 def shards_for_bbox(shards: list[list[int]], bbox) -> list[str]:
-    """Shard keys ("z-x-y") whose tile meets bbox (w, s, e, n): what an area pack must include (for T028)."""
+    """Shard keys ("z-x-y") whose tile meets bbox (w, s, e, n): what an area pack must include (for offline)."""
     w, s, e, n = bbox
     out = []
     for z, x, y, *_ in shards:

@@ -1,4 +1,4 @@
-"""Scratch folders for the T019 tests under data/build/ (gitignored): the system temp folder is not writable in
+"""Scratch folders for the tiles tests under data/build/ (gitignored): the system temp folder is not writable in
 every sandbox this runs in, and the app's own build folder always is."""
 import shutil
 import tempfile

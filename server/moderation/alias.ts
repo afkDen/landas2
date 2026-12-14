@@ -6,7 +6,7 @@ import { writeAudit } from '../audit';
 /**
  * Per-report reporter alias for moderators (ARCHITECTURE §11.4, THREAT_MODEL R7). The same person gets a
  * different alias on every report, so a moderator cannot follow one pseudonym across reports. Seeing a
- * reporter's other reports is a separate, audited action (`revealReporterHistory`), built on by T029/T030.
+ * reporter's other reports is a separate, audited action (`revealReporterHistory`), built on by modes/reports.
  */
 export function reporterAlias(reportId: string, reporterId: string | null): string {
   if (!reporterId) return 'Reporter gone';

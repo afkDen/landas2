@@ -5,8 +5,7 @@ Design rules: `DESIGN.md` §15 (mascot), §6 (icons), §13 (budget).
 
 ## Status
 
-**Round 3 is the current direction (rendered mascot, 2026-12-13).** The maintainer picked the Blender render over the round 2 vector
-drawing and asked for it refined: one chunky, rounded, matte turtle in the feel of the Thocci sleepy cat (feel only).
+**Round 3 is the current direction (rendered mascot, 2026-12-13).** The approved Blender render replaces the round 2 vector drawing: one chunky, rounded, matte turtle in the feel of the Thocci sleepy cat (feel only).
 The final design uses **B. Pahinga** as the character, **D. Lakad** as the app-icon pose, and C's chin-down head for the
 sleeping loop. Final assets are in `src/ui/mascot/` (stills, loop sprites, the small drawing, `pawikan.json`) and
 `public/` (icons, favicon). Rounds 1 and 2 stay below as the record; the round 2 vector files that shipped are kept in

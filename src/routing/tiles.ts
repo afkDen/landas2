@@ -1,7 +1,7 @@
 /**
  * Graph tiles for the router: the tile index (`graph/tiles.json`), tile lookup for a point (z12, then deeper
  * children), loading through a pluggable source (HTTP in the worker, files in Node tests), gzip handling, per-tile
- * adjacency, ghost stitching by OSM id, and an in-memory LRU. Format: docs/graph-format.md (T018).
+ * adjacency, ghost stitching by OSM id, and an in-memory LRU. Format: docs/graph-format.md.
  */
 import { decodeGraphTile, EdgeKind, GRAPH_BASE_ZOOM, isGzip, type GraphTile } from './graph-format';
 

@@ -3,14 +3,14 @@ import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
 
 /**
- * T025 search (SPEC AC4, AC30): the /search screen at phone and desktop size.
+ * search (SPEC AC4, AC30): the /search screen at phone and desktop size.
  * Data: tests/fixtures/search (the national gazetteer plus central-Manila shards, cut from the national build) is
  * served for every `/data/search/…` request, so the run is the same on any machine. The last group runs against the
  * full national build in data/build/search when it exists (local evidence), through the dev data route.
  */
 const FIXTURE = 'tests/fixtures/search';
 const NATIONAL = 'data/build/search/gazetteer.json.gz';
-const evidence = 'docs/evidence/T025';
+const evidence = 'docs/evidence/search';
 mkdirSync(evidence, { recursive: true });
 
 async function useFixture(context: BrowserContext) {
@@ -143,7 +143,7 @@ test.describe('@search place search', () => {
   });
 
   test('@search works with the network off once the area is saved on the device', async ({ page, context }, info) => {
-    // What the offline-area download (T028) does: fetch the area's files and store them through the data seam's
+    // What the offline-area download does: fetch the area's files and store them through the data seam's
     // layout (OPFS: landas-data/<path relative to the data root>).
     const files = readdirSync(FIXTURE).filter((f) => f.endsWith('.json.gz'));
     await page.evaluate(async (names) => {

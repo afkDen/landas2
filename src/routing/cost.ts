@@ -3,7 +3,7 @@
  * (ARCHITECTURE §4.2, SPEC AC6). Pure functions of an attribute record; the engine evaluates each distinct record of
  * a tile once per profile and caches the result in typed arrays.
  *
- * Rules (each documented in docs/DECISIONS.md, T023):
+ * Rules (each documented in docs/DECISIONS.md, routing):
  * - Only a *known* value can block a hard limit. An inferred value (provenance 1–3) is never known-ok and never
  *   known-bad: it is "unknown".
  * - Steps: only explicit steps (`highway=steps`, or `steps=yes`) are known-bad. Every other way carries the

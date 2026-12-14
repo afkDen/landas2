@@ -8,32 +8,32 @@ Voice uses device speech, CC0 clips and earcons. No paid generated audio, paymen
 
 ### Need-to-tool map
 
-| Need | Made by | Specialist |
-|---|---|---|
-| Map rendering, styles, layers, a11y-friendly cartography | `maplibre-cartography`, `maplibre-source-wiring`, `maplibre-fonts-glyphs`; docs via Context7 `/maplibre/maplibre-gl-js` | Project |
-| Tiles: PMTiles on GitHub Pages, Protomaps basemap, own Planetiler pedestrian layer | `maplibre-pmtiles-patterns`, `maplibre-tile-sources`; Planetiler CLI and `pmtiles` CLI are project tools, not skills | Project |
-| OSM data pipeline (pyosmium, Planetiler, local PBF) | Project code in `pipeline/`; no vetted skill exists. Context7 for pyosmium and Planetiler docs. OSM tagging reference is the OSM wiki (accessibility tags: `wheelchair`, `kerb`, `tactile_paving`, `incline`, `surface`, `lit`) | Project |
-| Routing (A* in a Web Worker, accessibility cost model) | Project code. `property-based-testing` for route invariants, `test-driven-development`, `performance` | Project |
-| Search / geocoding | Local index built from the PBF, no external geocoder. `api-and-interface-design` | Project |
-| Offline and PWA (vite-plugin-pwa injectManifest, Workbox) | `best-practices`, `core-web-vitals`, `performance-optimization`; Context7 for Workbox and vite-plugin-pwa. A PWA skill was not installed: candidates were generic and overlap `best-practices` | Project |
-| Voice guidance | Web Speech API plus CC0 recorded clips and earcons (generated audio declined) | Project |
-| Android shell, background geolocation | `capacitor-best-practices` (cap-go, pinned); Context7 for `@capacitor/*` and the chosen background-geolocation plugin | platform-engineer |
-| Auth with passkeys | `security-and-hardening`, `api-and-interface-design`; Context7 `/masterkale/simplewebauthn` | Project |
-| Web Push (VAPID) | Context7 for `web-push`; `security-and-hardening` | Project |
-| Photo blur (MediaPipe face detection, on device) | Context7 for MediaPipe Tasks Vision; `sharp` tool for pipeline images | Project |
-| Database (Neon Postgres, PostGIS, Drizzle) | `neon-postgres`, `postgis` (pinned, GPL-2.0, read as reference only), Context7 for Drizzle | Project |
-| LGU console: heatmaps | MapLibre heatmap layer (`maplibre-cartography`, Context7) | Project |
-| LGU console: small charts | Hand-written inline SVG plus an HTML table equivalent; no chart library | Project |
-| Testing | `webapp-testing`, `playwright-cli`, `browser-testing-with-devtools`, Playwright MCP, `test-driven-development` | Project |
-| Accessibility and screen readers | `accessibility-engineering`, `accessibility`, `web-design-guidelines`; axe through Playwright (`@axe-core/playwright`); manual TalkBack and NVDA checks logged as evidence | Project |
-| i18n (English message files, Paraglide JS; more locales later) | Context7 `/generaltranslation/paraglide-js`; no skill installed (candidates under 75 installs) | Project |
-| Deploy | `deploy-to-vercel`, `ci-cd-and-automation`; GitHub Pages for static data | devops |
-| Design and UI | 21st MCP (`find`, `check`), `frontend-design`, `design-taste-frontend`, `impeccable`, `shadcn`; Pexels MCP for imagery (credit as required) | Project |
-| Security review | `security`-pack skills (`semgrep`, `codeql`, `sharp-edges`, `differential-review`) | security |
+| Need | Implementation |
+|---|---|
+| Map rendering, styles, layers, a11y-friendly cartography | `maplibre-cartography`, `maplibre-source-wiring`, `maplibre-fonts-glyphs`; docs via Context7 `/maplibre/maplibre-gl-js` |
+| Tiles: PMTiles on GitHub Pages, Protomaps basemap, own Planetiler pedestrian layer | `maplibre-pmtiles-patterns`, `maplibre-tile-sources`; Planetiler CLI and `pmtiles` CLI are project tools, local utilities |
+| OSM data pipeline (pyosmium, Planetiler, local PBF) | Project code in `pipeline/`; Context7 for pyosmium and Planetiler docs. OSM tagging reference is the OSM wiki (accessibility tags: `wheelchair`, `kerb`, `tactile_paving`, `incline`, `surface`, `lit`) |
+| Routing (A* in a Web Worker, accessibility cost model) | Project code. `property-based-testing` for route invariants, `test-driven-development`, `performance` |
+| Search / geocoding | Local index built from the PBF, no external geocoder. `api-and-interface-design` |
+| Offline and PWA (vite-plugin-pwa injectManifest, Workbox) | `best-practices`, `core-web-vitals`, `performance-optimization`; Context7 for Workbox and vite-plugin-pwa. A PWA skill was not installed: candidates were generic and overlap `best-practices` |
+| Voice guidance | Web Speech API plus CC0 recorded clips and earcons (generated audio declined) |
+| Android shell, background geolocation | `capacitor-best-practices` (cap-go, pinned); Context7 for `@capacitor/*` and the chosen background-geolocation plugin |
+| Auth with passkeys | `security-and-hardening`, `api-and-interface-design`; Context7 `/masterkale/simplewebauthn` |
+| Web Push (VAPID) | Context7 for `web-push`; `security-and-hardening` |
+| Photo blur (MediaPipe face detection, on device) | Context7 for MediaPipe Tasks Vision; `sharp` tool for pipeline images |
+| Database (Neon Postgres, PostGIS, Drizzle) | `neon-postgres`, `postgis` (pinned, GPL-2.0, read as reference only), Context7 for Drizzle |
+| LGU console: heatmaps | MapLibre heatmap layer (`maplibre-cartography`, Context7) |
+| LGU console: small charts | Hand-written inline SVG plus an HTML table equivalent; no chart library |
+| Testing | `webapp-testing`, `playwright-cli`, `browser-testing-with-devtools`, Playwright MCP, `test-driven-development` |
+| Accessibility and screen readers | `accessibility-engineering`, `accessibility`, `web-design-guidelines`; axe through Playwright (`@axe-core/playwright`); manual TalkBack and NVDA checks logged as evidence |
+| i18n (English message files, Paraglide JS; more locales later) | Context7 `/generaltranslation/paraglide-js`; no additional library selected (candidates under 75 installs) |
+| Deploy | `deploy-to-vercel`, `ci-cd-and-automation`; GitHub Pages for static data |
+| Design and UI | `frontend-design`, `design-taste-frontend`, `impeccable`, `shadcn`; Pexels for imagery (credit as required) |
+| Security review | `security` review tools (`semgrep`, `codeql`, `sharp-edges`, `differential-review`) |
 
 ### References and licences
 
-| Skill | Source and commit | Licence |
+| Reference | Source and commit | Licence |
 |---|---|---|
 | maplibre-pmtiles-patterns | [MapLibre reference](https://github.com/maplibre/maplibre-agent-skills/tree/641f6dee01) | MIT |
 | maplibre-tile-sources | [MapLibre reference](https://github.com/maplibre/maplibre-agent-skills/tree/641f6dee01) | MIT |
@@ -69,20 +69,20 @@ Voice uses device speech, CC0 clips and earcons. No paid generated audio, paymen
 - https://registry.modelcontextprotocol.io (io.github.birkskyum/maplibre-mcp 0.6.0, rejected)
 - Context7 library ids resolved: `/maplibre/maplibre-gl-js`, `/generaltranslation/paraglide-js`, `/masterkale/simplewebauthn`
 
-## Plain language, UX writing and voice prompts (language review, scouted 2026-12-13)
+## Plain language, UX writing and voice prompts (language review, reviewed 2026-12-13)
 
-Need: every user-facing sentence and voice prompt is calm, plain English at a low reading level (Standing Rule 11, non-negotiable #7). Before this, the app had design skills but no writing skill.
+Need: every user-facing sentence and voice prompt is calm, plain English at a low reading level (Standing Rule 11, non-negotiable #7).
 
 ### References and licences
 
-| Skill | Source and commit | Licence | Routed to |
-|---|---|---|---|
-| ux-copy | [UX copy reference](https://github.com/anthropics/knowledge-work-plugins/tree/ac1fedc80c) | Apache-2.0 | Project |
-| plain-language-design | owl-listener/inclusive-design-skills@6e0740f04b | MIT | Project |
+| Reference | Source and commit | Licence |
+|---|---|---|
+| ux-copy | [UX copy reference](https://github.com/anthropics/knowledge-work-plugins/tree/ac1fedc80c) | Apache-2.0 |
+| plain-language-design | owl-listener/inclusive-design-skills@6e0740f04b | MIT |
 
 - `ux-copy`: patterns for buttons, errors, empty states, confirmations. Ignore its "alternatives table" output and "celebratory" tone; `landas-plain-copy` overrides.
 - `plain-language-design`: 5-second, jargon, action, passive-voice and length tests, grade 4 to 6 for labels and errors.
-- `landas-plain-copy`: the app rules (banned terms, numbers, "Why?" detail, English-only with brand-name glosses) plus voice prompt rules (3 to 10 words, one action, write for the ear, earcons as cues never the only channel) and a QA checklist. Written because no skill covers voice-guidance wording. Not yet tested on two real tasks; refine after the first screens ship.
+- `landas-plain-copy`: the app rules (banned terms, numbers, "Why?" detail, English-only with brand-name glosses) plus voice prompt rules (3 to 10 words, one action, write for the ear, earcons as cues never the only channel) and a QA checklist. Written because no additional tooling covers voice-guidance wording. Not yet tested on two real tasks; refine after the first screens ship.
 
 ### Rejected
 
@@ -104,22 +104,22 @@ Need: every user-facing sentence and voice prompt is calm, plain English at a lo
 - https://developers.google.com/assistant/conversation-design/welcome (voice prompts)
 - https://skills.sh and https://github.com/anthropics/knowledge-work-plugins, https://github.com/owl-listener/inclusive-design-skills
 
-## Mascot, character sheet, logo, 2.5D icons and SVG art (art research, scouted 2026-12-13)
+## Mascot, character sheet, logo, 2.5D icons and SVG art (art research, reviewed 2026-12-13)
 
 Need: a 2.5D sea-turtle mascot, its character sheet, a logo, and a matching soft-3D icon set (gentle gradients, one highlight, subtle shading, faint rim light, soft contact shadow, three-quarter view; calm, sleepy, rounded). Route: headless Blender renders or layered SVG, whichever looks softer. The 2.5D direction supersedes the original flat style.
 
 ### References and licences
 
-| Skill | Source and commit | Licence | Routed to |
-|---|---|---|---|
-| logo-designer | neonwatty/logo-designer-skill@589b412081 | MIT | Project |
-| character-design | omer-metin/skills-for-antigravity@e8dcf4e873 | Apache-2.0 | Project |
-| icon-design | Jaksenc/icon-design@da41f91f2d | MIT | Project |
+| Reference | Source and commit | Licence |
+|---|---|---|
+| logo-designer | neonwatty/logo-designer-skill@589b412081 | MIT |
+| character-design | omer-metin/skills-for-antigravity@e8dcf4e873 | Apache-2.0 |
+| icon-design | Jaksenc/icon-design@da41f91f2d | MIT |
 
 - `logo-designer`: SVG logo interview, concepts, side-by-side previews, PNG export at standard sizes (script uses resvg, sharp, inkscape or rsvg-convert, no network). Its question flow asks the user; use the guidance from `DESIGN.md` section 15.
 - `character-design`: shape language, silhouette, the 3-read rule, sheet and expression guidance, sharp edges. Persona-style text; use the references.
 - `icon-design`: draws icons to fit an app's own set, with a local sanitising SVG tool (`icon_tool.py`, no network). Young repo (created 2026-12-09), so keep the pin. It follows the Codrops icon design approach.
-- `landas-soft3d-art`: the missing piece. No skill covers 2.5D soft-3D icons or Blender soft rendering without a paid image model, so this one gives the two routes (Blender, layered SVG), the exact isolated Blender command, the light and shading recipe, the sheet and logo hand-offs, and checks.
+- Render matte assets in Blender or layered SVG. Check the lighting, legibility and export sizes against the visual guide.
 
 ### Blender method and smoke result
 

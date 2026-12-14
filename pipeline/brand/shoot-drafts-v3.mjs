@@ -1,4 +1,4 @@
-// T051: screenshot the round 3 drafts page at 1440x900 and 390x844 (Playwright, Chromium).
+// rendered mascot: screenshot the round 3 drafts page at 1440x900 and 390x844 (Playwright, Chromium).
 // Run from the app root: node pipeline/brand/shoot-drafts-v3.mjs  (starts and stops its own static server)
 import { createServer } from 'node:http';
 import { readFile, writeFile } from 'node:fs/promises';
@@ -34,7 +34,7 @@ for (const [w, h, tag] of [[1440, 900, '1440'], [390, 844, '390']]) {
   await page.screenshot({ path: `${dir}/v3-${tag}-full.png`, fullPage: true });
   await page.close();
 }
-// Reduced motion (T051): with motion allowed the loops play; with prefers-reduced-motion only the stills show.
+// Reduced motion: with motion allowed the loops play; with prefers-reduced-motion only the stills show.
 const motion = {};
 for (const reducedMotion of ['no-preference', 'reduce']) {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion });

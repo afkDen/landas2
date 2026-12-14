@@ -1,5 +1,5 @@
 /**
- * Root of the published map data (GitHub Pages, T020), from VITE_DATA_BASE_URL. Unset, the app reads `/data` on its
+ * Root of the published map data (GitHub Pages, publishing), from VITE_DATA_BASE_URL. Unset, the app reads `/data` on its
  * own origin: the dev server and the e2e server map that to the local pipeline output (server/dev/data-files.ts).
  */
 export function dataBaseUrl(env: string | undefined = import.meta.env.VITE_DATA_BASE_URL as string | undefined, origin = globalThis.location?.origin ?? 'http://localhost'): string {

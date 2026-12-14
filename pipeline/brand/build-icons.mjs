@@ -1,4 +1,4 @@
-// T047: build the LANDAS icon set from pipeline/brand/icons-def.mjs. Run from the app root:
+// icons: build the LANDAS icon set from pipeline/brand/icons-def.mjs. Run from the app root:
 //   node pipeline/brand/build-icons.mjs
 //
 // Writes:
@@ -214,7 +214,7 @@ function encodePng(rgba, w, h) {
 // ---------------------------------------------------------------------------------------------------- manifest
 const manifest = {
   version: 1,
-  generatedBy: 'pipeline/brand/build-icons.mjs (T047)',
+  generatedBy: 'pipeline/brand/build-icons.mjs',
   design: 'DESIGN.md section 6',
   grid: 24,
   strokes: { 24: STROKE[24], 16: STROKE[16], map: STROKE.map, mapHazard: STROKE.hazard },

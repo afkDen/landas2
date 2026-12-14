@@ -1,8 +1,8 @@
 {
   "version": 1,
-  "description": "Banned terms and patterns for LANDAS walker screens and voice prompts (SPEC AC30, constraint 12; AGENTS.md Standing Rule 11). Read by the AC30 test (rendered screens and voice prompts) and the message-file lint (messages/en.json). Guide of record: docs/VOICE.md. Human-readable table: DESIGN.md §12.2. A hit in a scope not listed in allowedIn fails the test.",
+  "description": "Banned terms and patterns for LANDAS walker screens and voice prompts (SPEC AC30, constraint 12). Read by the AC30 test (rendered screens and voice prompts) and the message-file lint (messages/en.json). Guide of record: docs/VOICE.md. Human-readable table: DESIGN.md §12.2. A hit in a scope not listed in allowedIn fails the test.",
   "updated": "2026-12-13",
-  "owner": "creative-director (T044)",
+  "owner": "creative-director",
   "matching": {
     "word": "Case-insensitive whole word; also matches a simple plural (term + 's' or 'es'). Build as new RegExp('\\\\b' + escape(term) + '(?:s|es)?\\\\b', 'iu').",
     "phrase": "Case-insensitive, whole-word at both ends, any run of spaces or hyphens between words treated as one space.",

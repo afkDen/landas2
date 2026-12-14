@@ -1,4 +1,4 @@
-// usage (from the app root, with npm run serve:local on :4173): node docs/evidence/T022/shoot-evidence.mjs http://localhost:4173 docs/evidence/T022
+// usage (from the app root, with npm run serve:local on :4173): node docs/evidence/map/shoot-evidence.mjs http://localhost:4173 docs/evidence/map
 import { chromium } from '@playwright/test';
 const [base, out] = process.argv.slice(2);
 const themes = { light: 'theme=light', dark: 'theme=dark', night: 'theme=night', 'high-contrast': 'theme=light&contrast=high' };

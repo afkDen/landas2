@@ -1,4 +1,4 @@
-"""LANDAS pedestrian routing-graph pipeline (T018).
+"""LANDAS pedestrian routing-graph pipeline.
 
 Modules:
   text      Unicode NFC normalisation and accent-free search keys for OSM text.

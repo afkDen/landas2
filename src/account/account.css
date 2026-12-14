@@ -125,7 +125,7 @@
 .acct-error {
   margin: var(--s3, 12px) 0 0;
   padding: var(--s3, 12px) var(--s4, 16px);
-  border-left: 4px solid var(--luyang, #e0a112);
+  border: 1px solid var(--luyang, #e0a112);
   background: var(--_luyang-soft);
   border-radius: var(--r-sm, 8px);
 }

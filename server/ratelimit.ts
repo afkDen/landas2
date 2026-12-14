@@ -5,7 +5,7 @@ import type { Db } from './db';
  * Rate limits (THREAT_MODEL §6.4) in Postgres: one fixed-window counter row per key and window, incremented with
  * a single atomic upsert. Keys are HMAC(IP, daily salt) or a user id, never a raw IP. A small per-instance
  * counter in front rejects obvious floods without a database round trip (A7). Why Postgres and not Vercel WAF:
- * docs/DECISIONS.md (T021).
+ * docs/DECISIONS.md.
  */
 export type Limit = { bucket: string; limit: number; windowS: number; by: 'ip' | 'user' | 'credential' };
 

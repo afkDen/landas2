@@ -1,7 +1,7 @@
-# LANDAS pawikan mascot, round 2 (T050): soft-volume sea turtle, rendered headless in Blender 5.2.
+# LANDAS pawikan mascot, round 2: soft-volume sea turtle, rendered headless in Blender 5.2.
 #
 # Reproducible build. Run from the app root (Git Bash), never attached to a running Blender:
-#   BLENDER_USER_RESOURCES="$PWD/.factory/blender-profile" \
+#   BLENDER_USER_RESOURCES="$PWD/data/build/blender-profile" \
 #   "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --factory-startup --python-exit-code 1 \
 #     -P pipeline/brand/pawikan_blender.py -- --pose rest --theme light --size 512 --out docs/brand/mascot/drafts-v2/r-rest-light.png
 #

@@ -1,4 +1,4 @@
-"""Fixture tag sets for the pedestrian profile. Expected outputs come from `props.py` (T018's rules), so the
+"""Fixture tag sets for the pedestrian profile. Expected outputs come from `props.py` (graph's rules), so the
 generated `pedestrian.spec.yml` checks that the Planetiler YAML reads tags the way the routing graph does.
 
 Values with an exact .5 after unit conversion are avoided on purpose: Python rounds half to even, CEL rounds half

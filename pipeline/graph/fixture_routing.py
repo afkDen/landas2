@@ -1,9 +1,9 @@
-"""Router golden-test fixtures (T023): small real graph tiles for Malate–Ermita (Manila) and downtown Cebu City.
+"""Router golden-test fixtures: small real graph tiles for Malate–Ermita (Manila) and downtown Cebu City.
 
 1. `extract`: cut every walkable `highway` way with at least one node inside an area's box out of the national
    extract (complete ways, with all their nodes and node tags) into a small OSM PBF,
    `tests/fixtures/routing/src/<area>.osm.pbf` (committed, so the tiles rebuild without the 600 MB national file).
-2. `build`: run the T018 pipeline (`graph.build`) on each small PBF into `tests/fixtures/routing/<area>/graph/`
+2. `build`: run the graph pipeline (`graph.build`) on each small PBF into `tests/fixtures/routing/<area>/graph/`
    (`tiles.json` + `{z}/{x}/{y}.bin`), with the national extract's date.
 
 Run from pipeline/:

@@ -1,4 +1,4 @@
-// LANDAS pawikan mascot, round 2 (T050): layered-vector 2.5D drawings.
+// LANDAS pawikan mascot, round 2: layered-vector 2.5D drawings.
 //
 // One source of truth for the vector mascot. Every drawing is built from the same layer stack, bottom to top:
 //   contact shadow (radial gradient) -> far limbs -> shell skirt -> shell dome (radial gradient, light from the upper

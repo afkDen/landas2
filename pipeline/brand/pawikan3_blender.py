@@ -1,11 +1,11 @@
-# LANDAS pawikan mascot, round 3 (T051): a chubby, matte, sleepy sea turtle, rendered headless in Blender 5.2.
+# LANDAS pawikan mascot, round 3: a chubby, matte, sleepy sea turtle, rendered headless in Blender 5.2.
 #
 # Owner direction (docs/DECISIONS.md, 2026-12-13): the Blender render, simplified into one chunky rounded blob that
 # reads from its silhouette alone: a big soft dome shell with no or barely-there plates, a small round head, stubby
 # paddle flippers, tiny closed sleepy eyes, a soft matte finish (not a glossy toy), 2.5D volume and a soft shadow.
 #
 # Reproducible build, rebuilt from scratch every run. From the app root (Git Bash), never attached to a running Blender:
-#   BLENDER_USER_RESOURCES="$PWD/.factory/blender-profile" \
+#   BLENDER_USER_RESOURCES="$PWD/data/build/blender-profile" \
 #   "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --factory-startup --python-exit-code 1 \
 #     -P pipeline/brand/pawikan3_blender.py -- --draft B --theme light --size 512 --out <file.png> [--sil <file.png>]
 # Loops (one Blender run renders every frame; the camera, light and floor stay fixed so frames line up):
@@ -14,7 +14,7 @@
 # Light live-3D check (glTF binary of the same model):                    ... -- --draft B --glb <file.glb>
 # The whole set is driven by pipeline/brand/build-mascot-v3.mjs.
 #
-# Drafts (round 3 drafts page: A, C as drawn there; B and D carry the T051 pick refinements):
+# Drafts (round 3 drafts page: A, C as drawn there; B and D carry the rendered mascot pick refinements):
 #   A  Bilog    the chunkiest: tall soft dome, smallest head, plain shell
 #   B  Pahinga  THE CHARACTER: lower, wider dome, barely-there plate grooves, longer paddles, resting three-quarter
 #   C  Tulog    the sleepiest: chin on the ground, flippers folded (its head pose is the "sleeping" loop's, on B)

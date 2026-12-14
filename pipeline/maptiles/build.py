@@ -1,9 +1,9 @@
-"""One command for the map tiles (T019): basemap, pedestrian layer, flood layer, area packs, manifest.
+"""One command for the map tiles: basemap, pedestrian layer, flood layer, area packs, manifest.
 
     python -m maptiles build [--steps basemap,pedestrian,flood,packs] [--out data/build/tiles] ...
     npm run pipeline:tiles            (from the app root; same thing)
 
-Outputs (data/build/tiles/, gitignored; T020 publishes them under data/v{n}/):
+Outputs (data/build/tiles/, gitignored; publishing publishes them under data/v{n}/):
   basemap.pmtiles      Protomaps daily build cut to the Philippines, z0-14 (`pmtiles extract`, ranges only)
   pedestrian.pmtiles   our Planetiler profile (pedestrian.yml), z12-15, names NFC-normalised afterwards
   flood.pmtiles        Project NOAH 5/25/100-year flood hazard, Tier 1-2 areas only, z10-14, ODbL, attributed

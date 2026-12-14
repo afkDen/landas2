@@ -129,7 +129,7 @@ export function Component() {
         <h1 id="home-title" className="wordmark">
           <Link to="/">{m.app_name()}</Link>
         </h1>
-        {/* Search lives on /search (T025); this is its entry point on the map. */}
+        {/* Search lives on /search; this is its entry point on the map. */}
         <Link to="/search" className="search-entry" aria-keyshortcuts="/">
           <Icon name="search" />
           <span>{m.map_search_button()}</span>

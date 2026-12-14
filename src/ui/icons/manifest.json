@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedBy": "pipeline/brand/build-icons.mjs (T047)",
+  "generatedBy": "pipeline/brand/build-icons.mjs",
   "design": "DESIGN.md section 6",
   "grid": 24,
   "strokes": {

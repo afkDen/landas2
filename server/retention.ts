@@ -5,8 +5,8 @@ import type { Db } from './db';
 /**
  * The daily retention job (ARCHITECTURE §11.11, THREAT_MODEL §5.2). Each rule is one statement; the whole run
  * is one transaction and ends with a count summary in the audit log. Runs as app_rw.
- * Not here, on purpose: photo files (T030 deletes the Blob objects with their rows), audit-log pruning (needs
- * the owner role; due in 2028), and console aggregates (T033).
+ * Not here, on purpose: photo files (reports deletes the Blob objects with their rows), audit-log pruning (needs
+ * the owner role; due in 2028), and console aggregates.
  */
 export const RETENTION_RULES = {
   expiredSessions: sql`delete from sessions where expires_at < now()`,

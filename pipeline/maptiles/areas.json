@@ -1,4 +1,4 @@
-{"source": "coverage.json (T018) from the OSM extract of 2026-12-12", "extract_date": "2026-12-12", "areas": [
+{"source": "coverage.json from the OSM extract of 2026-12-12", "extract_date": "2026-12-12", "areas": [
   {"id": "metro-manila", "name": "Metro Manila", "kind": "region", "tier": 1, "psgc": "1300000000", "bbox": [120.7917, 14.3473, 121.135, 14.7853]},
   {"id": "caloocan", "name": "Caloocan", "kind": "city", "tier": 1, "psgc": "1380100000", "osm": "r273242", "bbox": [120.9606, 14.633, 121.0991, 14.7853]},
   {"id": "las-pinas", "name": "Las Piñas", "kind": "city", "tier": 1, "psgc": "1380200000", "osm": "r2095594", "bbox": [120.9434, 14.3492, 121.0242, 14.5011]},

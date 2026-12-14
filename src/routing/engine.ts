@@ -1,8 +1,8 @@
 /**
- * The routing engine (T023): route(), explainSegment(), explainPoint(), whyNot(). Pure TypeScript over a TileSource,
+ * The routing engine: route(), explainSegment(), explainPoint(), whyNot(). Pure TypeScript over a TileSource,
  * so the same code runs in the Web Worker (worker.ts) and in Node golden tests.
  *
- * Alternatives (docs/DECISIONS.md, T023): the *penalty method* (de la Barra et al. 1993; Bader et al. 2011) on the
+ * Alternatives (docs/DECISIONS.md, routing): the *penalty method* (de la Barra et al. 1993; Bader et al. 2011) on the
  * profile's own cost, plus one length-only search, then a filter with two rules from Abraham et al. (2013):
  * limited sharing (a route may share at most SHARE_MAX of its length with any route already kept) and bounded
  * stretch (its profile cost at most STRETCH_MAX times the best). Names come from what each route is best at.

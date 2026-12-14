@@ -11,7 +11,7 @@
  * Screen readers hear the result count in plain words ("5 places found.") from a polite status region, once typing
  * pauses. Every option and button is at least 56 / 48 px tall (DESIGN.md §7).
  *
- * Reusable: the map home (T022) can place it in its sheet and pass the map view as `bbox`.
+ * Reusable: the map home can place it in its sheet and pass the map view as `bbox`.
  */
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { m } from '../i18n/paraglide/messages.js';

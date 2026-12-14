@@ -1,8 +1,8 @@
 /**
- * Public types of the routing engine (T023). The UI (plan screen T026, guidance T027, map inspect) talks to the engine
+ * Public types of the routing engine. The UI (plan screen planning, guidance guidance, map inspect) talks to the engine
  * only through these, via the Comlink client in `client.ts`. Everything here is structured-clone safe.
  *
- * Plain-language contract (AGENTS.md non-negotiable #7, SPEC AC6, AC30): fields whose name starts with `_` are
+ * Plain-language contract (SPEC AC6, AC30): fields whose name starts with `_` are
  * internal ranking numbers. They exist only so the engine and tests can order routes. No screen may render them,
  * format them, read them aloud or turn them into words like "92 % sure". Walker-facing text comes only from the
  * message keys in `reasons`, `headline`, `nameKey` and the no-route blockers, rendered with `messages/en.json`.
@@ -114,7 +114,7 @@ export interface Issue {
   caution?: boolean;
   /** The value is the pipeline's inference (docs/graph-format.md I1–I5); never counted as known-ok. */
   inferred?: boolean;
-  /** Not listed as "not checked" on its own (steps known only by the way's class, see DECISIONS T023). */
+  /** Not listed as "not checked" on its own (steps known only by the way's class, see DECISIONS routing). */
   quiet?: boolean;
   /** In cautious mode this unknown blocks. */
   blocksWhenCautious?: boolean;

@@ -2,7 +2,7 @@
   python -m maptiles build [options]      basemap, pedestrian, flood, packs, manifest (see build.py)
   python -m maptiles profile              regenerate pedestrian.yml and pedestrian.spec.yml
   python -m maptiles verify               run `planetiler verify` on the profile fixtures
-  python -m maptiles areas <coverage.json>  refresh areas.json from T018's coverage.json
+  python -m maptiles areas <coverage.json>  refresh areas.json from graph's coverage.json
 """
 import sys
 from pathlib import Path

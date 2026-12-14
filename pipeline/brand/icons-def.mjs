@@ -1,4 +1,4 @@
-// T047: the LANDAS icon set, one source of truth (DESIGN.md section 6).
+// icons: the LANDAS icon set, one source of truth (DESIGN.md section 6).
 //
 // Every icon is drawn once on a 24 x 24 grid (2 px padding, 20 px live area), outline-first, round caps and joins,
 // one colour (`currentColor`). The shape language is chunky and rounded so the glyphs sit beside the soft, matte

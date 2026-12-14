@@ -1,4 +1,4 @@
-// T050: screenshot the round 2 drafts page at 1440x900 and 390x844 (Playwright, Chromium).
+// vector mascot: screenshot the round 2 drafts page at 1440x900 and 390x844 (Playwright, Chromium).
 // Run from the app root: node pipeline/brand/shoot-drafts-v2.mjs  (starts and stops its own static server)
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';

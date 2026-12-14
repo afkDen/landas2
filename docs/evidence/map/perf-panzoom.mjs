@@ -1,4 +1,4 @@
-// usage (from the app root, with npm run serve:local on :4173): node docs/evidence/T022/perf-panzoom.mjs http://localhost:4173 <w> <h> <hash> <query> [rate]
+// usage (from the app root, with npm run serve:local on :4173): node docs/evidence/map/perf-panzoom.mjs http://localhost:4173 <w> <h> <hash> <query> [rate]
 // Measures frame intervals (rAF) and long tasks while panning and wheel-zooming under CDP CPU throttling.
 import { chromium } from '@playwright/test';
 const [base, w, h, hash, query, rate = '4'] = process.argv.slice(2);

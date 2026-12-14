@@ -1,4 +1,4 @@
-// T051: measure what a mascot loop costs to play, per format, on a throttled phone-sized Chromium.
+// rendered mascot: measure what a mascot loop costs to play, per format, on a throttled phone-sized Chromium.
 // Run from the app root after build-mascot-v3.mjs:  node pipeline/brand/measure-mascot-loops.mjs
 // For each variant one 120 px mascot plays for 8 s under a 4x CPU throttle (DESIGN section 13's mid-range Android
 // stand-in). A Chromium trace sums image decode, paint and raster time; CDP metrics give main-thread task time.

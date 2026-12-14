@@ -1,7 +1,7 @@
-"""LANDAS map tiles (T019): basemap extract, pedestrian layer, flood layer and area-pack manifests.
+"""LANDAS map tiles: basemap extract, pedestrian layer, flood layer and area-pack manifests.
 
 Modules:
-  props     reference mapping OSM tags -> pedestrian tile properties (built on graph.attrs, T018)
+  props     reference mapping OSM tags -> pedestrian tile properties (built on graph.attrs, graph)
   profile   generates the Planetiler YAML profile pedestrian.yml and its fixtures pedestrian.spec.yml
   cases     fixture tag sets
   tools     finds Java 25, planetiler.jar and the pmtiles CLI

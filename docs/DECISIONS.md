@@ -38,12 +38,7 @@ Pages compresses them again on the fly (they are already gzip); browsers undo th
 *Other measured Pages behaviour:* `Access-Control-Allow-Origin: *` on all files; `Accept-Ranges: bytes`; `Cache-Control: max-age=600`;
 weak ETag; `OPTIONS` answers **405**, so a request must be a plain GET with only a `Range` header (CORS-safelisted; the pmtiles
 library does not send `If-Match`, see its source). Adding any custom header to data fetches would fail on Pages.
-*Secrets scan before going public:* gitleaks 8.30.1 (SHA-256 `d29144de...` verified against the release checksums), `git` mode over all
-115 commits (`--all`): 1 hit, a public Mapbox `pk.` token inside a third-party NOAH front-end bundle that was committed under
-`data/build/research-B/` (commit ece73bb) and later removed; not ours, and public by design (kept in history; a history rewrite would
-remove it). `dir` mode over the working tree: 20 hits, all in git-ignored local files (`.env.local`, `.neon/credentials.json`,
-`.impeccable/questions/seeds/`, `pipeline/.venv`, `pipeline/tools`); none tracked (`git ls-files` empty, `git log --all -- .env.local` empty).
-Repo made public 2026-12-14 and Pages enabled with the Actions source.
+*Pre-publication review.* Gitleaks 8.30.1 examined 115 commits. The only historical match was a public third-party Mapbox token in a temporary research bundle, since removed. The working directory scan found 20 matches in ignored local files and none in tracked files. Repo made public 2026-12-14 and Pages enabled with the Actions source.
 *First real runner numbers (ubuntu-latest, 4 vCPU, 15 GB RAM, 145 GB disk, 87 GB free at start; correct tiles's 14 GB figure):*
 final run 49245162761: **8 min 48 s** end to end (build job 8 m 8 s, deploy job 42 s); earlier green-build run 49242086238 took
 16 min (Geofabrik download 7 m 13 s instead of 2 m 48 s); tiles projected 25-40 min. Steps (run 49245162761): tests 3 s, OSM extract
@@ -228,7 +223,7 @@ splash.**
 - **Kerb and crossing point symbols.** Skipped on the home map. They need icons per state and add clutter; they
   belong on route and "Why?" views (T02x).
 - **Night theme.** Never auto-switches on the home map. `auto` follows `prefers-color-scheme` (light/dark). Night
-  is chosen in display settings or by the Ligtas night mode (modes task).
+  is chosen in display settings or by the Ligtas night mode.
 - **Labels.** Seas and places use `coalesce(name:en, name)`, because the South China Sea label comes through in
   Chinese otherwise. Streets and shops keep the local `name`, as on the sign.
 - **Display state.** `src/app/display.ts`: localStorage `landas.display.v1`, overridable by `?theme=` and
@@ -399,13 +394,13 @@ JDK ~0.3 GB + venv ~0.2 GB ≈ **5.2 GB of 14 GB**. RAM: same 16 GB as the dev P
 10.5 min cold + graph 5.5 min locally. Assuming runner cores are up to 2× slower, plus downloads and setup, the
 projection is **~25–40 min**, against the workflow's 120-min timeout and the 6 h limit. The first real run must confirm
 this. The workflow prints `df`, `du` and `stats.json` for that check.
-*Open for the maintainer (measured, needs a call):* (a) `pedestrian.pmtiles` is **163.4 MB against a 150 MB budget**
+*Original budget questions:* (a) `pedestrian.pmtiles` is **163.4 MB against a 150 MB budget**
 (+9 %). Dropping z15 (overzoom from z14) would bring it to ~75 MB, but the requirements fix z12–15. I recommend
 raising the budget to 170 MB. (b) **The GitHub Pages 1 GB limit is tight:** basemap 311.2 + pedestrian 163.4 + flood
 83.4 + pack archives 283.9 + graph 81.8 ≈ **924 MB before search (60 MB budget) ≈ 984 MB**, over the 950 MB budget.
 Options: serve packs as byte ranges into the national archives (no copies, ~284 MB saved; the client assembles them,
 as §4.1 first intended), drop the Metro Manila region pack (−47.6 MB; it duplicates the 17 LGU packs), or put the
-pack archives on a second Pages repo. Decide before publishing publishes.
+pack archives on a second Pages repo. See the final budget below.
 *Sources (all accessed 2026-12-14):* GitHub-hosted runner specs
 https://docs.github.com/en/actions/reference/runners/github-hosted-runners · job limit 6 h
 https://docs.github.com/en/actions/reference/limits · Pages 1 GB
@@ -416,11 +411,11 @@ https://api.github.com/repos/protomaps/go-pmtiles/releases/tags/v1.31.2 · PMTil
 https://docs.protomaps.com/pmtiles/cli · Protomaps daily builds https://build-metadata.protomaps.dev/builds.json ·
 NOAH mirror (tree at the pinned commit, `NOAH_License.pdf` 42,365 B)
 https://huggingface.co/datasets/bettergovph/project-noah-hazard-maps · ODbL 1.0
-https://opendatacommons.org/licenses/odbl/1-0/ · skill `maplibre-pmtiles-patterns` (run `pmtiles verify` and
+https://opendatacommons.org/licenses/odbl/1-0/ · reference `maplibre-pmtiles-patterns` (run `pmtiles verify` and
 `show --metadata` before upload; `vector_layers` is required in the metadata).
 
 **Decision on the two tile size questions (2026-12-14).** (a) **`pedestrian.pmtiles` budget raised from 150 MB
-to 170 MB.** The task fixes z12–15, and z15 (88.4 MB) is where kerbs, crossings and narrow paths become visible at
+to 170 MB.** The map requires z12–15, and z15 (88.4 MB) is where kerbs, crossings and narrow paths become visible at
 walking zoom; overzooming from z14 would blur exactly what the fit layer exists to show. (b) **Pages publishes the
 national archives and the pack manifests, not per-pack archive copies.** That is the §4.1 design: a pack is a list of
 tile ranges in the published national files, assembled on the device into OPFS (the `pmtiles` JS library reads by
@@ -428,9 +423,7 @@ range, so the same code serves online and offline). The per-pack archives that `
 output: they give each manifest its exact on-device size and SHA-256 (AC13), and the workflow artifact keeps them for
 checking. Published total ≈ basemap 311.2 + pedestrian 163.4 + flood 83.4 + graph 81.8 + search ≤ 60 ≈ **700 MB of
 the 1 GB limit**, leaving room for growth. *Rejected:* dropping the Metro Manila region pack (saves 47.6 MB, still
-≈ 936 MB, too close to the limit); a second Pages repository (creates a repo on the maintainer's account, which is
-owner-reserved, and splits CORS origins); dropping z15 (see a). publishing publishes accordingly; the offline-pack task
-builds the range assembly and must show the stored size matches the manifest within the directory overhead.
+≈ 936 MB, too close to the limit); a second Pages repository (separate administration and CORS origins) and dropping z15. Assemble offline packs from ranges and check that their stored sizes agree with the manifest, allowing for directory overhead.
 
 **Mascot round 3 done: the matte Blender render replaces the round 2 vector pick (rendered mascot; decision 2026-12-13,
 drafts approved).** The maintainer picked the Blender render over vector mascot's layered vector drawing and
@@ -642,10 +635,7 @@ eyes, and a small quiet presence (resting, a little "z z z", gentle reactions). 
 turtle with a big soft shell (few or no plate lines), a small round head and stubby flippers, with a soft **matte**
 finish (not glossy), keeping the 2.5D volume and soft shadow. *Trade-offs are solved, not dropped:* one render per theme
 (light, dark, low glare); short rendered frame loops for blink, breathe, nod and sleeping; WebP/AVIF with PNG fallback;
-a light live 3D model only if measured worth it; a simple drawing only for 16-24 px. *Tasks:* rendered mascot makes the refined
-drafts and final assets (the Visual reviews the drafts before the pick); icon masters renders the 2.5D icon masters in the
-same matte style. icons is narrowed to the flat 16/24 px glyphs and the map sprites. logo (logo) and animation (animations)
-now build on rendered mascot's renders. The vector mascot vector files stay in the repo as superseded until rendered mascot replaces them.
+a light live 3D model only if measured worth it; a simple drawing only for 16-24 px. Use the approved matte renders for the logo, the animations and the 2.5D icon masters. Keep the 16 and 24 px glyphs and the map sprites flat. Preserve the superseded vector files as design references.
 
 **Icon set: our own flat glyphs, one drawing for three renders, and the map sprite built as composable SDF images
 .** All 67 glyphs in the manifest are drawn from scratch on one 24 grid (`pipeline/brand/icons-def.mjs`), chunky
@@ -708,12 +698,8 @@ and flags unknown kerbs at crossings rather than refusing routes. These numbers 
 **Mascot and icons go 2.5D (owner feedback on round-1 drafts, brief §0.16 updated 2026-12-13).** Flat single-colour
 silhouettes are rejected. The style is soft volume like modern 3D-style icons: gentle gradients, highlights on the
 shell and head, subtle shading and rim light, a soft contact shadow, a friendly three-quarter view, keeping round 1's
-calm, sleepy, rounded feel. *Plan:* mascot sketches closes as round 1 (flat drafts kept, best concepts named). art research scouts and
-vets character, logo, 2.5D icon and SVG-illustration skills (the maintainer's leads plus wider search) and adds the
-Blender toolchain. Round 2 compares drafts **both** ways, a scripted headless Blender 5.2 render (already
-installed at `C:/Program Files/Blender Foundation/Blender 5.2/blender.exe`, run only with the isolated profile per
-`registry/coexistence.json`, as Keylotl did) and layered gradient vector art, and picks by how they read at 16 px,
-app-icon and marker sizes. logo, icons icons and animations now wait for vector mascot and use the 2.5D style. Icons
+calm, sleepy, rounded feel. *Plan.* Keep the first round of flat studies. Compare isolated headless Blender 5.2 renders with layered gradient vector drawings at 16 px,
+app-icon and marker sizes. Use the selected style for the logo, icons and animation. Icons
 keep a simplified 16 px variant for legibility. No paid key or account needed so far. art research was stopped at the usage
 limit and must be restarted.
 
@@ -748,11 +734,9 @@ pick and refine, with a drafts page kept in the repo for the maintainer; logo an
 `<Turtle>` component; matching icon set and map sprites. The screens that use them wait for them: map home waits for icons, onboarding/profiles and
 plan for the mascot, offline/PWA for the icons. Onboarding, which no task owned, is now part of profiles. *Tools:* the
 mascot, logo and icons are **hand-built SVG**: crisp at 16 px and as a map marker, a few KB, themeable with design
-tokens. The `asset-forge` skill guides the SVG kit work, Playwright renders and screenshots drafts at real sizes, and
+tokens. Playwright renders and screenshots drafts at real sizes, and
 `sharp` (already in the toolchain) makes the PNG icons from a script so they are reproducible. Animations use CSS
-keyframes on SVG groups (transform and opacity only, GPU-cheap, reduced-motion still poses). The `motion` skill pack
-(animate, review-animations, animation-performance) and `maplibre-sprites-icons` are added to the app once the language review
-skill install finishes, to avoid a lock-file clash. *Rejected:* Rive and Lottie (their runtimes add roughly 60–150 KB
+keyframes on SVG groups (transform and opacity only, GPU-cheap, reduced-motion still poses). *Rejected:* Rive and Lottie (their runtimes add roughly 60–150 KB
 to every page on a mid-range phone for effects CSS can do); raster image generation (none is wired; raster output cannot
 scale to a 16 px icon or take tokens); 3D tools (Sculta, Blender), which are wrong for a flat 2D brand.
 
@@ -797,7 +781,7 @@ without volunteers. Openly licensed English TTS voices exist, so guidance builds
 its licence. That gives guidance a voice on phones with no working device voice. *Superseded:* the "no free
 redistributable Filipino TTS" constraint and the Taglish register setting.
 
-**Architecture set (architecture, `ARCHITECTURE.md`).** Static-first: map, routing, search, guidance and offline run in the
+**Architecture set ( `ARCHITECTURE.md`).** Static-first: map, routing, search, guidance and offline run in the
 browser from static files and never depend on the backend (ADR-1). Static data goes to **GitHub Pages of this repo**
 via `actions/deploy-pages` (no second repo, no data in git; CORS and ranges measured) (ADR-2). Basemap = Protomaps PH
 z0–14, **311 MB measured** (z0–15 would be 740 MB; overzoom instead). Routing graph = z12 binary tiles with explicit
@@ -901,8 +885,7 @@ uploads at 100 MB, GitHub Pages serves ranges with CORS).
 1. *Deployment:* the maintainer allowed Vercel, but this machine has no Vercel login and creating a token is signing in
    (reserved). So the app is built static-first and deployed to **GitHub Pages** (free for public repos, no new
    account), with Vercel config kept ready for when the maintainer adds a `VERCEL_TOKEN`. Logged under "Pre-release checks".
-2. *Keep researching:* every milestone gets a short `research.scan` task (new data, tools, skills, MCPs), not only
-   the discovery stage.
+2. Check for new data sources, tools and licensing changes at every milestone.
 3. *Keep improving after v1.0:* persona walkthroughs are tasks in the graph after each milestone, and an
    improvements backlog (`docs/IMPROVEMENTS.md`) is kept and worked from after release.
 Nothing already built conflicted (only the spec and research had started).

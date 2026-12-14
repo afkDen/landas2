@@ -1,4 +1,4 @@
-// T050: write the round 2 vector drafts (themable master + one baked file per theme) for the drafts page.
+// vector mascot: write the round 2 vector drafts (themable master + one baked file per theme) for the drafts page.
 // Run from the app root: node pipeline/brand/build-drafts-v2.mjs
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';

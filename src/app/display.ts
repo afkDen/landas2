@@ -1,6 +1,6 @@
 /**
  * Display settings: theme (Automatic / Light / Dark / Low glare) and the high-contrast map (DESIGN.md §2, §10).
- * Stored on this phone; the settings screen (T024) writes them with `setDisplay`. A `?theme=` or `?contrast=high`
+ * Stored on this phone; the settings screen writes them with `setDisplay`. A `?theme=` or `?contrast=high`
  * address parameter overrides them for one visit (used for evidence and support links).
  * "Automatic" follows the system light/dark setting; the sunset switch to Low glare belongs to night mode.
  */

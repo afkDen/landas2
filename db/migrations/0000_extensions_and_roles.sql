@@ -1,4 +1,4 @@
--- T021: PostGIS and the three runtime roles (docs/THREAT_MODEL.md §6.7, ARCHITECTURE.md §11.8).
+-- account: PostGIS and the three runtime roles (docs/THREAT_MODEL.md §6.7, ARCHITECTURE.md §11.8).
 -- Roles are created without LOGIN here; `npm run db:roles` gives each one a password and writes its
 -- connection string to .env.local (never to stdout). The Neon owner role runs migrations only.
 CREATE EXTENSION IF NOT EXISTS postgis;

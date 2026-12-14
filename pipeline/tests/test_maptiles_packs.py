@@ -1,4 +1,4 @@
-"""T019 pack manifests: exact sizes, SHA-256, monotonic data version, graph tiles per area, the area list."""
+"""tiles pack manifests: exact sizes, SHA-256, monotonic data version, graph tiles per area, the area list."""
 import datetime as dt
 import hashlib
 import json
