@@ -1,4 +1,4 @@
-// T047 verify: the LANDAS icon set holds its contract (DESIGN.md sections 6 and 13). Run: node scripts/check-icons.mjs
+// The LANDAS icon set and brand files hold their contract (DESIGN.md sections 6, 13 and 15). Run: node scripts/check-icons.mjs
 //
 // Checks, from src/ui/icons/manifest.json:
 //   1. every icon has its flat 24 and 16 glyph files and both sprite symbols; a 2.5D master, where DESIGN section 6
@@ -8,9 +8,14 @@
 //   4. every accessible-name key exists in messages/en.json and passes the banned-terms list
 //   5. the MapLibre sprite JSON matches its PNG at 1x and 2x (same names, inside the image, 2x = 1x doubled) and
 //      carries every map icon the manifest names
+//   6. brand files (built by pipeline/brand/build-logo.mjs, rules in docs/brand/logo/README.md): logo SVGs outlined and
+//      self-contained, app icon sizes and byte budgets, the turtle inside the maskable 40% safe circle, the Android
+//      adaptive layers inside the 66 dp safe zone, an opaque Apple touch icon, favicon budgets, and the inline splash
+//      under 30 KB with no script and no external request
 // Exit 0 when everything passes, 1 otherwise.
 import { readFileSync, existsSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
+import sharp from 'sharp';
 
 const errors = [];
 const fail = (m) => errors.push(m);
@@ -116,8 +121,121 @@ if (sheets[1] && sheets[2]) {
 }
 if (mapBytes > B.mapSpriteTotalMax) fail(`map sprite PNGs ${mapBytes} B > ${B.mapSpriteTotalMax}`);
 
+// ---------------------------------------------------------------------------------------------------- 6. brand files
+const brand = { icons: 0, android: 0, logos: 0 };
+const KB = 1024;
+const BRAND_PNG = [   // file, side, byte budget
+  ['public/icons/icon-192.png', 192, 12 * KB], ['public/icons/icon-512.png', 512, 45 * KB],
+  ['public/icons/icon-192-maskable.png', 192, 10 * KB], ['public/icons/icon-512-maskable.png', 512, 40 * KB],
+  ['public/icons/apple-touch-icon.png', 180, 10 * KB], ['public/icons/icon-monochrome-512.png', 512, 8 * KB],
+];
+async function pixels(p) { const { data, info } = await sharp(p).ensureAlpha().raw().toBuffer({ resolveWithObject: true }); return { data, w: info.width, h: info.height }; }
+// largest distance from the centre (as a fraction of the side) of the pixels `isContent` accepts
+async function reach(p, isContent) {
+  const { data, w, h } = await pixels(p);
+  let m = 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = (y * w + x) * 4;
+    if (isContent(data[i], data[i + 1], data[i + 2], data[i + 3])) m = Math.max(m, Math.hypot(x + 0.5 - w / 2, y + 0.5 - h / 2));
+  }
+  return m / w;
+}
+const reachOut = {};
+for (const [p, side, max] of BRAND_PNG) {
+  if (!existsSync(p)) { fail(`missing ${p}`); continue; }
+  const { w, h } = pngSize(p), b = read(p).length;
+  if (w !== side || h !== side) fail(`${p}: ${w}x${h}, expected ${side}x${side}`);
+  if (b > max) fail(`${p}: ${b} B > ${max}`);
+  brand.icons++;
+}
+// maskable: everything that is not the pale ground (turtle and its shadow) inside the 40% circle, with margin
+for (const p of ['public/icons/icon-192-maskable.png', 'public/icons/icon-512-maskable.png']) if (existsSync(p)) {
+  const r = await reach(p, (R, G, B) => (R + G + B) / 3 < 205);
+  reachOut[p] = r;
+  if (r > 0.35) fail(`${p}: the turtle reaches ${(100 * r).toFixed(1)}% from the centre; it must stay inside the 40% safe circle with a clear margin (<= 35%)`);
+}
+if (existsSync('public/icons/icon-monochrome-512.png')) {
+  const r = await reach('public/icons/icon-monochrome-512.png', (R, G, B, A) => A > 25);
+  if (r > 0.4) fail(`icon-monochrome-512.png: reaches ${(100 * r).toFixed(1)}%, outside the 40% safe circle`);
+}
+if (existsSync('public/icons/apple-touch-icon.png')) {
+  const { data } = await pixels('public/icons/apple-touch-icon.png');
+  for (let i = 3; i < data.length; i += 4) if (data[i] !== 255) { fail('apple-touch-icon.png: has transparent pixels (iOS fills them black)'); break; }
+}
+// Android adaptive layers: 108 dp canvas; foreground and monochrome inside the 66 dp safe circle; logo at least 48 dp
+const DENS = { mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3, xxxhdpi: 4 };
+const AND = 'docs/brand/logo/android/res';
+for (const [d, s] of Object.entries(DENS)) {
+  const px = Math.round(108 * s);
+  for (const [f, side] of [['ic_launcher_foreground.png', px], ['ic_launcher_background.png', px], ['ic_launcher_monochrome.png', px], ['ic_launcher.png', Math.round(48 * s)]]) {
+    const p = `${AND}/mipmap-${d}/${f}`;
+    if (!existsSync(p)) { fail(`missing ${p}`); continue; }
+    const { w, h } = pngSize(p);
+    if (w !== side || h !== side) fail(`${p}: ${w}x${h}, expected ${side}x${side}`);
+    brand.android++;
+  }
+}
+for (const f of ['ic_launcher_foreground.png', 'ic_launcher_monochrome.png']) {
+  const p = `${AND}/mipmap-xxxhdpi/${f}`;
+  if (!existsSync(p)) continue;
+  const r = (await reach(p, (R, G, B, A) => A > 25)) * 108;   // in dp
+  reachOut[p] = r / 108;
+  if (r > 33) fail(`${p}: reaches ${r.toFixed(1)} dp from the centre, outside the 66 dp safe zone`);
+  if (r < 24) fail(`${p}: only ${(2 * r).toFixed(1)} dp across; Android asks for at least 48 dp`);
+}
+const adaptive = existsSync(`${AND}/mipmap-anydpi-v26/ic_launcher.xml`) ? read(`${AND}/mipmap-anydpi-v26/ic_launcher.xml`).toString() : (fail('missing ic_launcher.xml'), '');
+for (const layer of ['background', 'foreground', 'monochrome']) if (!adaptive.includes(`<${layer} `)) fail(`ic_launcher.xml: no <${layer}> layer`);
+// logo SVGs: outlined text, self-contained, the colour ones carry one WebP mark, the one-colour ones none
+const LOGOS = [
+  ...['light', 'dark', 'lowglare'].flatMap((t) => [[`logo-${t}.svg`, 'colour', 32 * KB], [`logo-${t}-compact.svg`, 'colour', 24 * KB]]),
+  ['logo-mono.svg', 'mono', 12 * KB], ['logo-mono-compact.svg', 'mono', 4 * KB], ['mark-mono.svg', 'mono', 1.5 * KB],
+];
+for (const [f, kind, max] of LOGOS) {
+  const p = `docs/brand/logo/${f}`;
+  if (!existsSync(p)) { fail(`missing ${p}`); continue; }
+  const t = read(p).toString();
+  if (t.length > max) fail(`${p}: ${t.length} B > ${max}`);
+  if (/<text\b|font-family|@font-face/i.test(t)) fail(`${p}: live text or a font reference; the wordmark must be outlined`);
+  if (/<script\b|<foreignObject\b|(?:href|src)\s*=\s*["']https?:/i.test(t)) fail(`${p}: script, foreignObject or external reference`);
+  if (!/role="img"/.test(t) || !/<title>/.test(t)) fail(`${p}: needs role="img" and a <title>`);
+  const images = t.match(/<image\b[^>]*>/g) ?? [];
+  if (kind === 'colour' && (images.length !== 1 || !/href="data:image\/webp;base64,/.test(images[0]))) fail(`${p}: expected one embedded WebP mark`);
+  if (kind === 'mono' && images.length) fail(`${p}: the one-colour logo must be all vector`);
+  if (kind === 'mono' && new Set((t.match(/fill="#[0-9A-Fa-f]{6}"/g) ?? []).map((x) => x.toUpperCase())).size > 1) fail(`${p}: more than one colour`);
+  brand.logos++;
+}
+// favicons
+if (!existsSync('public/favicon.svg')) fail('missing public/favicon.svg');
+else {
+  const t = read('public/favicon.svg').toString();
+  if (t.length > 1024) fail(`favicon.svg: ${t.length} B > 1024`);
+  if (/<image\b|<script\b/i.test(t)) fail('favicon.svg: raster or script inside');
+  if (!/prefers-color-scheme:\s*dark/.test(t)) fail('favicon.svg: no dark-scheme tones');
+}
+if (!existsSync('public/favicon.ico')) fail('missing public/favicon.ico');
+else if (read('public/favicon.ico').length > 4 * KB) fail(`favicon.ico: ${read('public/favicon.ico').length} B > 4096`);
+// splash: inline, under 30 KB, no script, nothing fetched, reduced motion honoured
+const SPLASH = 'docs/brand/logo/splash-snippet.html';
+let splashBytes = 0;
+if (!existsSync(SPLASH)) fail(`missing ${SPLASH}`);
+else {
+  const t = read(SPLASH).toString().replace(/^<!--[\s\S]*?-->\s*/, '');
+  splashBytes = Buffer.byteLength(t);
+  if (splashBytes > 30 * KB) fail(`splash: ${splashBytes} B > 30 KB`);
+  if (/<script\b/i.test(t)) fail('splash: contains a script');
+  if (/url\(\s*["']?(?!data:)/i.test(t) || /\bsrc\s*=/.test(t)) fail('splash: fetches a file; everything must be inline');
+  if (!/prefers-reduced-motion:\s*reduce/.test(t)) fail('splash: no reduced-motion rule');
+  if (!/class="ls-splash"/.test(t)) fail('splash: no .ls-splash element');
+}
+// the service worker must not precache the app icons (the browser fetches them once, at install)
+const vite = existsSync('vite.config.ts') ? read('vite.config.ts').toString() : '';
+const precacheNote = /globIgnores[^\]]*icons\//.test(vite) ? 'icons kept out of the precache' : 'NOTE: vite.config.ts does not yet keep public/icons out of the precache (see docs/brand/logo/README.md)';
+const brandSummary = `brand: ${brand.logos} logo SVGs, ${brand.icons} app icons, ${brand.android} Android layer files; maskable reach ` +
+  Object.entries(reachOut).filter(([p]) => p.includes('maskable')).map(([p, r]) => `${p.match(/\d+/)[0]} ${(100 * r).toFixed(1)}%`).join(', ') +
+  ` (safe 40%); splash ${(splashBytes / KB).toFixed(1)} KB; ${precacheNote}`;
+
 // ---------------------------------------------------------------------------------------------------- report
 const s = `${manifest.icons.length} icons: ${counts.flat} flat (24 + 16), ${counts.master25d} 2.5D masters, ${counts.pending} 2.5D pending round 3; ` +
   `sprite ${gz(Buffer.from(sprite))} B gzip; map sprite PNGs ${mapBytes} B (${Object.keys(sheets[1] ?? {}).length} images)`;
 if (errors.length) { console.error(`check-icons: ${errors.length} problem(s)\n- ` + errors.join('\n- ')); process.exit(1); }
-console.log(`check-icons: ok. ${s}`);
+console.log(`check-icons: ok. ${s}\n${brandSummary}`);

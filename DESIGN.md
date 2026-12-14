@@ -692,13 +692,25 @@ use at 16 to 23 px use `pawikan-16.svg`: D's outline traced from the render's ow
 turtle), simplified to smooth curves, two flat tones (body and shell top), no eyes, no grooves. Inline it so it takes the theme: `--pw16-body` / `--pw16-shell` are `#5A8C85` / `#2F5E5C` in light, `#86BCB2` / `#5A948B` in dark and low glare (as an `<img>` it shows the light tones). It is the only flat
 mascot drawing allowed. At 24 px and up, use the renders (24 px uses the 64 px still).
 
-**App icon and favicon (made from the render).** The app icon is D's light render on a pale ground (radial `#FAFBF7` to
-`#DDE3D6`), light theme always (launcher backgrounds are not ours to theme). The "any" icon has a 112 px corner radius
-at 512; the maskable icon is full bleed with the turtle inside the central circle of radius 40% (the web.dev safe
-zone, which also covers Android's 66 dp). PNGs in `public/icons/` are palette-quantised from the render. The favicon
-(`public/favicon.svg`) is the small drawing with a dark-scheme variant. The monochrome (themed) Android icon is the
-small drawing in one colour. The logo is the heading mark plus the LANDAS wordmark in Atkinson Hyperlegible Next
-800, letter-spacing +0.02em, mark to the left at cap height × 1.4.
+**App icon, favicon and logo (made from the render).** The app icon is D's light render on a pale ground (radial
+`#FAFBF7` to `#DDE3D6`), light theme always (launcher backgrounds are not ours to theme). The turtle is placed by its
+smallest enclosing circle, shadow included, centred on the icon: 44% of the side in the "any" icon (22% corner
+radius), 32% in the maskable icon (inside the 40% safe circle with a clear margin; the check fails above 35%), 38% in
+the opaque 180 px Apple touch icon. The manifest's `monochrome` icon and Android's themed-icon layer are the small
+drawing in one colour, its flippers and head cut free of the shell by a thin gap. Android adaptive layers (108 dp,
+foreground without the contact shadow, turtle 62 dp across inside the 66 dp safe zone) are in
+`docs/brand/logo/android/res/`. The favicon (`public/favicon.svg`, plus `favicon.ico` at 16/32/48) is the small
+drawing with a dark-scheme variant. **The logo** is the heading mark plus the LANDAS wordmark in Atkinson
+Hyperlegible Next ExtraBold (800), outlined, letter-spacing +0.02em, mark to the left at cap height × 1.4; the full
+lockup adds the tagline **"Find a way that fits you"** in Medium, set to the wordmark's width, in `--ink-2`. Light,
+dark, low-glare and one-colour versions, clear space (the cap height C on every side) and minimum sizes (210 px wide
+with tagline, 24 px tall compact, 96 px wide one-colour compact): `docs/brand/logo/README.md`. All of it is rebuilt by
+`node pipeline/brand/build-logo.mjs` from committed files.
+
+**Splash.** Inline HTML and CSS in `index.html`, inside `#root`: the theme's ground at once, then after 400 ms the
+resting turtle (104 × 63 CSS px, AVIF inline) and the wordmark fade in; three breaths, then still; reduced motion
+shows it still. The app's first render replaces it. 9.5 KB raw, 6.4 KB gzip; measured with no delay to the app's
+first render (`docs/brand/logo/splash-timing.json`).
 
 **Budget** (replaces the vector budget; the mascot is now the only raster in the shell, see section 13):
 
@@ -713,8 +725,10 @@ small drawing in one colour. The logo is the heading mark plus the LANDAS wordma
 | Decoded memory per loop | ≤ 3 MB; one loop loaded at a time | 0.9 MB (blink) to 2.7 MB (12 frames) |
 | First paint of a mascot place | one still; no loop in the first-paint path | one still, 1.1 to 3.4 KB AVIF |
 | Small drawing | ≤ 0.5 KB gzip | 739 B raw / 334 B gzip |
-| Favicon | ≤ 1 KB raw | 789 B |
-| App icon PNGs | 192 ≤ 20 KB; each 512 ≤ 60 KB | 7.1 KB; 31.2 KB ("any") and 23.6 KB (maskable), small enough to precache |
+| Favicon | SVG ≤ 1 KB raw; ICO ≤ 4 KB | 706 B; 3.2 KB (16, 32, 48) |
+| App icon PNGs (not precached; fetched once at install) | 192 any ≤ 12 KB, 512 any ≤ 45 KB, maskable 192 ≤ 10 KB / 512 ≤ 40 KB, Apple 180 ≤ 10 KB, monochrome ≤ 8 KB | 7.0, 34.8, 5.0, 23.5, 5.0, 2.9 KB |
+| Logo SVGs (not in the app shell) | colour ≤ 32 KB (with tagline) / 24 KB (compact); one-colour ≤ 12 / 4 KB | 25.5–25.9 / 18.8–19.1 KB; 9.3 / 2.6 KB |
+| Splash (inline in index.html) | ≤ 30 KB raw, no request, no script | 9.5 KB raw, 6.4 KB gzip |
 | Loop playing cost | ≤ 5 ms main thread per 8 s at 4× CPU; no per-frame decode | 2 ms; 0 ms decode, 0 ms paint (below) |
 | Live 3D model | not shipped | see "No live 3D model" above |
 | Build time (dev PC, Cycles CPU) | — | stills 30 to 75 s each, loop frames 4.6 to 8.1 s each; the whole set about 25 minutes |
@@ -724,7 +738,7 @@ small drawing in one colour. The logo is the heading mark plus the LANDAS wordma
 | Place | Size | Pose and motion | Rule |
 |---|---|---|---|
 | App icon, favicon, notifications | 16–512 | heading, static; small drawing below 24 px | must pass a 16 px squint test |
-| Splash and loading | 96 | resting; breathing | gone the moment the app is ready; never held for show |
+| Splash and loading | 104 × 63 | resting; breathing | pure HTML/CSS in index.html; appears only after 400 ms; gone when the app renders; never held for show |
 | Onboarding (each step) | 120 | awake (eye dot), blinks; a single nod when a step is done | one figure per screen; the step's words carry the meaning |
 | Empty states (no saved places, no downloads, no reports nearby, no search match) | 80 | sleeping, small "z z z" | always next to one plain line and one action |
 | "Why?" panels | 32 | resting, static | beside the first sentence; never in "More info" |
@@ -808,7 +822,7 @@ pads with breakable words and holds at 360 px with no clipped string.
 
 ## 17. Decisions left to later tasks (owners named)
 
-- The mascot is settled as a matte Blender render (rendered mascot, section 15). The logo, the `<Turtle>` player that
+- The mascot is settled as a matte Blender render (rendered mascot, section 15). The logo and app icons are built from it (`docs/brand/logo/`). The `<Turtle>` player that
   plays the loops from `src/ui/mascot/pawikan.json` and the 2.5D brand renders build from sections 6 and
   15 and the assets in `src/ui/mascot/`; the flat glyphs are done.
 - Exact haptic timings and prompt lead times are starting values; the persona walkthroughs with blind walkers confirm

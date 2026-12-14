@@ -5,6 +5,115 @@
 
 ## 2026-12-14
 
+**Static data published to GitHub Pages: one workflow, one full version, archives served as `.gz`, first runner measurements.**
+*Choice.* `.github/workflows/data.yml` (formerly `data-build.yml`, renamed and extended, so there is exactly one weekly build)
+runs Sundays 19:17 UTC and on `workflow_dispatch`: tests, OSM extract, graph, tiles and packs, then
+`scripts/publish-site.mjs` assembles `_site/` and checks it, `upload-pages-artifact` + `deploy-pages` (both pinned by
+commit SHA) publish it, and `scripts/data-check.mjs` (`npm run data:check`) fetches the live URL. Data is never committed.
+Live: https://afkden.github.io/landas2/ with `latest.json` -> `data/v{n}/` (`n` = manifest `data_version`).
+*Published* (Decision of 2026-12-14): `basemap`, `pedestrian`, `flood` archives, `graph/` (tiles.json + 4,417 tiles),
+`coverage.json`, `search/` when built, `packs/index.json`, 36 `packs/{id}.json`, `manifest.json`; about 611 MB of 1 GB. Per-pack
+archives (283.7 MB) stay in the workflow artifact `landas-data-<run>` (7 days).
+*Failed build never replaces the last good version.* (1) the `deploy` job `needs: build`, so any failed step (tests, extract MD5,
+graph, `pmtiles verify`, size, SHA-256 against the manifest, pack manifest cross-checks, budgets) means no deploy and Pages keeps
+serving the previous deployment (seen in runs 49234890790 and 49237935630: build failed, deploy skipped);
+(2) `publish-site.mjs` reads the live `latest.json` and refuses a `data_version` that does not beat it, and refuses to publish
+blind when the live site cannot be read (checked: the local 202612140228 build is rejected against live 202612140838);
+(3) `concurrency: data-publish` without cancel-in-progress, so two runs cannot interleave.
+*Versions kept: one.* A full version is about 611 MB and Pages allows 1 GB, so a second full version does not fit; each deploy
+replaces the previous `data/v{n}/` folder, and `latest.json` carries `previous.data_version`. Clients with older packs must fall back to
+`latest.json`. Rejected: keeping two versions (over the limit), a second Pages repo (owner account, splits CORS origins), R2 (owner account).
+*Pages per-file limit.* The official limits page states only 1 GB per site, 10 min deploy timeout, 100 GB/month soft bandwidth, and
+no per-file limit; the 100 MB figure is the git push limit and does not apply to a workflow deployment. Measured: a 311 MB file
+deploys and serves ranges. *But:* Pages compresses responses of unknown file types (`application/octet-stream`, which is what
+`.pmtiles` gets) when the browser sends `Accept-Encoding: gzip`, and byte ranges then address the compressed stream, so PMTiles
+reads from a browser would be corrupt (`basemap.pmtiles` came back as `Content-Encoding: gzip`, 307,499,659 B instead of
+311,240,155 B; a ranged read failed with `Z_DATA_ERROR`). Probe on the live site (3 MB files): compressed = `.pmtiles .bin .dat .br .pbf
+.sqlite .pmt .tiles .wasm`; not compressed = `.gz .zip .png .mp4 .pdf .jar .7z .bz2 .xz`. **Fix: the three national archives are
+published as `basemap.pmtiles.gz`, `pedestrian.pmtiles.gz`, `flood.pmtiles.gz`** (served as `application/gzip`, raw bytes, `Accept-Ranges:
+bytes`, 206). The app must take archive URLs from `latest.json` (`archives.basemap|pedestrian|flood`, `archive_suffix`), never build
+`*.pmtiles` names. `manifest.json` still lists the logical names and the real bytes/SHA-256 of the files. Graph tiles are `.bin` and
+Pages compresses them again on the fly (they are already gzip); browsers undo that layer transparently, then the app's
+`DecompressionStream` reads the inner gzip. Whole-file fetches only, so this is harmless; do not range-read them.
+*Other measured Pages behaviour:* `Access-Control-Allow-Origin: *` on all files; `Accept-Ranges: bytes`; `Cache-Control: max-age=600`;
+weak ETag; `OPTIONS` answers **405**, so a request must be a plain GET with only a `Range` header (CORS-safelisted; the pmtiles
+library does not send `If-Match`, see its source). Adding any custom header to data fetches would fail on Pages.
+*Secrets scan before going public:* gitleaks 8.30.1 (SHA-256 `d29144de...` verified against the release checksums), `git` mode over all
+115 commits (`--all`): 1 hit, a public Mapbox `pk.` token inside a third-party NOAH front-end bundle that was committed under
+`data/build/research-B/` (commit ece73bb) and later removed; not ours, and public by design (kept in history; a history rewrite would
+remove it). `dir` mode over the working tree: 20 hits, all in git-ignored local files (`.env.local`, `.neon/credentials.json`,
+`.impeccable/questions/seeds/`, `pipeline/.venv`, `pipeline/tools`); none tracked (`git ls-files` empty, `git log --all -- .env.local` empty).
+Repo made public 2026-12-14 and Pages enabled with the Actions source.
+*First real runner numbers (ubuntu-latest, 4 vCPU, 15 GB RAM, 145 GB disk, 87 GB free at start; correct tiles's 14 GB figure):*
+final run 49245162761: **8 min 48 s** end to end (build job 8 m 8 s, deploy job 42 s); earlier green-build run 49242086238 took
+16 min (Geofabrik download 7 m 13 s instead of 2 m 48 s); tiles projected 25-40 min. Steps (run 49245162761): tests 3 s, OSM extract
+download 2 m 48 s (8 parallel ranges + MD5), graph 2 m 38 s, tiles + packs 1 m 53 s (basemap 7 s, pedestrian 126 s in the earlier run,
+flood 42 s, packs 4 s), assemble + checks 4 s, artifact uploads 7 s + 20 s, deploy 27 s, live check 9 s. Disk (`df`): used 58 G before,
+61 G after the build, so **about 3 GB net** (data/raw 589 MB, data/build/tiles 804 MB, graph 88 MB, `_site` 621 MB); the in-run
+peak was not sampled (tiles projected 5.2 GB, which stays a safe upper bound). Memory 15 GB, Planetiler heap 6 GB.
+*Problems found and fixed on the way:* the OSM extract from Geofabrik is throttled to 0.35-0.7 MB per connection from runners (one
+connection: 25 min for 617 MB), so `scripts/fetch-pbf.sh` fetches 8 ranges at once and checks MD5 (`/asia/philippines-latest.osm.pbf`
+now 301-redirects to `/asia/philippines/`); gzip header OS byte differed Linux vs Windows, so the committed tile fixture test failed
+on Linux (`graph/fmt.py` now writes byte 255); `maptiles/verify.py` did not strip Planetiler's colour codes on Linux; a workflow
+variable named `PLANETILER_VERSION` was read by Planetiler as `--version` (renamed `PT_VERSION`); the first curl had no retry.
+*Not decided here:* openstreetmap.fr serves a 710 MB Philippines extract at 17 MB/s (different clip, not the data graph was
+measured on); not used.
+*Sources (all accessed 2026-12-14):* Pages limits https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits ·
+Pages custom workflows https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages ·
+actions/upload-pages-artifact v5.0.0 https://github.com/actions/upload-pages-artifact/releases/tag/v5.0.0 · actions/deploy-pages v5.0.1
+https://github.com/actions/deploy-pages/releases/tag/v5.0.1 · gitleaks 8.30.1 https://github.com/gitleaks/gitleaks/releases/tag/v8.30.1 ·
+Fetch spec, CORS-safelisted request headers (`Range` with a single range)
+https://fetch.spec.whatwg.org/#cors-safelisted-request-header · PMTiles JS source (`If-Match` note) `node_modules/pmtiles/src/index.ts`
+lines 334 and 408 · Geofabrik download page https://download.geofabrik.de/asia/philippines.html · live probes: runs 49241574775
+(compression probe), 49245162761 (final).
+
+**Logo, app icons, favicon and splash: the round 3 render as the mark, an outlined Atkinson wordmark, and a pure-CSS
+splash.**
+
+- **Choice.** The mark is the round 3 matte render in the heading pose (the resting pose for the splash and any
+  companion use); the round 2 vector style named in the original brief is superseded, since the maintainer chose the
+  render. Colour logos embed the render as WebP inside the SVG next to an outlined wordmark (Atkinson Hyperlegible
+  Next ExtraBold, +0.02em) and tagline (Medium); one-colour logos, the monochrome icons and every use from 16 to 24 px
+  use the simple drawing (`pawikan-16.svg` geometry). Tagline: "Find a way that fits you". App icons are placed by the
+  turtle's smallest enclosing circle: maskable at 32% (safe zone 40%; it was about 36%, and the review found the paddle
+  tips too close), "any" at 44%, Apple 180 opaque at 38%. Android adaptive layers at 108 dp with the turtle 62 dp across
+  inside the 66 dp safe zone, foreground without the soft shadow, plus a monochrome layer for Android 13 themed icons.
+  A manifest `monochrome` icon, `favicon.ico` beside `favicon.svg`. Icons are kept out of the service-worker precache.
+  The splash is inline HTML/CSS inside `#root`, painted before any script and replaced by React's first render.
+  Everything is rebuilt by `node pipeline/brand/build-logo.mjs` from committed files and checked by
+  `node scripts/check-icons.mjs`.
+- **Why.** One turtle everywhere, the one the maintainer picked. Outlined type keeps the logo independent of web fonts.
+  The enclosing-circle placement makes the safe-zone margin exact instead of eyeballed. Android asks for 48 to 66 dp
+  logos, clean edges and no outline shadow. Precaching icons costs every first visitor ~78 KB for files the browser
+  only fetches at install. A CSS-only splash inside `#root` cannot block the app: nothing waits for it and nothing has
+  to remove it.
+- **Measured.** Mark raster 256 px tall: AVIF 5.1 KB, WebP 12.7 KB, PNG 14.5 KB → WebP (AVIF fails silently in Safari
+  < 16.4 and many design tools; the logo is not on the first-paint path). Logo SVGs: colour 25.5–25.9 KB (compact
+  18.8–19.1 KB), one-colour 9.3 KB / 2.6 KB. Icons: 192 any 7.0 KB, 512 any 34.8 KB, maskable 5.0 / 23.5 KB (turtle reach
+  31.8% / 31.9%), Apple 5.0 KB, monochrome 2.9 KB; palette quantisation mean error 0.6–0.7 / 255 (unquantised PNGs ~3.5×
+  larger). Favicon 706 B SVG, 3.2 KB ICO. Android xxxhdpi foreground 6.4 KB, background 16.4 KB, monochrome 1.9 KB.
+  Splash 9.5 KB raw / 6.4 KB gzip; in Chromium at 1.6 Mbps, 150 ms RTT, 4× CPU, no cache, 7 alternating runs with the
+  real React 19 runtime: ground painted at ~230 ms vs ~1,560 ms without the splash; the app's first render moved by
+  -29 to +18 ms (medians over six sessions), inside the 50–80 ms run-to-run spread; splash gone in every run.
+- **Sources (read 2026-12-14).** Android Developers, Adaptive icons,
+  https://developer.android.com/develop/ui/views/launch/icon_design_adaptive (108 dp layers, 72 dp visible, 66 dp safe
+  zone, logo 48–66 dp, monochrome layer for themed icons, no outline shadows). W3C Web Application Manifest, Working
+  Draft 2026-12-04, https://www.w3.org/TR/appmanifest/ (`purpose` any / maskable / monochrome; safe zone a centred
+  circle of radius 40%). web.dev, Maskable icons, https://web.dev/articles/maskable-icon. Apple, Safari Web Content
+  Guide, Configuring Web Applications,
+  https://developer.apple.com/library/archive/documentation/AppleApplications/Reference/SafariWebContent/ConfiguringWebApplications/ConfiguringWebApplications.html
+  (`apple-touch-icon`, 180 × 180). Apple HIG, App icons,
+  https://developer.apple.com/design/human-interface-guidelines/app-icons (square artwork; the system masks the
+  corners). Atkinson Hyperlegible Next, googlefonts/atkinson-hyperlegible-next @ 7925f50f (2025-02-21), SIL OFL 1.1,
+  https://openfontlicense.org/.
+- **Rejected.** A fully vector logo in the round 2 style (superseded by the maintainer's pick). AVIF or PNG for the logo mark
+  (compatibility / size, above). Keeping the rendered mascot placement of the maskable turtle (too close to the safe circle).
+  Precaching or further squeezing the icons with a new native optimiser (no app-local tool installed; exclusion saves
+  more). Taglines "Walk your way" (idiom; says nothing) and "Safe walking for everyone" (safety claim, banned by VOICE
+  9.2); "Accessible walking navigation" (a category label with a technical word). A splash that shows at once (flashes
+  on fast starts; VOICE 8.8 says show nothing extra under a second), one that fetches its image (no turtle offline on
+  first install, an extra request), and one removed by script (could be forgotten or delay).
+
 **Map home: Map glyphs: self-hosted SDF PBFs generated from the pinned Atkinson Hyperlegible Next TTFs.**
 
 - **Choice.** `scripts/build-glyphs.mjs` downloads the three TTFs (Regular, SemiBold, Italic) from
@@ -601,10 +710,10 @@ silhouettes are rejected. The style is soft volume like modern 3D-style icons: g
 shell and head, subtle shading and rim light, a soft contact shadow, a friendly three-quarter view, keeping round 1's
 calm, sleepy, rounded feel. *Plan:* mascot sketches closes as round 1 (flat drafts kept, best concepts named). art research scouts and
 vets character, logo, 2.5D icon and SVG-illustration skills (the maintainer's leads plus wider search) and adds the
-Blender toolchain. vector mascot makes round-2 drafts **both** ways, a scripted headless Blender 5.2 render (already
+Blender toolchain. Round 2 compares drafts **both** ways, a scripted headless Blender 5.2 render (already
 installed at `C:/Program Files/Blender Foundation/Blender 5.2/blender.exe`, run only with the isolated profile per
 `registry/coexistence.json`, as Keylotl did) and layered gradient vector art, and picks by how they read at 16 px,
-app-icon and marker sizes. logo, icons icons and animation animations now wait for vector mascot and use the 2.5D style. Icons
+app-icon and marker sizes. logo, icons icons and animations now wait for vector mascot and use the 2.5D style. Icons
 keep a simplified 16 px variant for legibility. No paid key or account needed so far. art research was stopped at the usage
 limit and must be restarted.
 
@@ -634,9 +743,9 @@ gentle animations in an airy UI) and copies none of its design. It appears on th
 empty states, onboarding, arrival, and as the plain-words guide in the "Why?" panel. It stays out of the way during
 navigation. *Applied:* the design incorporates the brand feel into DESIGN.md: a
 mascot section with personality, shape language shared with icons, colour tokens, a placement map, motion rules and a
-reduced-motion/CPU budget, plus an icon-set spec. *Tasks added:* mascot sketches mascot research, five or more original drafts,
-pick and refine, with a drafts page kept in the repo for the maintainer; logo and app icons; animation animations and the
-`<Turtle>` component; icons matching icon set and map sprites. The screens that use them wait for them: map home waits for icons, onboarding/profiles and
+reduced-motion/CPU budget, plus an icon-set spec. *Tasks added:* mascot research, five or more original drafts,
+pick and refine, with a drafts page kept in the repo for the maintainer; logo and app icons; animations and the
+`<Turtle>` component; matching icon set and map sprites. The screens that use them wait for them: map home waits for icons, onboarding/profiles and
 plan for the mascot, offline/PWA for the icons. Onboarding, which no task owned, is now part of profiles. *Tools:* the
 mascot, logo and icons are **hand-built SVG**: crisp at 16 px and as a map marker, a few KB, themeable with design
 tokens. The `asset-forge` skill guides the SVG kit work, Playwright renders and screenshots drafts at real sizes, and
@@ -659,8 +768,7 @@ route cards show a plain name, time, distance and one headline reason; the passa
 behind "Why?". The fit score stays internal for ranking. Every UI task (map, profiles–trust) now covers AC30 with the
 same acceptance line. Every review and walkthrough task (review, polish, tests, first walkthrough, second walkthrough, release evidence) treats clutter and
 jargon as bugs. The design now includes the principle, a disclosure pattern,
-coverage wording and a banned-words list. *Added:* language review scouts, vets and installs UX-writing and plain-language
-skills (none were installed). voice has the creative director write `docs/VOICE.md` (voice and tone, say-this-not-that,
+coverage wording and a banned-words list. *Added:* Review of plain-language and UX writing guidance. The writing guide in `docs/VOICE.md` (voice and tone, say-this-not-that,
 errors, empty states, emergencies, brand-name glosses, voice-prompt wording) plus the banned-terms list the AC30 test
 uses; the first UI tasks wait for it. *Rejected:* a confidence percentage or score badge anywhere on walker screens.
 Honesty about data (constraint 9) is kept through plain words instead.

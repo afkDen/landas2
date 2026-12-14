@@ -15,8 +15,8 @@ licensed CC BY 4.0. Rules: `DESIGN.md` §15; research and drafts: `docs/brand/ma
 | Loop strips | same, `--draft B --loop {breathe,sleep,blink,nod,lift}` | same, 32 samples, 384 px frames, cropped to 240 px; one strip per loop per theme | `src/ui/mascot/pawikan-{loop}-{theme}-sprite.{avif,webp}` | AVIF 11.0–33.3 KB; WebP 13.5–54.3 KB each (decoded 0.9–2.7 MB) | lazy-loaded loops, stepped by CSS `steps()` (animation player) |
 | Mascot manifest | `build-mascot-v3.mjs` | same | `src/ui/mascot/pawikan.json` | 1,867 B | files, sizes, frames, per-frame ms, repeat and reduced-motion rules for the animation player |
 | Small drawing (16–24 px) | D render's figure and shell masks (`--mask`), ellipses fitted by image moments | same | `src/ui/mascot/pawikan-16.svg` | 739 B / 334 B | any mascot use below 24 px; themed by `--pw16-body` / `--pw16-shell` when inline; documented flat exception |
-| Favicon | same drawing, light and `prefers-color-scheme: dark` tones | same | `public/favicon.svg` | 789 B | browser tab |
-| PWA icons | D light render on the pale ground | same (palette PNG) | `public/icons/icon-192.png`, `icon-512.png`, `icon-512-maskable.png` | 7.1 KB, 31.2 KB, 23.6 KB | web app manifest; small enough to precache |
+| Favicon | the small drawing (`src/ui/mascot/pawikan-16.svg`), light and `prefers-color-scheme: dark` tones | `node pipeline/brand/build-logo.mjs` (sharp) | `public/favicon.svg`, `public/favicon.ico` (16, 32, 48) | 706 B; 3.2 KB | browser tab |
+| PWA and Apple icons | heading render (`pawikan-heading-light-512.png`) on the pale ground; one-colour drawing for monochrome | same (palette PNG, smallest lossless re-encode) | `public/icons/icon-{192,512}.png`, `icon-{192,512}-maskable.png`, `icon-monochrome-512.png`, `apple-touch-icon.png` | 7.0, 34.8 / 5.0, 23.5 / 2.9 / 5.0 KB | web app manifest, iOS home screen; not precached |
 | Loop comparison and measurements | the strips above | same; `node pipeline/brand/measure-mascot-loops.mjs` (Playwright, 4× CPU throttle); `node pipeline/brand/shoot-drafts-v3.mjs` | `docs/brand/mascot/drafts-v3/final/` (`*-strip.png`, `*-light-animated.webp`, `numbers.json`, `loop-cost.json`, `reduced-motion.json`) | 400 KB total | evidence only, not shipped |
 | Round 3 drafts and final page | `docs/brand/mascot/drafts-v3/index.html` | `node pipeline/brand/shoot-drafts-v3.mjs` | `docs/brand/mascot/drafts-v3/v3-{1440,390}-*.png` | — | evidence for visual review |
 | Round 2 shipped files (superseded) | `pipeline/brand/pawikan-svg.mjs` | `build-mascot-v2.mjs` (now refuses without `--force`) | `docs/brand/mascot/drafts-v2/superseded/` | as recorded in vector mascot | record only |
@@ -24,6 +24,19 @@ licensed CC BY 4.0. Rules: `DESIGN.md` §15; research and drafts: `docs/brand/ma
 | Round 2 Blender renders | `pipeline/brand/pawikan_blender.py` | Blender 5.2 headless, isolated profile, Cycles CPU 64 samples + denoise, 512 px, 12–15 s each (command at the top of the script) | `docs/brand/mascot/drafts-v2/render/r-{rest,icon}-{light,dark,lowglare}.png` | 158–173 KB each | drafts page and lighting reference only, not shipped |
 | Drafts page screenshots | `docs/brand/mascot/drafts-v2/index.html` | `node pipeline/brand/shoot-drafts-v2.mjs` (own static server, Playwright) | `docs/brand/mascot/drafts-v2/v2-{1440,390}-*.png` | — | evidence for the maintainer |
 | Round 1 (flat, superseded) | `docs/brand/mascot/build-mascot.mjs` | `node docs/brand/mascot/build-mascot.mjs` | `docs/brand/mascot/drafts/*.svg` | 0.5–1.6 KB each | record only |
+
+## Logo, Android icon and splash
+
+Licence: original LANDAS art, CC BY 4.0 (as the mascot). Wordmark outlines from Atkinson Hyperlegible Next (SIL OFL 1.1),
+pinned commit 7925f50f, hash-checked. Rules: `docs/brand/logo/README.md`.
+
+| Asset | Source | Tool | Output | Size | Used in |
+|---|---|---|---|---|---|
+| Logo, colour (light, dark, low glare; with and without tagline) | heading render + outlined wordmark and tagline | `node pipeline/brand/build-logo.mjs` (sharp, `pipeline/brand/logo-font.mjs`) | `docs/brand/logo/logo-{light,dark,lowglare}[-compact].svg` | 25.5–25.9 KB / 18.8–19.1 KB (WebP mark inside) | About, README, LGU console rail, press |
+| Logo, one colour | small drawing + outlined type | same | `docs/brand/logo/logo-mono[-compact].svg`, `mark-mono.svg` | 9.3 / 2.6 / 0.9 KB | single-colour uses, print |
+| Android adaptive icon | heading render (foreground, no shadow), pale ground (background), one-colour drawing (monochrome) | same | `docs/brand/logo/android/res/mipmap-*/ic_launcher_{foreground,background,monochrome}.png`, `ic_launcher.png`, `mipmap-anydpi-v26/ic_launcher.xml` | xxxhdpi 6.4 / 16.4 / 1.9 / 7.0 KB | Android wrapper (copy `res/`) |
+| Splash | resting render (AVIF 2x, inline) + outlined wordmark | same | `docs/brand/logo/splash-snippet.html` (pasted into `index.html`) | 9.5 KB raw, 6.4 KB gzip | first paint |
+| Logo sheet and evidence | all of the above | `node pipeline/brand/build-logo-sheet.mjs`; `node pipeline/brand/shoot-logo.mjs` | `docs/brand/logo/index.html`, `shots/*.png`, `splash-timing.json`, `numbers.json` | — | evidence |
 
 ## Icon set
 

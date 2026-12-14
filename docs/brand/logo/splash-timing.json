@@ -1,0 +1,148 @@
+{
+ "conditions": "Chromium (Playwright), 390x844 @2x, 150 ms latency, 1.6 Mbps down, 4x CPU slowdown, cache disabled, 7 runs each, alternating; the app is React 19 from node_modules (218233 bytes, uncompressed)",
+ "reducedMotion": {
+  "animations": 0,
+  "opacity": "1"
+ },
+ "summary": {
+  "splash": {
+   "firstPaintMedian": 232,
+   "fcpMedian": 1564,
+   "mountedMin": 1501.7000000029802,
+   "mountedMax": 1558.1000000014901,
+   "mountedMedian": 1541.7,
+   "htmlBytes": 10280,
+   "splashGoneEveryRun": true,
+   "rootOnlyAppEveryRun": true
+  },
+  "baseline": {
+   "firstPaintMedian": 1568,
+   "fcpMedian": 1568,
+   "mountedMin": 1534.7999999970198,
+   "mountedMax": 1563.1000000014901,
+   "mountedMedian": 1546.4,
+   "htmlBytes": 520,
+   "splashGoneEveryRun": true,
+   "rootOnlyAppEveryRun": true
+  }
+ },
+ "mountDelayMs": -4.7,
+ "runs": {
+  "splash": [
+   {
+    "fcp": 1548,
+    "fp": 228,
+    "mounted": 1529.5,
+    "splashGone": true,
+    "rootChildren": 1,
+    "htmlBytes": 10280
+   },
+   {
+    "fcp": 1552,
+    "fp": 236,
+    "mounted": 1528.7999999970198,
+    "splashGone": true,
+    "rootChildren": 1,
+    "htmlBytes": 10280
+   },
+   {
+    "fcp": 1584,
+    "fp": 236,
+    "mounted": 1558.1000000014901,
+    "splashGone": true,
+    "rootChildren": 1,
+    "htmlBytes": 10280
+   },
+   {
+    "fcp": 1572,
+    "fp": 228,
+    "mounted": 1551.3000000044703,
+    "splashGone": true,
+    "rootChildren": 1,
+    "htmlBytes": 10280
+   },
+   {
+    "fcp": 1524,
+    "fp": 232,
+    "mounted": 1501.7000000029802,
+    "splashGone": true,
+    "rootChildren": 1,
+    "htmlBytes": 10280
+   },
+   {
+    "fcp": 1564,
+    "fp": 228,
+    "mounted": 1543.7000000029802,
+    "splashGone": true,
+    "rootChildren": 1,
+    "htmlBytes": 10280
+   },
+   {
+    "fcp": 1580,
+    "fp": 232,
+    "mounted": 1541.6999999955297,
+    "splashGone": true,
+    "rootChildren": 1,
+    "htmlBytes": 10280
+   }
+  ],
+  "baseline": [
+   {
+    "fcp": 1568,
+    "fp": 1568,
+    "mounted": 1546.3999999985099,
+    "splashGone": true,
+    "rootChildren": 1,
+    "htmlBytes": 520
+   },
+   {
+    "fcp": 1588,
+    "fp": 1588,
+    "mounted": 1563.1000000014901,
+    "splashGone": true,
+    "rootChildren": 1,
+    "htmlBytes": 520
+   },
+   {
+    "fcp": 1560,
+    "fp": 1560,
+    "mounted": 1540.6000000014901,
+    "splashGone": true,
+    "rootChildren": 1,
+    "htmlBytes": 520
+   },
+   {
+    "fcp": 1572,
+    "fp": 1572,
+    "mounted": 1549.1000000014901,
+    "splashGone": true,
+    "rootChildren": 1,
+    "htmlBytes": 520
+   },
+   {
+    "fcp": 1556,
+    "fp": 1556,
+    "mounted": 1534.7999999970198,
+    "splashGone": true,
+    "rootChildren": 1,
+    "htmlBytes": 520
+   },
+   {
+    "fcp": 1560,
+    "fp": 1560,
+    "mounted": 1538.6999999955297,
+    "splashGone": true,
+    "rootChildren": 1,
+    "htmlBytes": 520
+   },
+   {
+    "fcp": 1572,
+    "fp": 1572,
+    "mounted": 1552.6999999955297,
+    "splashGone": true,
+    "rootChildren": 1,
+    "htmlBytes": 520
+   }
+  ]
+ }
+}

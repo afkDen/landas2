@@ -1,10 +1,10 @@
-// T051: build the round 3 pawikan (matte Blender render) from scratch: renders, stills, loops, icons, small drawing.
+// rendered mascot: build the round 3 pawikan (matte Blender render) from scratch: renders, stills, loops, icons, small drawing.
 // Run from the app root:
 //   node pipeline/brand/build-mascot-v3.mjs            # render (headless Blender, isolated profile) and encode
-//   node pipeline/brand/build-mascot-v3.mjs --encode   # encode only, from the render cache in .factory/tmp/mascot-v3
+//   node pipeline/brand/build-mascot-v3.mjs --encode   # encode only, from the render cache in data/build/mascot-v3
 //   node pipeline/brand/build-mascot-v3.mjs --resume   # render only what the cache is missing (an interrupted run), then encode
-// Blender runs only headless with --factory-startup and BLENDER_USER_RESOURCES=.factory/blender-profile.
-// Encoding uses sharp (pinned devDependency). Outputs: src/ui/mascot/, public/icons/, public/favicon.svg, and the
+// Blender runs only headless with --factory-startup and BLENDER_USER_RESOURCES=data/build/blender-profile.
+// Encoding uses sharp (pinned devDependency). Outputs: src/ui/mascot/ and the
 // loop measurements in docs/brand/mascot/drafts-v3/final/ (strips, animated WebP for comparison, numbers.json).
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync, readFileSync, existsSync, statSync, rmSync, readdirSync } from 'node:fs';
@@ -15,7 +15,7 @@ import sharp from 'sharp';
 const root = process.cwd();
 const BLENDER = 'C:/Program Files/Blender Foundation/Blender 5.2/blender.exe';
 const SCRIPT = 'pipeline/brand/pawikan3_blender.py';
-const CACHE = '.factory/tmp/mascot-v3';
+const CACHE = 'data/build/mascot-v3';
 const OUT = 'src/ui/mascot';
 const FINAL = 'docs/brand/mascot/drafts-v3/final';
 const THEMES = ['light', 'dark', 'lowglare'];
@@ -34,7 +34,7 @@ const have = f => resume && existsSync(f);
 
 function blender(args) {
   const r = spawnSync(BLENDER, ['-b', '--factory-startup', '--python-exit-code', '1', '-P', SCRIPT, '--', ...args], {
-    env: { ...process.env, BLENDER_USER_RESOURCES: resolve(root, '.factory/blender-profile') }, encoding: 'utf8', maxBuffer: 1 << 26,
+    env: { ...process.env, BLENDER_USER_RESOURCES: resolve(root, 'data/build/blender-profile') }, encoding: 'utf8', maxBuffer: 1 << 26,
   });
   const lines = (r.stdout + r.stderr).split('\n').filter(l => /PAWIKAN3|Error|Traceback/.test(l));
   console.log(lines.join('\n'));
@@ -103,7 +103,7 @@ const WEBP = { quality: 84, alphaQuality: 90, effort: 6, smartSubsample: true };
 const bytes = f => statSync(f).size;
 const gz = f => gzipSync(readFileSync(f), { level: 9 }).length;
 
-mkdirSync(OUT, { recursive: true }); mkdirSync(FINAL, { recursive: true }); mkdirSync('public/icons', { recursive: true });
+mkdirSync(OUT, { recursive: true }); mkdirSync(FINAL, { recursive: true });
 const sizes = {};
 const put = async (img, base, fmts) => {
   for (const fm of fmts) {
@@ -148,19 +148,7 @@ for (const [l, spec] of Object.entries(LOOPS)) {
   }
 }
 
-// ---------- app icons (light always; launchers are not ours to theme) ----------
-const ground = (size, radius) => Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}"><defs><radialGradient id="g" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#FAFBF7"/><stop offset="1" stop-color="#DDE3D6"/></radialGradient></defs><rect width="${size}" height="${size}" rx="${radius}" fill="url(#g)"/></svg>`);
-async function icon(size, radius, turtle, file) {
-  const t = await (await frame(`${CACHE}/heading-light.png`, headBox, turtle)).png().toBuffer();
-  const off = Math.round((size - turtle) / 2);
-  const img = sharp(ground(size, radius)).composite([{ input: t, left: off, top: off }]);
-  await img.png({ palette: true, quality: 90, effort: 10, compressionLevel: 9, dither: 0.6 }).toFile(file);
-  numbers.icons[file] = bytes(file);
-}
-await icon(512, 112, 420, 'public/icons/icon-512.png');
-await icon(192, 42, 158, 'public/icons/icon-192.png');
-// maskable: full bleed; the turtle sits inside the central circle of radius 40% (web.dev safe zone)
-await icon(512, 0, 330, 'public/icons/icon-512-maskable.png');
+// App icons, the favicon and the logo are built by pipeline/brand/build-logo.mjs from the committed stills.
 
 // ---------- the simple drawing for 16-24 px, measured from the render ----------
 // A traced outline melts into a blob at 16 px, so the drawing is built from the render's own parts instead: the D pose
@@ -224,14 +212,13 @@ const r1 = v => +v.toFixed(1);
 const svgShapes = shapes.map(s => `<ellipse class="pw16-${s.cls === 's' ? 'shell' : 'body'}" cx="${r1(s.cx * k + ox)}" cy="${r1(s.cy * k + oy)}" rx="${r1(s.a * k)}" ry="${r1(s.b * k)}"${s.ang ? ` transform="rotate(${r1(s.ang)} ${r1(s.cx * k + ox)} ${r1(s.cy * k + oy)})"` : ''}/>`).join('');
 const small = (themed) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">${themed}${svgShapes}</svg>\n`;
 writeFileSync(`${OUT}/pawikan-16.svg`, small(`<style>.pw16-body{fill:var(--pw16-body,#5A8C85)}.pw16-shell{fill:var(--pw16-shell,#2F5E5C)}</style>`));
-writeFileSync('public/favicon.svg', small(`<style>.pw16-body{fill:#5A8C85}.pw16-shell{fill:#2F5E5C}@media (prefers-color-scheme:dark){.pw16-body{fill:#86BCB2}.pw16-shell{fill:#5A948B}}</style>`));
-for (const f of [`${OUT}/pawikan-16.svg`, 'public/favicon.svg']) sizes[f] = bytes(f);
+for (const f of [`${OUT}/pawikan-16.svg`]) sizes[f] = bytes(f);
 numbers.small = { shapes: shapes.length, raw: bytes(`${OUT}/pawikan-16.svg`), gzip: gz(`${OUT}/pawikan-16.svg`) };
 for (const [k, v] of Object.entries(sizes)) if (/pawikan-(rest|heading)/.test(k)) numbers.stills[k.replace(`${OUT}/`, '')] = v;
 if (existsSync(`${CACHE}/pawikan.glb`)) numbers.glb = { bytes: bytes(`${CACHE}/pawikan.glb`), gzip: gz(`${CACHE}/pawikan.glb`) };
 if (existsSync(`${CACHE}/render-log.txt`)) numbers.renderLog = readFileSync(`${CACHE}/render-log.txt`, 'utf8').split('\n').filter(Boolean);
 writeFileSync(`${FINAL}/numbers.json`, JSON.stringify(numbers, null, 1) + '\n');
-// manifest for the player (T048): files per theme, frame size, and per-frame timing in ms
+// manifest for the player: files per theme, frame size, and per-frame timing in ms
 const manifest = {
   licence: '"LANDAS pawikan mascot" by the LANDAS project, licensed CC BY 4.0',
   themes: THEMES, formats: ['avif', 'webp'],
