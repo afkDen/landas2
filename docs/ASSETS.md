@@ -3,20 +3,23 @@
 > One row per shipped or reference asset: source → tool → output → size → licence. Rebuild commands run from the app
 > root. The rendered mascot supersedes the vector version.
 
-## Mascot (pawikan, 2.5D, vector mascot)
+## Mascot (pawikan, matte render, rendered mascot)
 
 Licence for every row: original LANDAS art, **CC BY 4.0**. Attribution: "LANDAS pawikan mascot" by the LANDAS project,
 licensed CC BY 4.0. Rules: `DESIGN.md` §15; research and drafts: `docs/brand/mascot/README.md`.
 
 | Asset | Source | Tool and command | Output | Size (raw / gzip) | Use |
 |---|---|---|---|---|---|
-| Resting pawikan (character) | `pipeline/brand/pawikan-svg.mjs` `pahinga()` | Node, `node pipeline/brand/build-mascot-v2.mjs` | `src/ui/mascot/pawikan-rest.svg` | 3,436 B / 1,139 B | splash, empty states, onboarding, "Why?" (32), arrival; poses by group transforms |
-| Heading pawikan (icon pose) | same, `lakad()` | same | `src/ui/mascot/pawikan-heading.svg` | 3,543 B / 1,129 B | app icon, logo mark, About |
-| 16 px drawing | same, `small16()` | same | `src/ui/mascot/pawikan-16.svg` | 664 B / 368 B | any mascot use below 24 px; documented flat exception |
-| Mascot tokens | same, `THEMES` | same | `src/ui/mascot/pawikan-tokens.css` | 1,436 B / 512 B | `--pw-*` per theme (light, dark/auto, night = low glare) |
-| App icon source | same | same | `src/ui/mascot/app-icon.svg`, `app-icon-maskable.svg` | ~3.8 KB / ~1.2 KB each | sources for the PNGs below and for logo |
-| Favicon | same, `small16({ plate: true })` | same | `public/favicon.svg` | 687 B / 379 B | browser tab |
-| PWA icons | `app-icon*.svg` | same (rasterised in Chromium via Playwright) | `public/icons/icon-192.png`, `icon-512.png`, `icon-512-maskable.png` | 33 KB, 174 KB, 142 KB | web app manifest; currently precached by the service worker (logo: shrink or exclude) |
+| Resting pawikan stills (B, the character) | `pipeline/brand/pawikan3_blender.py` `--draft B` | Blender 5.2 headless, isolated profile, Cycles CPU 64 samples + denoise, 768 px; encoded by `node pipeline/brand/build-mascot-v3.mjs` (sharp) | `src/ui/mascot/pawikan-rest-{light,dark,lowglare}-{64,128,256}.{avif,webp}`, PNG at 256 | AVIF 1.1 / 1.9 / 3.4 KB; WebP 1.4 / 3.1 / 6.7 KB; PNG 7.3–7.7 KB | splash, empty states, onboarding, "Why?" (32), offline, About; the reduced-motion still |
+| Heading pawikan stills (D, the icon pose) | same, `--draft D` | same, 1024 px | `src/ui/mascot/pawikan-heading-{theme}-{64,128,256,512}.{avif,webp}`, PNG at 512 | AVIF 1.4 / 2.3 / 4.3 / 8.2 KB; WebP 2.2 / 4.7 / 10.1 / 24.3 KB; PNG 36.6–37.9 KB | app icon source, logo mark |
+| Loop strips | same, `--draft B --loop {breathe,sleep,blink,nod,lift}` | same, 32 samples, 384 px frames, cropped to 240 px; one strip per loop per theme | `src/ui/mascot/pawikan-{loop}-{theme}-sprite.{avif,webp}` | AVIF 11.0–33.3 KB; WebP 13.5–54.3 KB each (decoded 0.9–2.7 MB) | lazy-loaded loops, stepped by CSS `steps()` (animation player) |
+| Mascot manifest | `build-mascot-v3.mjs` | same | `src/ui/mascot/pawikan.json` | 1,867 B | files, sizes, frames, per-frame ms, repeat and reduced-motion rules for the animation player |
+| Small drawing (16–24 px) | D render's figure and shell masks (`--mask`), ellipses fitted by image moments | same | `src/ui/mascot/pawikan-16.svg` | 739 B / 334 B | any mascot use below 24 px; themed by `--pw16-body` / `--pw16-shell` when inline; documented flat exception |
+| Favicon | same drawing, light and `prefers-color-scheme: dark` tones | same | `public/favicon.svg` | 789 B | browser tab |
+| PWA icons | D light render on the pale ground | same (palette PNG) | `public/icons/icon-192.png`, `icon-512.png`, `icon-512-maskable.png` | 7.1 KB, 31.2 KB, 23.6 KB | web app manifest; small enough to precache |
+| Loop comparison and measurements | the strips above | same; `node pipeline/brand/measure-mascot-loops.mjs` (Playwright, 4× CPU throttle); `node pipeline/brand/shoot-drafts-v3.mjs` | `docs/brand/mascot/drafts-v3/final/` (`*-strip.png`, `*-light-animated.webp`, `numbers.json`, `loop-cost.json`, `reduced-motion.json`) | 400 KB total | evidence only, not shipped |
+| Round 3 drafts and final page | `docs/brand/mascot/drafts-v3/index.html` | `node pipeline/brand/shoot-drafts-v3.mjs` | `docs/brand/mascot/drafts-v3/v3-{1440,390}-*.png` | — | evidence for visual review |
+| Round 2 shipped files (superseded) | `pipeline/brand/pawikan-svg.mjs` | `build-mascot-v2.mjs` (now refuses without `--force`) | `docs/brand/mascot/drafts-v2/superseded/` | as recorded in vector mascot | record only |
 | Round 2 vector drafts | `pawikan-svg.mjs` | `node pipeline/brand/build-drafts-v2.mjs` | `docs/brand/mascot/drafts-v2/vector/*.svg` | 0.7–3.6 KB each | drafts page only, not shipped |
 | Round 2 Blender renders | `pipeline/brand/pawikan_blender.py` | Blender 5.2 headless, isolated profile, Cycles CPU 64 samples + denoise, 512 px, 12–15 s each (command at the top of the script) | `docs/brand/mascot/drafts-v2/render/r-{rest,icon}-{light,dark,lowglare}.png` | 158–173 KB each | drafts page and lighting reference only, not shipped |
 | Drafts page screenshots | `docs/brand/mascot/drafts-v2/index.html` | `node pipeline/brand/shoot-drafts-v2.mjs` (own static server, Playwright) | `docs/brand/mascot/drafts-v2/v2-{1440,390}-*.png` | — | evidence for the maintainer |

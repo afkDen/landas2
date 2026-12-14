@@ -1,0 +1,111 @@
+{
+ "loop": "breathe",
+ "seconds": 8,
+ "cpuThrottle": 4,
+ "dpr": 2,
+ "medianOf": 3,
+ "still": {
+  "taskMs": 2,
+  "decodeMs": 0,
+  "paintMs": 0,
+  "rasterMs": 0,
+  "runs": [
+   {
+    "taskMs": 8,
+    "decodeMs": 0,
+    "paintMs": 0,
+    "rasterMs": 0
+   },
+   {
+    "taskMs": 2,
+    "decodeMs": 0,
+    "paintMs": 0,
+    "rasterMs": 0
+   },
+   {
+    "taskMs": 2,
+    "decodeMs": 0,
+    "paintMs": 0,
+    "rasterMs": 0
+   }
+  ]
+ },
+ "sprite-avif": {
+  "taskMs": 2,
+  "decodeMs": 0,
+  "paintMs": 0,
+  "rasterMs": 0,
+  "runs": [
+   {
+    "taskMs": 2,
+    "decodeMs": 4,
+    "paintMs": 0,
+    "rasterMs": 0
+   },
+   {
+    "taskMs": 3,
+    "decodeMs": 0,
+    "paintMs": 0,
+    "rasterMs": 0
+   },
+   {
+    "taskMs": 2,
+    "decodeMs": 0,
+    "paintMs": 0,
+    "rasterMs": 0
+   }
+  ]
+ },
+ "sprite-webp": {
+  "taskMs": 2,
+  "decodeMs": 0,
+  "paintMs": 0,
+  "rasterMs": 0,
+  "runs": [
+   {
+    "taskMs": 2,
+    "decodeMs": 0,
+    "paintMs": 0,
+    "rasterMs": 0
+   },
+   {
+    "taskMs": 3,
+    "decodeMs": 0,
+    "paintMs": 0,
+    "rasterMs": 0
+   },
+   {
+    "taskMs": 2,
+    "decodeMs": 0,
+    "paintMs": 0,
+    "rasterMs": 0
+   }
+  ]
+ },
+ "anim-webp": {
+  "taskMs": 2,
+  "decodeMs": 15,
+  "paintMs": 0,
+  "rasterMs": 2,
+  "runs": [
+   {
+    "taskMs": 2,
+    "decodeMs": 15,
+    "paintMs": 0,
+    "rasterMs": 2
+   },
+   {
+    "taskMs": 3,
+    "decodeMs": 16,
+    "paintMs": 0,
+    "rasterMs": 2
+   },
+   {
+    "taskMs": 2,
+    "decodeMs": 13,
+    "paintMs": 0,
+    "rasterMs": 2
+   }
+  ]
+ }
+}

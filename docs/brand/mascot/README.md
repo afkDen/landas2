@@ -5,17 +5,75 @@ Design rules: `DESIGN.md` §15 (mascot), §6 (icons), §13 (budget).
 
 ## Status
 
-**Round 2 is the current direction (vector mascot, 2026-12-13).** The pick is **V1. Pahinga, drawn as layered vector**: a
-resting green-turtle-shaped pawikan seen three-quarter from slightly above, eyes closed, settled on a soft contact
-shadow, lit from the upper left with one highlight on the shell and one on the head, a faint cool rim light and gentle
-gradients. The app icon uses the same drawing turned to head up and to the right (V3. Lakad). Final assets are in
-`src/ui/mascot/` and `public/` (icons). Round 1 (flat) stays below as the record.
+**Round 3 is the current direction (rendered mascot, 2026-12-13).** The maintainer picked the Blender render over the round 2 vector
+drawing and asked for it refined: one chunky, rounded, matte turtle in the feel of the Thocci sleepy cat (feel only).
+The final design uses **B. Pahinga** as the character, **D. Lakad** as the app-icon pose, and C's chin-down head for the
+sleeping loop. Final assets are in `src/ui/mascot/` (stills, loop sprites, the small drawing, `pawikan.json`) and
+`public/` (icons, favicon). Rounds 1 and 2 stay below as the record; the round 2 vector files that shipped are kept in
+`drafts-v2/superseded/`.
 
-- Round 2 drafts page: `drafts-v2/index.html`. Open it over http from the app root (it fetches the SVG files), for
-  example `python -m http.server` in `apps/landas2`, then `/docs/brand/mascot/drafts-v2/index.html`.
-- Rebuild: `node pipeline/brand/build-drafts-v2.mjs` (vector drafts), `node pipeline/brand/build-mascot-v2.mjs` (final
-  assets and PNG icons), `node pipeline/brand/shoot-drafts-v2.mjs` (screenshots), and the Blender renders with the
-  command at the top of `pipeline/brand/pawikan_blender.py`.
+- Round 3 drafts and final page: `drafts-v3/index.html` (open it over http from the app root, for example
+  `python -m http.server` in `apps/landas2`, then `/docs/brand/mascot/drafts-v3/index.html`).
+- Rebuild everything: `node pipeline/brand/build-mascot-v3.mjs` (headless Blender renders, then encoding with sharp;
+  `--encode` re-encodes from the render cache, `--resume` renders only what an interrupted run left out), `node pipeline/brand/measure-mascot-loops.mjs` (loop playing cost),
+  `node pipeline/brand/shoot-drafts-v3.mjs` (screenshots). Drafts only: the Blender command at the top of
+  `pipeline/brand/pawikan3_blender.py` and `python pipeline/brand/crop-drafts-v3.py`.
+
+## Round 3 (matte render, rendered mascot)
+
+### The feeling, in one sentence
+
+What creates the Thocci feeling: one simple, heavy, rounded shape that reads from its outline alone, very still, small
+inside a lot of quiet space, with tiny closed eyes and one slow, small sign of life, so it asks nothing of you. (From
+the round 1 look, recorded below; the site was not opened again in round 3, and nothing was captured.) Copied:
+nothing. The turtle's shape comes from green-turtle anatomy, its colours from our tokens, its light from round 2.
+
+### What changed from round 2's render
+
+| Round 2 render (R1) | Round 3 |
+|---|---|
+| Glossy vinyl look: coat on the plates, specular 0.35 | Matte: roughness 0.88, specular 0.12, a little sheen and subsurface, no coat |
+| Seven raised plates that read as spots when small | None (A, C, D) or barely-there soft grooves (B), 5% darker, gone below about 96 px |
+| Separate spheres for head, neck and flippers, with creases | One metaball skin (head, neck, belly, shoulders melt together) and shaped mesh paddles |
+| Two eye arcs, the far one showing as a dot on the head's edge | One closed arc on the camera side; a tiny dot only when awake |
+| Long thin fore-flippers | Stubby, flat paddles that widen to a rounded tip: the "sea" in the silhouette |
+| Contact shadow could pool black | Shadow alpha capped per theme from a shadow-free coverage pass |
+
+### Drafts (all from `pipeline/brand/pawikan3_blender.py`)
+
+| Draft | One line | Verdict |
+|---|---|---|
+| A. Bilog | The chunkiest: tall dome, smallest head, plain shell, short paddles | The most blob-like; at 48 px the short paddles start to read as feet |
+| **B. Pahinga** | Lower, wider dome, barely-there plate grooves, rounder head, longer flat paddles | **The pick (character).** The clearest sea turtle at 48 and 32 px |
+| C. Tulog | Roundest dome, chin on the ground, flippers folded | The sleepiest, but could be any turtle; its head pose became the sleeping loop |
+| **D. Lakad** | B from above and behind, heading up and to the right | **The pick (icon).** Refined after the pick: wider paddles, head pulled in |
+
+Checks on the page: each draft at 192, 96, 48 and 32 px and as a one-colour outline at 48 on light, dark and low
+glare; B beside an empty state, a "Why?" panel and a quiet corner presence with "z z z"; A and C in the empty state;
+D as an app icon and on a home screen; B and D at map-marker size (a size check only). Screenshots:
+`drafts-v3/v3-{1440,390}-*.png`.
+
+Refinements after the pick (visual review): B's grooves softened (they read a little as drawn lines at 192 px), the dark
+render tamed (it was brighter and more saturated than light), D's paddles widened and head pulled in (it read as an
+egg at 48 px).
+
+### Final set (rendered mascot, approved)
+
+- **Stills**: one render per theme (light, dark, low glare) for the resting pose (B, 64/128/256 px) and the heading
+  pose (D, 64 to 512 px), AVIF and WebP, PNG fallback at the largest size. AVIF 1.1 to 8.2 KB each.
+- **Loops**: breathe (12 frames, 4 s), sleep (C's chin-down head on B, 12 frames, 5 s, "z z z" in CSS), blink (4),
+  nod (10, 600 ms), lift (the gentle reaction, 12, 1.2 s); 240 px frames in one strip per loop per theme, stepped by
+  CSS `steps()`. AVIF 11 to 33 KB each, lazy-loaded. Animated WebP was encoded and measured for comparison and lost
+  (bigger, and it decodes every frame): `drafts-v3/final/loop-cost.json`.
+- **Reduced motion**: the still only (checked in Chromium: `drafts-v3/final/reduced-motion.json`).
+- **Small drawing** (16 to 24 px): six ellipses fitted by image moments to the D render's own shell and limb masks,
+  with the head and paddles thickened to survive at 16 px and the tail dropped (a traced outline melted into a blob).
+  334 B gzip. The favicon is the same drawing.
+- **App icons**: D's light render on the pale ground, palette PNG: 192 7.1 KB, 512 31.2 KB, maskable 23.6 KB.
+- **Live 3D**: measured and not used: a glTF of the same turtle (8,000 triangles) is 122.5 KB gzip before any WebGL
+  runtime, more than six times all of one theme's stills.
+- All numbers: `drafts-v3/final/numbers.json`; the page's "Final" section shows them. Screenshots:
+  `drafts-v3/v3-{1440,390}-final*.png` and `v3-390-finalloops-{motion,reduced}.png`.
 
 ## Round 2 (2.5D, vector mascot)
 

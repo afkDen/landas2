@@ -61,7 +61,7 @@ Kerb paint survives inside the system: the "barred" pattern is literally a paint
 palette: the light theme already rests on a pale, low-chroma fibre ground and spends its strong dyes only on meaning, so
 the remaining work is space, not colour. Screens without a map (onboarding, empty states, settings, the "Why?" panel,
 arrival) use generous space (`--s12` to `--s16` between groups, one figure per screen) and the turtle is the only
-illustration in the product. Its shell is drawn as a few counted plates, a quiet echo of the woven grid, and its body
+illustration in the product. Its shell is one soft matte dome with barely-there plate lines, a quiet echo of the woven grid, and its body
 uses its own sea-green token so it never reads as a data state. Adjustments made for this direction: one new token
 family (`--pawikan-*`, section 15) and a rule that non-map screens keep at least 40% empty space; no state, ink or
 surface colour changed, because the light theme is already the airy, calm ground the brief asks for.
@@ -265,29 +265,31 @@ Phone 360x800                         Desktop 1440x900
 ## 6. Icons (icon-set spec)
 
 One icon language for the interface, the map and the mascot: **rounded and soft**, so the icons look like they were
-drawn by the same hand as the turtle (section 15). Since vector mascot the set has **two layers that share one drawing**:
+drawn by the same hand as the turtle (section 15). The set has **two layers that share one silhouette** (rewritten in
+rendered mascot for the matte render):
 
 - **2.5D brand icons** (32 px and up, calm places only): onboarding steps, settings and "More info" tiles, report
-  category tiles (48), empty-state companions, the About page, the logo. Same light and layer stack as the mascot
-  (section 15): radial base gradient lit from the upper left, one soft highlight, a faint cool rim on the lower right,
-  a soft contact shadow; colours from the `--pw-*` tokens plus the meaning colour where the icon carries one
-  (a report tile may use `--luyang` as its base, never as decoration). Drawn on a 96 grid, ≤ 3 KB raw each, no
-  filters, ids prefixed.
-- **Simplified glyphs** (16 to 24 px, and every functional symbol at any size): navigation, buttons, inline icons,
-  state badges, map sprite symbols and guidance turn arrows stay **flat, one colour, outline-first** as specified
-  below, because they carry state colour from the context (`currentColor`) and must read at 16 px. Every 2.5D icon
-  ships with its simplified 16/24 px glyph drawn from the same silhouette; that glyph is the documented flat
-  exception, as with the mascot's 16 px drawing.
+  category tiles (48), empty-state companions, the About page, the logo. They are **headless Blender renders in the
+  mascot's matte style** (section 15): the same soft matte material (high roughness, very low specular, a little
+  sheen), the same light (a very large soft key from the upper left, a soft fill, a gentle cool rim) and a soft
+  contact shadow; one render per theme (light, dark, low glare), shipped as AVIF and WebP at 1x and 2x with a PNG
+  fallback, through the same encode step as the mascot. Simple rounded volumes, almost no detail, no gloss, no
+  outlines. Colours come from the mascot palette plus the meaning colour where the icon carries one (a report tile may
+  use `--luyang` as its base, never as decoration). **icon masters renders these masters**; the 19 icons waiting for one are
+  marked `pending-round-3` in `pipeline/brand/icons-def.mjs`.
+- **Flat glyphs** (16 to 24 px, and every functional symbol at any size): navigation, buttons, inline icons, state
+  badges, map sprite symbols and guidance turn arrows stay **flat, one colour, outline-first** as specified below,
+  because they carry state colour from the context (`currentColor`) and must read at 16 px. icons made them: every 2.5D
+  icon has its flat 16/24 px glyph drawn from the same silhouette, the documented flat exception, as with the
+  mascot's small drawing.
 
-**Base set: Tabler Icons** (MIT, https://github.com/tabler/tabler-icons, pin a 3.x release), tree-shaken as inline
-SVG. Chosen because its round 2 px stroke already matches the soft shape language, and it has the accessibility and
-transport glyphs (wheelchair, stairs, elevator, bus-stop) that Lucide lacks; Material Symbols was rejected for its
-filled default and heavier font delivery. Names to use: `search`, `current-location`, `stack-2`, `wheelchair`,
-`stairs`, `elevator`, `escalator`, `bulb` / `bulb-off`, `umbrella`, `alert-triangle`, `share`, `phone`, `home`,
-`first-aid-kit`, `train`, `bus-stop`, `download`, `settings`, `volume`, `device-mobile`, `map-pin`, `camera`, `x`,
-`chevron-*`, `moon`, `sun`, `bench`, `droplet`, `toilet-paper` (replaced by our own accessible-toilet glyph).
+**Our own glyphs, no base set.** All 67 glyphs are original drawings on one 24 grid, from one definition file
+(`pipeline/brand/icons-def.mjs`), chunky and rounded so they sit beside the matte pawikan. One hand for every LANDAS
+glyph keeps the set consistent and needs no icon dependency (the earlier plan to start from a third-party set was
+dropped; reason in the icons entry of `docs/DECISIONS.md`). The 16 px master is the same drawing at a heavier stroke with
+the parts marked `x16` dropped, so the two sizes never drift.
 
-**Construction rules** (base set and every custom glyph):
+**Construction rules** (every glyph):
 
 | Rule | Value |
 |---|---|
@@ -300,7 +302,7 @@ filled default and heavier font delivery. Names to use: `search`, `current-locat
 | Sizes in UI | 16 (inline with 14 px captions only), 20 (inline with 16–18 px text), 24 (default), 32 (rail, tiles), 48 (report category tiles), 64 (guidance turn glyph) |
 | Never | emoji, two-tone duotone, gradients or drop shadows **on the flat glyphs** (the 2.5D layer above is the only place for gradients), text inside icons, icons without a visible or `aria-label` |
 
-**LANDAS custom kit** (drawn in the icon-set task icons, CC0 for the flat glyphs, CC BY 4.0 for the 2.5D brand icons like the mascot, in `src/icons/landas/`; the 2.5D masters come from one build script in `pipeline/brand/`): `state-fits` (circle + check),
+**LANDAS glyphs** (icons; CC0 for the flat glyphs, CC BY 4.0 for the 2.5D brand renders like the mascot). They live in `src/ui/icons/`: `sprite.svg` (the inline sprite) plus the 16 and 24 px glyphs in `glyphs/` and `manifest.json`; the 2.5D renders come from `pipeline/brand/`. The set includes: `state-fits` (circle + check),
 `state-blocked` (rounded square + bar), `state-unknown` (dashed circle + ?), `checked-partly` (half-filled circle),
 `report-open` (outline triangle), `report-confirmed` (filled triangle), `curb-high`, `curb-ramp`, `ramp`,
 `crossing-signal`, `crossing-unmarked`, `tactile-paving`, `footbridge-stairs`, `covered-walkway`, `flood-map`,
@@ -590,10 +592,10 @@ Target: a mid-range Android (4× CPU throttle, slow 4G) reaches a usable map in 
 | Map sprite | ≤ 40 KB | SDF @1x + @2x, one colour, tinted in the style |
 | Glyph PBFs | ≤ 300 KB total, cached once | only needed for the fallback path |
 | CSS | ≤ 20 KB gzip | tokens + components; themes are variable swaps, no second stylesheet |
-| Images in the shell | 0 raster | no photos or background images; the only illustration is the inline SVG turtle (the PNG app icons are for the manifest only) |
-| Mascot | ≤ 12 KB gzip, all poses | 2.5D inline SVG, ≤ 2 KB gzip per pose, gradients but no filters, CSS/WAAPI motion, no animation runtime (section 15) |
-| App icons (manifest) | 192 ≤ 40 KB, each 512 ≤ 180 KB | lossless PNG from the vector master; keep the 512s out of precache or shrink them |
-| Effects | none | no `backdrop-filter`, no CSS blur, no SVG filters; gradients only inside the mascot and the 2.5D brand icons; shadows on at most 6 floating elements |
+| Images in the shell | mascot only | no photos or background images; the only raster is the mascot render (one still per place, 1–4 KB AVIF; the PNG app icons are for the manifest only) |
+| Mascot | ≤ 6 KB per still; ≤ 40 KB per loop, lazy | matte Blender render, one per theme, AVIF + WebP, PNG fallback; loops are frame strips stepped by CSS, loaded only when shown and motion is allowed; no animation runtime, no live 3D (section 15) |
+| App icons (manifest) | 192 ≤ 20 KB, each 512 ≤ 60 KB | palette PNG from the render (rendered mascot: 7 KB, 31 KB, 24 KB); fine to precache |
+| Effects | none | no `backdrop-filter`, no CSS blur, no SVG filters; no gradients in the interface (the mascot and the 2.5D brand icons are renders, not CSS); shadows on at most 6 floating elements |
 | Map style | ≤ 45 layers | pedestrian layer ≤ 12 of them; theme changes via `setPaintProperty`, not a new style download |
 | Motion | transform and opacity | except the 180 ms colour changes listed in section 8 |
 
@@ -613,140 +615,157 @@ Target: a mid-range Android (4× CPU throttle, slow 4G) reaches a usable map in 
 
 ## 15. Mascot and brand (brief §0.16)
 
-> Rewritten for 2.5D in vector mascot (round 2, 2026-12-13). Round 1 was flat and is superseded. Drafts, comparison and size
-> checks: `docs/brand/mascot/drafts-v2/index.html`; research: `docs/brand/mascot/README.md` (round 2).
+> Rewritten for the matte render in rendered mascot (round 3, 2026-12-14), after the maintainer picked the Blender render over the
+> round 2 vector drawing (`docs/DECISIONS.md`, 2026-12-13). Rounds 1 (flat) and 2 (layered vector) are superseded; the
+> round 2 files that shipped are kept in `docs/brand/mascot/drafts-v2/superseded/`. Drafts, the final set and the
+> measurements: `docs/brand/mascot/drafts-v3/index.html`; research: `docs/brand/mascot/README.md` (round 3).
 
 **Who it is.** A sea turtle (*pawikan*), the walker's calm guide. Steady, patient, never in a hurry; it has made long
 journeys and knows the way is easier when you go at your own pace. It speaks only through the app's plain words
 and never jokes when something matters. It is a companion at the quiet moments (opening the app, learning it,
 finding nothing, arriving), and it steps aside when the person is walking.
 
-**The feeling to match.** The sleepy-cat character of Thocci (looked at once, 2026-12-13): one soft, dark, still
-shape with tiny closed eyes, a single small sign of life, sitting quietly in a lot of clean space. **Match that
-feeling, never its design:** no cat, no ears, no blob-on-a-cushion pose, no "z z z", none of its shapes, layout or
-art. Our own small sign of life is **three tiny bubbles** that rise slowly while the turtle rests or waits.
+**The feeling to match.** The sleepy-cat character of Thocci: one chunky, rounded shape that reads from its outline
+alone, almost no detail, tiny closed eyes, very still, small inside a lot of clean space, with one slow, small sign of
+life. **Match that feeling, never its design:** no cat, no ears, none of its shapes, poses, layout or art. The turtle's
+shape comes from green-turtle anatomy, its colours from our tokens. Our signs of life are a slow breath, a rare blink,
+and, only while it sleeps, a small "z z z" (allowed by the maintainer's round 3 direction; drawn in CSS, not in the render).
 
-**Style: 2.5D soft volume (owner direction, §0.16).** Soft volume like a modern 3D-style icon, never a flat
-silhouette and never a glossy toy: gentle gradients, one soft highlight on the shell and one on the head, subtle
-shading toward the lower right, a faint cool rim light on the lower-right edge, a soft contact shadow, a friendly
-three-quarter view from slightly above. **One light for everything:** a large soft key from the upper left of the
-screen (warm white), the rim from behind on the lower right (cool, tayum-leaning). The logo, the icon set and every
-pose use this same light.
+**Style: soft matte 2.5D render.** One chubby, rounded turtle: a big soft dome shell with barely-there plate grooves
+(faint, 5% darker, gone below about 96 px), a small round head, stubby flat paddle flippers, tiny closed eyes. A soft
+matte finish (roughness 0.88, specular 0.12, a little sheen and subsurface, no clear coat), never a glossy toy. Volume
+comes from **one light for everything**: a very large soft key from the upper left (warm white), a soft fill from the
+right, a gentle cool rim from behind on the right, and a soft top light that shapes the contact shadow. The shadow
+lives in the image's alpha (a Cycles shadow catcher), capped per theme so it never pools black, and works on any
+ground.
 
-**Method: layered vector (chosen in vector mascot, see `docs/DECISIONS.md`).** Both methods were drafted: a scripted headless
-Blender 5.2 render (`pipeline/brand/pawikan_blender.py`) and layered SVG (`pipeline/brand/pawikan-svg.mjs`). The
-vector won: calmer (the render reads as a glossy vinyl toy), one file re-colours per theme through tokens, sharp at
-every density, its parts (head, shell, flippers, bubbles) animate separately in CSS, and it is about 1.1 KB gzip per
-pose against 120 to 170 KB per 512 px PNG per theme. The Blender script stays as the lighting reference: vector
-gradients were tuned to match its key, rim and shadow, and it is the route for any large hero render later.
+**Method: scripted headless Blender 5.2** (`pipeline/brand/pawikan3_blender.py`, driven by
+`pipeline/brand/build-mascot-v3.mjs`). Blender runs only headless with `--factory-startup` and the isolated profile
+`BLENDER_USER_RESOURCES=data/build/blender-profile`; it never attaches to a running Blender. The model is rebuilt from
+script on every run (a dome mesh, one metaball skin for head, neck, belly and shoulders, shaped mesh paddles, a curve
+for the closed eye), rendered in Cycles on CPU, then cropped, faded at the edges and encoded with sharp. Raw renders
+stay in `data/build/mascot-v3/` (gitignored); only encoded files are committed.
 
-**Layer stack** (bottom to top, every drawing): contact shadow (radial gradient, wide and short) → far limbs → shell
-skirt (marginal scutes, base shell tone) → shell dome (radial gradient, light centre upper left) → plates (linear
-gradient, 55 to 65% opacity, no outlines) → rim light (2 px round stroke, 42% opacity, clipped inside the dome) →
-highlight (soft radial, upper left) → neck and head (radial gradient) → head highlight → closed eye (round stroke).
-Allowed: `linearGradient`, `radialGradient`, `clipPath`, opacity. **Not allowed:** filters (`feGaussianBlur` and
-friends cost paint time on mid-range Android), raster images, external URLs, scripts, blend modes.
+**The picks (approved, rendered mascot).** **B. Pahinga** is the character: resting, three-quarter view
+from slightly above, head to the right, eyes closed. **D. Lakad** is the app-icon pose: B's body seen from above and
+behind, heading up and to the right, no eyes. **C's chin-down head** is the sleeping loop's pose, on B's body.
 
-**Shape language** (shared with the icon set, section 6):
-- Green-turtle anatomy, simplified (Aragones et al. 2022; NOAA): a long, low, rounded carapace; three plates along
-  the spine and two on the near flank (the real 5 + 4 + 4, reduced); a darker soft lip for the marginal scutes; a
-  small, blunt, rounded head; long paddle fore-flippers; small rear flippers. No claws, no beak, no serrated edges.
-- Rounded everywhere: no sharp corner; smooth arcs only, no wobbly hand-drawn lines.
-- Eyes: tiny closed arcs (resting, sleeping), 1.7 px round stroke at 96; tiny dots only when awake. No mouth by
-  default; a small arc smile only in the arrival pose. No cheeks, blush, eyebrows or big shiny eyes. Seen from
-  above (the icon pose) the turtle has no eyes: two arcs on top of the head read as goggles or a frown.
-- Two poses ship as masters: **resting** (`pawikan-rest.svg`, three-quarter, head to the right, the character) and
-  **heading** (`pawikan-heading.svg`, from above, heading up and to the right, the app icon and logo mark). Other
-  poses (awake, nod, arrival) are the resting drawing with head, flipper and body changed about the named groups
-  (`pw-body`, `pw-shell`, `pw-head`, `pw-flip-front`, `pw-flip-back`; bubbles are added as `pw-bubbles`).
+**Theme variants.** Rasters cannot read CSS variables, so there is **one render per theme**, and the component picks
+the file from the active theme (`light`, `dark`, `lowglare` = the night / low-glare theme). Colours in the render
+(set in the script):
 
-**Mascot 2.5D tokens** (as code in `src/ui/mascot/pawikan-tokens.css`, generated by
-`pipeline/brand/build-mascot-v2.mjs`; the SVGs read them with light fallbacks, so an `<img>` shows the light theme):
+| Part | Light | Dark | Low glare |
+|---|---|---|---|
+| Shell | `#2F5E5C` (= `--pawikan`) | `#43706A` | `#436B66` |
+| Skin (head, flippers) | `#5A8C85` | `#688F88` | `#66908A` |
+| Closed eye | `#173130` | `#0E1A19` | `#0B1311` |
+| Key light / rim tint | warm white / `#CBE6F0` | warm white / `#86BFD8` (weaker key) | warm `#F2D9A8` / `#6AA6C2` (no white) |
+| Contact shadow peak alpha | 0.42 | 0.62 | 0.66 |
 
-| Token | Light | Dark | Low glare | Role |
-|---|---|---|---|---|
-| `--pw-shell-hi` / `--pw-shell` / `--pw-shell-lo` | `#4F857E` / `#2F5E5C` / `#1D4240` | `#86BCB2` / `#5A948B` / `#2F5D57` | `#6F9890` / `#4C746E` / `#2C4744` | dome gradient: lit, base (= `--pawikan` in light), shade |
-| `--pw-plate-hi` / `--pw-plate-lo` | `#7BAAA2` / `#3F726C` | `#97C6BC` / `#5F978E` | `#8DB2AA` / `#587F78` | plate gradient |
-| `--pw-skin-hi` / `--pw-skin` / `--pw-skin-lo` | `#7FAEA6` / `#467A74` / `#2B5652` | `#A6D3CA` / `#76ABA1` / `#477A72` | `#8AAEA6` / `#5F877F` / `#3A5853` | head and flipper gradient |
-| `--pw-eye` | `#163130` | `#0E1A19` | `#0B1311` | closed-eye stroke |
-| `--pw-rim` | `#BFE3F2` | `#7CC7EA` | `#5A9FC0` | rim light (cool, from the tayum family; stroke opacity 42%) |
-| `--pw-hilite` / `--pw-hilite-a` | `#FFFFFF` / .55 | `#FFFFFF` / .42 | `#F2D9A8` / .32 | highlight colour and peak opacity (low glare: warm and dim, no white) |
-| `--pw-shadow` / `--pw-shadow-a` | `#172026` / .26 | `#000000` / .55 | `#000000` / .60 | contact shadow colour and peak opacity |
-| `--pw-top16` | `#5E918A` | `#4F8A82` | `#4C746E` | the shell top of the 16 px drawing (its body is `--pawikan`) |
+The dark render was tamed after the drafts (it read brighter and more saturated than light). The mascot never sits on
+a tayum, achuete or luyang fill, and no mascot colour equals a state colour. Contrast of the shell against each theme's
+ground stays at least 3:1 (WCAG 1.4.11, graphic): checked on the drafts page at 32 to 256 px.
 
-The older tokens keep their roles: `--pawikan` is the body of the 16 px drawing and any one-colour use;
-`--pawikan-ground` is retired (the contact shadow replaces the ground ellipse). Contrast: the darkest third of the
-figure against each ground is at least 3:1, so the silhouette holds as a graphic (WCAG 1.4.11): light `--pw-shell` on
-`--ground` 6.3:1; dark `--pw-shell` 5.2:1 and `--pw-skin` 7.0:1; low glare `--pw-shell` 3.7:1 and `--pw-skin` 4.8:1. The mascot never sits on a tayum, achuete or luyang fill, and no mascot colour
-equals a state colour.
+**Files** (`src/ui/mascot/`, described for the player by `pawikan.json`):
 
-**The 16 px exception.** Gradients, plates and highlights turn to mud below 24 px, so the favicon, the notification
-icon and any use at 16 to 23 px use `pawikan-16.svg`: the heading pose as a two-tone drawing (body `--pawikan`, shell
-top `--pw-top16`), no eyes, no plates, thicker flippers, drawn on a 16 grid. This is flatter on purpose and is the
-only flat mascot drawing allowed. At 24 px and up, use the 2.5D masters.
-
-**App icon and logo.** The app icon is the heading pose, 2.5D, on a pale ground (radial `#FAFBF7` to `#DDE3D6`),
-light theme always (launcher backgrounds are not ours to theme). The "any" icon has a 112 px corner radius at 512;
-the maskable icon is full bleed with the turtle inside the central circle of radius 40% (the web.dev safe zone,
-which also covers Android's 66 dp). The monochrome (themed) Android icon is the 16 px drawing in one colour.
-Sources: `src/ui/mascot/app-icon.svg`, `app-icon-maskable.svg`; PNGs in `public/icons/`, rasterised by the build
-script. The logo is logo: the heading mark plus the LANDAS wordmark in Atkinson Hyperlegible Next 800,
-letter-spacing +0.02em, mark to the left at cap height × 1.4; the wordmark never appears alone where the icon fits.
-
-**Budget** (replaces the flat budget):
-
-| Asset | Budget | Measured |
+| File | What | Sizes |
 |---|---|---|
-| Each 2.5D pose, inline SVG | ≤ 2 KB gzip, ≤ 4 KB raw | rest 1.14 KB / 3.4 KB; heading 1.13 KB / 3.5 KB |
-| All poses together | ≤ 12 KB gzip | 2 masters 2.3 KB; animation adds poses as group transforms, not new drawings |
-| 16 px drawing | ≤ 0.5 KB gzip | 0.37 KB |
-| Tokens CSS | ≤ 0.6 KB gzip | 0.51 KB |
-| App icon PNGs | 192 ≤ 40 KB; each 512 ≤ 180 KB | 33 KB; 174 KB and 142 KB (lossless; precached by the service worker today, so logo should shrink them or leave them out of precache) |
-| Paint cost | no filters; at most one animated mascot on screen | — |
+| `pawikan-rest-{theme}-{64,128,256}.{avif,webp}` | resting still (B), the default pose | 64, 128, 256 px; PNG fallback at 256 |
+| `pawikan-heading-{theme}-{64,128,256,512}.{avif,webp}` | heading still (D), icon and logo pose | 64 to 512 px; PNG fallback at 512 |
+| `pawikan-{breathe,sleep,blink,nod,lift}-{theme}-sprite.{avif,webp}` | loop frame strips, frames of 240 px side by side | one strip per loop per theme |
+| `pawikan-16.svg` | the small drawing (16 to 24 px only), two-tone, themed by `--pw16-body` / `--pw16-shell` | vector |
+| `pawikan.json` | manifest: themes, formats, sizes, frames, per-frame ms, repeat rules, reduced-motion rule | — |
+
+**Delivery rules.**
+- Stills: `<picture>` with an AVIF `source`, a WebP `source`, and an `<img>` whose `src` is the PNG fallback;
+  `srcset` gives 1x and 2x (at 32 CSS px: 64 for both; at 48–64: 64 and 128; at 80–128: 128 and 256).
+  Always set `width`, `height` and an empty `alt` (the words beside it carry the meaning).
+- Loops are **lazy-loaded**: the still shows first; the strip is fetched only when the mascot is on screen, motion is
+  allowed and the page is visible. If the strip is not ready, the still stays; nothing waits for it.
+- A strip plays as a CSS `transform: translateX()` animation with `steps(n)` inside an `overflow: hidden` box: one
+  decode, compositor-only movement, no script per frame. Animated WebP was measured and not chosen (table below).
+- **No live 3D model.** Measured: the same turtle as a glTF binary, decimated to 8,000 triangles, is 144.7 KB (122.5 KB gzip), more than six times all of one theme's stills (22.6 KB AVIF), before a WebGL runtime such as three.js (not installed here, so not measured). The renders already show everything the mascot does; a live model would add
+  a WebGL context and three.js for no visible gain on a phone. Revisit only for a hero moment that needs real rotation.
+
+**The small drawing (16 to 24 px only).** Below 24 px a render turns to mud, so the favicon, notification icon and any
+use at 16 to 23 px use `pawikan-16.svg`: D's outline traced from the render's own silhouette mask (so it is the same
+turtle), simplified to smooth curves, two flat tones (body and shell top), no eyes, no grooves. Inline it so it takes the theme: `--pw16-body` / `--pw16-shell` are `#5A8C85` / `#2F5E5C` in light, `#86BCB2` / `#5A948B` in dark and low glare (as an `<img>` it shows the light tones). It is the only flat
+mascot drawing allowed. At 24 px and up, use the renders (24 px uses the 64 px still).
+
+**App icon and favicon (made from the render).** The app icon is D's light render on a pale ground (radial `#FAFBF7` to
+`#DDE3D6`), light theme always (launcher backgrounds are not ours to theme). The "any" icon has a 112 px corner radius
+at 512; the maskable icon is full bleed with the turtle inside the central circle of radius 40% (the web.dev safe
+zone, which also covers Android's 66 dp). PNGs in `public/icons/` are palette-quantised from the render. The favicon
+(`public/favicon.svg`) is the small drawing with a dark-scheme variant. The monochrome (themed) Android icon is the
+small drawing in one colour. The logo is the heading mark plus the LANDAS wordmark in Atkinson Hyperlegible Next
+800, letter-spacing +0.02em, mark to the left at cap height × 1.4.
+
+**Budget** (replaces the vector budget; the mascot is now the only raster in the shell, see section 13):
+
+| Asset | Budget | Measured (rendered mascot, light theme; other themes within ±15%) |
+|---|---|---|
+| Each still, per theme, AVIF at the size served | ≤ 6 KB up to 256 px, ≤ 10 KB at 512 | resting 64 / 128 / 256: 1.1 / 1.9 / 3.4 KB; heading 64 / 128 / 256 / 512: 1.4 / 2.3 / 4.3 / 8.2 KB |
+| Each still, WebP | ≤ 12 KB up to 256 px, ≤ 30 KB at 512 | resting 1.4 / 3.1 / 6.7 KB; heading 2.2 / 4.7 / 10.1 / 24.3 KB |
+| PNG fallback (largest size only) | ≤ 40 KB | resting 256: 7.3 to 7.7 KB; heading 512: 36.6 to 37.9 KB |
+| All stills of one theme, AVIF | ≤ 30 KB | 22.6 KB |
+| Each loop strip per theme, AVIF (lazy) | ≤ 40 KB | breathe 33.1, sleep 32.1, blink 11.9, nod 28.1, lift 33.3 KB |
+| Each loop strip, WebP (lazy) | ≤ 60 KB | breathe 50.8, sleep 49.0, blink 14.1, nod 32.9, lift 54.2 KB |
+| Decoded memory per loop | ≤ 3 MB; one loop loaded at a time | 0.9 MB (blink) to 2.7 MB (12 frames) |
+| First paint of a mascot place | one still; no loop in the first-paint path | one still, 1.1 to 3.4 KB AVIF |
+| Small drawing | ≤ 0.5 KB gzip | 739 B raw / 334 B gzip |
+| Favicon | ≤ 1 KB raw | 789 B |
+| App icon PNGs | 192 ≤ 20 KB; each 512 ≤ 60 KB | 7.1 KB; 31.2 KB ("any") and 23.6 KB (maskable), small enough to precache |
+| Loop playing cost | ≤ 5 ms main thread per 8 s at 4× CPU; no per-frame decode | 2 ms; 0 ms decode, 0 ms paint (below) |
+| Live 3D model | not shipped | see "No live 3D model" above |
+| Build time (dev PC, Cycles CPU) | — | stills 30 to 75 s each, loop frames 4.6 to 8.1 s each; the whole set about 25 minutes |
 
 **Where it appears** (placement map):
 
 | Place | Size | Pose and motion | Rule |
 |---|---|---|---|
-| App icon, favicon, notifications | 16–512 | heading, static; 16 px drawing below 24 px | must pass a 16 px squint test |
-| Splash and loading | 96 | resting; slow swim in place, bubbles after 1 s | gone the moment the app is ready; never held for show |
-| Onboarding (each step) | 120 | awake; a single nod when a step is done | one figure per screen; the step's words carry the meaning |
-| Empty states (no saved places, no downloads, no reports nearby, no search match) | 80 | resting, eyes closed, bubbles | always next to one plain line and one action |
-| "Why?" panels | 32 | resting, static; blinks once on open | beside the first sentence; never in "More info" |
-| Arrival ("You've arrived") | 96 | one nod and a lifted head, small smile, 1.2 s, once | in the sheet after guidance ends |
-| Offline, no signal, something failed | 80 | resting, calm | the copy says what to do; the turtle never looks worried or sad |
+| App icon, favicon, notifications | 16–512 | heading, static; small drawing below 24 px | must pass a 16 px squint test |
+| Splash and loading | 96 | resting; breathing | gone the moment the app is ready; never held for show |
+| Onboarding (each step) | 120 | awake (eye dot), blinks; a single nod when a step is done | one figure per screen; the step's words carry the meaning |
+| Empty states (no saved places, no downloads, no reports nearby, no search match) | 80 | sleeping, small "z z z" | always next to one plain line and one action |
+| "Why?" panels | 32 | resting, static | beside the first sentence; never in "More info" |
+| Arrival ("You've arrived") | 96 | the gentle lift (head and body rise a little), 1.2 s, once | in the sheet after guidance ends |
+| Offline, no signal, something failed | 80 | resting, calm, static | the copy says what to do; the turtle never looks worried or sad |
 | About, credits | 48 | static | — |
 | LGU console | 24 | static logo mark in the rail only | no character moments in the console |
 
 **Out of the way during navigation.** The turtle never appears on the guidance screen, the pocket view, the map
 (including markers and the location puck), any warning or problem alert, the report flow while walking, 911, or a
 Hatid overdue state. It returns only after the walk ends. Reason: during a walk every pixel and every motion must
-carry route information, and a character near an alert would soften it. (vector mascot checked it at marker size only to
-prove the drawing holds; it is not a marker.)
+carry route information, and a character near an alert would soften it.
 
-**Motion rules** (all through CSS or Web Animations on SVG groups: transform and opacity only, no Lottie runtime):
+**Motion rules** (rendered frame loops, stepped by CSS; transform only, no animation runtime):
 
-| Animation | Duration | Easing | Loop limit |
+| Loop | Frames | Timing | Plays |
 |---|---|---|---|
-| Breathing (shell rises 2%) | 4 s per breath | ease-in-out | 3 breaths, then still |
-| Blink | 150 ms | ease-out | every 6–10 s (random), max 3 per visit |
-| Bubbles (3, rise 12 px and fade) | 2.4 s | ease-out | 2 rounds, then stop |
-| Slow swim in place (flippers ±8°) | 1.6 s per stroke | ease-in-out | loading only; stops when loading stops |
-| Nod | 600 ms | `--ease-out` | once per event |
-| Arrival (nod and head lift) | 1.2 s | `--ease-out` | once |
+| Breathe (shell rises about 2.5%) | 12 | 4 s per breath, even steps | 3 breaths, then the still |
+| Sleep (chin down, slower, deeper breath) + "z z z" | 12 | 5 s per breath; three small "z" (11 to 14 px, `--ink-3`), each fades in, drifts up 7 px and fades out over 6 s, started 1.2 s apart | while visible; stops when hidden |
+| Blink (awake dot) | 4 | open → closing 120 ms, shut 40 ms, opening 60 ms, open 40 ms | hold open 6–10 s (random) between blinks, at most 3 per visit |
+| Nod (head dips 9°) | 10 | 600 ms | once per event |
+| Lift (the gentle reaction: head and body rise, then settle) | 12 | 1.2 s | once per event |
 
-- Gradients, highlight and rim are painted once; motion moves the groups, never animates gradient stops.
 - **Never blocks or delays:** no animation gates a tap, a screen change or app start; all of them run alongside and
-  can be cut at any frame. No sound with the mascot.
-- **Reduced motion** (system or in-app): one static pose per place (resting or awake), no loops, no bubbles; events
-  swap the pose instantly (the arrival smile appears without the nod).
-- **Pause rules:** all mascot animation stops when the page is hidden, on battery saver (`navigator.getBattery` where
-  supported), and after its loop limit; at most one animated mascot on screen.
-- **CPU budget (mid-range Android, 4× CPU throttle):** compositor-only properties (no layout, no paint per frame), under
-  1 ms of script per second of animation, no dropped frames in a 10 s trace on the splash and empty states.
+  can be cut at any frame (they end on the still). No sound with the mascot.
+- **Reduced motion** (`prefers-reduced-motion: reduce` or the in-app setting): **the still only** (resting, or the
+  sleeping pose's first frame for empty states, which keeps a static "z z z"), no loops, and the strips are never
+  downloaded. Events swap nothing.
+- **Pause rules:** all mascot animation stops when the page is hidden, on battery saver where the browser exposes it,
+  and after its play limit; at most one animated mascot on screen.
+- **CPU budget (mid-range Android, 4× CPU throttle):** compositor-only movement (no layout, no paint per frame), no
+  script per frame, no dropped frames in a 10 s trace on the splash and empty states. Measured below.
 
-**Inline use.** Gradient and clip ids are prefixed (`pwr…`, `pwh…`). A component that puts more than one copy on a
-page must give each copy its own prefix (React `useId`), or the later copies borrow the first copy's gradients.
+Measured with `pipeline/brand/measure-mascot-loops.mjs` (the breathe loop at 120 CSS px, 390×844 at DPR 2, 4× CPU
+throttle, 8 s, median of 3; raw numbers in `docs/brand/mascot/drafts-v3/final/loop-cost.json`): a still costs 2 ms of
+main thread; a sprite strip (AVIF or WebP) also 2 ms, with 0 ms decode and 0 ms paint, because the strip is decoded
+once and moved on the compositor; animated WebP also 2 ms of main thread but 15 ms of image decode and 2 ms of raster,
+because it decodes every frame, and its files are 1.3 to 2.3 times bigger. Strips win. Their cost is memory (0.9 to
+2.7 MB decoded), so only one loop is loaded at a time and it is released when its place leaves the screen. Reduced
+motion was checked in Chromium on the drafts page: 17 running animations with motion allowed, 0 with
+`prefers-reduced-motion: reduce` (`docs/brand/mascot/drafts-v3/final/reduced-motion.json`).
 
 **Do and don't**
 
@@ -754,17 +773,17 @@ page must give each copy its own prefix (React `useId`), or the later copies bor
 |---|---|
 | Keep it small, still most of the time, with lots of space around it | Use it as decoration, a pattern, a background or a sticker |
 | Let the words carry the message; the turtle only sets the mood | Give it speech bubbles, jokes, puns or a catchphrase |
-| Match the calm, sleepy, airy *feeling* of Thocci's cat | Copy Thocci's design: a cat, its shapes, pose, "z z z", layout or art |
-| Use soft volume from one light: gradient, one highlight, faint rim, soft shadow | Go glossy: hard specular glare, bevels, outlines, sparkles, confetti, glow |
-| Switch to the 16 px drawing below 24 px | Shrink the 2.5D drawing to 16 px |
+| Match the calm, sleepy, chunky *feeling* of Thocci's cat | Copy Thocci's design: a cat, its shapes, pose, layout or art |
+| Use the matte render from one light, with its soft contact shadow | Go glossy: hard specular glare, bevels, outlines, sparkles, confetti, glow |
+| Use the theme's own render; switch to the small drawing below 24 px | Recolour a render with CSS filters, or shrink a render to 16 px |
 | Keep a calm face in every situation | Show it scared, sad, crying, sweating or angry, even on errors |
-| Draw it from the same curves as the icons | Mix in another illustration style, stock art or AI-generated images |
+| Re-render from the script for any new pose | Paint over renders by hand, mix in another illustration style, stock or AI images |
 | Stay out of navigation, alerts and emergencies | Put it on the map, in warnings, near 911 or near an overdue Hatid |
 | Credit it as original LANDAS art under CC BY 4.0 | Use a kawaii look, a cartoon face with big eyes, or Philippine-flag props |
 
-**Licence.** The mascot artwork (drafts, masters, icons and their build scripts' output) is original LANDAS work,
+**Licence.** The mascot artwork (drafts, renders, loops, icons and the build scripts' output) is original LANDAS work,
 licensed **CC BY 4.0** (https://creativecommons.org/licenses/by/4.0/). Attribution line: **"LANDAS pawikan mascot"
-by the LANDAS project, licensed CC BY 4.0.** (Code stays AGPL; the art licence covers the drawings.)
+by the LANDAS project, licensed CC BY 4.0.** (Code stays AGPL; the art licence covers the images.)
 
 ## 16. Evidence
 
@@ -789,8 +808,9 @@ pads with breakable words and holds at 360 px with no clipped string.
 
 ## 17. Decisions left to later tasks (owners named)
 
-- The mascot is settled in 2.5D (vector mascot, section 15). The logo, the animations and `<Turtle>` component
-  and the full icon set with its 2.5D layer build from sections 6 and 15 and the masters in `src/ui/mascot/`.
+- The mascot is settled as a matte Blender render (rendered mascot, section 15). The logo, the `<Turtle>` player that
+  plays the loops from `src/ui/mascot/pawikan.json` and the 2.5D brand renders build from sections 6 and
+  15 and the assets in `src/ui/mascot/`; the flat glyphs are done.
 - Exact haptic timings and prompt lead times are starting values; the persona walkthroughs with blind walkers confirm
   or change them (Review, after the guidance milestone).
 - The `standards.json` limit values shown in profile settings come from the architect's OCR of the 2024 BP 344 IRR.

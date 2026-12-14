@@ -78,6 +78,11 @@ th,td{text-align:left;vertical-align:top;padding:var(--s2) var(--s3);border-bott
 .appicon{display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#FAFBF7,#DDE3D6);border-radius:22%}
 .launcher{background:linear-gradient(160deg,#3b4a5a,#1b2430);border-radius:var(--r-lg);padding:var(--s6);display:flex;gap:var(--s6);align-items:flex-end;flex-wrap:wrap}
 .launcher figure{margin:0;text-align:center;color:#fff;font-size:.8rem}
+.strip-img{display:block;max-width:100%;height:auto;border-radius:var(--r-sm);background:var(--ground)}
+.loopbox{width:120px;height:120px;overflow:hidden;flex:0 0 auto}
+.loopbox img{display:block;height:120px;width:auto;max-width:none}
+.finalrow{display:flex;flex-wrap:wrap;gap:var(--s4);align-items:flex-end}
+.done{font-weight:700;color:var(--tayum)}
 </style>
 </head>
 <body>
@@ -139,13 +144,32 @@ th,td{text-align:left;vertical-align:top;padding:var(--s2) var(--s3);border-bott
 </tbody></table></div>
 </section>
 
+
+<section aria-labelledby="final">
+<h2 id="final">Final: B as the character, D as the icon (T051)</h2>
+<p>The pick, refined. B's plate lines are softer, the dark render is calmer, and D has wider paddles with the head pulled in. Every file here is what ships in <code>src/ui/mascot/</code> and <code>public/</code>.</p>
+<h3>Stills, one render per theme</h3>
+<div class="sizes" id="finalstills"></div>
+<h3 style="margin-top:var(--s6)">D's outline at 48 px, after the change</h3>
+<div class="finalrow" id="dsil"></div>
+<h3 style="margin-top:var(--s6)">Loops: a still, the frame strip, and the loop playing</h3>
+<p class="small">Each loop is a strip of rendered frames moved by CSS <code>steps()</code>. With reduced motion only the still shows. The sleeping loop has the small "z z z" drawn in CSS.</p>
+<div id="finalloops"></div>
+<h3 style="margin-top:var(--s6)">App icons and the small drawing</h3>
+<div class="finalrow" id="finalicons"></div>
+<h3 style="margin-top:var(--s6)">Measured</h3>
+<div class="tablewrap"><table id="finalnums"><thead><tr><th>What</th><th>Measured</th></tr></thead><tbody></tbody></table></div>
+</section>
+
 <section aria-labelledby="rec">
-<h2 id="rec">Recommendation</h2>
+<h2 id="rec">Recommendation (reviewed and picked by the Lead)</h2>
+<p class="done">Reviewed and picked by the Lead on 2026-12-14, as recommended below: B is the character, D's heading-up pose from above is the app icon, C's chin-down head is the sleeping loop. B's plate lines stay faint. The final set is in the section above.</p>
 <p><strong>B. Pahinga as the character, with D as the app-icon pose, and C's chin-down head as the "sleeping" loop.</strong> B keeps the chunky, quiet blob and is still the clearest sea turtle at 48 and 32 px, because its longer flat paddles carry the "sea" in the silhouette. A is a little more of a bun and its short paddles start to read as feet. C is the sleepiest, but with folded flippers it could be any turtle. B's faint plate lines vanish below 96 px, so they add calm detail only where there is room.</p>
 <p class="small">Rebuild: the Blender command at the top of <code>pipeline/brand/pawikan3_blender.py</code> (drafts A to D, themes light, dark and lowglare), then <code>python pipeline/brand/crop-drafts-v3.py</code> and <code>node pipeline/brand/shoot-drafts-v3.mjs</code>. Licence: "LANDAS pawikan mascot" by the LANDAS project, licensed CC BY 4.0.</p>
 </section>
 </main>
 <script>
+if (new URLSearchParams(location.search).has('capture')) document.body.classList.add('capture');   // screenshots: no motion, stable frames
 const grounds = [['light', 'Light'], ['dark', 'Dark'], ['night', 'Low glare']];
 const suf = { light: 'light', dark: 'dark', night: 'lowglare' };
 const drafts = [['a', 'A. Bilog'], ['b', 'B. Pahinga'], ['c', 'C. Tulog'], ['d', 'D. Lakad']];
@@ -171,7 +195,54 @@ document.getElementById('phones-ac').innerHTML = screen('light', 'a') + screen('
 document.getElementById('markers').innerHTML = ['b', 'd'].flatMap(k => grounds.map(([t, label]) =>
   `<div role="group" aria-label="${k.toUpperCase()} at marker size, ${label}"><div class="mapbox" data-theme="${t}"><div class="water"></div><div class="road"></div>` +
   `<div class="marker"><img src="render/${k}-${suf[t]}-t.png" width="30" height="30" alt=""></div></div><p class="small" style="margin:4px 0 0">${k.toUpperCase()}, ${label}</p></div>`)).join('');
-Promise.all([...document.images].map(i => i.decode().catch(() => {}))).then(() => { document.documentElement.dataset.ready = '1'; });
+
+// ---------- final section ----------
+const M = '../../../../src/ui/mascot/';
+document.getElementById('finalstills').innerHTML = [['rest', 'B. Rest'], ['heading', 'D. Heading']].map(([k, n]) => `<div class="rowlabel">${n}</div>` +
+  grounds.map(([t, label]) => `<div class="tile" data-theme="${t}" role="group" aria-label="${n}, ${label}">` +
+    [[256, 128], [128, 64], [64, 32]].map(([f, s]) => `<figure><picture><source type="image/avif" srcset="${M}pawikan-${k}-${suf[t]}-${f}.avif"><img src="${M}pawikan-${k}-${suf[t]}-${f}.webp" width="${s}" height="${s}" alt=""></picture><figcaption>${s}</figcaption></figure>`).join('') + `</div>`).join('')).join('');
+document.getElementById('dsil').innerHTML = grounds.map(([t, label]) => `<div class="tile" data-theme="${t}"><figure><img class="sil" src="${M}pawikan-heading-${suf[t]}-128.webp" width="48" height="48" alt=""><figcaption>outline 48, ${label}</figcaption></figure><figure><img src="${M}pawikan-heading-${suf[t]}-128.webp" width="48" height="48" alt=""><figcaption>48</figcaption></figure><figure><img src="${M}pawikan-heading-${suf[t]}-64.webp" width="32" height="32" alt=""><figcaption>32</figcaption></figure></div>`).join('');
+const LOOPS = { breathe: 'Breathe (4 s, seamless)', sleep: 'Sleeping with "z z z" (5 s, seamless)', blink: 'Blink (awake pose)', nod: 'Nod (600 ms, once)', lift: 'The gentle reaction: a small lift (1.2 s, once)' };
+(async () => {
+  const man = await fetch(M + 'pawikan.json').then(r => r.json()).catch(() => null);
+  document.getElementById('finalloops').innerHTML = Object.entries(LOOPS).map(([l, name]) => {
+    const spec = man?.loops[l]; const n = spec?.frames ?? 12; const total = spec ? spec.ms.reduce((a, b) => a + b, 0) : 4000;
+    return `<div class="tile" style="margin-bottom:var(--s3);align-items:center" role="group" aria-label="${name}"><div style="flex:1 1 100%;font-weight:700">${name}</div>` +
+      `<figure><picture><source type="image/avif" srcset="${M}pawikan-rest-light-256.avif"><img src="${M}pawikan-rest-light-256.webp" width="120" height="120" alt=""></picture><figcaption>still</figcaption></figure>` +
+      `<figure style="position:relative"><div class="loopbox"><img class="play" data-n="${n}" data-ms="${total}" src="${M}pawikan-${l}-light-sprite.webp" alt=""></div>` +
+      (l === 'sleep' ? `<div class="zzz" aria-hidden="true" style="right:6px;bottom:84px"><span>z</span><span>z</span><span>z</span></div>` : '') + `<figcaption>playing</figcaption></figure>` +
+      `<figure style="flex:1 1 300px"><img class="strip-img" src="final/${l}-strip.png" alt="${n} frames of the ${l} loop"><figcaption>${n} frames</figcaption></figure></div>`;
+  }).join('');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches || document.body.classList.contains('capture');
+  for (const img of document.querySelectorAll('img.play')) {
+    const n = +img.dataset.n; img.style.width = 120 * n + 'px';
+    if (!reduce) img.animate([{ transform: 'translateX(0)' }, { transform: `translateX(-${120 * n}px)` }], { duration: +img.dataset.ms, iterations: Infinity, easing: `steps(${n})` });
+  }
+  document.getElementById('finalicons').innerHTML =
+    `<figure style="margin:0;text-align:center"><img src="../../../../public/icons/icon-512.png" width="128" height="128" alt=""><figcaption class="small">icon 512 (shown 128)</figcaption></figure>` +
+    `<figure style="margin:0;text-align:center;position:relative"><img src="../../../../public/icons/icon-512-maskable.png" width="128" height="128" alt=""><span style="position:absolute;left:12.8px;top:12.8px;width:102.4px;height:102.4px;border-radius:50%;border:2px dashed #B83A14"></span><figcaption class="small">maskable, 40% safe circle</figcaption></figure>` +
+    `<figure style="margin:0;text-align:center"><img src="../../../../public/icons/icon-192.png" width="48" height="48" alt=""><figcaption class="small">192 (shown 48)</figcaption></figure>` +
+    `<div class="launcher"><figure><img class="circle" src="../../../../public/icons/icon-512-maskable.png" width="64" height="64" alt="" style="border-radius:50%"><br>LANDAS</figure><figure><img src="../../../../public/icons/icon-512.png" width="64" height="64" alt=""><br>LANDAS</figure></div>` +
+    grounds.map(([t, label]) => `<div class="tile" data-theme="${t}">` + [24, 16].map(z => `<figure><img src="${M}pawikan-16.svg" width="${z}" height="${z}" alt=""><figcaption>${z}</figcaption></figure>`).join('') + `<figure><img src="../../../../public/favicon.svg" width="16" height="16" alt=""><figcaption>favicon</figcaption></figure><figcaption style="flex-basis:100%">small drawing, ${label}</figcaption></div>`).join('');
+  const nums = await fetch('final/numbers.json').then(r => r.json()).catch(() => null);
+  const cost = await fetch('final/loop-cost.json').then(r => r.json()).catch(() => null);
+  const kb = b => (b / 1024).toFixed(1) + ' KB';
+  const rows = [];
+  if (nums) {
+    const st = nums.stills;
+    rows.push(['Resting still, light, 256 px', `AVIF ${kb(st['pawikan-rest-light-256.avif'])}, WebP ${kb(st['pawikan-rest-light-256.webp'])}, PNG ${kb(st['pawikan-rest-light-256.png'])}`]);
+    rows.push(['Resting still, light, 128 px', `AVIF ${kb(st['pawikan-rest-light-128.avif'])}, WebP ${kb(st['pawikan-rest-light-128.webp'])}`]);
+    for (const [l, v] of Object.entries(nums.loops)) rows.push([`Loop: ${l}, light (${v.light.frames} frames of 240 px)`, `sprite AVIF ${kb(v.light.spriteAvif)}, sprite WebP ${kb(v.light.spriteWebp)}, animated WebP ${kb(v.light.animatedWebp)}`]);
+    for (const [f, b] of Object.entries(nums.icons)) rows.push([f.replace('public/icons/', 'App icon '), kb(b)]);
+    rows.push(['Small drawing (pawikan-16.svg)', `${nums.small.raw} B raw, ${nums.small.gzip} B gzip`]);
+    if (nums.glb) rows.push(['Live 3D model (glTF binary of the same turtle)', `${kb(nums.glb.bytes)} (${kb(nums.glb.gzip)} gzip), plus a WebGL runtime such as three.js on top (not installed here, so not measured). Not used: the renders show everything the mascot does`]);
+  }
+  if (cost) for (const v of ['still', 'sprite-avif', 'sprite-webp', 'anim-webp']) rows.push([`Playing 8 s at 4x CPU throttle: ${v}`, `main thread ${cost[v].taskMs} ms, image decode ${cost[v].decodeMs} ms, paint ${cost[v].paintMs} ms, raster ${cost[v].rasterMs} ms`]);
+  document.querySelector('#finalnums tbody').innerHTML = rows.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('');
+  await Promise.all([...document.images].map(i => i.decode().catch(() => {})));
+  document.documentElement.dataset.ready = '1';
+})();
+
 </script>
 </body>
 </html>

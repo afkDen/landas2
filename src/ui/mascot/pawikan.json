@@ -1,0 +1,132 @@
+{
+ "licence": "\"LANDAS pawikan mascot\" by the LANDAS project, licensed CC BY 4.0",
+ "themes": [
+  "light",
+  "dark",
+  "lowglare"
+ ],
+ "formats": [
+  "avif",
+  "webp"
+ ],
+ "stills": {
+  "rest": {
+   "sizes": [
+    64,
+    128,
+    256
+   ],
+   "fallbackPng": 256,
+   "file": "pawikan-rest-{theme}-{size}.{format}"
+  },
+  "heading": {
+   "sizes": [
+    64,
+    128,
+    256,
+    512
+   ],
+   "fallbackPng": 512,
+   "file": "pawikan-heading-{theme}-{size}.{format}"
+  }
+ },
+ "loops": {
+  "breathe": {
+   "file": "pawikan-breathe-{theme}-sprite.{format}",
+   "frames": 12,
+   "frameSize": 240,
+   "cssSize": 120,
+   "ms": [
+    333,
+    333,
+    333,
+    333,
+    333,
+    333,
+    333,
+    333,
+    333,
+    333,
+    333,
+    333
+   ],
+   "repeat": 3
+  },
+  "sleep": {
+   "file": "pawikan-sleep-{theme}-sprite.{format}",
+   "frames": 12,
+   "frameSize": 240,
+   "cssSize": 120,
+   "ms": [
+    417,
+    417,
+    417,
+    417,
+    417,
+    417,
+    417,
+    417,
+    417,
+    417,
+    417,
+    417
+   ],
+   "repeat": "until hidden"
+  },
+  "blink": {
+   "file": "pawikan-blink-{theme}-sprite.{format}",
+   "frames": 4,
+   "frameSize": 240,
+   "cssSize": 120,
+   "ms": [
+    120,
+    40,
+    60,
+    40
+   ],
+   "repeat": "hold frame 0 for 6-10 s, at most 3 per visit"
+  },
+  "nod": {
+   "file": "pawikan-nod-{theme}-sprite.{format}",
+   "frames": 10,
+   "frameSize": 240,
+   "cssSize": 120,
+   "ms": [
+    60,
+    60,
+    60,
+    60,
+    60,
+    60,
+    60,
+    60,
+    60,
+    60
+   ],
+   "repeat": 1
+  },
+  "lift": {
+   "file": "pawikan-lift-{theme}-sprite.{format}",
+   "frames": 12,
+   "frameSize": 240,
+   "cssSize": 120,
+   "ms": [
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100
+   ],
+   "repeat": 1
+  }
+ },
+ "small": "pawikan-16.svg",
+ "reducedMotion": "show the resting (or heading) still; no loops"
+}

@@ -1,3 +1,6 @@
+// SUPERSEDED (T051): the owner picked the matte Blender render. Use pipeline/brand/build-mascot-v3.mjs.
+// This round 2 build would overwrite the shipped icons and favicon, so it refuses to run without --force.
+if (!process.argv.includes('--force')) { console.error('build-mascot-v2.mjs is superseded by build-mascot-v3.mjs (T051).'); process.exit(1); }
 // T050: build the final 2.5D pawikan assets from the vector source (pawikan-svg.mjs).
 // Run from the app root: node pipeline/brand/build-mascot-v2.mjs
 //

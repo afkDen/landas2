@@ -5,6 +5,38 @@
 
 ## 2026-12-14
 
+**Mascot round 3 done: the matte Blender render replaces the round 2 vector pick (rendered mascot; decision 2026-12-13,
+drafts approved).** The maintainer picked the Blender render over vector mascot's layered vector drawing and
+asked for it refined in the *feel* of the Thocci sleepy cat (feel only; the turtle is original). Four matte drafts
+(A Bilog, B Pahinga, C Tulog, D Lakad) were shown at real sizes on light, dark and low glare and beside real UI
+(`docs/brand/mascot/drafts-v3/index.html`, committed at 35ce5bf). **Reviewed and picked during review:** B is the
+character (the clearest sea turtle at 48 and 32 px thanks to its longer flat paddles; its faint plate lines stay
+faint), D's heading-up pose from above is the app icon, C's chin-down head is the sleeping loop. *What replaced the
+vector pick:* the round 2 SVG masters, tokens CSS and their icons (`src/ui/mascot/pawikan-{rest,heading,16}.svg`,
+`pawikan-tokens.css`, `app-icon*.svg`, the old `public/favicon.svg` and `public/icons/*.png`) are moved to
+`docs/brand/mascot/drafts-v2/superseded/`; `build-mascot-v2.mjs` refuses to run without `--force` so it cannot
+overwrite the new icons. *How the trade-offs were solved (measured):* one render per theme (light, dark, low glare);
+stills in AVIF and WebP at 64 to 512 px with a PNG fallback at the largest size (AVIF 1.1 to 8.2 KB each, all stills
+of one theme 22.6 KB AVIF); loops are rendered frames in one strip per loop per theme, stepped by CSS `steps()` and
+lazy-loaded (breathe, sleep with a CSS "z z z", blink, nod, lift; AVIF 11.0 to 33.3 KB each; decoded 0.9 to 2.7 MB,
+so one loop at a time). Playing cost on a 390 px DPR 2 page at 4× CPU throttle over 8 s: strip 2 ms main thread,
+0 ms decode, 0 ms paint; animated WebP 2 ms main thread but 15 ms decode and 2 ms raster and 1.3 to 2.3× the bytes,
+so strips were chosen. Reduced motion shows the still only (Chromium: 17 running animations with motion allowed, 0
+with `prefers-reduced-motion: reduce`). **No live 3D model:** a glTF of the same turtle decimated to 8,000 triangles
+is 144.7 KB (122.5 KB gzip), more than six times all of one theme's stills, before any WebGL runtime; the renders
+already show everything the mascot does. The 16 to 24 px drawing is six ellipses fitted by image moments to the D
+render's own shell and limb masks (334 B gzip; a traced outline melted into a blob at 16 px). App icons and favicon
+are re-made from the render: 192 7.1 KB, 512 31.2 KB, maskable 23.6 KB (were 33, 174 and 142 KB), small enough to
+precache. Build: `node pipeline/brand/build-mascot-v3.mjs` (headless Blender 5.2, `--factory-startup`, isolated
+profile `data/build/blender-profile`, Cycles CPU; about 25 minutes for the whole set on the dev PC; raw renders in the
+gitignored `data/build/mascot-v3/`), encoding with sharp 0.35.6 (new pinned devDependency). Rules:
+`DESIGN.md` §15 (rewritten), §13 and §2 updated. *Rejected:* keeping the vector masters (decision); animated
+WebP loops (decodes every frame, bigger); a live glTF + WebGL mascot (bytes and a GPU context for no visible gain on a
+phone); CSS filters to recolour one render per theme (filters cost paint time and shift the matte colours); a traced
+outline for 16 px (unreadable). *Left for later:* animation builds the `<Turtle>` player from `src/ui/mascot/pawikan.json`
+(theme pick, `<picture>` sources, lazy strip, play limits, pause rules); logo the logo from the heading still; icon masters the
+2.5D brand renders in the same matte style.
+
 **routing engine: tiled A\* in a Web Worker, three-state costs, up to three ranked routes, plain reasons.**
 *Choice.* A custom A\* (`src/routing/search.ts`) over the columnar graph tiles, run in a module Web Worker
 exposed with Comlink 4 (`worker.ts`, `api.ts`, main-thread `client.ts` with AbortSignal cancel). Nodes are global ids

@@ -1,0 +1,222 @@
+{
+ "loops": {
+  "breathe": {
+   "light": {
+    "frames": 12,
+    "frameSize": 240,
+    "spriteAvif": 33881,
+    "spriteWebp": 51982,
+    "animatedWebp": 79386,
+    "decodedSpriteKB": 2700
+   },
+   "dark": {
+    "frames": 12,
+    "frameSize": 240,
+    "spriteAvif": 32371,
+    "spriteWebp": 51748,
+    "animatedWebp": 77896,
+    "decodedSpriteKB": 2700
+   },
+   "lowglare": {
+    "frames": 12,
+    "frameSize": 240,
+    "spriteAvif": 31684,
+    "spriteWebp": 51038,
+    "animatedWebp": 77270,
+    "decodedSpriteKB": 2700
+   }
+  },
+  "sleep": {
+   "light": {
+    "frames": 12,
+    "frameSize": 240,
+    "spriteAvif": 32862,
+    "spriteWebp": 50150,
+    "animatedWebp": 75834,
+    "decodedSpriteKB": 2700
+   },
+   "dark": {
+    "frames": 12,
+    "frameSize": 240,
+    "spriteAvif": 31530,
+    "spriteWebp": 49916,
+    "animatedWebp": 74344,
+    "decodedSpriteKB": 2700
+   },
+   "lowglare": {
+    "frames": 12,
+    "frameSize": 240,
+    "spriteAvif": 31115,
+    "spriteWebp": 50010,
+    "animatedWebp": 74078,
+    "decodedSpriteKB": 2700
+   }
+  },
+  "blink": {
+   "light": {
+    "frames": 4,
+    "frameSize": 240,
+    "spriteAvif": 12181,
+    "spriteWebp": 14452,
+    "animatedWebp": 15318,
+    "decodedSpriteKB": 900
+   },
+   "dark": {
+    "frames": 4,
+    "frameSize": 240,
+    "spriteAvif": 11608,
+    "spriteWebp": 13978,
+    "animatedWebp": 19588,
+    "decodedSpriteKB": 900
+   },
+   "lowglare": {
+    "frames": 4,
+    "frameSize": 240,
+    "spriteAvif": 11307,
+    "spriteWebp": 13800,
+    "animatedWebp": 15054,
+    "decodedSpriteKB": 900
+   }
+  },
+  "nod": {
+   "light": {
+    "frames": 10,
+    "frameSize": 240,
+    "spriteAvif": 28798,
+    "spriteWebp": 33696,
+    "animatedWebp": 51536,
+    "decodedSpriteKB": 2250
+   },
+   "dark": {
+    "frames": 10,
+    "frameSize": 240,
+    "spriteAvif": 27330,
+    "spriteWebp": 32788,
+    "animatedWebp": 50162,
+    "decodedSpriteKB": 2250
+   },
+   "lowglare": {
+    "frames": 10,
+    "frameSize": 240,
+    "spriteAvif": 26604,
+    "spriteWebp": 32768,
+    "animatedWebp": 48040,
+    "decodedSpriteKB": 2250
+   }
+  },
+  "lift": {
+   "light": {
+    "frames": 12,
+    "frameSize": 240,
+    "spriteAvif": 34120,
+    "spriteWebp": 55528,
+    "animatedWebp": 80024,
+    "decodedSpriteKB": 2700
+   },
+   "dark": {
+    "frames": 12,
+    "frameSize": 240,
+    "spriteAvif": 32676,
+    "spriteWebp": 55580,
+    "animatedWebp": 79136,
+    "decodedSpriteKB": 2700
+   },
+   "lowglare": {
+    "frames": 12,
+    "frameSize": 240,
+    "spriteAvif": 32245,
+    "spriteWebp": 55032,
+    "animatedWebp": 78416,
+    "decodedSpriteKB": 2700
+   }
+  }
+ },
+ "stills": {
+  "pawikan-rest-light-64.avif": 1173,
+  "pawikan-rest-light-64.webp": 1482,
+  "pawikan-rest-light-128.avif": 1986,
+  "pawikan-rest-light-128.webp": 3202,
+  "pawikan-rest-light-256.avif": 3454,
+  "pawikan-rest-light-256.webp": 6818,
+  "pawikan-rest-light-256.png": 7492,
+  "pawikan-heading-light-64.avif": 1396,
+  "pawikan-heading-light-64.webp": 2298,
+  "pawikan-heading-light-128.avif": 2387,
+  "pawikan-heading-light-128.webp": 4802,
+  "pawikan-heading-light-256.avif": 4382,
+  "pawikan-heading-light-256.webp": 10364,
+  "pawikan-heading-light-512.avif": 8398,
+  "pawikan-heading-light-512.webp": 24912,
+  "pawikan-heading-light-512.png": 38829,
+  "pawikan-rest-dark-64.avif": 1169,
+  "pawikan-rest-dark-64.webp": 1456,
+  "pawikan-rest-dark-128.avif": 1920,
+  "pawikan-rest-dark-128.webp": 3104,
+  "pawikan-rest-dark-256.avif": 3356,
+  "pawikan-rest-dark-256.webp": 6780,
+  "pawikan-rest-dark-256.png": 7863,
+  "pawikan-heading-dark-64.avif": 1329,
+  "pawikan-heading-dark-64.webp": 2148,
+  "pawikan-heading-dark-128.avif": 2303,
+  "pawikan-heading-dark-128.webp": 4696,
+  "pawikan-heading-dark-256.avif": 4133,
+  "pawikan-heading-dark-256.webp": 10284,
+  "pawikan-heading-dark-512.avif": 7713,
+  "pawikan-heading-dark-512.webp": 25432,
+  "pawikan-heading-dark-512.png": 38003,
+  "pawikan-rest-lowglare-64.avif": 1116,
+  "pawikan-rest-lowglare-64.webp": 1442,
+  "pawikan-rest-lowglare-128.avif": 1901,
+  "pawikan-rest-lowglare-128.webp": 3066,
+  "pawikan-rest-lowglare-256.avif": 3321,
+  "pawikan-rest-lowglare-256.webp": 6738,
+  "pawikan-rest-lowglare-256.png": 7786,
+  "pawikan-heading-lowglare-64.avif": 1334,
+  "pawikan-heading-lowglare-64.webp": 2144,
+  "pawikan-heading-lowglare-128.avif": 2247,
+  "pawikan-heading-lowglare-128.webp": 4654,
+  "pawikan-heading-lowglare-256.avif": 4097,
+  "pawikan-heading-lowglare-256.webp": 10208,
+  "pawikan-heading-lowglare-512.avif": 7619,
+  "pawikan-heading-lowglare-512.webp": 25420,
+  "pawikan-heading-lowglare-512.png": 37503
+ },
+ "icons": {
+  "public/icons/icon-512.png": 31976,
+  "public/icons/icon-192.png": 7259,
+  "public/icons/icon-512-maskable.png": 24190
+ },
+ "small": {
+  "shapes": 6,
+  "raw": 739,
+  "gzip": 334
+ },
+ "glb": {
+  "bytes": 148200,
+  "gzip": 125471
+ },
+ "renderLog": [
+  "PAWIKAN3_OK B light 768 render 31.1s silhouette 2.4s 288632 bytes",
+  "PAWIKAN3_OK D light 1024 render 73.5s silhouette 17.9s 627324 bytes",
+  "PAWIKAN3_LOOP B breathe light 384 12 frames 7.2s per frame",
+  "PAWIKAN3_LOOP B sleep light 384 12 frames 5.3s per frame",
+  "PAWIKAN3_LOOP B blink light 384 4 frames 4.6s per frame",
+  "PAWIKAN3_LOOP B nod light 384 10 frames 5.0s per frame",
+  "PAWIKAN3_LOOP B lift light 384 12 frames 4.7s per frame",
+  "PAWIKAN3_OK B dark 768 render 29.4s silhouette 2.7s 288775 bytes",
+  "PAWIKAN3_OK D dark 1024 render 49.1s silhouette 4.3s 625978 bytes",
+  "PAWIKAN3_LOOP B breathe dark 384 12 frames 5.1s per frame",
+  "PAWIKAN3_LOOP B sleep dark 384 12 frames 6.2s per frame",
+  "PAWIKAN3_LOOP B blink dark 384 4 frames 7.7s per frame",
+  "PAWIKAN3_LOOP B nod dark 384 10 frames 6.9s per frame\r",
+  "PAWIKAN3_LOOP B lift dark 384 12 frames 8.1s per frame\r",
+  "PAWIKAN3_OK B lowglare 768 render 47.4s silhouette 22.3s 290042 bytes\r",
+  "PAWIKAN3_OK D lowglare 1024 render 71.7s silhouette 5.3s 627488 bytes\r",
+  "PAWIKAN3_LOOP B breathe lowglare 384 12 frames 6.5s per frame\r",
+  "PAWIKAN3_LOOP B sleep lowglare 384 12 frames 6.1s per frame\r",
+  "PAWIKAN3_LOOP B blink lowglare 384 4 frames 6.3s per frame\r",
+  "PAWIKAN3_LOOP B nod lowglare 384 10 frames 6.0s per frame\r",
+  "PAWIKAN3_LOOP B lift lowglare 384 12 frames 6.7s per frame\r",
+  "PAWIKAN3_GLB 34060 -> 8000 triangles 148200 bytes\r"
+ ]
+}
