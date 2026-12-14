@@ -184,5 +184,232 @@
   "app_icon_turn_slight_right_aria": "Keep right",
   "app_icon_straight_aria": "Go straight",
   "app_icon_u_turn_aria": "Turn around",
-  "app_icon_arrive_aria": "You have arrived"
+  "app_icon_arrive_aria": "You have arrived",
+  "profile_base_wheelchair_name": "Wheelchair and stroller",
+  "profile_base_cane_senior_name": "Cane and senior",
+  "profile_base_blind_low_vision_name": "Blind and low vision",
+  "profile_base_ligtas_night_name": "Ligtas (night walking)",
+  "profile_base_standard_name": "Standard",
+  "route_card_name_easiest": "Easiest",
+  "route_card_name_balanced": "Balanced",
+  "route_card_name_fastest": "Fastest that fits",
+  "route_card_name_other": "Another way",
+  "route_card_reason_avoids_stairs": "Avoids stairs",
+  "route_card_reason_avoids_high_curbs": "Avoids high curbs",
+  "route_card_reason_avoids_steep": "Avoids steep slopes",
+  "route_card_reason_avoids_narrow": "Avoids narrow paths",
+  "route_card_reason_avoids_barriers": "Avoids gates and barriers",
+  "route_card_reason_avoids_rough": "Avoids very rough ground",
+  "route_card_reason_lit_mostly": "Mostly on streets with lights",
+  "route_card_reason_few_checked": "Few people have checked these streets yet",
+  "route_card_reason_parts_unchecked": "Parts are not checked yet",
+  "route_card_reason_shorter_unchecked": "Shorter, but parts are not checked yet",
+  "route_card_reason_shortest": "The shortest way that fits you",
+  "route_card_reason_signal_crossings": "Crosses at traffic lights",
+  "route_card_reason_fits": "Fits your limits",
+  "route_why_avoids_stairs": "This way avoids the stairs on the shortest way.",
+  "route_why_avoids_high_curbs": "This way avoids curbs that are too high for you.",
+  "route_why_avoids_steep": "This way avoids slopes that are too steep for you.",
+  "route_why_avoids_narrow": "This way avoids paths that are too narrow for you.",
+  "route_why_avoids_barriers": "This way avoids gates and barriers you cannot pass.",
+  "route_why_avoids_rough": "This way avoids very rough ground.",
+  "route_why_no_steps_recorded": "No steps are recorded on this way.",
+  "route_why_curbs_fit": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "1 curb fits your limits.",
+        "countPlural=other": "{count} curbs fit your limits."
+      }
+    }
+  ],
+  "route_why_signal_crossings": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "1 crossing has a traffic light.",
+        "countPlural=other": "{count} crossings have traffic lights."
+      }
+    }
+  ],
+  "route_why_crossings_no_signal": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "1 crossing has no traffic light recorded.",
+        "countPlural=other": "{count} crossings have no traffic light recorded."
+      }
+    }
+  ],
+  "route_why_has_steps": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "1 set of steps on the way.",
+        "countPlural=other": "{count} sets of steps on the way."
+      }
+    }
+  ],
+  "route_why_fits": "Everything we know about this way fits your limits.",
+  "route_why_lit_mostly": "Most of this way has street lights.",
+  "route_why_unlit_parts": "Some parts have no street lights.",
+  "route_why_unknown_curb": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Curb height not checked at 1 corner.",
+        "countPlural=other": "Curb height not checked at {count} corners."
+      }
+    }
+  ],
+  "route_why_unknown_crossing": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "We don't know the type of 1 crossing.",
+        "countPlural=other": "We don't know the type of {count} crossings."
+      }
+    }
+  ],
+  "route_why_unknown_barrier": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "1 barrier may be hard to pass.",
+        "countPlural=other": "{count} barriers may be hard to pass."
+      }
+    }
+  ],
+  "route_why_unknown_slope_most": "Slopes are not checked on most of this way.",
+  "route_why_unknown_slope_some": "Slopes are not checked on some of this way.",
+  "route_why_unknown_width_most": "Path width is not checked on most of this way.",
+  "route_why_unknown_width_some": "Path width is not checked on some of this way.",
+  "route_why_unknown_surface_most": "The ground is not checked on most of this way.",
+  "route_why_unknown_surface_some": "The ground is not checked on some of this way.",
+  "route_why_unknown_lit_most": "We don't know about street lights on most of this way.",
+  "route_why_unknown_lit_some": "We don't know about street lights on some of this way.",
+  "route_why_tradeoff_longer": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "It takes 1 minute longer than the fastest way.",
+        "countPlural=other": "It takes {count} minutes longer than the fastest way."
+      }
+    }
+  ],
+  "route_why_few_checked": "Few people have checked these streets yet. You can check them on your way.",
+  "plan_no_route_title": "No way fits your limits right now.",
+  "plan_no_route_closest": "The closest you can get is marked on the map.",
+  "plan_no_route_try_hopeful": "Choosing Be hopeful may find a way.",
+  "plan_no_route_change_limits": "You could also change your limits for this walk.",
+  "plan_no_route_block_steps_named": "Steps on {streetName}.",
+  "plan_no_route_block_steps": "Steps on a path with no name.",
+  "plan_no_route_block_steep_named": "A slope too steep for you on {streetName}.",
+  "plan_no_route_block_steep": "A slope too steep for you on a path with no name.",
+  "plan_no_route_block_narrow_named": "A part too narrow for you on {streetName}.",
+  "plan_no_route_block_narrow": "A part too narrow for you on a path with no name.",
+  "plan_no_route_block_curb_named": "A curb too high for you on {streetName}.",
+  "plan_no_route_block_curb": "A curb too high for you at a corner.",
+  "plan_no_route_block_rough_named": "Ground too rough to pass on {streetName}.",
+  "plan_no_route_block_rough": "Ground too rough to pass on a path with no name.",
+  "plan_no_route_block_crossing_named": "A crossing closed to walkers on {streetName}.",
+  "plan_no_route_block_crossing": "A crossing closed to walkers.",
+  "plan_no_route_block_barrier_named": "A gate or barrier you cannot pass on {streetName}.",
+  "plan_no_route_block_barrier": "A gate or barrier you cannot pass.",
+  "plan_no_route_block_closed_named": "A way closed to walkers on {streetName}.",
+  "plan_no_route_block_closed": "A way closed to walkers.",
+  "plan_no_route_block_not_wheelchair_named": "A place marked not usable by wheelchair on {streetName}.",
+  "plan_no_route_block_not_wheelchair": "A place marked not usable by wheelchair.",
+  "plan_no_route_block_avoided_named": "{streetName}, which you chose to avoid.",
+  "plan_no_route_block_avoided": "A place you chose to avoid.",
+  "plan_no_route_unknown_curb_named": "Curb height not checked on {streetName}.",
+  "plan_no_route_unknown_curb": "Curb height not checked at a corner.",
+  "plan_no_route_unknown_crossing_named": "Crossing type not checked on {streetName}.",
+  "plan_no_route_unknown_crossing": "Crossing type not checked at a crossing.",
+  "plan_no_route_unknown_other_named": "A detail you need is not checked on {streetName}.",
+  "plan_no_route_unknown_other": "A detail you need is not checked on a path with no name.",
+  "plan_no_route_not_connected": "Our map has no connected walking path between these places yet.",
+  "map_street_why_steps_bad": "Steps here.",
+  "map_street_why_steps_ok": "No steps here.",
+  "map_street_why_steps_caution": "Steps here. They fit your limits.",
+  "map_street_why_steps_unknown": "No steps are recorded here. Not checked in person.",
+  "map_street_why_incline_bad": "Too steep for your limits.",
+  "map_street_why_incline_ok": "The slope fits your limits.",
+  "map_street_why_incline_caution": "A steeper slope. It still fits your limits.",
+  "map_street_why_incline_unknown": "Slope not checked.",
+  "map_street_why_width_bad": "Too narrow for your limits.",
+  "map_street_why_width_ok": "Wide enough for you.",
+  "map_street_why_width_unknown": "Width not checked.",
+  "map_street_why_kerb_bad": "Curb too high for your limits.",
+  "map_street_why_kerb_ok": "The curb fits your limits.",
+  "map_street_why_kerb_unknown": "Curb height not checked.",
+  "map_street_why_surface_bad": "The ground is too rough to pass.",
+  "map_street_why_surface_ok": "Smooth ground.",
+  "map_street_why_surface_caution": "Rough or unpaved ground.",
+  "map_street_why_surface_unknown": "The ground is not checked.",
+  "map_street_why_crossing_bad": "This crossing is closed to walkers.",
+  "map_street_why_crossing_ok": "A crossing with a traffic light.",
+  "map_street_why_crossing_caution": "A crossing with no traffic light recorded.",
+  "map_street_why_crossing_unknown": "We don't know what kind of crossing this is.",
+  "map_street_why_lit_ok": "Has street lights.",
+  "map_street_why_lit_caution": "No street lights.",
+  "map_street_why_lit_unknown": "We don't know if there are street lights.",
+  "map_street_why_road_caution": "A busy road with no sidewalk recorded.",
+  "map_street_why_barrier_bad": "A gate or barrier you cannot pass.",
+  "map_street_why_barrier_unknown": "A barrier that may be hard to pass.",
+  "map_street_why_access_bad": "Closed to walkers.",
+  "map_street_why_wheelchair_tag_bad": "Marked as not usable by wheelchair.",
+  "map_street_why_avoided_bad": "You chose to avoid this.",
+  "map_street_why_not_blocked": "This way is blocked for you.",
+  "map_street_why_not_unchecked": "This way is not checked yet, and you chose Be careful.",
+  "map_street_why_not_costlier": "This way fits you, but the chosen way is easier.",
+  "map_street_why_not_fits": "This way fits you. The chosen way is shorter or easier."
 }

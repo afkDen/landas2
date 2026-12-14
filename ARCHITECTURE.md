@@ -167,10 +167,20 @@ reporters or independent sources, plus the count of hidden cells.
 
 ## 5. Interfaces
 
-**Router worker (Comlink):** `route(from, to, profile, options) → { routes: Route[≤3], unreachable?: NoRoute }`;
-`explainSegment(edgeKey, profile) → SegmentExplanation`; `nearestReachable(point, profile)`. `Route` = polyline,
-steps (with crossings, kerbs, ramps), distance, duration (profile speed), fit score, confidence, reasons[],
-passability summary, unknowns[]. Pure and deterministic; golden-tested in Node.
+**Router worker (Comlink, `src/routing/`):** the main thread uses only `createRouter({ dataBaseUrl })` from
+`client.ts` → `route({ from, to, profile, avoid? }, { signal? }) → RouteResult`
+(`{ routes: Route[≤3], unreachable?: NoRoute, error?: 'no_data_at_start' | 'no_data_at_destination' | 'too_far' }`);
+`explainSegment({ way, seq, at }, profile, avoid?) → SegmentExplanation | null`;
+`explainPoint(at, profile, avoid?)` (crossings, curbs, gates within 25 m); `whyNot({ way, seq, at }, profile, avoid?)
+→ { verdict: blocked | avoided_by_you | costlier | fits, reasons, explanation }`. A part of a street is keyed by
+(OSM way id, index of its first node in the way). Avoid overrides are `street | segment | point` and stay on the
+device. A `Route` has geometry, steps (with issues), points (crossings, curbs, barriers), distance, duration (profile
+speed), `headline` and `reasons` (message keys), passability summary, `unknowns[]`, `checkedLevel`
+(well / partly / not), and the internal `_rankScore` and `_confidence`. Fields starting with `_` order routes only
+and are never rendered. `NoRoute` = reasons, named blockers (check, location, known or unchecked), the closest
+reachable point and `hopefulWouldWork`. All walker text is a message key from `messages/*.json`; the only params are
+`count` and `streetName`. Pure and deterministic; golden-tested in Node on the Malate–Ermita and Cebu fixtures
+(`src/routing/engine.test.ts`, `api.test.ts` over a MessageChannel).
 
 **Search worker:** `search(query, locale, bbox?) → Result[]`; offline uses only shards in OPFS.
 

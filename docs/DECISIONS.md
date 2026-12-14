@@ -3,6 +3,69 @@
 > Design decisions, why, with sources, and what was rejected. Newest first.
 > Architecture decisions are summarised here and detailed in `ARCHITECTURE.md` / `docs/adr/`.
 
+## 2026-12-14
+
+**routing engine: tiled A\* in a Web Worker, three-state costs, up to three ranked routes, plain reasons.**
+*Choice.* A custom A\* (`src/routing/search.ts`) over the columnar graph tiles, run in a module Web Worker
+exposed with Comlink 4 (`worker.ts`, `api.ts`, main-thread `client.ts` with AbortSignal cancel). Nodes are global ids
+(`slot × 2^22 + local`); a ghost node is resolved to the same OSM node in its home tile, and tiles load lazily when the
+frontier reaches one. The heuristic is 0.99 × straight-line metres. This is admissible because every cost factor is
+≥ 1 and every addition is ≥ 0 (unit-tested). Per tile and per (profile, avoid list), each distinct attribute record
+is assessed once (`cost.ts`) into typed arrays (`tables.ts`), so a search does no per-edge object work.
+*Three states (SPEC AC6).* Only an explicit value can pass or fail a hard limit. Pipeline inferences (provenance 1–3,
+e.g. I1 "no steps", I5 estimated width) are always *unknown*. An unknown adds cost (tripled in "Be careful") and is
+listed on the route (`unknowns[]`, `route_why_unknown_*`). It blocks only in cautious mode and only on the profile's
+`safetyCritical` checks. These are kept narrow on purpose: curbs for wheelchair, crossing type for cane and blind
+walkers. OSM records width and slope on under 2 % of streets, so treating those unknowns as barriers would refuse
+almost every route. Steps known only from the way's class (I1) are "quiet" unknowns: they are not listed one by one,
+because OSM maps steps as their own ways.
+*Alternatives.* The penalty method on the profile's own cost (4 rounds, ×1.6 per reuse of a part of a street) plus
+one length-only search. Candidates are then filtered with two admissibility rules from Abraham et al.: limited
+sharing (≤ 70 % of a route's length shared with any kept route) and bounded stretch (profile cost ≤ 1.5 × the
+best). Names come from what a route is best at: Easiest, Balanced, Fastest that fits, and "Another way" when the
+easiest is also the shortest. The internal `_rankScore` (profile cost / shortest fitting length) and `_confidence`
+(share of the walk whose relevant details are known; slope, width and ground count half) only order the routes and
+choose "Well / Partly / Not checked yet". Neither is ever rendered (types.ts header, non-negotiable #7).
+*"Avoids stairs" baseline.* A route claims to avoid a barrier only if the plain shortest way (a `free` search that
+ignores every limit) actually has that known barrier. The first draft compared against the no-route "open" search,
+which detours around barriers itself, so the headline never fired. Probing both ends of every staircase in the two
+fixtures found it.
+*No route (AC7).* An `open` search (length plus 5 km per blocked part) finds the way with the fewest barriers. Its
+known-bad parts and (in cautious mode) its unchecked safety-critical parts become named blockers ("Steps on Mabini
+Street", "Curb height not checked at a corner"). The closest reachable point is the settled node nearest the
+destination. "Be hopeful may find a way" is offered only when an optimistic search succeeds. When even the open
+search finds nothing, the answer says the map has no connected walking path there (`plan_no_route_not_connected`)
+instead of telling the walker to change their limits.
+*Fixed during routing (each caught by a golden test that failed first).* (1) A* could step onto a *blocked* node when
+it was an end of the destination edge: a cautious route crossed an unchecked curb in Cebu, and an avoided corner was
+still passed. Blocked target nodes are now dropped. (2) A route with nothing to warn about had an empty "Why?" list;
+it now says "Everything we know about this way fits your limits." (3) `explainSegment` echoed the caller's `at`
+inside `segment`.
+*Measured* (golden fixtures cut from the 2026-12-12 Geofabrik extract, `pipeline/graph/fixture_routing.py`;
+Node 24 on a Ryzen 5 5600 desktop; 40 seeded pairs × 4 profiles per area; each route call = best + shortest +
+4 penalty rounds + baseline searches):
+Malate–Ermita (1 tile, 3,357 edges): first route 84 ms cold (73 ms of it gzip decode and indexing), then median
+**12 ms**, p95 58 ms, max 81 ms. 71 of 92 routed trips got three routes; median trip 1.49 km. Cebu (2 tiles,
+3,459 edges): first 47 ms cold, then median **37 ms**, p95 87 ms, max 119 ms. 114 of 143 routed trips got three
+routes. Across 280 golden routings with 7 profiles (both fixtures, `engine.test.ts`), no returned route has a
+known-bad part, and no cautious route has an unchecked safety-critical part. The ARCHITECTURE §8 budget (first
+route < 1.5 s on the 4×-throttled phone profile) still needs a check on real multi-tile city data in a browser;
+planning/guidance should record that.
+*Rejected.* OSRM / GraphHopper / Valhalla (no per-person hard limits or three-state data at query time, need a
+server; ADR-1). Contraction hierarchies or CCH (preprocessing is fixed per metric; our metric changes per profile
+and per avoid list). Plateau or via-node alternatives (need a reverse search and a full tree on every query; the
+penalty method reuses the forward A* and is simpler to keep correct in a Web Worker). Excluding all unknowns in
+cautious mode (refuses nearly every trip: even with only curbs safety-critical, cautious wheelchair already
+failed 7 of 21 routable Malate–Ermita trips on unchecked curbs alone in the seeded exploration, 0 of 23 in Cebu). Showing fit score or confidence as numbers (non-negotiable #7).
+*Sources (checked 2026-12-14).* Abraham, Delling, Goldberg, Werneck, "Alternative Routes in Road Networks" (SEA
+2010; ACM JEA 18, 2013), https://www.microsoft.com/en-us/research/wp-content/uploads/2010/01/alternativeSea2010.pdf ·
+Bader, Dees, Geisberger, Sanders, "Alternative Route Graphs in Road Networks" (TAPAS 2011; the penalty method),
+https://publikationen.bibliothek.kit.edu/1000097648 and the precursor https://arxiv.org/abs/1002.4330 ·
+Kobitzsch, Radermacher, Schieferdecker, "Evolution and Evaluation of the Penalty Method for Alternative Graphs"
+(ATMOS 2013), https://drops.dagstuhl.de/opus/volltexte/2013/4247 · OSM wiki Key:kerb (raised > ~3 cm, lowered
+≤ ~3 cm, flush ~0, `kerb:height`), https://wiki.openstreetmap.org/wiki/Key:kerb · curb, slope and width limits:
+`src/profiles/standards.json` (BP 344 2024, MUTCD walking speeds).
+
 ## 2026-12-13
 
 **graph pedestrian graph built and measured (2026-12-12 Geofabrik extract, `python -m graph build`, ~5 min on the

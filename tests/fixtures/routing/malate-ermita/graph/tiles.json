@@ -1,0 +1,1 @@
+{"format":"landas-graph","format_version":1,"base_zoom":12,"max_zoom":12,"extract_date":"2026-12-12","compression":"gzip","columns":["z","x","y","bytes","edges","nodes"],"tiles":[[12,3424,1880,41964,3357,2583]]}
