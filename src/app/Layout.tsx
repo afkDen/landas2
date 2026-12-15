@@ -1,5 +1,6 @@
 import { Link, Outlet, useLocation } from 'react-router';
 import { m } from '../i18n/paraglide/messages.js';
+import { OfflineStatus } from './offline/OfflineStatus';
 
 export function Layout() {
   // The map home is full-bleed and carries its own wordmark; every other screen gets the plain header.
@@ -17,6 +18,7 @@ export function Layout() {
       <main id="main" tabIndex={-1} className={home ? 'app-main app-main-home' : 'app-main'}>
         <Outlet />
       </main>
+      <OfflineStatus />
     </>
   );
 }

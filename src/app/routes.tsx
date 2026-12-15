@@ -22,6 +22,7 @@ export const appRoutes: RouteObject[] = [
       { path: 'hatid/new', lazy: () => import('../hatid/NewHatidPage') },
       { path: 'h/:id', lazy: () => import('../hatid/HatidViewerPage') },
       { path: 'offline', lazy: () => import('../offline/OfflinePage') },
+      { path: 'offline/new', lazy: () => import('../offline/DownloadPage') },
       { path: 'profiles', lazy: () => import('../profiles/ProfilesPage') },
       { path: 'settings', lazy: () => import('../profiles/SettingsPage') },
       { path: 'signin', lazy: () => import('../account/SignInPage') },

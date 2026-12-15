@@ -1,21 +1,96 @@
 /// <reference lib="webworker" />
+/// <reference types="vite/client" />
 import { clientsClaim } from 'workbox-core';
 import { cleanupOutdatedCaches, createHandlerBoundToURL, precacheAndRoute } from 'workbox-precaching';
 import { NavigationRoute, registerRoute } from 'workbox-routing';
+import { AREAS_CHANNEL } from './offline/db';
+import { forgetIndex, savedLatest, serveFile, serveRange } from './offline/serve';
 
 declare const self: ServiceWorkerGlobalScope & {
   __WB_MANIFEST: Array<string | { url: string; revision: string | null }>;
 };
 
-// Scaffold service worker: precaches the app shell only. Runtime caching, OPFS area packs and
-// offline tiles are added by the offline tasks.
+/**
+ * LANDAS service worker (ARCHITECTURE §1, SPEC AC12).
+ * 1. App shell: every built file is precached, so a repeat visit (and an installed app) opens without signal.
+ * 2. Map glyphs and sprites: kept after first use (cache first), so labels still draw offline.
+ * 3. Map data: downloaded areas are answered from the phone (src/offline/serve.ts), the rest from the network.
+ *    `latest.json` is network first; without signal it is the copy saved with the newest downloaded area.
+ * Nothing under /api is touched: reports made offline wait in the app's own outbox (src/offline/outbox.ts).
+ */
 precacheAndRoute(self.__WB_MANIFEST);
 cleanupOutdatedCaches();
 
 // Single-page app: every navigation except the API serves the cached shell.
 registerRoute(new NavigationRoute(createHandlerBoundToURL('/index.html'), { denylist: [/^\/api\//] }));
 
+const ASSET_CACHE = 'landas-map-assets';
+const LATEST_CACHE = 'landas-latest';
+const DATA_ROOT = new URL((import.meta.env.VITE_DATA_BASE_URL ?? '').trim() || '/data', self.location.origin).href.replace(/\/+$/, '');
+
+async function cacheFirst(request: Request): Promise<Response> {
+  const cache = await caches.open(ASSET_CACHE);
+  const hit = await cache.match(request);
+  if (hit) return hit;
+  const res = await fetch(request);
+  if (res.ok) await cache.put(request, res.clone());
+  return res;
+}
+
+// Glyph ranges and sprites are small and change only with a new build of the app.
+registerRoute(
+  ({ url, sameOrigin }) => sameOrigin && (url.pathname.startsWith('/glyphs/') || url.pathname.startsWith('/sprites/')),
+  ({ request }) => cacheFirst(request),
+);
+
+const relPath = (url: URL): string | null => {
+  const base = `${DATA_ROOT}/`;
+  const href = url.href.split(/[?#]/)[0]!;
+  return href.startsWith(base) ? decodeURIComponent(href.slice(base.length)) : null;
+};
+
+async function latest(request: Request): Promise<Response> {
+  const cache = await caches.open(LATEST_CACHE);
+  try {
+    const res = await fetch(request);
+    if (res.ok) await cache.put(request.url, res.clone());
+    return res;
+  } catch (err) {
+    const saved = (await savedLatest()) ?? (await cache.match(request.url));
+    if (saved) return saved;
+    throw err;
+  }
+}
+
+async function data(request: Request, path: string): Promise<Response> {
+  const range = request.headers.get('Range');
+  const local = range ? await serveRange(path, range) : await serveFile(path, request.url);
+  if (local) return local;
+  return fetch(request);
+}
+
+registerRoute(
+  ({ url, request }) => request.method === 'GET' && relPath(url) !== null,
+  ({ url, request }) => {
+    const path = relPath(url)!;
+    return path === 'latest.json' ? latest(request) : data(request, path);
+  },
+);
+
+// A page downloaded or removed an area: read the saved-area list again on the next request.
+try {
+  new BroadcastChannel(AREAS_CHANNEL).onmessage = () => forgetIndex();
+} catch {
+  /* no BroadcastChannel: the page also sends a message */
+}
+
 self.addEventListener('message', (event) => {
-  if (event.data && event.data.type === 'SKIP_WAITING') void self.skipWaiting();
+  if (event.data?.type === 'SKIP_WAITING') void self.skipWaiting();
+  if (event.data?.type === 'AREAS_CHANGED') forgetIndex();
+});
+// The first install takes over open pages at once, so the first visit is ready for the next one without signal.
+// Later updates wait for every tab to close, so a page never mixes two builds.
+self.addEventListener('install', () => {
+  if (!self.registration.active) void self.skipWaiting();
 });
 clientsClaim();

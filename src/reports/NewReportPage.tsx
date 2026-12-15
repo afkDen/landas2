@@ -1,6 +1,2 @@
-import { m } from '../i18n/paraglide/messages.js';
-import { Placeholder } from '../ui/Placeholder';
-
-export function Component() {
-  return <Placeholder title={m.route_report_new()} />;
-}
+// The one-tap pin works with and without signal (src/offline/QuickPin.tsx); the full report builds on it.
+export { QuickPin as Component } from '../offline/QuickPin';

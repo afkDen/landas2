@@ -1,0 +1,4 @@
+/* App-wide (src/app/offline/OfflineStatus.tsx). Tokens from src/styles/tokens.css. */
+/* app-wide: one quiet line after queued reports were sent */
+.off-toast-wrap { position: fixed; left: 0; right: 0; bottom: var(--s6); display: flex; justify-content: center; pointer-events: none; z-index: 40; }
+.off-toast { padding: var(--s3) var(--s5); border-radius: var(--r-pill); background: var(--ink); color: var(--surface); font-weight: 600; box-shadow: var(--shadow-2); }
