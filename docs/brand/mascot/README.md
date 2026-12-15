@@ -30,6 +30,8 @@ The first command renders the idle pose to transparent `public/icons/mark.svg`, 
 
 ## Historical studies and renders
 
+> **Archive only.** Do not run the build scripts below. They can overwrite the current icons. Use [Rebuild](#rebuild) above.
+
 The following notes describe earlier designs. The inline drawing above replaces the sprite player and themed stills.
 
 # The pawikan: LANDAS mascot
@@ -39,7 +41,7 @@ Design rules: `DESIGN.md` §15 (mascot), §6 (icons), §13 (budget).
 
 ## Status
 
-**Round 3 is the current direction (rendered mascot, 2026-12-13).** The approved Blender render replaces the round 2 vector drawing: one chunky, rounded, matte turtle in the feel of the Thocci sleepy cat (feel only).
+**Round 3 was the approved direction (rendered mascot, 2026-12-13).** The approved Blender render replaces the round 2 vector drawing: one chunky, rounded, matte turtle in the feel of the Thocci sleepy cat (feel only).
 The final design uses **B. Pahinga** as the character, **D. Lakad** as the app-icon pose, and C's chin-down head for the
 sleeping loop. Final assets are in `src/ui/mascot/` (stills, loop sprites, the small drawing, `pawikan.json`) and
 `public/` (icons, favicon). Rounds 1 and 2 stay below as the record; the round 2 vector files that shipped are kept in
@@ -47,7 +49,7 @@ sleeping loop. Final assets are in `src/ui/mascot/` (stills, loop sprites, the s
 
 - Round 3 drafts and final page: `drafts-v3/index.html` (open it over http from the app root, for example
   `python -m http.server` in `apps/landas2`, then `/docs/brand/mascot/drafts-v3/index.html`).
-- Rebuild everything: `node pipeline/brand/build-mascot-v3.mjs` (headless Blender renders, then encoding with sharp;
+- Archived round 3 build: `node pipeline/brand/build-mascot-v3.mjs` (headless Blender renders, then encoding with sharp;
   `--encode` re-encodes from the render cache, `--resume` renders only what an interrupted run left out), `node pipeline/brand/measure-mascot-loops.mjs` (loop playing cost),
   `node pipeline/brand/shoot-drafts-v3.mjs` (screenshots). Drafts only: the Blender command at the top of
   `pipeline/brand/pawikan3_blender.py` and `python pipeline/brand/crop-drafts-v3.py`.
@@ -214,7 +216,7 @@ manifest requires them.
 
 Round 1 was flat by design, following the old DESIGN §15. The maintainer rejected flat silhouettes after seeing it
 and asked for 2.5D (§0.16, 2026-12-13). Its drafts live under `drafts/` as the record and as the geometry reference
-round 2 started from. Drafts page: `drafts/index.html`; rebuild: `node docs/brand/mascot/build-mascot.mjs`.
+round 2 started from. Drafts page: `drafts/index.html`. Archived round 1 build: `node docs/brand/mascot/build-mascot.mjs`.
 
 ### Starting points for round 2 (the sleepy, rounded feel)
 
@@ -365,6 +367,3 @@ PNG icons in `public/icons/`) is original LANDAS work, licensed **CC BY 4.0**
 (https://creativecommons.org/licenses/by/4.0/).
 
 Attribution line: **"LANDAS pawikan mascot" by the LANDAS project, licensed CC BY 4.0.**
-
-DESIGN §15 now matches (updated in vector mascot).
-
