@@ -52,6 +52,8 @@ export function flushOutbox(fetchFn: Fetch = (i, o) => fetch(i, o)): Promise<Flu
     let needsSignIn = false;
     for (const item of await listOutbox()) {
       let res: Response;
+      // Signal can drop during the queue read or while sending an earlier pin.
+      if (globalThis.navigator?.onLine === false) break;
       try {
         res = await fetchFn(REPORTS_ENDPOINT, {
           method: 'POST',

@@ -17,7 +17,9 @@ export function OfflineStatus() {
     let alive = true;
     let timer = 0;
     const flush = async () => {
+      if (!navigator.onLine) return;
       const { flushOutbox } = await import('../../offline/outbox');
+      if (!alive || !navigator.onLine) return;
       const res = await flushOutbox().catch(() => null);
       if (!alive || !res?.sent) return;
       setSent(res.sent);
@@ -31,7 +33,7 @@ export function OfflineStatus() {
     try {
       bc = new BroadcastChannel('landas-offline-outbox');
       bc.onmessage = (e: MessageEvent<{ type?: string }>) => {
-        if (e.data?.type === 'queued' && navigator.onLine) void flush();
+        if (e.data?.type === 'queued') void flush();
       };
     } catch {
       /* no BroadcastChannel */

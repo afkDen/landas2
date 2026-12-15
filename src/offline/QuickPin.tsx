@@ -59,7 +59,7 @@ export function QuickPin() {
     await flushOutbox().catch(() => null);
     const { listOutbox } = await import('./outbox');
     const still = (await listOutbox()).some((r) => r.id === item.id);
-    setState(still ? 'saved_later' : 'sent');
+    setState(!still ? 'sent' : navigator.onLine ? 'saved_later' : 'saved_offline');
   };
 
   const done = state === 'sent' || state === 'saved_offline' || state === 'saved_later';
