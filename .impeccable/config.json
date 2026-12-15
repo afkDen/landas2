@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "fraunces",
+        "createdAt": "2026-12-15T15:50:56.743Z",
+        "reason": "Owner picked the Papel direction with Fraunces for titles of 24 px and up (2026-12-15); see DESIGN.md section 17"
+      }
+    ]
+  }
+}
