@@ -27,6 +27,46 @@ reference board C2, C4, C5, P6, U14; docs/RESEARCH.md measured coverage. All acc
 *Rejected.* Keeping three states (the main promise stays invisible); defaults by road class (no ground truth); claiming
 gentle slopes from 30 m elevation data; the words "accessible", "safe" or "wheelchair friendly" for anything unchecked.
 
+**Design system v2: Papel with a night map and the habi strip (owner pick).**
+*Choice.* The owner picked from three prototyped directions (`docs/design/directions/`): **A. Papel (paper atlas)** as the
+base (light theme, type, components, layout, lockup, mascot placements, motion), **B. Gabi's night map** as the dark and
+night themes re-expressed in Papel's type and components (blue-black ground, fit lines that glow softly, lit streets with
+amber lamp dots and a faint warm wash, the route as a lit path; Papel's indigo kept as the identity colour in a
+night-legible tint `#A3ADFF`), and **C. Habi's strip** as a counted band behind "Why this route?" and later in the guidance
+progress bar. `DESIGN.md` is rewritten; tokens in `src/styles/tokens.css` (light, dark, night, high contrast); the screen
+rebuild runs in seven waves (`docs/design/rebuild-plan.md`). The fifth map state is "Likely fine" per the entry above:
+indigo, thinner and lighter than "Fits you", solid; "not checked yet" is the plain street; dashes only on a chosen route.
+*Why.* From the directions comparison and the UX audit: Papel is the clearest for a tired senior or a first-time user in
+daylight (16:1 ink on paper, one colour with one meaning) and its desktop planner and two-column account page fixed the
+emptiest screens best (audit P1-1, P1-8); Gabi's lamp dots answer the night-shift walker (P1-4) better than any other
+idea, while keeping dark-adapted eyes dark; the habi strip answers "how much of this walk is known?" in one glance
+without cluttering the card face. Contrast and colour-blind separation computed for every theme (`DESIGN.md` §2): text
+AAA except night secondary text (6.9:1) and every map state mark at least 3:1 against land and against the plain street.
+*Profile.* The app stays on `balanced-saas`. `craft-max` was considered and rejected: it lowers the performance gate to 75
+and best practices to 90 and centres on 3D and WebGL showcase work, wrong for a walking app on mid-range phones. Its one
+useful difference (tests on critical paths and core flows only) is already covered by the no-blanket-TDD standing rule,
+and the motion skills are already installed. Performance is protected with engineering (fonts and the display face after
+first paint, lazy screens, light image formats); a justified design that the CI threshold blocks re-baselines
+`lighthouserc.json` with measurements.
+*Font budget.* Atkinson Hyperlegible Next unchanged (latin 33,996 B preloaded; latin-ext 19,092 B by `unicode-range`).
+Fraunces, weight axis only, self-hosted from `@fontsource-variable/fraunces` 5.3.2: latin 36,444 B, latin-ext 33,500 B
+(by `unicode-range` only; ñ is in latin). Never preloaded: fetched only when a title is on screen, `font-display: swap`,
+with a Georgia fallback measured in Chromium (`size-adjust` 93.1%, ascent 105.3%, descent 27.9%) so the swap does not
+move the layout. First paint carries 34 KB of fonts, as before. Fraunces stays under the board's 40 KB cap for a display
+face. Licence SIL OFL 1.1 (`public/fonts/OFL-Fraunces.txt`).
+*Sources.* Reference board IDs: W5 Marseille and W3 (one-colour discipline), K3 Alidade Smooth, K4 Felt, K5, K8 Linear
+(the basemap recedes), P1 Transit and S22 planner card (timetable numbers; dark mode that keeps route colours readable),
+C11 GOV.UK Details (ruled sections, "More info"), P4 and P5 Google sheets (visible Close), P8 Citymapper and P9 Moovit
+(plain route names), U12 Carbon and C2 Wheelmap (state in shape, colour and word), U14 (no blur for uncertainty), W1 AP
+Transit (one blue, one amber at night; a switch for animation), W6 (a palette that follows the sky), V1 Carbon and V6 Esri
+(durations, no bounce on the map). Colour-blind method: Machado, Oliveira and Fernandes (2009). Prototype evidence:
+`docs/design/directions/*/shots/`; browser evidence of the tokens on the current screens: `docs/design/system/`.
+*Accepted finding.* `impeccable detect` flags Fraunces as an overused face; kept because the owner picked it, held to
+titles at one weight, with the system's character carried by the cartography, numbers, lamp dots, strip and turtle.
+*Rejected.* Gabi as the whole system (dark-first suits seniors less in tropical daylight, its light map is very blue, the
+busiest map of the three, and its display face was over the font cap); Habi soft as the whole system (can tip toy-like,
+and its "not checked yet" lines sat at 2.9:1); `craft-max` (above).
+
 **Full UI/UX redesign, grounded in research, before any more screens are built (owner direction).**
 *Problem.* The shipped screens read as a blockout: large empty areas (the desktop left panel, the account page), controls
 and status chips nobody explains (mode chips, "Partly checked", layer and rain-mode panels), panels that bury the map in

@@ -29,3 +29,37 @@
   descent-override: 31.8%;
   line-gap-override: 0%;
 }
+
+/* Fraunces (titles and brand moments only, DESIGN.md §4), self-hosted from @fontsource-variable/fraunces 5.3.2, weight
+   axis only (100–900). latin 36,444 B; latin-ext 33,500 B, fetched by unicode-range only when a title needs it (ñ is in
+   latin). Never preloaded: the browser fetches it only when a title is on screen, after first paint, and swaps it in;
+   the metric-matched Georgia fallback below keeps the swap from moving the layout. SIL OFL 1.1:
+   public/fonts/OFL-Fraunces.txt. */
+@font-face {
+  font-family: 'Fraunces';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/fonts/fraunces-latin-ext-wght.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF,
+    U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Fraunces';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/fonts/fraunces-latin-wght.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* Measured in Chromium (canvas, 560 weight, 100 px, a sample of real titles): Fraunces is 93.1% of Georgia's width,
+   ascent 0.98 em, descent 0.26 em. Overrides are divided by size-adjust, as the CSS Fonts spec applies them after it. */
+@font-face {
+  font-family: 'Fraunces Fallback';
+  src: local('Georgia'), local('Times New Roman'), local('Noto Serif');
+  size-adjust: 93.1%;
+  ascent-override: 105.3%;
+  descent-override: 27.9%;
+  line-gap-override: 0%;
+}

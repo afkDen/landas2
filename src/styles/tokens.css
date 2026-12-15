@@ -1,92 +1,134 @@
-/* Design tokens, copied unchanged from the TOKENS block of docs/design/specimen.html (DESIGN.md is the decision of
-   record). Do not edit here: change the specimen, then copy the block again. Themes: light (default), dark, night
-   (low glare); data-theme="auto" follows the system light/dark setting. */
+/* Design tokens, design system v2: Papel (paper atlas) with a night map. DESIGN.md is the decision of record; this file
+   is the code of record (the old specimen block is retired). Themes on <html data-theme>: light (default), dark,
+   night (low glare, automatic after sunset); "auto" follows the system. data-contrast="high" adds the high-contrast
+   overrides at the end. Keep each theme block on the "selector{...}" form: src/map/style.test.ts reads it. */
 :root{
-  --font-sans:"Atkinson Hyperlegible Next","Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-  /* type scale, rem; body is 18px on phones */
+  /* type: Atkinson reads everything; Fraunces speaks titles of 24 px and up only (never numbers, buttons, map labels) */
+  --font-sans:"Atkinson Hyperlegible Next","Atkinson Hyperlegible Next Fallback",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --font-title:"Fraunces","Fraunces Fallback",Georgia,"Times New Roman",serif;
+  --wt-title:560; --tr-title:-0.02em; --tr-title-lg:-0.03em;
+  /* scale, rem (base 16 px; body 18 px on every screen except the console) */
   --fs-cap:.875rem; --fs-label:1rem; --fs-body:1.125rem; --fs-lead:1.25rem;
   --fs-title:1.5rem; --fs-head:2rem; --fs-display:2.75rem; --fs-guide:2.5rem;
-  --lh-tight:1.15; --lh-body:1.5;
-  /* space: counted 4px grid */
+  --fs-ask:1.625rem; --fs-ask-lg:2.375rem; --fs-page:2.25rem; --fs-page-lg:3.5rem;
+  --fs-num:1.375rem; --fs-num-lg:1.75rem; --fs-num-xl:2rem;
+  --lh-tight:1.15; --lh-title:1.08; --lh-body:1.5;
+  /* space: counted 4 px grid */
   --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:20px; --s6:24px; --s8:32px; --s10:40px; --s12:48px; --s16:64px;
-  /* radius: rectilinear, woven */
-  --r-xs:4px; --r-sm:8px; --r-md:12px; --r-lg:16px; --r-pill:999px;
+  /* radius: printed, not pill-shaped */
+  --r-xs:4px; --r-sm:10px; --r-md:12px; --r-lg:16px; --r-sheet:18px; --r-pill:999px; --r-cell:2px;
+  /* layout */
+  --panel-w:480px; --page-max:1180px; --measure:36em;
   /* targets */
-  --tap:48px; --tap-primary:56px; --tap-guide:72px;
+  --tap:48px; --tap-quiet:48px; --tap-primary:60px; --tap-ask:64px; --tap-guide:72px;
   /* motion */
-  --ease-out:cubic-bezier(.23,1,.32,1); --ease-move:cubic-bezier(.32,.72,0,1);
-  --t-press:120ms; --t-ui:180ms; --t-sheet:280ms;
+  --ease-out:cubic-bezier(.23,1,.32,1); --ease-move:cubic-bezier(.32,.72,0,1); --ease-sheet:cubic-bezier(.32,.72,0,1);
+  --ease-in-out:cubic-bezier(.77,0,.175,1); --ease-ink:cubic-bezier(.33,1,.68,1);
+  --t-press:140ms; --t-ui:180ms; --t-panel:220ms; --t-sheet:280ms; --t-card:320ms; --t-card-step:50ms;
+  --t-ink:900ms; --t-ink-delay:250ms; --t-breath:4s;
   --focus-w:3px;
 }
-/* light: buri-fibre day */
+/* light: paper atlas. Cool fine stock, carbon ink, one indigo. */
 :root,[data-theme="light"]{
   color-scheme:light;
-  --ground:#ECEFE6; --surface:#FAFBF7; --surface-2:#F1F3EC; --sunk:#E2E6DC;
-  --ink:#172026; --ink-2:#46524F; --ink-3:#8A938E;
-  --line:#D3D8CE; --line-strong:#7C8781;
-  --tayum:#075E80; --tayum-hover:#064E6B; --tayum-press:#053F57; --tayum-soft:#DCEBF1; --on-tayum:#FFFFFF;
-  --fits:#075E80; --blocked:#B83A14; --blocked-soft:#F6E1D8; --unknown:#7D7A74; --unknown-soft:#E9E7E1;
-  --luyang:#E0A112; --luyang-soft:#FBEFCF; --on-luyang:#172026;
+  --ground:#F0F0EB; --surface:#FAFAF7; --surface-2:#EEEEE8; --sunk:#E4E4DD;
+  --ink:#1A1C23; --ink-2:#4C4F58; --ink-3:#7D7F86;
+  --line:#DAD8CF; --line-strong:#8C877C;
+  --tayum:#2F3E9E; --tayum-hover:#2A378F; --tayum-press:#26327F; --tayum-soft:#E4E7F6; --on-tayum:#FFFFFF;
+  --fits:#2F3E9E; --likely:#7480CF; --blocked:#B4411B; --blocked-soft:#F6E2D9; --unknown:#77736A; --unknown-soft:#E8E6E0;
+  --luyang:#A87400; --luyang-soft:#F7EBCB; --on-luyang:#1A1C23;
+  --lamp:#A87400; --lamp-soft:#F7EBCB; --lit-ink:#8A5A00;
   --sos:#B01A2A; --on-sos:#FFFFFF;
-  --route:#172026; --route-casing:#FFFFFF; --route-done:#A2AAA5;
-  --pawikan:#2F5E5C;--pawikan-shell:#4C7B76;--pawikan-eye:#FAFBF7;--pawikan-ground:#E2E6DC;
-  --map-land:#E8EBE2; --map-road:#FFFFFF; --map-casing:#CDD3C8; --map-water:#BCD3DB; --map-park:#D6DFCC; --map-bldg:#DCE0D6; --map-label:#46524F; --lit:transparent;
-  --focus:#172026; --focus-halo:#FAFBF7;
-  --guide-bg:#075E80; --guide-ink:#FFFFFF; --guide-icon:#FFFFFF;
-  --shadow-1:0 1px 2px rgb(23 32 38/.14),0 2px 6px rgb(23 32 38/.10);
-  --shadow-2:0 -2px 16px rgb(23 32 38/.14);
+  --route:#2F3E9E; --route-edge:#1A1C23; --route-casing:#FAFAF7; --route-glow:transparent; --route-alt:#4C4F58; --route-done:#A9A79F;
+  --rail:#8C877C;
+  --pawikan:#2F5E5C;--pawikan-shell:#4C7B76;--pawikan-eye:#FAFAF7;--pawikan-ground:#E4E4DD;
+  --map-land:#EFEEE8; --map-road:#FDFCF8; --map-casing:#C4BEB1; --map-water:#CDD8D8; --map-park:#E3E5D4; --map-bldg:#E8E4DA; --map-label:#4C4F58; --lit:transparent;
+  --focus:#1A1C23; --focus-halo:#FAFAF7;
+  --guide-bg:#2F3E9E; --guide-ink:#FFFFFF; --guide-icon:#FFFFFF;
+  --scrim:rgb(240 240 235/.55);
+  --shadow-1:0 1px 0 rgb(26 28 35/.04),0 6px 18px -6px rgb(26 28 35/.16);
+  --shadow-2:0 -1px 0 rgb(26 28 35/.06),0 -10px 30px -12px rgb(26 28 35/.22);
+  --shadow-primary:0 1px 0 rgb(0 0 0/.10),0 8px 18px -10px rgb(47 62 158/.70);
 }
 @media (prefers-color-scheme:dark){
   :root[data-theme="auto"]{
     color-scheme:dark;
-    --ground:#111715; --surface:#18201D; --surface-2:#1E2724; --sunk:#0D1210;
-    --ink:#E7ECE5; --ink-2:#A9B4AE; --ink-3:#6B7871;
-    --line:#2A3430; --line-strong:#6B7871;
-    --tayum:#5DB3D9; --tayum-hover:#7CC3E3; --tayum-press:#4A9CC0; --tayum-soft:#16313D; --on-tayum:#0B1418;
-    --fits:#5DB3D9; --blocked:#F0703C; --blocked-soft:#3A2017; --unknown:#A09A90; --unknown-soft:#26292A;
-    --luyang:#F2BC3B; --luyang-soft:#3A2F12; --on-luyang:#111715;
+    --ground:#0B1020; --surface:#121A2E; --surface-2:#1A2440; --sunk:#080C18;
+    --ink:#E6EAF2; --ink-2:#AAB4CB; --ink-3:#6F7B98;
+    --line:#243050; --line-strong:#64729A;
+    --tayum:#A3ADFF; --tayum-hover:#B5BDFF; --tayum-press:#8E99F0; --tayum-soft:#232C5C; --on-tayum:#0E1330;
+    --fits:#A3ADFF; --likely:#6F79C8; --blocked:#FF8A65; --blocked-soft:#3B1D17; --unknown:#8A867D; --unknown-soft:#1C2338;
+    --luyang:#F2B640; --luyang-soft:#33270F; --on-luyang:#0B1020;
+    --lamp:#FFC062; --lamp-soft:#33270F; --lit-ink:#FFCF85;
     --sos:#D2283A; --on-sos:#FFFFFF;
-    --route:#E7ECE5; --route-casing:#111715; --route-done:#56615B;
-  --pawikan:#8DC2B8;--pawikan-shell:#6FA49A;--pawikan-eye:#111715;--pawikan-ground:#0D1210;
-    --map-land:#141B18; --map-road:#232C28; --map-casing:#2E3833; --map-water:#0F2630; --map-park:#17241C; --map-bldg:#1C2421; --map-label:#A9B4AE; --lit:transparent;
-    --focus:#F2BC3B; --focus-halo:#111715;
-    --guide-bg:#16313D; --guide-ink:#E7ECE5; --guide-icon:#5DB3D9;
-    --shadow-1:0 1px 2px rgb(0 0 0/.5),0 2px 8px rgb(0 0 0/.35);
-    --shadow-2:0 -2px 18px rgb(0 0 0/.5);
+    --route:#ECEEFF; --route-edge:#5563E0; --route-casing:#0B1020; --route-glow:#7C88F5; --route-alt:#7A86A8; --route-done:#3A4566;
+    --rail:#3A4769;
+    --pawikan:#8DC2B8;--pawikan-shell:#6FA49A;--pawikan-eye:#0B1020;--pawikan-ground:#080C18;
+    --map-land:#0E1427; --map-road:#182139; --map-casing:#2C3858; --map-water:#091A30; --map-park:#0F1D24; --map-bldg:#141C33; --map-label:#8E99B6; --lit:rgb(255 176 72/.28);
+    --focus:#FFC062; --focus-halo:#0B1020;
+    --guide-bg:#1A2440; --guide-ink:#E6EAF2; --guide-icon:#A3ADFF;
+    --scrim:rgb(11 16 32/.55);
+    --shadow-1:0 1px 0 rgb(0 0 0/.30),0 6px 18px -6px rgb(0 0 0/.55);
+    --shadow-2:0 -1px 0 rgb(163 173 255/.06),0 -12px 36px -12px rgb(0 0 0/.65);
+    --shadow-primary:0 1px 0 rgb(0 0 0/.30),0 8px 18px -10px rgb(0 0 0/.70);
   }
 }
 [data-theme="dark"]{
   color-scheme:dark;
-  --ground:#111715; --surface:#18201D; --surface-2:#1E2724; --sunk:#0D1210;
-  --ink:#E7ECE5; --ink-2:#A9B4AE; --ink-3:#6B7871;
-  --line:#2A3430; --line-strong:#6B7871;
-  --tayum:#5DB3D9; --tayum-hover:#7CC3E3; --tayum-press:#4A9CC0; --tayum-soft:#16313D; --on-tayum:#0B1418;
-  --fits:#5DB3D9; --blocked:#F0703C; --blocked-soft:#3A2017; --unknown:#A09A90; --unknown-soft:#26292A;
-  --luyang:#F2BC3B; --luyang-soft:#3A2F12; --on-luyang:#111715;
+  --ground:#0B1020; --surface:#121A2E; --surface-2:#1A2440; --sunk:#080C18;
+  --ink:#E6EAF2; --ink-2:#AAB4CB; --ink-3:#6F7B98;
+  --line:#243050; --line-strong:#64729A;
+  --tayum:#A3ADFF; --tayum-hover:#B5BDFF; --tayum-press:#8E99F0; --tayum-soft:#232C5C; --on-tayum:#0E1330;
+  --fits:#A3ADFF; --likely:#6F79C8; --blocked:#FF8A65; --blocked-soft:#3B1D17; --unknown:#8A867D; --unknown-soft:#1C2338;
+  --luyang:#F2B640; --luyang-soft:#33270F; --on-luyang:#0B1020;
+  --lamp:#FFC062; --lamp-soft:#33270F; --lit-ink:#FFCF85;
   --sos:#D2283A; --on-sos:#FFFFFF;
-  --route:#E7ECE5; --route-casing:#111715; --route-done:#56615B;
-  --pawikan:#8DC2B8;--pawikan-shell:#6FA49A;--pawikan-eye:#111715;--pawikan-ground:#0D1210;
-  --map-land:#141B18; --map-road:#232C28; --map-casing:#2E3833; --map-water:#0F2630; --map-park:#17241C; --map-bldg:#1C2421; --map-label:#A9B4AE; --lit:transparent;
-  --focus:#F2BC3B; --focus-halo:#111715;
-  --guide-bg:#16313D; --guide-ink:#E7ECE5; --guide-icon:#5DB3D9;
-  --shadow-1:0 1px 2px rgb(0 0 0/.5),0 2px 8px rgb(0 0 0/.35);
-  --shadow-2:0 -2px 18px rgb(0 0 0/.5);
+  --route:#ECEEFF; --route-edge:#5563E0; --route-casing:#0B1020; --route-glow:#7C88F5; --route-alt:#7A86A8; --route-done:#3A4566;
+  --rail:#3A4769;
+  --pawikan:#8DC2B8;--pawikan-shell:#6FA49A;--pawikan-eye:#0B1020;--pawikan-ground:#080C18;
+  --map-land:#0E1427; --map-road:#182139; --map-casing:#2C3858; --map-water:#091A30; --map-park:#0F1D24; --map-bldg:#141C33; --map-label:#8E99B6; --lit:rgb(255 176 72/.28);
+  --focus:#FFC062; --focus-halo:#0B1020;
+  --guide-bg:#1A2440; --guide-ink:#E6EAF2; --guide-icon:#A3ADFF;
+  --scrim:rgb(11 16 32/.55);
+  --shadow-1:0 1px 0 rgb(0 0 0/.30),0 6px 18px -6px rgb(0 0 0/.55);
+  --shadow-2:0 -1px 0 rgb(163 173 255/.06),0 -12px 36px -12px rgb(0 0 0/.65);
+  --shadow-primary:0 1px 0 rgb(0 0 0/.30),0 8px 18px -10px rgb(0 0 0/.70);
 }
-/* Night: low glare. Warm fibre text, no pure white, lit streets glow turmeric. */
+/* Night: low glare. The same blue-black world one step darker, warm ink (never white), dimmer indigo, lamps lit. */
 [data-theme="night"]{
   color-scheme:dark;
-  --ground:#0B0F17; --surface:#121826; --surface-2:#171E2E; --sunk:#080B11;
-  --ink:#D9D3C2; --ink-2:#A39E90; --ink-3:#666B7A;
-  --line:#1F2635; --line-strong:#666B7A;
-  --tayum:#5A9FC0; --tayum-hover:#6FB0CF; --tayum-press:#4B8BA9; --tayum-soft:#13263A; --on-tayum:#0B0F17;
-  --fits:#5A9FC0; --blocked:#D9693A; --blocked-soft:#2E1A14; --unknown:#8F8A80; --unknown-soft:#1B1F27;
-  --luyang:#D9A441; --luyang-soft:#2C2314; --on-luyang:#0B0F17;
+  --ground:#080B14; --surface:#0F1422; --surface-2:#151B2C; --sunk:#05070E;
+  --ink:#D8D3C6; --ink-2:#A39E91; --ink-3:#636A7E;
+  --line:#1C2232; --line-strong:#5F6782;
+  --tayum:#8E98E6; --tayum-hover:#9FA8EC; --tayum-press:#7D87D6; --tayum-soft:#1B2146; --on-tayum:#080B14;
+  --fits:#8E98E6; --likely:#5E67AE; --blocked:#E37B56; --blocked-soft:#2E1A14; --unknown:#7E7A72; --unknown-soft:#171C2A;
+  --luyang:#D9A441; --luyang-soft:#2C2314; --on-luyang:#080B14;
+  --lamp:#E8AE55; --lamp-soft:#2C2314; --lit-ink:#E8B566;
   --sos:#B5303C; --on-sos:#F4EEE2;
-  --route:#D9D3C2; --route-casing:#0B0F17; --route-done:#3E4453;
-  --pawikan:#6F9A92;--pawikan-shell:#58807A;--pawikan-eye:#0B0F17;--pawikan-ground:#080B11;
-  --map-land:#0D121B; --map-road:#161C29; --map-casing:#1F2635; --map-water:#0A1A26; --map-park:#0F1A1A; --map-bldg:#121827; --map-label:#9C978A; --lit:rgb(217 164 65/.20);
-  --focus:#D9A441; --focus-halo:#0B0F17;
-  --guide-bg:#171E2E; --guide-ink:#D9D3C2; --guide-icon:#5A9FC0;
-  --shadow-1:0 1px 2px rgb(0 0 0/.6),0 2px 8px rgb(0 0 0/.4);
-  --shadow-2:0 -2px 18px rgb(0 0 0/.6);
+  --route:#D3D7F2; --route-edge:#4350B8; --route-casing:#080B14; --route-glow:#5E6AD0; --route-alt:#646F8E; --route-done:#2C3348;
+  --rail:#2A3350;
+  --pawikan:#6F9A92;--pawikan-shell:#58807A;--pawikan-eye:#080B14;--pawikan-ground:#05070E;
+  --map-land:#0A0F1C; --map-road:#131A2B; --map-casing:#25304A; --map-water:#071423; --map-park:#0B1619; --map-bldg:#101727; --map-label:#8A8C99; --lit:rgb(232 174 85/.24);
+  --focus:#E8AE55; --focus-halo:#080B14;
+  --guide-bg:#151B2C; --guide-ink:#D8D3C6; --guide-icon:#8E98E6;
+  --scrim:rgb(8 11 20/.6);
+  --shadow-1:0 1px 0 rgb(0 0 0/.40),0 6px 18px -6px rgb(0 0 0/.65);
+  --shadow-2:0 -1px 0 rgb(142 152 230/.05),0 -12px 36px -12px rgb(0 0 0/.75);
+  --shadow-primary:0 1px 0 rgb(0 0 0/.40),0 8px 18px -10px rgb(0 0 0/.80);
+}
+/* High contrast (Display and sound setting): stronger secondary text, control edges, labels and map lines. */
+[data-contrast="high"]:is([data-theme="light"],[data-theme="auto"]){
+  --ink-2:#33363D; --line:#B9B6AC; --line-strong:#5C584F; --unknown:#5B5850; --likely:#4F5BB0; --fits:#24308A; --tayum:#24308A;
+  --map-label:#1A1C23; --map-casing:#8C877C; --map-road:#FFFFFF; --luyang:#7E5800; --blocked:#9A3412;
+}
+[data-contrast="high"]:is([data-theme="dark"],[data-theme="night"]){
+  --ink:#F2F4F8; --ink-2:#CDD3E2; --line:#3A4670; --line-strong:#8D9AC0; --unknown:#B4AFA4; --likely:#8F98E0;
+  --map-label:#C9CFDF; --map-casing:#64729A; --map-road:#1C2742;
+}
+@media (prefers-color-scheme:dark){
+  :root[data-theme="auto"][data-contrast="high"]{
+    --ink:#F2F4F8; --ink-2:#CDD3E2; --line:#3A4670; --line-strong:#8D9AC0; --unknown:#B4AFA4; --likely:#8F98E0;
+    --fits:#A3ADFF; --tayum:#A3ADFF; --luyang:#F2B640; --blocked:#FF8A65;
+    --map-label:#C9CFDF; --map-casing:#64729A; --map-road:#1C2742;
+  }
 }

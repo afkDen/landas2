@@ -38,8 +38,8 @@ describe('the Habi map style', () => {
       for (const [k, c] of Object.entries(p)) expect(c, `${theme}.${k}`).not.toBe('');
       expect(p.fits).toMatch(/^#/);
     }
-    expect(paletteFromTokens('light').fits).toBe('#075E80');
-    expect(paletteFromTokens('night').lit).toBe('rgba(217,164,65,0.2)');
+    expect(paletteFromTokens('light').fits).toBe('#2F3E9E');
+    expect(paletteFromTokens('night').lit).toBe('rgba(232,174,85,0.24)');
   });
 
   test('stays inside the layer budget (≤ 45 layers, pedestrian ≤ 12)', () => {
