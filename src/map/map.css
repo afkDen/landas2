@@ -107,9 +107,9 @@
 }
 .preview-city { position: absolute; display: flex; align-items: center; color: var(--ink); }
 .preview-city::before { content: ''; position: absolute; transform: translateX(-50%); width: 7px; height: 7px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 2px var(--map-land); }
-.preview-city span { position: absolute; left: var(--s2); font: 680 var(--fs-label)/1 var(--font-ui); white-space: nowrap; paint-order: stroke fill; -webkit-text-stroke: 4px var(--map-land); }
+.preview-city span { position: absolute; left: var(--s2); font: 680 var(--fs-label)/1 var(--font-ui); white-space: nowrap; padding: 2px 3px; border-radius: 3px; background: var(--map-land); }
 .preview-city[data-side='left'] span { right: var(--s2); left: auto; }
-.preview-sea, .preview-sulu { position: absolute; left: 91%; top: 39%; color: var(--map-label); text-align: center; letter-spacing: .1em; font-size: var(--fs-cap); }
+.preview-sea, .preview-sulu { position: absolute; left: 91%; top: 39%; background: var(--map-water); color: var(--map-label); text-align: center; letter-spacing: .1em; font-size: var(--fs-cap); }
 .preview-sulu { left: 26%; top: 78%; }
 @container (width < 600px) {
   .preview-sea, .preview-sulu { display: none; }

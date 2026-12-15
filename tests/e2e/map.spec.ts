@@ -44,7 +44,7 @@ test.describe('@map home', () => {
     await page.goto('/?theme=light');
     const preview = page.getByTestId('map-preview');
     await expect(preview).toBeVisible();
-    await expect(page.getByText('Zoom in for details')).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Map status, .*Zoom in for details$/ })).toBeVisible();
     await page.waitForTimeout(1000);
     expect(mapCode, 'no map code or tiles before the walker reaches for the map').toEqual([]);
 
@@ -71,7 +71,7 @@ test.describe('@map home', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Where are you going?' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'LANDAS', exact: true })).toBeVisible();
     await expect(page.locator('.maplibregl-ctrl-attrib')).toContainText('OpenStreetMap');
-    await expect(page.getByText('Zoom in for details')).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Map status, .*Zoom in for details$/ })).toBeVisible();
     const zoom = Number(new URL(page.url()).hash.slice(1).split('/')[0]);
     expect(zoom).toBeLessThan(7);
     expect(foreign, 'no third-party font, glyph, sprite or tile requests').toEqual([]);
