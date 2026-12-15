@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LANDAS art directions</title>
+<style>
+  :root { --bg: #f3f3ef; --ink: #1b1d1f; --ink2: #55595e; --line: #d8d8d2; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
+  header { padding: 32px 24px 8px; max-width: 1600px; margin: 0 auto; }
+  h1 { margin: 0 0 4px; font-size: 28px; }
+  header p { margin: 0; color: var(--ink2); }
+  nav { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+  nav a { padding: 8px 14px; border: 1px solid var(--line); border-radius: 999px; color: var(--ink); text-decoration: none; background: #fff; }
+  section { max-width: 1600px; margin: 0 auto; padding: 24px; }
+  h2 { font-size: 22px; margin: 24px 0 4px; }
+  .sub { color: var(--ink2); margin: 0 0 16px; }
+  .row { display: grid; grid-template-columns: 220px 1fr; gap: 16px; align-items: start; margin-bottom: 20px; }
+  .row h3 { margin: 0; font-size: 15px; }
+  .shots { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
+  figure { margin: 0; }
+  figcaption { font-size: 13px; color: var(--ink2); margin-top: 4px; }
+  img { display: block; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+  img.phone { width: 195px; }
+  img.desk { width: min(720px, 100%); }
+  @media (max-width: 760px) { .row { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>LANDAS art directions</h1>
+  <p>Five screens per direction at 390×844 and 1440×900, plus night. Rationale in each folder's rationale.md.</p>
+  <nav><a href="#a-papel">A. Papel</a><a href="#b-gabi">B. Gabi</a><a href="#c-habi">C. Habi, soft</a><a href="README.md">Comparison and recommendation</a></nav>
+</header>
+<main id="main"></main>
+<script>
+  const dirs = [
+    { id: 'a-papel', name: 'A. Papel (paper atlas)', sub: 'Calm printed atlas: cool paper, ink type, one indigo for "fits you" and the next step.', light: '', dark: '-dark', darkScreens: ['home', 'route'], motion: 'motion-route-ink.webm' },
+    { id: 'b-gabi', name: 'B. Gabi (night line)', sub: 'Night-first: the walkable network glows, lit streets carry lamp dots. Daylight theme shown second.', light: '', dark: '-light', darkLabel: 'Daylight', lightLabel: 'Night', darkScreens: ['home', 'search', 'route', 'status', 'account'], motion: 'motion-route-draw.webm' },
+    { id: 'c-habi', name: 'C. Habi, soft (tactile weave)', sub: 'Matte tiles on warm sand, the habi strip as signature, the turtle most present.', light: '', dark: '-dark', darkScreens: ['home', 'route'], motion: 'motion-settle.webm' },
+  ];
+  const screens = ['home', 'search', 'route', 'status', 'account'];
+  const fig = (src, cls, cap) => `<figure><a href="${src}"><img class="${cls}" src="${src}" alt="${cap}" loading="lazy"></a><figcaption>${cap}</figcaption></figure>`;
+  document.getElementById('main').innerHTML = dirs.map((d) => {
+    const base = `${d.id}/shots/`;
+    const rows = screens.map((s) => {
+      const l = d.lightLabel || 'Light';
+      let html = fig(`${base}${s}${d.light}-phone.png`, 'phone', `${s}, ${l.toLowerCase()}, phone`) + fig(`${base}${s}${d.light}-desktop.png`, 'desk', `${s}, ${l.toLowerCase()}, desktop`);
+      if (d.darkScreens.includes(s)) {
+        const dl = (d.darkLabel || 'Dark').toLowerCase();
+        html += fig(`${base}${s}${d.dark}-phone.png`, 'phone', `${s}, ${dl}, phone`) + fig(`${base}${s}${d.dark}-desktop.png`, 'desk', `${s}, ${dl}, desktop`);
+      }
+      return `<div class="row"><h3>${s}</h3><div class="shots">${html}</div></div>`;
+    }).join('');
+    return `<section id="${d.id}"><h2>${d.name}</h2><p class="sub">${d.sub} <a href="${d.id}/rationale.md">Rationale</a> · <a href="${base}${d.motion}">Motion clip</a></p>${rows}</section>`;
+  }).join('');
+</script>
+</body>
+</html>
