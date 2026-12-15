@@ -1,0 +1,917 @@
+{
+  "$comment": "Hand-curated input for data/stations/stations.json (run: node scripts/build-stations.mjs). Every station of LRT-1 (with the Cavite extension phase 1, open since 16 Nov 2024; Las Pinas, Zapote and the Bacoor stations are not built yet), LRT-2 (with the east extension to Antipolo, open since 5 Jul 2021) and MRT-3, as checked on 2026-12-14. anchor = the OpenStreetMap element whose position is used. stepFree: yes / no / unknown, each with sources; never guessed. Facilities found in the map extract are added by the build script; operatorFacilities are added only where the map has none.",
+  "checked": "2026-12-14",
+  "sources": {
+    "osm": {
+      "title": "OpenStreetMap: stations, entrances, elevators and escalators",
+      "publisher": "OpenStreetMap contributors (ODbL)",
+      "url": "https://www.openstreetmap.org/copyright",
+      "date": "2026-12-12",
+      "note": "Map extract of 2026-12-12; features within about 110 to 160 m of each station."
+    },
+    "lrta-miac-2025-04": {
+      "title": "LRTA Mobility, Inclusivity and Accessibility Committee monthly monitoring report, April 2025",
+      "publisher": "Light Rail Transit Authority",
+      "url": "https://www.lrta.gov.ph/wp-content/uploads/2025/06/LRTA-MIAC-April-2025-Monthly-Monitoring-Report.pdf",
+      "date": "2025-06-01",
+      "note": "Elevators and escalators tracked at all 13 LRT-2 stations; 40 elevators, 76 escalators; all facilities confirmed accessible."
+    },
+    "dotr-mrt3-2020": {
+      "title": "DOTr: All 34 elevators, 44 of 46 escalators now operational at MRT3 stations",
+      "publisher": "GMA News",
+      "url": "https://www.gmanetwork.com/news/news/metro/741230/dotr-all-34-elevators-44-of-46-escalators-now-operational-at-mrt3-stations/story/",
+      "date": "2020-06-04"
+    },
+    "rappler-pwd-trains": {
+      "title": "Improvements in PWD facilities in Metro Manila trains",
+      "publisher": "Rappler",
+      "url": "https://www.rappler.com/philippines/improvements-pwd-facilities-metro-manila-trains/",
+      "date": null,
+      "note": "MRT-3 elevators and escalators at all stations, shut down in heavy rain; accessible comfort rooms. Publication date not readable; reported from a 2023 budget hearing."
+    },
+    "mrt3-rain-2026": {
+      "title": "Several MRT-3 elevators and escalators temporarily unavailable due to heavy rain",
+      "publisher": "DZRH",
+      "url": "https://www.dzrh.com.ph/post/several-mrt-3-elevators-and-escalators-temporarily-unavailable-due-to-heavy-rain",
+      "date": "2026-07-10",
+      "note": "Northbound and southbound elevators at GMA Kamuning, Buendia, Magallanes, Guadalupe and Boni."
+    },
+    "rappler-lrt1-audit": {
+      "title": "How Metro Manila's train system fails persons with disabilities",
+      "publisher": "Rappler",
+      "url": "https://www.rappler.com/newsbreak/in-depth/how-metro-manila-train-system-fails-accessibility-facilities-persons-disabilities/",
+      "date": null,
+      "note": "Only 5 of the 20 original LRT-1 stations had elevators; a walk-through of all 46 stations between July 2021 and November 2024. Publication date not readable."
+    },
+    "lrmc-2016-lifts": {
+      "title": "LRT-1 elevators, escalators at Doroteo Jose, EDSA stations now back in operation",
+      "publisher": "Light Rail Manila Corporation",
+      "url": "https://lrmc.ph/2016/08/08/lrt-1-elevators-escalators-at-doroteo-jose-edsa-stations-now-back-in-operation/",
+      "date": "2016-08-08",
+      "note": "Part of 32 units at Doroteo Jose, Roosevelt, Balintawak, Monumento and EDSA."
+    },
+    "ppp-2016-lifts": {
+      "title": "LRMC restores elevators and escalators at LRT-1 stations",
+      "publisher": "Public-Private Partnership Center",
+      "url": "https://ppp.gov.ph/?p=42920",
+      "date": "2016-12-21",
+      "note": "All LRT-1 stations that have them; adds Braille buttons."
+    },
+    "dzrh-2025-baclaran": {
+      "title": "DOTr orders LRT-1 repairs and accessibility upgrades after Baclaran station inspection",
+      "publisher": "DZRH",
+      "url": "https://www.dzrh.com.ph/post/dotr-orders-lrt-1-repairs-and-accessibility-upgrades-after-baclaran-station-inspection",
+      "date": "2025-11-06",
+      "note": "No elevator at Baclaran."
+    },
+    "lrmc-2024-l1ce": {
+      "title": "LRT-1 Cavite Extension Phase 1 nears completion",
+      "publisher": "Light Rail Manila Corporation",
+      "url": "https://lrmc.ph/2024/06/07/lrt-1-cavite-extension-ph1-nears-completion/",
+      "date": "2024-06-07",
+      "note": "Five new stations, each with two elevators, escalators both ways and tactile guides."
+    },
+    "abs-2024-l1ce-open": {
+      "title": "LRT-1 now goes all the way to Sucat as railway's Cavite Extension Phase 1 inaugurated",
+      "publisher": "ABS-CBN News",
+      "url": "https://abs-cbn.com/business/2024/11/15/lrt-1-now-goes-all-the-way-to-sucat-1746",
+      "date": "2024-11-15"
+    },
+    "mb-2026-l1ce-phase2": {
+      "title": "Construction on LRT-1 extension set for early 2027 after Villar land deal",
+      "publisher": "Manila Bulletin",
+      "url": "https://mb.com.ph/2026/08/07/construction-on-lrt-1-extension-set-for-early-2027-after-villar-land-deal",
+      "date": "2026-08-07",
+      "note": "Las Pinas and Zapote stations not yet built."
+    },
+    "psgc-2q-2026": {
+      "title": "Philippine Standard Geographic Code, 2Q 2026 publication",
+      "publisher": "Philippine Statistics Authority",
+      "url": "https://psa.gov.ph/classification/psgc",
+      "date": "2026-06-30",
+      "note": "Used for the city of each station."
+    }
+  },
+  "lines": {
+    "lrt1": {
+      "name": "LRT-1",
+      "operator": "Light Rail Manila Corporation",
+      "sources": [
+        "lrmc-2016-lifts",
+        "rappler-lrt1-audit",
+        "abs-2024-l1ce-open",
+        "mb-2026-l1ce-phase2"
+      ]
+    },
+    "lrt2": {
+      "name": "LRT-2",
+      "operator": "Light Rail Transit Authority",
+      "sources": [
+        "lrta-miac-2025-04"
+      ]
+    },
+    "mrt3": {
+      "name": "MRT-3",
+      "operator": "Department of Transportation",
+      "sources": [
+        "dotr-mrt3-2020",
+        "rappler-pwd-trains",
+        "mrt3-rain-2026"
+      ]
+    }
+  },
+  "stations": [
+    {
+      "id": "lrt1-fernando-poe-jr",
+      "line": "lrt1",
+      "name": "Fernando Poe Jr.",
+      "alt": [
+        "Roosevelt",
+        "FPJ"
+      ],
+      "anchor": "w402882918",
+      "stepFree": "yes",
+      "sources": [
+        "lrmc-2016-lifts",
+        "ppp-2016-lifts"
+      ],
+      "operatorFacilities": [
+        "elevator"
+      ]
+    },
+    {
+      "id": "lrt1-balintawak",
+      "line": "lrt1",
+      "name": "Balintawak",
+      "alt": [],
+      "anchor": "w402882917",
+      "stepFree": "yes",
+      "sources": [
+        "lrmc-2016-lifts",
+        "ppp-2016-lifts"
+      ],
+      "operatorFacilities": [
+        "elevator"
+      ]
+    },
+    {
+      "id": "lrt1-monumento",
+      "line": "lrt1",
+      "name": "Monumento",
+      "alt": [
+        "Yamaha Monumento"
+      ],
+      "anchor": "w288086841",
+      "stepFree": "yes",
+      "sources": [
+        "lrmc-2016-lifts",
+        "ppp-2016-lifts"
+      ],
+      "operatorFacilities": [
+        "elevator"
+      ]
+    },
+    {
+      "id": "lrt1-5th-avenue",
+      "line": "lrt1",
+      "name": "5th Avenue",
+      "alt": [
+        "Fifth Avenue"
+      ],
+      "anchor": "w288086563",
+      "stepFree": "unknown",
+      "sources": [
+        "rappler-lrt1-audit"
+      ]
+    },
+    {
+      "id": "lrt1-r-papa",
+      "line": "lrt1",
+      "name": "R. Papa",
+      "alt": [],
+      "anchor": "w288087278",
+      "stepFree": "unknown",
+      "sources": [
+        "rappler-lrt1-audit"
+      ]
+    },
+    {
+      "id": "lrt1-abad-santos",
+      "line": "lrt1",
+      "name": "Abad Santos",
+      "alt": [],
+      "anchor": "w288085512",
+      "stepFree": "unknown",
+      "sources": [
+        "rappler-lrt1-audit"
+      ]
+    },
+    {
+      "id": "lrt1-blumentritt",
+      "line": "lrt1",
+      "name": "Blumentritt",
+      "alt": [],
+      "anchor": "w288085179",
+      "stepFree": "unknown",
+      "sources": [
+        "rappler-lrt1-audit"
+      ]
+    },
+    {
+      "id": "lrt1-tayuman",
+      "line": "lrt1",
+      "name": "Tayuman",
+      "alt": [],
+      "anchor": "w288010747",
+      "stepFree": "unknown",
+      "sources": [
+        "rappler-lrt1-audit"
+      ]
+    },
+    {
+      "id": "lrt1-bambang",
+      "line": "lrt1",
+      "name": "Bambang",
+      "alt": [],
+      "anchor": "w187134601",
+      "stepFree": "unknown",
+      "sources": [
+        "rappler-lrt1-audit"
+      ]
+    },
+    {
+      "id": "lrt1-doroteo-jose",
+      "line": "lrt1",
+      "name": "Doroteo Jose",
+      "alt": [
+        "D. Jose"
+      ],
+      "anchor": "w112644274",
+      "stepFree": "yes",
+      "sources": [
+        "lrmc-2016-lifts",
+        "ppp-2016-lifts"
+      ],
+      "operatorFacilities": [
+        "elevator",
+        "escalator"
+      ]
+    },
+    {
+      "id": "lrt1-carriedo",
+      "line": "lrt1",
+      "name": "Carriedo",
+      "alt": [],
+      "anchor": "w288089644",
+      "stepFree": "unknown",
+      "sources": [
+        "rappler-lrt1-audit"
+      ]
+    },
+    {
+      "id": "lrt1-central-terminal",
+      "line": "lrt1",
+      "name": "Central Terminal",
+      "alt": [
+        "Central"
+      ],
+      "anchor": "w1589919524",
+      "stepFree": "unknown",
+      "sources": [
+        "rappler-lrt1-audit"
+      ]
+    },
+    {
+      "id": "lrt1-united-nations",
+      "line": "lrt1",
+      "name": "United Nations",
+      "alt": [
+        "UN Avenue"
+      ],
+      "anchor": "w809323036",
+      "stepFree": "unknown",
+      "sources": [
+        "rappler-lrt1-audit"
+      ]
+    },
+    {
+      "id": "lrt1-pedro-gil",
+      "line": "lrt1",
+      "name": "Pedro Gil",
+      "alt": [],
+      "anchor": "w288126519",
+      "stepFree": "unknown",
+      "sources": [
+        "rappler-lrt1-audit"
+      ]
+    },
+    {
+      "id": "lrt1-quirino",
+      "line": "lrt1",
+      "name": "Quirino",
+      "alt": [],
+      "anchor": "w288126517",
+      "stepFree": "unknown",
+      "sources": [
+        "rappler-lrt1-audit"
+      ]
+    },
+    {
+      "id": "lrt1-vito-cruz",
+      "line": "lrt1",
+      "name": "Vito Cruz",
+      "alt": [],
+      "anchor": "w288126518",
+      "stepFree": "unknown",
+      "sources": [
+        "rappler-lrt1-audit"
+      ]
+    },
+    {
+      "id": "lrt1-gil-puyat",
+      "line": "lrt1",
+      "name": "Gil Puyat",
+      "alt": [
+        "Buendia"
+      ],
+      "anchor": "w288127159",
+      "stepFree": "unknown",
+      "sources": [
+        "rappler-lrt1-audit"
+      ]
+    },
+    {
+      "id": "lrt1-libertad",
+      "line": "lrt1",
+      "name": "Libertad",
+      "alt": [],
+      "anchor": "w290088413",
+      "stepFree": "unknown",
+      "sources": [
+        "rappler-lrt1-audit"
+      ]
+    },
+    {
+      "id": "lrt1-edsa",
+      "line": "lrt1",
+      "name": "EDSA",
+      "alt": [
+        "Taft"
+      ],
+      "anchor": "w222628891",
+      "stepFree": "yes",
+      "sources": [
+        "lrmc-2016-lifts",
+        "ppp-2016-lifts"
+      ],
+      "operatorFacilities": [
+        "elevator"
+      ]
+    },
+    {
+      "id": "lrt1-baclaran",
+      "line": "lrt1",
+      "name": "Baclaran",
+      "alt": [],
+      "anchor": "w290189159",
+      "stepFree": "no",
+      "sources": [
+        "dzrh-2025-baclaran",
+        "rappler-lrt1-audit"
+      ]
+    },
+    {
+      "id": "lrt1-redemptorist-aseana",
+      "line": "lrt1",
+      "name": "Redemptorist–Aseana",
+      "alt": [
+        "Redemptorist",
+        "Aseana"
+      ],
+      "anchor": "w900558095",
+      "stepFree": "yes",
+      "sources": [
+        "lrmc-2024-l1ce",
+        "abs-2024-l1ce-open"
+      ],
+      "operatorFacilities": [
+        "elevator",
+        "elevator",
+        "escalator"
+      ]
+    },
+    {
+      "id": "lrt1-mia-road",
+      "line": "lrt1",
+      "name": "MIA Road",
+      "alt": [
+        "MIA"
+      ],
+      "anchor": "w797744977",
+      "stepFree": "yes",
+      "sources": [
+        "lrmc-2024-l1ce",
+        "abs-2024-l1ce-open"
+      ],
+      "operatorFacilities": [
+        "elevator",
+        "elevator",
+        "escalator"
+      ]
+    },
+    {
+      "id": "lrt1-pitx",
+      "line": "lrt1",
+      "name": "PITX",
+      "alt": [
+        "Asia World",
+        "Parañaque Integrated Terminal Exchange"
+      ],
+      "anchor": "w586033800",
+      "stepFree": "yes",
+      "sources": [
+        "lrmc-2024-l1ce",
+        "abs-2024-l1ce-open"
+      ],
+      "operatorFacilities": [
+        "elevator",
+        "elevator",
+        "escalator"
+      ]
+    },
+    {
+      "id": "lrt1-ninoy-aquino-avenue",
+      "line": "lrt1",
+      "name": "Ninoy Aquino Avenue",
+      "alt": [
+        "Ninoy Aquino"
+      ],
+      "anchor": "w798212098",
+      "stepFree": "yes",
+      "sources": [
+        "lrmc-2024-l1ce",
+        "abs-2024-l1ce-open"
+      ],
+      "operatorFacilities": [
+        "elevator",
+        "elevator",
+        "escalator"
+      ]
+    },
+    {
+      "id": "lrt1-dr-santos",
+      "line": "lrt1",
+      "name": "Dr. Santos",
+      "alt": [
+        "Sucat"
+      ],
+      "anchor": "w923624587",
+      "stepFree": "yes",
+      "sources": [
+        "lrmc-2024-l1ce",
+        "abs-2024-l1ce-open"
+      ],
+      "operatorFacilities": [
+        "elevator",
+        "elevator",
+        "escalator"
+      ]
+    },
+    {
+      "id": "lrt2-recto",
+      "line": "lrt2",
+      "name": "Recto",
+      "alt": [],
+      "anchor": "w179240108",
+      "stepFree": "yes",
+      "sources": [
+        "lrta-miac-2025-04"
+      ],
+      "operatorFacilities": [
+        "elevator",
+        "escalator"
+      ]
+    },
+    {
+      "id": "lrt2-legarda",
+      "line": "lrt2",
+      "name": "Legarda",
+      "alt": [],
+      "anchor": "w28788659",
+      "stepFree": "yes",
+      "sources": [
+        "lrta-miac-2025-04"
+      ],
+      "operatorFacilities": [
+        "elevator",
+        "escalator"
+      ]
+    },
+    {
+      "id": "lrt2-pureza",
+      "line": "lrt2",
+      "name": "Pureza",
+      "alt": [],
+      "anchor": "w188168854",
+      "stepFree": "yes",
+      "sources": [
+        "lrta-miac-2025-04"
+      ],
+      "operatorFacilities": [
+        "elevator",
+        "escalator"
+      ]
+    },
+    {
+      "id": "lrt2-v-mapa",
+      "line": "lrt2",
+      "name": "V. Mapa",
+      "alt": [
+        "Mapa"
+      ],
+      "anchor": "w806499404",
+      "stepFree": "yes",
+      "sources": [
+        "lrta-miac-2025-04"
+      ],
+      "operatorFacilities": [
+        "elevator",
+        "escalator"
+      ]
+    },
+    {
+      "id": "lrt2-j-ruiz",
+      "line": "lrt2",
+      "name": "J. Ruiz",
+      "alt": [],
+      "anchor": "w188168853",
+      "stepFree": "yes",
+      "sources": [
+        "lrta-miac-2025-04"
+      ],
+      "operatorFacilities": [
+        "elevator",
+        "escalator"
+      ]
+    },
+    {
+      "id": "lrt2-gilmore",
+      "line": "lrt2",
+      "name": "Gilmore",
+      "alt": [],
+      "anchor": "w188169761",
+      "stepFree": "yes",
+      "sources": [
+        "lrta-miac-2025-04"
+      ],
+      "operatorFacilities": [
+        "elevator",
+        "escalator"
+      ]
+    },
+    {
+      "id": "lrt2-betty-go-belmonte",
+      "line": "lrt2",
+      "name": "Betty Go-Belmonte",
+      "alt": [
+        "Betty Go"
+      ],
+      "anchor": "w113358959",
+      "stepFree": "yes",
+      "sources": [
+        "lrta-miac-2025-04"
+      ],
+      "operatorFacilities": [
+        "elevator",
+        "escalator"
+      ]
+    },
+    {
+      "id": "lrt2-araneta-center-cubao",
+      "line": "lrt2",
+      "name": "Araneta Center–Cubao",
+      "alt": [
+        "Cubao"
+      ],
+      "anchor": "w184582280",
+      "stepFree": "yes",
+      "sources": [
+        "lrta-miac-2025-04"
+      ],
+      "operatorFacilities": [
+        "elevator",
+        "escalator"
+      ]
+    },
+    {
+      "id": "lrt2-anonas",
+      "line": "lrt2",
+      "name": "Anonas",
+      "alt": [],
+      "anchor": "w188169786",
+      "stepFree": "yes",
+      "sources": [
+        "lrta-miac-2025-04"
+      ],
+      "operatorFacilities": [
+        "elevator",
+        "escalator"
+      ]
+    },
+    {
+      "id": "lrt2-katipunan",
+      "line": "lrt2",
+      "name": "Katipunan",
+      "alt": [],
+      "anchor": "w402888750",
+      "stepFree": "yes",
+      "sources": [
+        "lrta-miac-2025-04"
+      ],
+      "operatorFacilities": [
+        "elevator",
+        "escalator"
+      ]
+    },
+    {
+      "id": "lrt2-santolan",
+      "line": "lrt2",
+      "name": "Santolan",
+      "alt": [],
+      "anchor": "w30411347",
+      "stepFree": "yes",
+      "sources": [
+        "lrta-miac-2025-04"
+      ],
+      "operatorFacilities": [
+        "elevator",
+        "escalator"
+      ]
+    },
+    {
+      "id": "lrt2-marikina-pasig",
+      "line": "lrt2",
+      "name": "Marikina–Pasig",
+      "alt": [
+        "Marikina"
+      ],
+      "anchor": "w513224845",
+      "stepFree": "yes",
+      "sources": [
+        "lrta-miac-2025-04"
+      ],
+      "operatorFacilities": [
+        "elevator",
+        "escalator"
+      ]
+    },
+    {
+      "id": "lrt2-antipolo",
+      "line": "lrt2",
+      "name": "Antipolo",
+      "alt": [],
+      "anchor": "w576938325",
+      "stepFree": "yes",
+      "sources": [
+        "lrta-miac-2025-04"
+      ],
+      "operatorFacilities": [
+        "elevator",
+        "escalator"
+      ]
+    },
+    {
+      "id": "mrt3-north-avenue",
+      "line": "mrt3",
+      "name": "North Avenue",
+      "alt": [],
+      "anchor": "w222628892",
+      "stepFree": "yes",
+      "sources": [
+        "dotr-mrt3-2020",
+        "rappler-pwd-trains"
+      ],
+      "operatorFacilities": [
+        "elevator",
+        "escalator"
+      ]
+    },
+    {
+      "id": "mrt3-quezon-avenue",
+      "line": "mrt3",
+      "name": "Quezon Avenue",
+      "alt": [],
+      "anchor": "w128196488",
+      "stepFree": "yes",
+      "sources": [
+        "dotr-mrt3-2020",
+        "rappler-pwd-trains"
+      ],
+      "operatorFacilities": [
+        "elevator",
+        "escalator"
+      ]
+    },
+    {
+      "id": "mrt3-gma-kamuning",
+      "line": "mrt3",
+      "name": "GMA Kamuning",
+      "alt": [
+        "Kamuning"
+      ],
+      "anchor": "w30262758",
+      "stepFree": "yes",
+      "sources": [
+        "dotr-mrt3-2020",
+        "rappler-pwd-trains",
+        "mrt3-rain-2026"
+      ],
+      "operatorFacilities": [
+        "elevator:Northbound side",
+        "elevator:Southbound side",
+        "escalator:Northbound side",
+        "escalator:Southbound side"
+      ]
+    },
+    {
+      "id": "mrt3-araneta-center-cubao",
+      "line": "mrt3",
+      "name": "Araneta Center–Cubao",
+      "alt": [
+        "Cubao"
+      ],
+      "anchor": "n11329697351",
+      "stepFree": "yes",
+      "sources": [
+        "dotr-mrt3-2020",
+        "rappler-pwd-trains"
+      ],
+      "operatorFacilities": [
+        "elevator",
+        "escalator"
+      ]
+    },
+    {
+      "id": "mrt3-santolan-annapolis",
+      "line": "mrt3",
+      "name": "Santolan–Annapolis",
+      "alt": [
+        "Santolan"
+      ],
+      "anchor": "w95496202",
+      "stepFree": "yes",
+      "sources": [
+        "dotr-mrt3-2020",
+        "rappler-pwd-trains"
+      ],
+      "operatorFacilities": [
+        "elevator",
+        "escalator"
+      ]
+    },
+    {
+      "id": "mrt3-ortigas",
+      "line": "mrt3",
+      "name": "Ortigas",
+      "alt": [],
+      "anchor": "w60194145",
+      "stepFree": "yes",
+      "sources": [
+        "dotr-mrt3-2020",
+        "rappler-pwd-trains"
+      ],
+      "operatorFacilities": [
+        "elevator",
+        "escalator"
+      ]
+    },
+    {
+      "id": "mrt3-shaw-boulevard",
+      "line": "mrt3",
+      "name": "Shaw Boulevard",
+      "alt": [
+        "Shaw"
+      ],
+      "anchor": "n11329697352",
+      "stepFree": "yes",
+      "sources": [
+        "dotr-mrt3-2020",
+        "rappler-pwd-trains",
+        "mrt3-rain-2026"
+      ],
+      "operatorFacilities": [
+        "elevator",
+        "escalator:Northbound side",
+        "escalator:Southbound side"
+      ]
+    },
+    {
+      "id": "mrt3-boni",
+      "line": "mrt3",
+      "name": "Boni",
+      "alt": [],
+      "anchor": "w60198083",
+      "stepFree": "yes",
+      "sources": [
+        "dotr-mrt3-2020",
+        "rappler-pwd-trains",
+        "mrt3-rain-2026"
+      ],
+      "operatorFacilities": [
+        "elevator:Northbound side",
+        "elevator:Southbound side",
+        "escalator"
+      ]
+    },
+    {
+      "id": "mrt3-guadalupe",
+      "line": "mrt3",
+      "name": "Guadalupe",
+      "alt": [],
+      "anchor": "w60618740",
+      "stepFree": "yes",
+      "sources": [
+        "dotr-mrt3-2020",
+        "rappler-pwd-trains",
+        "mrt3-rain-2026"
+      ],
+      "operatorFacilities": [
+        "elevator:Northbound side",
+        "elevator:Southbound side",
+        "escalator"
+      ]
+    },
+    {
+      "id": "mrt3-buendia",
+      "line": "mrt3",
+      "name": "Buendia",
+      "alt": [],
+      "anchor": "w112320439",
+      "stepFree": "yes",
+      "sources": [
+        "dotr-mrt3-2020",
+        "rappler-pwd-trains",
+        "mrt3-rain-2026"
+      ],
+      "operatorFacilities": [
+        "elevator:Northbound side",
+        "elevator:Southbound side",
+        "escalator:Northbound side",
+        "escalator:Southbound side"
+      ]
+    },
+    {
+      "id": "mrt3-ayala",
+      "line": "mrt3",
+      "name": "Ayala",
+      "alt": [],
+      "anchor": "w27663063",
+      "stepFree": "yes",
+      "sources": [
+        "dotr-mrt3-2020",
+        "rappler-pwd-trains"
+      ],
+      "operatorFacilities": [
+        "elevator",
+        "escalator"
+      ]
+    },
+    {
+      "id": "mrt3-magallanes",
+      "line": "mrt3",
+      "name": "Magallanes",
+      "alt": [],
+      "anchor": "w222628890",
+      "stepFree": "yes",
+      "sources": [
+        "dotr-mrt3-2020",
+        "rappler-pwd-trains",
+        "mrt3-rain-2026"
+      ],
+      "operatorFacilities": [
+        "elevator:Northbound side",
+        "elevator:Southbound side",
+        "escalator:Northbound side",
+        "escalator:Southbound side"
+      ]
+    },
+    {
+      "id": "mrt3-taft-avenue",
+      "line": "mrt3",
+      "name": "Taft Avenue",
+      "alt": [
+        "Taft"
+      ],
+      "anchor": "w222628889",
+      "stepFree": "yes",
+      "sources": [
+        "dotr-mrt3-2020",
+        "rappler-pwd-trains"
+      ],
+      "operatorFacilities": [
+        "elevator",
+        "escalator"
+      ]
+    }
+  ]
+}

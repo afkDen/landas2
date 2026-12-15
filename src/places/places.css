@@ -1,0 +1,413 @@
+/*
+ * Place and station pages (DESIGN.md §3, §6, §7, §12). One column, plain rows, 48 px targets, one 56 px primary.
+ * Colour only from tokens; every state also carries an icon and words, never colour alone.
+ */
+.plc {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: var(--s2) 0 var(--s12);
+  color: var(--ink);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+}
+.plc p {
+  margin: 0 0 var(--s3);
+}
+.plc-back {
+  margin: 0 0 var(--s3) calc(-1 * var(--s3));
+  color: var(--ink);
+}
+
+.plc-head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s3);
+  margin-bottom: var(--s4);
+}
+.plc-head h1 {
+  margin: 0;
+  font-size: var(--fs-head);
+  line-height: var(--lh-tight);
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+.plc-plate {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: var(--tap);
+  height: var(--tap);
+  border-radius: var(--r-md);
+  background: var(--tayum-soft);
+  color: var(--tayum);
+}
+.plc-sub {
+  margin: var(--s1) 0 0 !important;
+  color: var(--ink-2);
+}
+.plc-quiet {
+  color: var(--ink-2);
+}
+.plc-error {
+  color: var(--blocked);
+  font-weight: 700;
+}
+.plc-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  color: var(--tayum);
+  font-weight: 700;
+  text-underline-offset: 3px;
+}
+
+/* The one headline state: icon + words, tinted by meaning. */
+.plc-state {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  padding: var(--s3) var(--s4);
+  border-radius: var(--r-md);
+  font-size: var(--fs-lead);
+  font-weight: 700;
+  line-height: 1.3;
+}
+.plc-state .icon {
+  flex: none;
+}
+.plc-state-yes {
+  background: var(--tayum-soft);
+}
+.plc-state-yes .icon {
+  color: var(--fits);
+}
+.plc-state-no {
+  background: var(--blocked-soft);
+}
+.plc-state-no .icon {
+  color: var(--blocked);
+}
+.plc-state-unknown {
+  background: var(--unknown-soft);
+}
+.plc-state-unknown .icon {
+  color: var(--unknown);
+}
+
+.plc-caution {
+  margin: 0 0 var(--s4);
+  padding: var(--s3) var(--s4);
+  border-left: 4px solid var(--luyang);
+  border-radius: var(--r-sm);
+  background: var(--luyang-soft);
+}
+.plc-caution p {
+  margin: 0;
+}
+.plc-caution-title {
+  font-weight: 700;
+}
+
+/* Walk here */
+.plc-walk {
+  margin: var(--s4) 0 var(--s6);
+}
+.plc-walk-button {
+  width: 100%;
+}
+.plc-walk-status:empty {
+  display: none;
+}
+.plc-walk-status {
+  margin-top: var(--s3);
+}
+.plc-walk-error {
+  padding: var(--s3) var(--s4);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+}
+.plc-route {
+  padding: var(--s4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  animation: plc-in var(--t-sheet) var(--ease-out);
+}
+.plc-route-time {
+  font-size: var(--fs-title);
+  font-weight: 700;
+  line-height: var(--lh-tight);
+}
+.plc-route-reason,
+.plc-route-caution {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s2);
+}
+.plc-route-reason .icon {
+  flex: none;
+  margin-top: 3px;
+  color: var(--fits);
+}
+.plc-route-caution .icon {
+  flex: none;
+  margin-top: 3px;
+  color: var(--blocked);
+}
+.plc-sketch {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 220px;
+  border-radius: var(--r-sm);
+  background: var(--map-land);
+}
+.plc-sketch-casing {
+  fill: none;
+  stroke: var(--route-casing);
+  stroke-width: 9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.plc-sketch-line {
+  fill: none;
+  stroke: var(--route);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.plc-sketch-start {
+  fill: var(--surface);
+  stroke: var(--route);
+  stroke-width: 3;
+}
+.plc-sketch-end {
+  fill: var(--tayum);
+  stroke: var(--route-casing);
+  stroke-width: 3;
+}
+@keyframes plc-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+/* Lists: elevators, entrances, toilets */
+.plc-h2 {
+  margin: var(--s6) 0 var(--s2);
+  font-size: var(--fs-title);
+  line-height: var(--lh-tight);
+}
+.plc-h3 {
+  margin: var(--s4) 0 var(--s2);
+  font-size: var(--fs-lead);
+}
+.plc-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+.plc-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--s3);
+  min-height: var(--tap);
+  padding: var(--s3) 0;
+  border-bottom: 1px solid var(--line);
+}
+.plc-row > .icon {
+  flex: none;
+  margin-top: 2px;
+  color: var(--ink-2);
+}
+.plc-row-main {
+  display: flex;
+  flex: 1 1 12rem;
+  flex-direction: column;
+  gap: var(--s1);
+  min-width: 0;
+}
+.plc-row-action {
+  flex: 0 1 auto;
+  margin-left: auto;
+}
+.plc-ic-yes {
+  color: var(--fits) !important;
+}
+.plc-ic-no {
+  color: var(--blocked) !important;
+}
+.plc-ic-unknown {
+  color: var(--unknown) !important;
+}
+.plc-status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  font-weight: 700;
+}
+.plc-status-yes .icon {
+  color: var(--fits);
+}
+.plc-status-no .icon {
+  color: var(--blocked);
+}
+.plc-status-unknown {
+  color: var(--ink-2);
+}
+.plc-status-unknown .icon {
+  color: var(--unknown);
+}
+.plc-small {
+  min-height: var(--tap);
+}
+.plc-report {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+}
+.plc-report a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  color: var(--tayum);
+  font-weight: 700;
+}
+@media (max-width: 479px) {
+  .plc-row-action {
+    flex-basis: 100%;
+    margin-left: calc(24px + var(--s3));
+  }
+}
+
+/* Station staff */
+.plc-staff {
+  margin: var(--s6) 0 var(--s2);
+}
+.plc-staff-toggle {
+  width: 100%;
+}
+.plc-staff-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+  margin-top: var(--s3);
+  padding: var(--s4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+}
+.plc-staff-form .plc-h2 {
+  margin-top: 0;
+}
+.plc-field {
+  display: flex;
+  flex: 1 1 10rem;
+  flex-direction: column;
+  gap: var(--s1);
+  font-weight: 700;
+}
+.plc-field select,
+.plc-field input {
+  min-height: var(--tap);
+  padding: 0 var(--s3);
+  border: 2px solid var(--line-strong);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font: 400 var(--fs-body) / 1.2 var(--font-ui, inherit);
+}
+.plc-field-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s3);
+}
+.plc-check {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  min-height: var(--tap);
+}
+.plc-check input {
+  width: 24px;
+  height: 24px;
+}
+.plc-staff-form p[role='status']:empty {
+  display: none;
+}
+
+.plc-sources {
+  margin: 0;
+  padding-left: var(--s5);
+}
+.plc-sources li {
+  margin-bottom: var(--s2);
+}
+.plc-sources a {
+  color: var(--tayum);
+  overflow-wrap: anywhere;
+}
+
+/* More info (DESIGN §12.1); same look as the account screens, kept here so this page does not need them. */
+.plc .disclosure {
+  margin-top: var(--s4);
+  border-top: 1px solid var(--line);
+}
+.plc .disclosure-button {
+  display: flex;
+  width: 100%;
+  min-height: var(--tap);
+  align-items: center;
+  justify-content: space-between;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--tayum);
+  font: inherit;
+  font-size: var(--fs-label);
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+.plc .disclosure-chevron {
+  flex: none;
+  transition: transform var(--t-ui) var(--ease-out);
+}
+.plc .disclosure-button[aria-expanded='true'] .disclosure-chevron {
+  transform: rotate(180deg);
+}
+.plc .disclosure-panel {
+  padding: 0 0 var(--s3);
+}
+
+.plc select:focus-visible,
+.plc input:focus-visible,
+.plc a:focus-visible,
+.plc .disclosure-button:focus-visible {
+  outline: var(--focus-w) solid var(--focus);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 6px var(--focus-halo);
+}
+
+@media (min-width: 768px) {
+  .plc {
+    padding-top: var(--s6);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .plc-route {
+    animation: none;
+  }
+  .plc .disclosure-chevron {
+    transition: none;
+  }
+}
+
+/* Fields stacked in the staff form keep their natural height (the row variant shares space side by side). */
+.plc-staff-form > .plc-field {
+  flex: none;
+}

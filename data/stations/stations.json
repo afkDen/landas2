@@ -1,0 +1,3034 @@
+{
+ "version": 1,
+ "checked": "2026-12-14",
+ "extract_date": "2026-12-12",
+ "lines": {
+  "lrt1": {
+   "name": "LRT-1",
+   "operator": "Light Rail Manila Corporation",
+   "sources": [
+    "lrmc-2016-lifts",
+    "rappler-lrt1-audit",
+    "abs-2024-l1ce-open",
+    "mb-2026-l1ce-phase2"
+   ]
+  },
+  "lrt2": {
+   "name": "LRT-2",
+   "operator": "Light Rail Transit Authority",
+   "sources": [
+    "lrta-miac-2025-04"
+   ]
+  },
+  "mrt3": {
+   "name": "MRT-3",
+   "operator": "Department of Transportation",
+   "sources": [
+    "dotr-mrt3-2020",
+    "rappler-pwd-trains",
+    "mrt3-rain-2026"
+   ]
+  }
+ },
+ "stations": [
+  {
+   "id": "lrt1-fernando-poe-jr",
+   "line": "lrt1",
+   "name": "Fernando Poe Jr.",
+   "alt": [
+    "Roosevelt",
+    "FPJ"
+   ],
+   "lon": 121.021137,
+   "lat": 14.657559,
+   "psgc": "1381300000",
+   "city": "Quezon City",
+   "order": 1,
+   "stepFree": "yes",
+   "osm": "w402882918",
+   "entrances": [
+    {
+     "id": "entrance-1",
+     "label": null,
+     "lon": 121.020921,
+     "lat": 14.657372,
+     "stepFree": "unknown",
+     "sources": [
+      "osm"
+     ],
+     "osm": "n5556241179"
+    },
+    {
+     "id": "entrance-2",
+     "label": null,
+     "lon": 121.021398,
+     "lat": 14.657743,
+     "stepFree": "unknown",
+     "sources": [
+      "osm"
+     ],
+     "osm": "n5556241175"
+    },
+    {
+     "id": "entrance-3",
+     "label": null,
+     "lon": 121.020933,
+     "lat": 14.657807,
+     "stepFree": "unknown",
+     "sources": [
+      "osm"
+     ],
+     "osm": "n5556241171"
+    },
+    {
+     "id": "entrance-4",
+     "label": null,
+     "lon": 121.021356,
+     "lat": 14.657315,
+     "stepFree": "unknown",
+     "sources": [
+      "osm"
+     ],
+     "osm": "n5556241183"
+    }
+   ],
+   "facilities": [
+    {
+     "id": "elevator-1",
+     "kind": "elevator",
+     "where": null,
+     "lon": null,
+     "lat": null,
+     "sources": [
+      "lrmc-2016-lifts",
+      "ppp-2016-lifts"
+     ]
+    }
+   ],
+   "sources": [
+    "lrmc-2016-lifts",
+    "ppp-2016-lifts",
+    "osm",
+    "psgc-2q-2026"
+   ]
+  },
+  {
+   "id": "lrt1-balintawak",
+   "line": "lrt1",
+   "name": "Balintawak",
+   "alt": [],
+   "lon": 121.003896,
+   "lat": 14.657424,
+   "psgc": "1381300000",
+   "city": "Quezon City",
+   "order": 2,
+   "stepFree": "yes",
+   "osm": "w402882917",
+   "entrances": [],
+   "facilities": [
+    {
+     "id": "elevator-1",
+     "kind": "elevator",
+     "where": null,
+     "lon": null,
+     "lat": null,
+     "sources": [
+      "lrmc-2016-lifts",
+      "ppp-2016-lifts"
+     ]
+    }
+   ],
+   "sources": [
+    "lrmc-2016-lifts",
+    "ppp-2016-lifts",
+    "psgc-2q-2026"
+   ]
+  },
+  {
+   "id": "lrt1-monumento",
+   "line": "lrt1",
+   "name": "Monumento",
+   "alt": [
+    "Yamaha Monumento"
+   ],
+   "lon": 120.983874,
+   "lat": 14.654312,
+   "psgc": "1380100000",
+   "city": "Caloocan",
+   "order": 3,
+   "stepFree": "yes",
+   "osm": "w288086841",
+   "entrances": [],
+   "facilities": [
+    {
+     "id": "elevator-1",
+     "kind": "elevator",
+     "where": null,
+     "lon": null,
+     "lat": null,
+     "sources": [
+      "lrmc-2016-lifts",
+      "ppp-2016-lifts"
+     ]
+    }
+   ],
+   "sources": [
+    "lrmc-2016-lifts",
+    "ppp-2016-lifts",
+    "psgc-2q-2026"
+   ]
+  },
+  {
+   "id": "lrt1-5th-avenue",
+   "line": "lrt1",
+   "name": "5th Avenue",
+   "alt": [
+    "Fifth Avenue"
+   ],
+   "lon": 120.983536,
+   "lat": 14.644406,
+   "psgc": "1380100000",
+   "city": "Caloocan",
+   "order": 4,
+   "stepFree": "unknown",
+   "osm": "w288086563",
+   "entrances": [],
+   "facilities": [],
+   "sources": [
+    "rappler-lrt1-audit",
+    "psgc-2q-2026"
+   ]
+  },
+  {
+   "id": "lrt1-r-papa",
+   "line": "lrt1",
+   "name": "R. Papa",
+   "alt": [],
+   "lon": 120.982279,
+   "lat": 14.636014,
+   "psgc": "1380600000",
+   "city": "Manila",
+   "order": 5,
+   "stepFree": "unknown",
+   "osm": "w288087278",
+   "entrances": [],
+   "facilities": [],
+   "sources": [
+    "rappler-lrt1-audit",
+    "psgc-2q-2026"
+   ]
+  },
+  {
+   "id": "lrt1-abad-santos",
+   "line": "lrt1",
+   "name": "Abad Santos",
+   "alt": [],
+   "lon": 120.981405,
+   "lat": 14.630606,
+   "psgc": "1380600000",
+   "city": "Manila",
+   "order": 6,
+   "stepFree": "unknown",
+   "osm": "w288085512",
+   "entrances": [],
+   "facilities": [],
+   "sources": [
+    "rappler-lrt1-audit",
+    "psgc-2q-2026"
+   ]
+  },
+  {
+   "id": "lrt1-blumentritt",
+   "line": "lrt1",
+   "name": "Blumentritt",
+   "alt": [],
+   "lon": 120.982899,
+   "lat": 14.622771,
+   "psgc": "1380600000",
+   "city": "Manila",
+   "order": 7,
+   "stepFree": "unknown",
+   "osm": "w288085179",
+   "entrances": [],
+   "facilities": [],
+   "sources": [
+    "rappler-lrt1-audit",
+    "psgc-2q-2026"
+   ]
+  },
+  {
+   "id": "lrt1-tayuman",
+   "line": "lrt1",
+   "name": "Tayuman",
+   "alt": [],
+   "lon": 120.982723,
+   "lat": 14.6167,
+   "psgc": "1380600000",
+   "city": "Manila",
+   "order": 8,
+   "stepFree": "unknown",
+   "osm": "w288010747",
+   "entrances": [],
+   "facilities": [],
+   "sources": [
+    "rappler-lrt1-audit",
+    "psgc-2q-2026"
+   ]
+  },
+  {
+   "id": "lrt1-bambang",
+   "line": "lrt1",
+   "name": "Bambang",
+   "alt": [],
+   "lon": 120.982467,
+   "lat": 14.611115,
+   "psgc": "1380600000",
+   "city": "Manila",
+   "order": 9,
+   "stepFree": "unknown",
+   "osm": "w187134601",
+   "entrances": [],
+   "facilities": [],
+   "sources": [
+    "rappler-lrt1-audit",
+    "psgc-2q-2026"
+   ]
+  },
+  {
+   "id": "lrt1-doroteo-jose",
+   "line": "lrt1",
+   "name": "Doroteo Jose",
+   "alt": [
+    "D. Jose"
+   ],
+   "lon": 120.982051,
+   "lat": 14.605294,
+   "psgc": "1380600000",
+   "city": "Manila",
+   "order": 10,
+   "stepFree": "yes",
+   "osm": "w112644274",
+   "entrances": [
+    {
+     "id": "entrance-1",
+     "label": null,
+     "lon": 120.98214,
+     "lat": 14.605272,
+     "stepFree": "unknown",
+     "sources": [
+      "osm"
+     ],
+     "osm": "n10881224407"
+    }
+   ],
+   "facilities": [
+    {
+     "id": "elevator-1",
+     "kind": "elevator",
+     "where": null,
+     "lon": null,
+     "lat": null,
+     "sources": [
+      "lrmc-2016-lifts",
+      "ppp-2016-lifts"
+     ]
+    },
+    {
+     "id": "escalator-1",
+     "kind": "escalator",
+     "where": null,
+     "lon": null,
+     "lat": null,
+     "sources": [
+      "lrmc-2016-lifts",
+      "ppp-2016-lifts"
+     ]
+    }
+   ],
+   "sources": [
+    "lrmc-2016-lifts",
+    "ppp-2016-lifts",
+    "osm",
+    "psgc-2q-2026"
+   ]
+  },
+  {
+   "id": "lrt1-carriedo",
+   "line": "lrt1",
+   "name": "Carriedo",
+   "alt": [],
+   "lon": 120.981364,
+   "lat": 14.59917,
+   "psgc": "1380600000",
+   "city": "Manila",
+   "order": 11,
+   "stepFree": "unknown",
+   "osm": "w288089644",
+   "entrances": [
+    {
+     "id": "entrance-1",
+     "label": null,
+     "lon": 120.98123,
+     "lat": 14.598804,
+     "stepFree": "unknown",
+     "sources": [
+      "osm"
+     ],
+     "osm": "n11350315470"
+    },
+    {
+     "id": "entrance-2",
+     "label": null,
+     "lon": 120.98149,
+     "lat": 14.599611,
+     "stepFree": "unknown",
+     "sources": [
+      "osm"
+     ],
+     "osm": "n13319452339"
+    },
+    {
+     "id": "entrance-3",
+     "label": null,
+     "lon": 120.98137,
+     "lat": 14.599628,
+     "stepFree": "unknown",
+     "sources": [
+      "osm"
+     ],
+     "osm": "n13319452340"
+    }
+   ],
+   "facilities": [
+    {
+     "id": "toilet-1",
+     "kind": "toilet",
+     "where": null,
+     "lon": 120.98129,
+     "lat": 14.59893,
+     "sources": [
+      "osm"
+     ],
+     "osm": "n11031747794",
+     "stepFree": "unknown"
+    }
+   ],
+   "sources": [
+    "rappler-lrt1-audit",
+    "osm",
+    "psgc-2q-2026"
+   ]
+  },
+  {
+   "id": "lrt1-central-terminal",
+   "line": "lrt1",
+   "name": "Central Terminal",
+   "alt": [
+    "Central"
+   ],
+   "lon": 120.981705,
+   "lat": 14.59282,
+   "psgc": "1380600000",
+   "city": "Manila",
+   "order": 12,
+   "stepFree": "unknown",
+   "osm": "w1589919524",
+   "entrances": [],
+   "facilities": [],
+   "sources": [
+    "rappler-lrt1-audit",
+    "psgc-2q-2026"
+   ]
+  },
+  {
+   "id": "lrt1-united-nations",
+   "line": "lrt1",
+   "name": "United Nations",
+   "alt": [
+    "UN Avenue"
+   ],
+   "lon": 120.984674,
+   "lat": 14.582549,
+   "psgc": "1380600000",
+   "city": "Manila",
+   "order": 13,
+   "stepFree": "unknown",
+   "osm": "w809323036",
+   "entrances": [
+    {
+     "id": "entrance-1",
+     "label": "E4",
+     "lon": 120.984585,
+     "lat": 14.582887,
+     "stepFree": "unknown",
+     "sources": [
+      "osm"
+     ],
+     "osm": "n9839547733"
+    },
+    {
+     "id": "entrance-2",
+     "label": "E4",
+     "lon": 120.984585,
+     "lat": 14.582887,
+     "stepFree": "unknown",
+     "sources": [
+      "osm"
+     ],
+     "osm": "n14384025711"
+    },
+    {
+     "id": "entrance-3",
+     "label": "E3",
+     "lon": 120.984977,
+     "lat": 14.582193,
+     "stepFree": "no",
+     "sources": [
+      "osm"
+     ],
+     "osm": "n11739180202"
+    },
+    {
+     "id": "entrance-4",
+     "label": "E2",
+     "lon": 120.984706,
+     "lat": 14.582061,
+     "stepFree": "unknown",
+     "sources": [
+      "osm"
+     ],
+     "osm": "n11739180201"
+    },
+    {
+     "id": "entrance-5",
+     "label": "E1",
+     "lon": 120.98426,
+     "lat": 14.582838,
+     "stepFree": "unknown",
+     "sources": [
+      "osm"
+     ],
+     "osm": "n11739180200"
+    },
+    {
+     "id": "entrance-6",
+     "label": "E1",
+     "lon": 120.98426,
+     "lat": 14.582838,
+     "stepFree": "unknown",
+     "sources": [
+      "osm"
+     ],
+     "osm": "n14384025713"
+    },
+    {
+     "id": "entrance-7",
+     "label": null,
+     "lon": 120.984562,
+     "lat": 14.583063,
+     "stepFree": "unknown",
+     "sources": [
+      "osm"
+     ],
+     "osm": "n1058994913"
+    }
+   ],
+   "facilities": [],
+   "sources": [
+    "rappler-lrt1-audit",
+    "osm",
+    "psgc-2q-2026"
+   ]
+  },
+  {
+   "id": "lrt1-pedro-gil",
+   "line": "lrt1",
+   "name": "Pedro Gil",
+   "alt": [],
+   "lon": 120.98802,
+   "lat": 14.576575,
+   "psgc": "1380600000",
+   "city": "Manila",
+   "order": 14,
+   "stepFree": "unknown",
+   "osm": "w288126519",
+   "entrances": [],
+   "facilities": [],
+   "sources": [
+    "rappler-lrt1-audit",
+    "psgc-2q-2026"
+   ]
+  },
+  {
+   "id": "lrt1-quirino",
+   "line": "lrt1",
+   "name": "Quirino",
+   "alt": [],
+   "lon": 120.991526,
+   "lat": 14.570288,
+   "psgc": "1380600000",
+   "city": "Manila",
+   "order": 15,
+   "stepFree": "unknown",
+   "osm": "w288126517",
+   "entrances": [],
+   "facilities": [],
+   "sources": [
+    "rappler-lrt1-audit",
+    "psgc-2q-2026"
+   ]
+  },
+  {
+   "id": "lrt1-vito-cruz",
+   "line": "lrt1",
+   "name": "Vito Cruz",
+   "alt": [],
+   "lon": 120.994751,
+   "lat": 14.56347,
+   "psgc": "1380600000",
+   "city": "Manila",
+   "order": 16,
+   "stepFree": "unknown",
+   "osm": "w288126518",
+   "entrances": [
+    {
+     "id": "entrance-1",
+     "label": null,
+     "lon": 120.994696,
+     "lat": 14.563308,
+     "stepFree": "unknown",
+     "sources": [
+      "osm"
+     ],
+     "osm": "n2952005125"
+    },
+    {
+     "id": "entrance-2",
+     "label": null,
+     "lon": 120.994915,
+     "lat": 14.563409,
+     "stepFree": "no",
+     "sources": [
+      "osm"
+     ],
+     "osm": "n2952005126"
+    }
+   ],
+   "facilities": [],
+   "sources": [
+    "rappler-lrt1-audit",
+    "osm",
+    "psgc-2q-2026"
+   ]
+  },
+  {
+   "id": "lrt1-gil-puyat",
+   "line": "lrt1",
+   "name": "Gil Puyat",
+   "alt": [
+    "Buendia"
+   ],
+   "lon": 120.997166,
+   "lat": 14.554181,
+   "psgc": "1381100000",
+   "city": "Pasay",
+   "order": 17,
+   "stepFree": "unknown",
+   "osm": "w288127159",
+   "entrances": [
+    {
+     "id": "entrance-1",
+     "label": "LRT Gil Puyat South Entrance 1",
+     "lon": 120.996972,
+     "lat": 14.554244,
+     "stepFree": "no",
+     "sources": [
+      "osm"
+     ],
+     "osm": "n2952005112"
+    },
+    {
+     "id": "entrance-2",
+     "label": "LRT Gil Puyat Northbound Entrance 1",
+     "lon": 120.997166,
+     "lat": 14.554504,
+     "stepFree": "no",
+     "sources": [
+      "osm"
+     ],
+     "osm": "n2952005113"
+    },
+    {
+     "id": "entrance-3",
+     "label": "LRT Gil Puyat Northbound Entrance 2",
+     "lon": 120.997313,
+     "lat": 14.553854,
+     "stepFree": "no",
+     "sources": [
+      "osm"
+     ],
+     "osm": "n2952005111"
+    },
+    {
+     "id": "entrance-4",
+     "label": "LRT Gil Puyat Southbound Entrance 2",
+     "lon": 120.997085,
+     "lat": 14.553806,
+     "stepFree": "no",
+     "sources": [
+      "osm"
+     ],
+     "osm": "n2952005110"
+    }
+   ],
+   "facilities": [],
+   "sources": [
+    "rappler-lrt1-audit",
+    "osm",
+    "psgc-2q-2026"
+   ]
+  },
+  {
+   "id": "lrt1-libertad",
+   "line": "lrt1",
+   "name": "Libertad",
+   "alt": [],
+   "lon": 120.998637,
+   "lat": 14.547751,
+   "psgc": "1381100000",
+   "city": "Pasay",
+   "order": 18,
+   "stepFree": "unknown",
+   "osm": "w290088413",
+   "entrances": [
+    {
+     "id": "entrance-1",
+     "label": null,
+     "lon": 120.998554,
+     "lat": 14.54748,
+     "stepFree": "unknown",
+     "sources": [
+      "osm"
+     ],
+     "osm": "n2952005104"
+    },
+    {
+     "id": "entrance-2",
+     "label": null,
+     "lon": 120.998787,
+     "lat": 14.547461,
+     "stepFree": "unknown",
+     "sources": [
+      "osm"
+     ],
+     "osm": "n2952005103"
+    },
+    {
+     "id": "entrance-3",
+     "label": null,
+     "lon": 120.998427,
+     "lat": 14.548039,
+     "stepFree": "unknown",
+     "sources": [
+      "osm"
+     ],
+     "osm": "n2952005105"
+    },
+    {
+     "id": "entrance-4",
+     "label": null,
+     "lon": 120.998615,
+     "lat": 14.548115,
+     "stepFree": "unknown",
+     "sources": [
+      "osm"
+     ],
+     "osm": "n2952005106"
+    }
+   ],
+   "facilities": [],
+   "sources": [
+    "rappler-lrt1-audit",
+    "osm",
+    "psgc-2q-2026"
+   ]
+  },
+  {
+   "id": "lrt1-edsa",
+   "line": "lrt1",
+   "name": "EDSA",
+   "alt": [
+    "Taft"
+   ],
+   "lon": 121.000619,
+   "lat": 14.538843,
+   "psgc": "1381100000",
+   "city": "Pasay",
+   "order": 19,
+   "stepFree": "yes",
+   "osm": "w222628891",
+   "entrances": [
+    {
+     "id": "entrance-1",
+     "label": null,
+     "lon": 121.00044,
+     "lat": 14.539065,
+     "stepFree": "unknown",
+     "sources": [
+      "osm"
+     ],
+     "osm": "n2952005094"
+    },
+    {
+     "id": "entrance-2",
+     "label": null,
+     "lon": 121.000814,
+     "lat": 14.538609,
+     "stepFree": "unknown",
+     "sources": [
+      "osm"
+     ],
+     "osm": "n2952005091"
+    },
+    {
+     "id": "entrance-3",
+     "label": null,
+     "lon": 121.000594,
+     "lat": 14.538477,
+     "stepFree": "unknown",
+     "sources": [
+      "osm"
+     ],
+     "osm": "n2315778711"
+    },
+    {
+     "id": "entrance-4",
+     "label": null,
+     "lon": 121.000744,
+     "lat": 14.539208,
+     "stepFree": "unknown",
+     "sources": [
+      "osm"
+     ],
+     "osm": "n2952005095"
+    },
+    {
+     "id": "entrance-5",
+     "label": null,
+     "lon": 121.000809,
+     "lat": 14.538368,
+     "stepFree": "unknown",
+     "sources": [
+      "osm"
+     ],
+     "osm": "n2952005090"
+    },
+    {
+     "id": "entrance-6",
+     "label": null,
+     "lon": 121.001279,
+     "lat": 14.537767,
+     "stepFree": "unknown",
+     "sources": [
+      "osm"
+     ],
+     "osm": "n6225038954"
+    }
+   ],
+   "facilities": [
+    {
+     "id": "elevator-1",
+     "kind": "elevator",
+     "where": null,
+     "lon": null,
+     "lat": null,
+     "sources": [
+      "lrmc-2016-lifts",
+      "ppp-2016-lifts"
+     ]
+    }
+   ],
+   "sources": [
+    "lrmc-2016-lifts",
+    "ppp-2016-lifts",
+    "osm",
+    "psgc-2q-2026"
+   ]
+  },
+  {
+   "id": "lrt1-baclaran",
+   "line": "lrt1",
+   "name": "Baclaran",
+   "alt": [],
+   "lon": 120.998398,
+   "lat": 14.534288,
+   "psgc": "1381100000",
+   "city": "Pasay",
+   "order": 20,
+   "stepFree": "no",
+   "osm": "w290189159",
+   "entrances": [
+    {
+     "id": "entrance-1",
+     "label": null,
+     "lon": 120.998061,
+     "lat": 14.534215,
+     "stepFree": "unknown",
+     "sources": [
+      "osm"
+     ],
+     "osm": "n2952005081"
+    }
+   ],
+   "facilities": [],
+   "sources": [
+    "dzrh-2025-baclaran",
+    "rappler-lrt1-audit",
+    "osm",
+    "psgc-2q-2026"
+   ]
+  },
+  {
+   "id": "lrt1-redemptorist-aseana",
+   "line": "lrt1",
+   "name": "Redemptorist–Aseana",
+   "alt": [
+    "Redemptorist",
+    "Aseana"
+   ],
+   "lon": 120.992938,
+   "lat": 14.530279,
+   "psgc": "1381000000",
+   "city": "Parañaque",
+   "order": 21,
+   "stepFree": "yes",
+   "osm": "w900558095",
+   "entrances": [
+    {
+     "id": "entrance-1",
+     "label": "E2",
+     "lon": 120.992777,
+     "lat": 14.530485,
+     "stepFree": "unknown",
+     "sources": [
+      "osm"
+     ],
+     "osm": "n12345957090"
+    },
+    {
+     "id": "entrance-2",
+     "label": "E1",
+     "lon": 120.993052,
+     "lat": 14.530515,
+     "stepFree": "yes",
+     "sources": [
+      "osm"
+     ],
+     "osm": "n12345957061"
+    }
+   ],
+   "facilities": [
+    {
+     "id": "elevator-1",
+     "kind": "elevator",
+     "where": null,
+     "lon": null,
+     "lat": null,
+     "sources": [
+      "lrmc-2024-l1ce",
+      "abs-2024-l1ce-open"
+     ]
+    },
+    {
+     "id": "elevator-2",
+     "kind": "elevator",
+     "where": null,
+     "lon": null,
+     "lat": null,
+     "sources": [
+      "lrmc-2024-l1ce",
+      "abs-2024-l1ce-open"
+     ]
+    },
+    {
+     "id": "escalator-1",
+     "kind": "escalator",
+     "where": null,
+     "lon": null,
+     "lat": null,
+     "sources": [
+      "lrmc-2024-l1ce",
+      "abs-2024-l1ce-open"
+     ]
+    }
+   ],
+   "sources": [
+    "lrmc-2024-l1ce",
+    "abs-2024-l1ce-open",
+    "osm",
+    "psgc-2q-2026"
+   ]
+  },
+  {
+   "id": "lrt1-mia-road",
+   "line": "lrt1",
+   "name": "MIA Road",
+   "alt": [
+    "MIA"
+   ],
+   "lon": 120.992987,
+   "lat": 14.518432,
+   "psgc": "1381000000",
+   "city": "Parañaque",
+   "order": 22,
+   "stepFree": "yes",
+   "osm": "w797744977",
+   "entrances": [],
+   "facilities": [
+    {
+     "id": "elevator-1",
+     "kind": "elevator",
+     "where": null,
+     "lon": null,
+     "lat": null,
+     "sources": [
+      "lrmc-2024-l1ce",
+      "abs-2024-l1ce-open"
+     ]
+    },
+    {
+     "id": "elevator-2",
+     "kind": "elevator",
+     "where": null,
+     "lon": null,
+     "lat": null,
+     "sources": [
+      "lrmc-2024-l1ce",
+      "abs-2024-l1ce-open"
+     ]
+    },
+    {
+     "id": "escalator-1",
+     "kind": "escalator",
+     "where": null,
+     "lon": null,
+     "lat": null,
+     "sources": [
+      "lrmc-2024-l1ce",
+      "abs-2024-l1ce-open"
+     ]
+    }
+   ],
+   "sources": [
+    "lrmc-2024-l1ce",
+    "abs-2024-l1ce-open",
+    "psgc-2q-2026"
+   ]
+  },
+  {
+   "id": "lrt1-pitx",
+   "line": "lrt1",
+   "name": "PITX",
+   "alt": [
+    "Asia World",
+    "Parañaque Integrated Terminal Exchange"
+   ],
+   "lon": 120.991279,
+   "lat": 14.50831,
+   "psgc": "1381000000",
+   "city": "Parañaque",
+   "order": 23,
+   "stepFree": "yes",
+   "osm": "w586033800",
+   "entrances": [
+    {
+     "id": "entrance-1",
+     "label": "E2",
+     "lon": 120.991167,
+     "lat": 14.508729,
+     "stepFree": "unknown",
+     "sources": [
+      "osm"
+     ],
+     "osm": "n12350462794"
+    },
+    {
+     "id": "entrance-2",
+     "label": "E1",
+     "lon": 120.991383,
+     "lat": 14.508766,
+     "stepFree": "yes",
+     "sources": [
+      "osm"
+     ],
+     "osm": "n12345180244"
+    }
+   ],
+   "facilities": [
+    {
+     "id": "elevator-1",
+     "kind": "elevator",
+     "where": null,
+     "lon": 120.991483,
+     "lat": 14.508722,
+     "sources": [
+      "osm"
+     ],
+     "osm": "n5520663493"
+    },
+    {
+     "id": "elevator-2",
+     "kind": "elevator",
+     "where": null,
+     "lon": 120.991281,
+     "lat": 14.508772,
+     "sources": [
+      "osm"
+     ],
+     "osm": "n7461224922"
+    },
+    {
+     "id": "escalator-1",
+     "kind": "escalator",
+     "where": null,
+     "lon": 120.991056,
+     "lat": 14.509253,
+     "sources": [
+      "osm"
+     ],
+     "osm": "w1164161722"
+    },
+    {
+     "id": "escalator-2",
+     "kind": "escalator",
+     "where": null,
+     "lon": 120.99105,
+     "lat": 14.509255,
+     "sources": [
+      "osm"
+     ],
+     "osm": "w1164161724"
+    }
+   ],
+   "sources": [
+    "lrmc-2024-l1ce",
+    "abs-2024-l1ce-open",
+    "osm",
+    "psgc-2q-2026"
+   ]
+  },
+  {
+   "id": "lrt1-ninoy-aquino-avenue",
+   "line": "lrt1",
+   "name": "Ninoy Aquino Avenue",
+   "alt": [
+    "Ninoy Aquino"
+   ],
+   "lon": 120.994373,
+   "lat": 14.49889,
+   "psgc": "1381000000",
+   "city": "Parañaque",
+   "order": 24,
+   "stepFree": "yes",
+   "osm": "w798212098",
+   "entrances": [
+    {
+     "id": "entrance-1",
+     "label": null,
+     "lon": 120.994505,
+     "lat": 14.498567,
+     "stepFree": "yes",
+     "sources": [
+      "osm"
+     ],
+     "osm": "n13831005329"
+    },
+    {
+     "id": "entrance-2",
+     "label": null,
+     "lon": 120.994495,
+     "lat": 14.499365,
+     "stepFree": "yes",
+     "sources": [
+      "osm"
+     ],
+     "osm": "n13830996147"
+    }
+   ],
+   "facilities": [
+    {
+     "id": "elevator-1",
+     "kind": "elevator",
+     "where": null,
+     "lon": null,
+     "lat": null,
+     "sources": [
+      "lrmc-2024-l1ce",
+      "abs-2024-l1ce-open"
+     ]
+    },
+    {
+     "id": "elevator-2",
+     "kind": "elevator",
+     "where": null,
+     "lon": null,
+     "lat": null,
+     "sources": [
+      "lrmc-2024-l1ce",
+      "abs-2024-l1ce-open"
+     ]
+    },
+    {
+     "id": "escalator-1",
+     "kind": "escalator",
+     "where": null,
+     "lon": null,
+     "lat": null,
+     "sources": [
+      "lrmc-2024-l1ce",
+      "abs-2024-l1ce-open"
+     ]
+    }
+   ],
+   "sources": [
+    "lrmc-2024-l1ce",
+    "abs-2024-l1ce-open",
+    "osm",
+    "psgc-2q-2026"
+   ]
+  },
+  {
+   "id": "lrt1-dr-santos",
+   "line": "lrt1",
+   "name": "Dr. Santos",
+   "alt": [
+    "Sucat"
+   ],
+   "lon": 120.989572,
+   "lat": 14.485234,
+   "psgc": "1381000000",
+   "city": "Parañaque",
+   "order": 25,
+   "stepFree": "yes",
+   "osm": "w923624587",
+   "entrances": [
+    {
+     "id": "entrance-1",
+     "label": "E1",
+     "lon": 120.989954,
+     "lat": 14.485176,
+     "stepFree": "yes",
+     "sources": [
+      "osm"
+     ],
+     "osm": "n12155417359"
+    }
+   ],
+   "facilities": [
+    {
+     "id": "elevator-1",
+     "kind": "elevator",
+     "where": null,
+     "lon": null,
+     "lat": null,
+     "sources": [
+      "lrmc-2024-l1ce",
+      "abs-2024-l1ce-open"
+     ]
+    },
+    {
+     "id": "elevator-2",
+     "kind": "elevator",
+     "where": null,
+     "lon": null,
+     "lat": null,
+     "sources": [
+      "lrmc-2024-l1ce",
+      "abs-2024-l1ce-open"
+     ]
+    },
+    {
+     "id": "escalator-1",
+     "kind": "escalator",
+     "where": null,
+     "lon": null,
+     "lat": null,
+     "sources": [
+      "lrmc-2024-l1ce",
+      "abs-2024-l1ce-open"
+     ]
+    }
+   ],
+   "sources": [
+    "lrmc-2024-l1ce",
+    "abs-2024-l1ce-open",
+    "osm",
+    "psgc-2q-2026"
+   ]
+  },
+  {
+   "id": "lrt2-recto",
+   "line": "lrt2",
+   "name": "Recto",
+   "alt": [],
+   "lon": 120.983371,
+   "lat": 14.603507,
+   "psgc": "1380600000",
+   "city": "Manila",
+   "order": 1,
+   "stepFree": "yes",
+   "osm": "w179240108",
+   "entrances": [
+    {
+     "id": "entrance-1",
+     "label": null,
+     "lon": 120.983594,
+     "lat": 14.603303,
+     "stepFree": "yes",
+     "sources": [
+      "osm"
+     ],
+     "osm": "n10595465721"
+    },
+    {
+     "id": "entrance-2",
+     "label": null,
+     "lon": 120.982902,
+     "lat": 14.60379,
+     "stepFree": "no",
+     "sources": [
+      "osm"
+     ],
+     "osm": "n13332832766"
+    },
+    {
+     "id": "entrance-3",
+     "label": null,
+     "lon": 120.982654,
+     "lat": 14.603892,
+     "stepFree": "no",
+     "sources": [
+      "osm"
+     ],
+     "osm": "n1279894265"
+    }
+   ],
+   "facilities": [
+    {
+     "id": "elevator-1",
+     "kind": "elevator",
+     "where": null,
+     "lon": 120.983425,
+     "lat": 14.603736,
+     "sources": [
+      "osm"
+     ],
+     "osm": "n10881224406"
+    },
+    {
+     "id": "elevator-2",
+     "kind": "elevator",
+     "where": null,
+     "lon": 120.983574,
+     "lat": 14.603131,
+     "sources": [
+      "osm"
+     ],
+     "osm": "n10881151004"
+    },
+    {
+     "id": "escalator-1",
+     "kind": "escalator",
+     "where": null,
+     "lon": null,
+     "lat": null,
+     "sources": [
+      "lrta-miac-2025-04"
+     ]
+    }
+   ],
+   "sources": [
+    "lrta-miac-2025-04",
+    "osm",
+    "psgc-2q-2026"
+   ]
+  },
+  {
+   "id": "lrt2-legarda",
+   "line": "lrt2",
+   "name": "Legarda",
+   "alt": [],
+   "lon": 120.992569,
+   "lat": 14.600877,
+   "psgc": "1380600000",
+   "city": "Manila",
+   "order": 2,
+   "stepFree": "yes",
+   "osm": "w28788659",
+   "entrances": [],
+   "facilities": [
+    {
+     "id": "elevator-1",
+     "kind": "elevator",
+     "where": null,
+     "lon": null,
+     "lat": null,
+     "sources": [
+      "lrta-miac-2025-04"
+     ]
+    },
+    {
+     "id": "escalator-1",
+     "kind": "escalator",
+     "where": null,
+     "lon": null,
+     "lat": null,
+     "sources": [
+      "lrta-miac-2025-04"
+     ]
+    }
+   ],
+   "sources": [
+    "lrta-miac-2025-04",
+    "psgc-2q-2026"
+   ]
+  },
+  {
+   "id": "lrt2-pureza",
+   "line": "lrt2",
+   "name": "Pureza",
+   "alt": [],
+   "lon": 121.005094,
+   "lat": 14.601677,
+   "psgc": "1380600000",
+   "city": "Manila",
+   "order": 3,
+   "stepFree": "yes",
+   "osm": "w188168854",
+   "entrances": [],
+   "facilities": [
+    {
+     "id": "elevator-1",
+     "kind": "elevator",
+     "where": null,
+     "lon": null,
+     "lat": null,
+     "sources": [
+      "lrta-miac-2025-04"
+     ]
+    },
+    {
+     "id": "escalator-1",
+     "kind": "escalator",
+     "where": null,
+     "lon": null,
+     "lat": null,
+     "sources": [
+      "lrta-miac-2025-04"
+     ]
+    }
+   ],
+   "sources": [
+    "lrta-miac-2025-04",
+    "psgc-2q-2026"
+   ]
+  },
+  {
+   "id": "lrt2-v-mapa",
+   "line": "lrt2",
+   "name": "V. Mapa",
+   "alt": [
+    "Mapa"
+   ],
+   "lon": 121.017157,
+   "lat": 14.604049,
+   "psgc": "1380600000",
+   "city": "Manila",
+   "order": 4,
+   "stepFree": "yes",
+   "osm": "w806499404",
+   "entrances": [],
+   "facilities": [
+    {
+     "id": "elevator-1",
+     "kind": "elevator",
+     "where": null,
+     "lon": null,
+     "lat": null,
+     "sources": [
+      "lrta-miac-2025-04"
+     ]
+    },
+    {
+     "id": "escalator-1",
+     "kind": "escalator",
+     "where": null,
+     "lon": null,
+     "lat": null,
+     "sources": [
+      "lrta-miac-2025-04"
+     ]
+    }
+   ],
+   "sources": [
+    "lrta-miac-2025-04",
+    "psgc-2q-2026"
+   ]
+  },
+  {
+   "id": "lrt2-j-ruiz",
+   "line": "lrt2",
+   "name": "J. Ruiz",
+   "alt": [],
+   "lon": 121.026099,
+   "lat": 14.610569,
+   "psgc": "1381400000",
+   "city": "San Juan",
+   "order": 5,
+   "stepFree": "yes",
+   "osm": "w188168853",
+   "entrances": [],
+   "facilities": [
+    {
+     "id": "elevator-1",
+     "kind": "elevator",
+     "where": null,
+     "lon": null,
+     "lat": null,
+     "sources": [
+      "lrta-miac-2025-04"
+     ]
+    },
+    {
+     "id": "escalator-1",
+     "kind": "escalator",
+     "where": null,
+     "lon": null,
+     "lat": null,
+     "sources": [
+      "lrta-miac-2025-04"
+     ]
+    }
+   ],
+   "sources": [
+    "lrta-miac-2025-04",
+    "psgc-2q-2026"
+   ]
+  },
+  {
+   "id": "lrt2-gilmore",
+   "line": "lrt2",
+   "name": "Gilmore",
+   "alt": [],
+   "lon": 121.034146,
+   "lat": 14.613536,
+   "psgc": "1381300000",
+   "city": "Quezon City",
+   "order": 6,
+   "stepFree": "yes",
+   "osm": "w188169761",
+   "entrances": [],
+   "facilities": [
+    {
+     "id": "elevator-1",
+     "kind": "elevator",
+     "where": null,
+     "lon": null,
+     "lat": null,
+     "sources": [
+      "lrta-miac-2025-04"
+     ]
+    },
+    {
+     "id": "escalator-1",
+     "kind": "escalator",
+     "where": null,
+     "lon": null,
+     "lat": null,
+     "sources": [
+      "lrta-miac-2025-04"
+     ]
+    }
+   ],
+   "sources": [
+    "lrta-miac-2025-04",
+    "psgc-2q-2026"
+   ]
+  },
+  {
+   "id": "lrt2-betty-go-belmonte",
+   "line": "lrt2",
+   "name": "Betty Go-Belmonte",
+   "alt": [
+    "Betty Go"
+   ],
+   "lon": 121.042706,
+   "lat": 14.618597,
+   "psgc": "1381300000",
+   "city": "Quezon City",
+   "order": 7,
+   "stepFree": "yes",
+   "osm": "w113358959",
+   "entrances": [],
+   "facilities": [
+    {
+     "id": "elevator-1",
+     "kind": "elevator",
+     "where": null,
+     "lon": null,
+     "lat": null,
+     "sources": [
+      "lrta-miac-2025-04"
+     ]
+    },
+    {
+     "id": "escalator-1",
+     "kind": "escalator",
+     "where": null,
+     "lon": null,
+     "lat": null,
+     "sources": [
+      "lrta-miac-2025-04"
+     ]
+    }
+   ],
+   "sources": [
+    "lrta-miac-2025-04",
+    "psgc-2q-2026"
+   ]
+  },
+  {
+   "id": "lrt2-araneta-center-cubao",
+   "line": "lrt2",
+   "name": "Araneta Center–Cubao",
+   "alt": [
+    "Cubao"
+   ],
+   "lon": 121.053125,
+   "lat": 14.622861,
+   "psgc": "1381300000",
+   "city": "Quezon City",
+   "order": 8,
+   "stepFree": "yes",
+   "osm": "w184582280",
+   "entrances": [],
+   "facilities": [
+    {
+     "id": "elevator-1",
+     "kind": "elevator",
+     "where": null,
+     "lon": 121.052665,
+     "lat": 14.622395,
+     "sources": [
+      "osm"
+     ],
+     "osm": "n957223940"
+    },
+    {
+     "id": "elevator-2",
+     "kind": "elevator",
+     "where": null,
+     "lon": 121.053233,
+     "lat": 14.622194,
+     "sources": [
+      "osm"
+     ],
+     "osm": "n3908188109"
+    },
+    {
+     "id": "escalator-1",
+     "kind": "escalator",
+     "where": null,
+     "lon": null,
+     "lat": null,
+     "sources": [
+      "lrta-miac-2025-04"
+     ]
+    }
+   ],
+   "sources": [
+    "lrta-miac-2025-04",
+    "osm",
+    "psgc-2q-2026"
+   ]
+  },
+  {
+   "id": "lrt2-anonas",
+   "line": "lrt2",
+   "name": "Anonas",
+   "alt": [],
+   "lon": 121.064723,
+   "lat": 14.627986,
+   "psgc": "1381300000",
+   "city": "Quezon City",
+   "order": 9,
+   "stepFree": "yes",
+   "osm": "w188169786",
+   "entrances": [],
+   "facilities": [
+    {
+     "id": "elevator-1",
+     "kind": "elevator",
+     "where": null,
+     "lon": null,
+     "lat": null,
+     "sources": [
+      "lrta-miac-2025-04"
+     ]
+    },
+    {
+     "id": "escalator-1",
+     "kind": "escalator",
+     "where": null,
+     "lon": null,
+     "lat": null,
+     "sources": [
+      "lrta-miac-2025-04"
+     ]
+    }
+   ],
+   "sources": [
+    "lrta-miac-2025-04",
+    "psgc-2q-2026"
+   ]
+  },
+  {
+   "id": "lrt2-katipunan",
+   "line": "lrt2",
+   "name": "Katipunan",
+   "alt": [],
+   "lon": 121.072916,
+   "lat": 14.631083,
+   "psgc": "1381300000",
+   "city": "Quezon City",
+   "order": 10,
+   "stepFree": "yes",
+   "osm": "w402888750",
+   "entrances": [
+    {
+     "id": "entrance-1",
+     "label": "Katipunan South Entrance",
+     "lon": 121.073121,
+     "lat": 14.630928,
+     "stepFree": "unknown",
+     "sources": [
+      "osm"
+     ],
+     "osm": "n1950786099"
+    },
+    {
+     "id": "entrance-2",
+     "label": "Katipunan North Entrance",
+     "lon": 121.072544,
+     "lat": 14.631111,
+     "stepFree": "unknown",
+     "sources": [
+      "osm"
+     ],
+     "osm": "n1950786113"
+    }
+   ],
+   "facilities": [
+    {
+     "id": "escalator-1",
+     "kind": "escalator",
+     "where": null,
+     "lon": 121.073022,
+     "lat": 14.630994,
+     "sources": [
+      "osm"
+     ],
+     "osm": "w1196998669"
+    },
+    {
+     "id": "escalator-2",
+     "kind": "escalator",
+     "where": null,
+     "lon": 121.07311,
+     "lat": 14.63088,
+     "sources": [
+      "osm"
+     ],
+     "osm": "w699166994"
+    },
+    {
+     "id": "escalator-3",
+     "kind": "escalator",
+     "where": null,
+     "lon": 121.072476,
+     "lat": 14.631117,
+     "sources": [
+      "osm"
+     ],
+     "osm": "w699166993"
+    },
+    {
+     "id": "elevator-1",
+     "kind": "elevator",
+     "where": null,
+     "lon": null,
+     "lat": null,
+     "sources": [
+      "lrta-miac-2025-04"
+     ]
+    }
+   ],
+   "sources": [
+    "lrta-miac-2025-04",
+    "osm",
+    "psgc-2q-2026"
+   ]
+  },
+  {
+   "id": "lrt2-santolan",
+   "line": "lrt2",
+   "name": "Santolan",
+   "alt": [],
+   "lon": 121.085964,
+   "lat": 14.622108,
+   "psgc": "1381200000",
+   "city": "Pasig",
+   "order": 11,
+   "stepFree": "yes",
+   "osm": "w30411347",
+   "entrances": [
+    {
+     "id": "entrance-1",
+     "label": null,
+     "lon": 121.086039,
+     "lat": 14.622204,
+     "stepFree": "unknown",
+     "sources": [
+      "osm"
+     ],
+     "osm": "n1288838816"
+    }
+   ],
+   "facilities": [
+    {
+     "id": "elevator-1",
+     "kind": "elevator",
+     "where": null,
+     "lon": null,
+     "lat": null,
+     "sources": [
+      "lrta-miac-2025-04"
+     ]
+    },
+    {
+     "id": "escalator-1",
+     "kind": "escalator",
+     "where": null,
+     "lon": null,
+     "lat": null,
+     "sources": [
+      "lrta-miac-2025-04"
+     ]
+    }
+   ],
+   "sources": [
+    "lrta-miac-2025-04",
+    "osm",
+    "psgc-2q-2026"
+   ]
+  },
+  {
+   "id": "lrt2-marikina-pasig",
+   "line": "lrt2",
+   "name": "Marikina–Pasig",
+   "alt": [
+    "Marikina"
+   ],
+   "lon": 121.100648,
+   "lat": 14.620441,
+   "psgc": "1381200000",
+   "city": "Pasig",
+   "order": 12,
+   "stepFree": "yes",
+   "osm": "w513224845",
+   "entrances": [
+    {
+     "id": "entrance-1",
+     "label": "Marikina-Pasig",
+     "lon": 121.100943,
+     "lat": 14.620316,
+     "stepFree": "unknown",
+     "sources": [
+      "osm"
+     ],
+     "osm": "n11459846611"
+    },
+    {
+     "id": "entrance-2",
+     "label": "Marikina-Pasig",
+     "lon": 121.100869,
+     "lat": 14.620701,
+     "stepFree": "unknown",
+     "sources": [
+      "osm"
+     ],
+     "osm": "n11459846586"
+    },
+    {
+     "id": "entrance-3",
+     "label": "Marikina-Pasig",
+     "lon": 121.100289,
+     "lat": 14.620582,
+     "stepFree": "unknown",
+     "sources": [
+      "osm"
+     ],
+     "osm": "n11459846588"
+    },
+    {
+     "id": "entrance-4",
+     "label": "Marikina-Pasig",
+     "lon": 121.100146,
+     "lat": 14.620142,
+     "stepFree": "unknown",
+     "sources": [
+      "osm"
+     ],
+     "osm": "n11459846609"
+    }
+   ],
+   "facilities": [
+    {
+     "id": "elevator-1",
+     "kind": "elevator",
+     "where": null,
+     "lon": 121.100527,
+     "lat": 14.620639,
+     "sources": [
+      "osm"
+     ],
+     "osm": "n13353747774"
+    },
+    {
+     "id": "elevator-2",
+     "kind": "elevator",
+     "where": null,
+     "lon": 121.100471,
+     "lat": 14.620204,
+     "sources": [
+      "osm"
+     ],
+     "osm": "n11459846593"
+    },
+    {
+     "id": "elevator-3",
+     "kind": "elevator",
+     "where": null,
+     "lon": 121.100283,
+     "lat": 14.619675,
+     "sources": [
+      "osm"
+     ],
+     "osm": "n13954805240"
+    },
+    {
+     "id": "escalator-1",
+     "kind": "escalator",
+     "where": null,
+     "lon": null,
+     "lat": null,
+     "sources": [
+      "lrta-miac-2025-04"
+     ]
+    }
+   ],
+   "sources": [
+    "lrta-miac-2025-04",
+    "osm",
+    "psgc-2q-2026"
+   ]
+  },
+  {
+   "id": "lrt2-antipolo",
+   "line": "lrt2",
+   "name": "Antipolo",
+   "alt": [],
+   "lon": 121.121309,
+   "lat": 14.62477,
+   "psgc": "0405802000",
+   "city": "Antipolo",
+   "order": 13,
+   "stepFree": "yes",
+   "osm": "w576938325",
+   "entrances": [],
+   "facilities": [
+    {
+     "id": "elevator-1",
+     "kind": "elevator",
+     "where": null,
+     "lon": 121.121468,
+     "lat": 14.624584,
+     "sources": [
+      "osm"
+     ],
+     "osm": "n13626540930"
+    },
+    {
+     "id": "elevator-2",
+     "kind": "elevator",
+     "where": null,
+     "lon": 121.121373,
+     "lat": 14.62502,
+     "sources": [
+      "osm"
+     ],
+     "osm": "n13626540927"
+    },
+    {
+     "id": "escalator-1",
+     "kind": "escalator",
+     "where": null,
+     "lon": 121.121404,
+     "lat": 14.625056,
+     "sources": [
+      "osm"
+     ],
+     "osm": "w1486468093"
+    },
+    {
+     "id": "escalator-2",
+     "kind": "escalator",
+     "where": null,
+     "lon": 121.121595,
+     "lat": 14.625032,
+     "sources": [
+      "osm"
+     ],
+     "osm": "w1486468094"
+    }
+   ],
+   "sources": [
+    "lrta-miac-2025-04",
+    "osm",
+    "psgc-2q-2026"
+   ]
+  },
+  {
+   "id": "mrt3-north-avenue",
+   "line": "mrt3",
+   "name": "North Avenue",
+   "alt": [],
+   "lon": 121.032331,
+   "lat": 14.652169,
+   "psgc": "1381300000",
+   "city": "Quezon City",
+   "order": 1,
+   "stepFree": "yes",
+   "osm": "w222628892",
+   "entrances": [],
+   "facilities": [
+    {
+     "id": "elevator-1",
+     "kind": "elevator",
+     "where": null,
+     "lon": 121.032042,
+     "lat": 14.652153,
+     "sources": [
+      "osm"
+     ],
+     "osm": "n13200410932"
+    },
+    {
+     "id": "escalator-1",
+     "kind": "escalator",
+     "where": null,
+     "lon": 121.031976,
+     "lat": 14.652108,
+     "sources": [
+      "osm"
+     ],
+     "osm": "w1436143211"
+    }
+   ],
+   "sources": [
+    "dotr-mrt3-2020",
+    "rappler-pwd-trains",
+    "osm",
+    "psgc-2q-2026"
+   ]
+  },
+  {
+   "id": "mrt3-quezon-avenue",
+   "line": "mrt3",
+   "name": "Quezon Avenue",
+   "alt": [],
+   "lon": 121.038575,
+   "lat": 14.642555,
+   "psgc": "1381300000",
+   "city": "Quezon City",
+   "order": 2,
+   "stepFree": "yes",
+   "osm": "w128196488",
+   "entrances": [],
+   "facilities": [
+    {
+     "id": "elevator-1",
+     "kind": "elevator",
+     "where": null,
+     "lon": 121.038222,
+     "lat": 14.642722,
+     "sources": [
+      "osm"
+     ],
+     "osm": "n1417186110"
+    },
+    {
+     "id": "elevator-2",
+     "kind": "elevator",
+     "where": null,
+     "lon": 121.038615,
+     "lat": 14.642955,
+     "sources": [
+      "osm"
+     ],
+     "osm": "n1417186108"
+    },
+    {
+     "id": "escalator-1",
+     "kind": "escalator",
+     "where": null,
+     "lon": null,
+     "lat": null,
+     "sources": [
+      "dotr-mrt3-2020",
+      "rappler-pwd-trains"
+     ]
+    }
+   ],
+   "sources": [
+    "dotr-mrt3-2020",
+    "rappler-pwd-trains",
+    "osm",
+    "psgc-2q-2026"
+   ]
+  },
+  {
+   "id": "mrt3-gma-kamuning",
+   "line": "mrt3",
+   "name": "GMA Kamuning",
+   "alt": [
+    "Kamuning"
+   ],
+   "lon": 121.043294,
+   "lat": 14.635347,
+   "psgc": "1381300000",
+   "city": "Quezon City",
+   "order": 3,
+   "stepFree": "yes",
+   "osm": "w30262758",
+   "entrances": [],
+   "facilities": [
+    {
+     "id": "elevator-1",
+     "kind": "elevator",
+     "where": null,
+     "lon": 121.042783,
+     "lat": 14.635682,
+     "sources": [
+      "osm"
+     ],
+     "osm": "n13620964725"
+    },
+    {
+     "id": "elevator-2",
+     "kind": "elevator",
+     "where": null,
+     "lon": 121.042928,
+     "lat": 14.635949,
+     "sources": [
+      "osm"
+     ],
+     "osm": "n13620964718"
+    },
+    {
+     "id": "elevator-3",
+     "kind": "elevator",
+     "where": null,
+     "lon": 121.042874,
+     "lat": 14.635919,
+     "sources": [
+      "osm"
+     ],
+     "osm": "n13620964739"
+    },
+    {
+     "id": "elevator-4",
+     "kind": "elevator",
+     "where": null,
+     "lon": 121.043023,
+     "lat": 14.636144,
+     "sources": [
+      "osm"
+     ],
+     "osm": "n255063748"
+    },
+    {
+     "id": "escalator-1",
+     "kind": "escalator",
+     "where": "Northbound side",
+     "lon": null,
+     "lat": null,
+     "sources": [
+      "dotr-mrt3-2020",
+      "rappler-pwd-trains",
+      "mrt3-rain-2026"
+     ]
+    },
+    {
+     "id": "escalator-2",
+     "kind": "escalator",
+     "where": "Southbound side",
+     "lon": null,
+     "lat": null,
+     "sources": [
+      "dotr-mrt3-2020",
+      "rappler-pwd-trains",
+      "mrt3-rain-2026"
+     ]
+    }
+   ],
+   "sources": [
+    "dotr-mrt3-2020",
+    "rappler-pwd-trains",
+    "mrt3-rain-2026",
+    "osm",
+    "psgc-2q-2026"
+   ]
+  },
+  {
+   "id": "mrt3-araneta-center-cubao",
+   "line": "mrt3",
+   "name": "Araneta Center–Cubao",
+   "alt": [
+    "Cubao"
+   ],
+   "lon": 121.051073,
+   "lat": 14.619484,
+   "psgc": "1381300000",
+   "city": "Quezon City",
+   "order": 4,
+   "stepFree": "yes",
+   "osm": "n11329697351",
+   "entrances": [
+    {
+     "id": "entrance-1",
+     "label": null,
+     "lon": 121.051016,
+     "lat": 14.620074,
+     "stepFree": "unknown",
+     "sources": [
+      "osm"
+     ],
+     "osm": "n7418236915"
+    }
+   ],
+   "facilities": [
+    {
+     "id": "elevator-1",
+     "kind": "elevator",
+     "where": null,
+     "lon": null,
+     "lat": null,
+     "sources": [
+      "dotr-mrt3-2020",
+      "rappler-pwd-trains"
+     ]
+    },
+    {
+     "id": "escalator-1",
+     "kind": "escalator",
+     "where": null,
+     "lon": null,
+     "lat": null,
+     "sources": [
+      "dotr-mrt3-2020",
+      "rappler-pwd-trains"
+     ]
+    }
+   ],
+   "sources": [
+    "dotr-mrt3-2020",
+    "rappler-pwd-trains",
+    "osm",
+    "psgc-2q-2026"
+   ]
+  },
+  {
+   "id": "mrt3-santolan-annapolis",
+   "line": "mrt3",
+   "name": "Santolan–Annapolis",
+   "alt": [
+    "Santolan"
+   ],
+   "lon": 121.056524,
+   "lat": 14.607856,
+   "psgc": "1381300000",
+   "city": "Quezon City",
+   "order": 5,
+   "stepFree": "yes",
+   "osm": "w95496202",
+   "entrances": [],
+   "facilities": [
+    {
+     "id": "elevator-1",
+     "kind": "elevator",
+     "where": null,
+     "lon": null,
+     "lat": null,
+     "sources": [
+      "dotr-mrt3-2020",
+      "rappler-pwd-trains"
+     ]
+    },
+    {
+     "id": "escalator-1",
+     "kind": "escalator",
+     "where": null,
+     "lon": null,
+     "lat": null,
+     "sources": [
+      "dotr-mrt3-2020",
+      "rappler-pwd-trains"
+     ]
+    }
+   ],
+   "sources": [
+    "dotr-mrt3-2020",
+    "rappler-pwd-trains",
+    "psgc-2q-2026"
+   ]
+  },
+  {
+   "id": "mrt3-ortigas",
+   "line": "mrt3",
+   "name": "Ortigas",
+   "alt": [],
+   "lon": 121.056716,
+   "lat": 14.587862,
+   "psgc": "1380500000",
+   "city": "Mandaluyong",
+   "order": 6,
+   "stepFree": "yes",
+   "osm": "w60194145",
+   "entrances": [],
+   "facilities": [
+    {
+     "id": "elevator-1",
+     "kind": "elevator",
+     "where": null,
+     "lon": null,
+     "lat": null,
+     "sources": [
+      "dotr-mrt3-2020",
+      "rappler-pwd-trains"
+     ]
+    },
+    {
+     "id": "escalator-1",
+     "kind": "escalator",
+     "where": null,
+     "lon": null,
+     "lat": null,
+     "sources": [
+      "dotr-mrt3-2020",
+      "rappler-pwd-trains"
+     ]
+    }
+   ],
+   "sources": [
+    "dotr-mrt3-2020",
+    "rappler-pwd-trains",
+    "psgc-2q-2026"
+   ]
+  },
+  {
+   "id": "mrt3-shaw-boulevard",
+   "line": "mrt3",
+   "name": "Shaw Boulevard",
+   "alt": [
+    "Shaw"
+   ],
+   "lon": 121.053479,
+   "lat": 14.581065,
+   "psgc": "1380500000",
+   "city": "Mandaluyong",
+   "order": 7,
+   "stepFree": "yes",
+   "osm": "n11329697352",
+   "entrances": [
+    {
+     "id": "entrance-1",
+     "label": null,
+     "lon": 121.053731,
+     "lat": 14.580922,
+     "stepFree": "unknown",
+     "sources": [
+      "osm"
+     ],
+     "osm": "n7475236671"
+    },
+    {
+     "id": "entrance-2",
+     "label": null,
+     "lon": 121.053224,
+     "lat": 14.580259,
+     "stepFree": "unknown",
+     "sources": [
+      "osm"
+     ],
+     "osm": "n7475238787"
+    }
+   ],
+   "facilities": [
+    {
+     "id": "elevator-1",
+     "kind": "elevator",
+     "where": null,
+     "lon": 121.053763,
+     "lat": 14.58194,
+     "sources": [
+      "osm"
+     ],
+     "osm": "n10968885052"
+    },
+    {
+     "id": "elevator-2",
+     "kind": "elevator",
+     "where": null,
+     "lon": 121.054211,
+     "lat": 14.581748,
+     "sources": [
+      "osm"
+     ],
+     "osm": "n10968885054"
+    },
+    {
+     "id": "escalator-1",
+     "kind": "escalator",
+     "where": null,
+     "lon": 121.054054,
+     "lat": 14.581443,
+     "sources": [
+      "osm"
+     ],
+     "osm": "w799276463"
+    },
+    {
+     "id": "escalator-2",
+     "kind": "escalator",
+     "where": null,
+     "lon": 121.054157,
+     "lat": 14.581594,
+     "sources": [
+      "osm"
+     ],
+     "osm": "w1290091235"
+    }
+   ],
+   "sources": [
+    "dotr-mrt3-2020",
+    "rappler-pwd-trains",
+    "mrt3-rain-2026",
+    "osm",
+    "psgc-2q-2026"
+   ]
+  },
+  {
+   "id": "mrt3-boni",
+   "line": "mrt3",
+   "name": "Boni",
+   "alt": [],
+   "lon": 121.048189,
+   "lat": 14.573774,
+   "psgc": "1380500000",
+   "city": "Mandaluyong",
+   "order": 8,
+   "stepFree": "yes",
+   "osm": "w60198083",
+   "entrances": [],
+   "facilities": [
+    {
+     "id": "escalator-1",
+     "kind": "escalator",
+     "where": null,
+     "lon": 121.047644,
+     "lat": 14.573421,
+     "sources": [
+      "osm"
+     ],
+     "osm": "w1535333858"
+    },
+    {
+     "id": "escalator-2",
+     "kind": "escalator",
+     "where": null,
+     "lon": 121.047585,
+     "lat": 14.573364,
+     "sources": [
+      "osm"
+     ],
+     "osm": "w1535333859"
+    },
+    {
+     "id": "elevator-1",
+     "kind": "elevator",
+     "where": "Northbound side",
+     "lon": null,
+     "lat": null,
+     "sources": [
+      "dotr-mrt3-2020",
+      "rappler-pwd-trains",
+      "mrt3-rain-2026"
+     ]
+    },
+    {
+     "id": "elevator-2",
+     "kind": "elevator",
+     "where": "Southbound side",
+     "lon": null,
+     "lat": null,
+     "sources": [
+      "dotr-mrt3-2020",
+      "rappler-pwd-trains",
+      "mrt3-rain-2026"
+     ]
+    }
+   ],
+   "sources": [
+    "dotr-mrt3-2020",
+    "rappler-pwd-trains",
+    "mrt3-rain-2026",
+    "osm",
+    "psgc-2q-2026"
+   ]
+  },
+  {
+   "id": "mrt3-guadalupe",
+   "line": "mrt3",
+   "name": "Guadalupe",
+   "alt": [],
+   "lon": 121.045536,
+   "lat": 14.567114,
+   "psgc": "1380300000",
+   "city": "Makati",
+   "order": 9,
+   "stepFree": "yes",
+   "osm": "w60618740",
+   "entrances": [],
+   "facilities": [
+    {
+     "id": "elevator-1",
+     "kind": "elevator",
+     "where": null,
+     "lon": 121.045669,
+     "lat": 14.566617,
+     "sources": [
+      "osm"
+     ],
+     "osm": "n13523722499"
+    },
+    {
+     "id": "escalator-1",
+     "kind": "escalator",
+     "where": null,
+     "lon": 121.045753,
+     "lat": 14.5667,
+     "sources": [
+      "osm"
+     ],
+     "osm": "w1474106989"
+    }
+   ],
+   "sources": [
+    "dotr-mrt3-2020",
+    "rappler-pwd-trains",
+    "mrt3-rain-2026",
+    "osm",
+    "psgc-2q-2026"
+   ]
+  },
+  {
+   "id": "mrt3-buendia",
+   "line": "mrt3",
+   "name": "Buendia",
+   "alt": [],
+   "lon": 121.034222,
+   "lat": 14.554371,
+   "psgc": "1380300000",
+   "city": "Makati",
+   "order": 10,
+   "stepFree": "yes",
+   "osm": "w112320439",
+   "entrances": [],
+   "facilities": [
+    {
+     "id": "escalator-1",
+     "kind": "escalator",
+     "where": null,
+     "lon": 121.034252,
+     "lat": 14.554379,
+     "sources": [
+      "osm"
+     ],
+     "osm": "w813532662"
+    },
+    {
+     "id": "escalator-2",
+     "kind": "escalator",
+     "where": null,
+     "lon": 121.034041,
+     "lat": 14.5542,
+     "sources": [
+      "osm"
+     ],
+     "osm": "w813532675"
+    },
+    {
+     "id": "escalator-3",
+     "kind": "escalator",
+     "where": null,
+     "lon": 121.034428,
+     "lat": 14.55457,
+     "sources": [
+      "osm"
+     ],
+     "osm": "w813532669"
+    },
+    {
+     "id": "escalator-4",
+     "kind": "escalator",
+     "where": null,
+     "lon": 121.034418,
+     "lat": 14.554582,
+     "sources": [
+      "osm"
+     ],
+     "osm": "w813532670"
+    },
+    {
+     "id": "escalator-5",
+     "kind": "escalator",
+     "where": null,
+     "lon": 121.033832,
+     "lat": 14.554022,
+     "sources": [
+      "osm"
+     ],
+     "osm": "w813532676"
+    },
+    {
+     "id": "elevator-1",
+     "kind": "elevator",
+     "where": "Northbound side",
+     "lon": null,
+     "lat": null,
+     "sources": [
+      "dotr-mrt3-2020",
+      "rappler-pwd-trains",
+      "mrt3-rain-2026"
+     ]
+    },
+    {
+     "id": "elevator-2",
+     "kind": "elevator",
+     "where": "Southbound side",
+     "lon": null,
+     "lat": null,
+     "sources": [
+      "dotr-mrt3-2020",
+      "rappler-pwd-trains",
+      "mrt3-rain-2026"
+     ]
+    }
+   ],
+   "sources": [
+    "dotr-mrt3-2020",
+    "rappler-pwd-trains",
+    "mrt3-rain-2026",
+    "osm",
+    "psgc-2q-2026"
+   ]
+  },
+  {
+   "id": "mrt3-ayala",
+   "line": "mrt3",
+   "name": "Ayala",
+   "alt": [],
+   "lon": 121.027919,
+   "lat": 14.549194,
+   "psgc": "1380300000",
+   "city": "Makati",
+   "order": 11,
+   "stepFree": "yes",
+   "osm": "w27663063",
+   "entrances": [
+    {
+     "id": "entrance-1",
+     "label": null,
+     "lon": 121.027687,
+     "lat": 14.549444,
+     "stepFree": "unknown",
+     "sources": [
+      "osm"
+     ],
+     "osm": "n5556553195"
+    },
+    {
+     "id": "entrance-2",
+     "label": null,
+     "lon": 121.027671,
+     "lat": 14.549651,
+     "stepFree": "unknown",
+     "sources": [
+      "osm"
+     ],
+     "osm": "n5414188075"
+    },
+    {
+     "id": "entrance-3",
+     "label": null,
+     "lon": 121.027374,
+     "lat": 14.548985,
+     "stepFree": "unknown",
+     "sources": [
+      "osm"
+     ],
+     "osm": "n11115975346"
+    },
+    {
+     "id": "entrance-4",
+     "label": null,
+     "lon": 121.028541,
+     "lat": 14.549312,
+     "stepFree": "unknown",
+     "sources": [
+      "osm"
+     ],
+     "osm": "n5414188074"
+    }
+   ],
+   "facilities": [
+    {
+     "id": "elevator-1",
+     "kind": "elevator",
+     "where": null,
+     "lon": 121.027805,
+     "lat": 14.549544,
+     "sources": [
+      "osm"
+     ],
+     "osm": "n8022026026"
+    },
+    {
+     "id": "escalator-1",
+     "kind": "escalator",
+     "where": null,
+     "lon": 121.027722,
+     "lat": 14.549596,
+     "sources": [
+      "osm"
+     ],
+     "osm": "w860678092"
+    },
+    {
+     "id": "toilet-1",
+     "kind": "toilet",
+     "where": null,
+     "lon": 121.0277,
+     "lat": 14.54903,
+     "sources": [
+      "osm"
+     ],
+     "osm": "n8026686922",
+     "stepFree": "yes"
+    }
+   ],
+   "sources": [
+    "dotr-mrt3-2020",
+    "rappler-pwd-trains",
+    "osm",
+    "psgc-2q-2026"
+   ]
+  },
+  {
+   "id": "mrt3-magallanes",
+   "line": "mrt3",
+   "name": "Magallanes",
+   "alt": [],
+   "lon": 121.019392,
+   "lat": 14.541945,
+   "psgc": "1380300000",
+   "city": "Makati",
+   "order": 12,
+   "stepFree": "yes",
+   "osm": "w222628890",
+   "entrances": [],
+   "facilities": [
+    {
+     "id": "elevator-1",
+     "kind": "elevator",
+     "where": "Northbound side",
+     "lon": null,
+     "lat": null,
+     "sources": [
+      "dotr-mrt3-2020",
+      "rappler-pwd-trains",
+      "mrt3-rain-2026"
+     ]
+    },
+    {
+     "id": "elevator-2",
+     "kind": "elevator",
+     "where": "Southbound side",
+     "lon": null,
+     "lat": null,
+     "sources": [
+      "dotr-mrt3-2020",
+      "rappler-pwd-trains",
+      "mrt3-rain-2026"
+     ]
+    },
+    {
+     "id": "escalator-1",
+     "kind": "escalator",
+     "where": "Northbound side",
+     "lon": null,
+     "lat": null,
+     "sources": [
+      "dotr-mrt3-2020",
+      "rappler-pwd-trains",
+      "mrt3-rain-2026"
+     ]
+    },
+    {
+     "id": "escalator-2",
+     "kind": "escalator",
+     "where": "Southbound side",
+     "lon": null,
+     "lat": null,
+     "sources": [
+      "dotr-mrt3-2020",
+      "rappler-pwd-trains",
+      "mrt3-rain-2026"
+     ]
+    }
+   ],
+   "sources": [
+    "dotr-mrt3-2020",
+    "rappler-pwd-trains",
+    "mrt3-rain-2026",
+    "psgc-2q-2026"
+   ]
+  },
+  {
+   "id": "mrt3-taft-avenue",
+   "line": "mrt3",
+   "name": "Taft Avenue",
+   "alt": [
+    "Taft"
+   ],
+   "lon": 121.001818,
+   "lat": 14.537564,
+   "psgc": "1381100000",
+   "city": "Pasay",
+   "order": 13,
+   "stepFree": "yes",
+   "osm": "w222628889",
+   "entrances": [
+    {
+     "id": "entrance-1",
+     "label": null,
+     "lon": 121.001325,
+     "lat": 14.537423,
+     "stepFree": "unknown",
+     "sources": [
+      "osm"
+     ],
+     "osm": "n6225038955"
+    },
+    {
+     "id": "entrance-2",
+     "label": null,
+     "lon": 121.001279,
+     "lat": 14.537767,
+     "stepFree": "unknown",
+     "sources": [
+      "osm"
+     ],
+     "osm": "n6225038954"
+    },
+    {
+     "id": "entrance-3",
+     "label": null,
+     "lon": 121.000809,
+     "lat": 14.538368,
+     "stepFree": "unknown",
+     "sources": [
+      "osm"
+     ],
+     "osm": "n2952005090"
+    },
+    {
+     "id": "entrance-4",
+     "label": null,
+     "lon": 121.000814,
+     "lat": 14.538609,
+     "stepFree": "unknown",
+     "sources": [
+      "osm"
+     ],
+     "osm": "n2952005091"
+    }
+   ],
+   "facilities": [
+    {
+     "id": "elevator-1",
+     "kind": "elevator",
+     "where": null,
+     "lon": 121.001393,
+     "lat": 14.537394,
+     "sources": [
+      "osm"
+     ],
+     "osm": "n5527137122"
+    },
+    {
+     "id": "elevator-2",
+     "kind": "elevator",
+     "where": null,
+     "lon": 121.001236,
+     "lat": 14.537786,
+     "sources": [
+      "osm"
+     ],
+     "osm": "n6225038966"
+    },
+    {
+     "id": "escalator-1",
+     "kind": "escalator",
+     "where": null,
+     "lon": null,
+     "lat": null,
+     "sources": [
+      "dotr-mrt3-2020",
+      "rappler-pwd-trains"
+     ]
+    },
+    {
+     "id": "toilet-1",
+     "kind": "toilet",
+     "where": null,
+     "lon": 121.00136,
+     "lat": 14.53751,
+     "sources": [
+      "osm"
+     ],
+     "osm": "n11068112570",
+     "stepFree": "unknown"
+    }
+   ],
+   "sources": [
+    "dotr-mrt3-2020",
+    "rappler-pwd-trains",
+    "osm",
+    "psgc-2q-2026"
+   ]
+  }
+ ],
+ "sources": {
+  "osm": {
+   "title": "OpenStreetMap: stations, entrances, elevators and escalators",
+   "publisher": "OpenStreetMap contributors (ODbL)",
+   "url": "https://www.openstreetmap.org/copyright",
+   "date": "2026-12-12",
+   "note": "Map extract of 2026-12-12; features within about 110 to 160 m of each station."
+  },
+  "lrta-miac-2025-04": {
+   "title": "LRTA Mobility, Inclusivity and Accessibility Committee monthly monitoring report, April 2025",
+   "publisher": "Light Rail Transit Authority",
+   "url": "https://www.lrta.gov.ph/wp-content/uploads/2025/06/LRTA-MIAC-April-2025-Monthly-Monitoring-Report.pdf",
+   "date": "2025-06-01",
+   "note": "Elevators and escalators tracked at all 13 LRT-2 stations; 40 elevators, 76 escalators; all facilities confirmed accessible."
+  },
+  "dotr-mrt3-2020": {
+   "title": "DOTr: All 34 elevators, 44 of 46 escalators now operational at MRT3 stations",
+   "publisher": "GMA News",
+   "url": "https://www.gmanetwork.com/news/news/metro/741230/dotr-all-34-elevators-44-of-46-escalators-now-operational-at-mrt3-stations/story/",
+   "date": "2020-06-04"
+  },
+  "rappler-pwd-trains": {
+   "title": "Improvements in PWD facilities in Metro Manila trains",
+   "publisher": "Rappler",
+   "url": "https://www.rappler.com/philippines/improvements-pwd-facilities-metro-manila-trains/",
+   "date": null,
+   "note": "MRT-3 elevators and escalators at all stations, shut down in heavy rain; accessible comfort rooms. Publication date not readable; reported from a 2023 budget hearing."
+  },
+  "mrt3-rain-2026": {
+   "title": "Several MRT-3 elevators and escalators temporarily unavailable due to heavy rain",
+   "publisher": "DZRH",
+   "url": "https://www.dzrh.com.ph/post/several-mrt-3-elevators-and-escalators-temporarily-unavailable-due-to-heavy-rain",
+   "date": "2026-07-10",
+   "note": "Northbound and southbound elevators at GMA Kamuning, Buendia, Magallanes, Guadalupe and Boni."
+  },
+  "rappler-lrt1-audit": {
+   "title": "How Metro Manila's train system fails persons with disabilities",
+   "publisher": "Rappler",
+   "url": "https://www.rappler.com/newsbreak/in-depth/how-metro-manila-train-system-fails-accessibility-facilities-persons-disabilities/",
+   "date": null,
+   "note": "Only 5 of the 20 original LRT-1 stations had elevators; a walk-through of all 46 stations between July 2021 and November 2024. Publication date not readable."
+  },
+  "lrmc-2016-lifts": {
+   "title": "LRT-1 elevators, escalators at Doroteo Jose, EDSA stations now back in operation",
+   "publisher": "Light Rail Manila Corporation",
+   "url": "https://lrmc.ph/2016/08/08/lrt-1-elevators-escalators-at-doroteo-jose-edsa-stations-now-back-in-operation/",
+   "date": "2016-08-08",
+   "note": "Part of 32 units at Doroteo Jose, Roosevelt, Balintawak, Monumento and EDSA."
+  },
+  "ppp-2016-lifts": {
+   "title": "LRMC restores elevators and escalators at LRT-1 stations",
+   "publisher": "Public-Private Partnership Center",
+   "url": "https://ppp.gov.ph/?p=42920",
+   "date": "2016-12-21",
+   "note": "All LRT-1 stations that have them; adds Braille buttons."
+  },
+  "dzrh-2025-baclaran": {
+   "title": "DOTr orders LRT-1 repairs and accessibility upgrades after Baclaran station inspection",
+   "publisher": "DZRH",
+   "url": "https://www.dzrh.com.ph/post/dotr-orders-lrt-1-repairs-and-accessibility-upgrades-after-baclaran-station-inspection",
+   "date": "2025-11-06",
+   "note": "No elevator at Baclaran."
+  },
+  "lrmc-2024-l1ce": {
+   "title": "LRT-1 Cavite Extension Phase 1 nears completion",
+   "publisher": "Light Rail Manila Corporation",
+   "url": "https://lrmc.ph/2024/06/07/lrt-1-cavite-extension-ph1-nears-completion/",
+   "date": "2024-06-07",
+   "note": "Five new stations, each with two elevators, escalators both ways and tactile guides."
+  },
+  "abs-2024-l1ce-open": {
+   "title": "LRT-1 now goes all the way to Sucat as railway's Cavite Extension Phase 1 inaugurated",
+   "publisher": "ABS-CBN News",
+   "url": "https://abs-cbn.com/business/2024/11/15/lrt-1-now-goes-all-the-way-to-sucat-1746",
+   "date": "2024-11-15"
+  },
+  "mb-2026-l1ce-phase2": {
+   "title": "Construction on LRT-1 extension set for early 2027 after Villar land deal",
+   "publisher": "Manila Bulletin",
+   "url": "https://mb.com.ph/2026/08/07/construction-on-lrt-1-extension-set-for-early-2027-after-villar-land-deal",
+   "date": "2026-08-07",
+   "note": "Las Pinas and Zapote stations not yet built."
+  },
+  "psgc-2q-2026": {
+   "title": "Philippine Standard Geographic Code, 2Q 2026 publication",
+   "publisher": "Philippine Statistics Authority",
+   "url": "https://psa.gov.ph/classification/psgc",
+   "date": "2026-06-30",
+   "note": "Used for the city of each station."
+  }
+ }
+}
