@@ -12,7 +12,7 @@ import { setModePlace, useModes } from '../modes/store';
 import type { BaseProfileId } from '../routing/types';
 import { Icon } from '../ui/Icon';
 import { pickState, placePath } from '../places/links';
-import { COVERAGE_MIN_ZOOM, type CoverageArea, type CoverageIndex, areaAt, loadCoverage } from './coverage';
+import { COVERAGE_MIN_ZOOM, type CoverageArea, type CoverageIndex, type CoverageOutlines, areaAt, loadCoverage, loadOutlines, needsOutlines, outlinesUrl } from './coverage';
 import { type MapArchives, resolveArchives } from './archives';
 import { assetBaseUrl, dataBaseUrl } from './data-url';
 import { fitStateFor } from './fit';
@@ -96,6 +96,8 @@ export function Component() {
   const [layers, setLayers] = useState({ fit: true, flood: false, rest: true, transit: true });
   const [view, setView] = useState<MapViewState | null>(null);
   const [coverage, setCoverage] = useState<CoverageIndex | null>(null);
+  /** City outlines: undefined until loaded, null when they cannot be had (the badge then goes by the smallest box). */
+  const [outlines, setOutlines] = useState<CoverageOutlines | null | undefined>(undefined);
   const [moreOpen, setMoreOpen] = useState(false);
   const [layersOpen, setLayersOpen] = useState(false);
   const [legendOpen, setLegendOpen] = useState(() => !legendSeen());
@@ -150,6 +152,22 @@ export function Component() {
     };
   }, [archives, wantCoverage]);
 
+  // Boxes overlap at every city border (Pasig's box holds Cubao), so where more than one holds the map centre the
+  // outlines decide. They load only then, after the map has drawn, and once.
+  const badgeView = coverage && view && view.zoom >= COVERAGE_MIN_ZOOM ? view : null;
+  const wantOutlines = !!(coverage && badgeView && needsOutlines(coverage, badgeView.lon, badgeView.lat));
+  useEffect(() => {
+    if (!archives || !wantOutlines || outlines !== undefined) return;
+    let live = true;
+    loadOutlines(outlinesUrl(archives.coverage)).then(
+      (o) => live && setOutlines(o),
+      () => live && setOutlines(null),
+    );
+    return () => {
+      live = false;
+    };
+  }, [archives, wantOutlines, outlines]);
+
   const wakeMap = () => {
     if (mapWanted) return;
     setReached(true);
@@ -179,7 +197,9 @@ export function Component() {
     return () => window.removeEventListener('keydown', onKey);
   }, [navigate]);
 
-  const area: CoverageArea | null = coverage && view && view.zoom >= COVERAGE_MIN_ZOOM ? areaAt(coverage, view.lon, view.lat) : null;
+  // While the outlines load the badge waits rather than name a neighbouring city for a moment.
+  const area: CoverageArea | null =
+    coverage && badgeView && !(wantOutlines && outlines === undefined) ? areaAt(coverage, badgeView.lon, badgeView.lat, outlines) : null;
   // Known before the map has drawn: the first view is the whole country unless the address names a closer one.
   const zoomedOut = (view?.zoom ?? startZoom) < COVERAGE_MIN_ZOOM && archives !== null;
 

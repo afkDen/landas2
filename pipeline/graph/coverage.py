@@ -73,6 +73,20 @@ def _assign(points, polys) -> np.ndarray:
     return out
 
 
+def _reps(bs):
+    return shapely.point_on_surface(np.asarray([b[3] for b in bs])) if bs else np.empty(0)
+
+
+def select_cities(boundaries) -> tuple[list, list, np.ndarray]:
+    """(regions, cities, region index of each city): the Philippine cities and municipalities coverage.json lists, in
+    its row order. coverage-areas.json uses the same selection, so both files name the same city ids."""
+    regions = _dedupe([b for b in boundaries if b[0] == "region" and _credible(b)])
+    cities = _dedupe([b for b in boundaries if b[0] == "city" and _credible(b)])
+    city_region = _assign(_reps(cities), [b[3] for b in regions])
+    keep = city_region >= 0
+    return regions, [c for c, k in zip(cities, keep) if k], city_region[keep]
+
+
 def compute_coverage(g, extract_date: str) -> dict:
     items = g.attrs.items
     kind = np.array([a.kind for a in items])
@@ -105,18 +119,9 @@ def compute_coverage(g, extract_date: str) -> dict:
     pos = np.searchsorted(u, cn_ids)
     cnx, cny = allx[pos], ally[pos]
 
-    regions = _dedupe([b for b in g.boundaries if b[0] == "region" and _credible(b)])
-    cities = _dedupe([b for b in g.boundaries if b[0] == "city" and _credible(b)])
+    regions, cities, city_region = select_cities(g.boundaries)
     brgys = _dedupe([b for b in g.boundaries if b[0] == "barangay" and _credible(b)])
-
-    def reps(bs):
-        return shapely.point_on_surface(np.asarray([b[3] for b in bs])) if bs else np.empty(0)
-
-    city_region = _assign(reps(cities), [b[3] for b in regions])
-    keep = city_region >= 0
-    cities = [c for c, k in zip(cities, keep) if k]
-    city_region = city_region[keep]
-    brgy_city = _assign(reps(brgys), [c[3] for c in cities])
+    brgy_city = _assign(_reps(brgys), [c[3] for c in cities])
     brgys = [b for b, c in zip(brgys, brgy_city) if c >= 0]
     brgy_city = brgy_city[brgy_city >= 0]
 
@@ -197,3 +202,118 @@ def compute_coverage(g, extract_date: str) -> dict:
         "national": metrics(ns, 0),
         "cities": _table(city_out, CITY_COLUMNS), "barangays": _table(brgy_out, BARANGAY_COLUMNS),
     }
+
+
+# ---- coverage-areas.json: simplified city outlines ----------------------------------------------------------------
+# City bounding boxes overlap at every border (Pasig's box holds Cubao, Quezon City), so the app tells cities apart by
+# their outlines when more than one box holds the map centre. The outlines are simplified (Douglas-Peucker, topology
+# kept) and snapped to a 1e-4 degree grid (about 11 m), then written as delta-encoded integers.
+
+OUTLINE_SCALE = 10_000        # coordinates are integers in 1e-4 degrees
+OUTLINE_TOLERANCE = 0.0004    # Douglas-Peucker tolerance in degrees (about 44 m)
+OUTLINE_MIN_AREA = 2e-7       # parts smaller than this (deg², about 0.25 ha) are dropped: islets and slivers
+
+
+def _parts(geom) -> list:
+    if geom is None or geom.is_empty:
+        return []
+    if geom.geom_type == "Polygon":
+        return [geom]
+    if geom.geom_type in ("MultiPolygon", "GeometryCollection"):
+        return [p for g in geom.geoms for p in _parts(g)]
+    return []
+
+
+def simplify_outline(geom, tolerance: float = OUTLINE_TOLERANCE, min_area: float = OUTLINE_MIN_AREA):
+    """A valid (multi)polygon close to `geom` with few vertices, every coordinate on the 1e-4 degree grid, or None when
+    nothing of it survives."""
+    g = shapely.simplify(geom, tolerance, preserve_topology=True)
+    g = shapely.set_precision(g, 1 / OUTLINE_SCALE)
+    parts = [p for p in _parts(g) if p.area >= min_area]
+    if not parts:
+        return None
+    return parts[0] if len(parts) == 1 else shapely.MultiPolygon(parts)
+
+
+def _ring(coords) -> list[int]:
+    """[x0, y0, dx1, dy1, ...] in 1e-4 degrees; the closing point is implied."""
+    pts = [(round(x * OUTLINE_SCALE), round(y * OUTLINE_SCALE)) for x, y in coords[:-1]]
+    out, px, py = [], 0, 0
+    for x, y in pts:
+        out += [x - px, y - py]
+        px, py = x, y
+    return out
+
+
+def encode_outline(geom) -> list:
+    """[[outer ring, hole, ...], ...] per polygon part (see docs/graph-format.md)."""
+    return [[_ring(list(p.exterior.coords)), *(_ring(list(h.coords)) for h in p.interiors)] for p in _parts(geom)]
+
+
+def decode_ring(ring: list[int]) -> list[tuple[float, float]]:
+    """Inverse of the ring encoding, in degrees (tests and checks)."""
+    out, x, y = [], 0, 0
+    for i in range(0, len(ring), 2):
+        x += ring[i]
+        y += ring[i + 1]
+        out.append((x / OUTLINE_SCALE, y / OUTLINE_SCALE))
+    return out
+
+
+def compute_outlines(boundaries, extract_date: str, tolerance: float = OUTLINE_TOLERANCE) -> dict:
+    """coverage-areas.json: per city id in coverage.json, its simplified outline. A city whose outline does not survive
+    simplification is left out; the app then uses its box."""
+    _, cities, _ = select_cities(boundaries)
+    areas = {}
+    for c in cities:
+        g = simplify_outline(c[3], tolerance)
+        if g is not None:
+            areas[c[1]] = encode_outline(g)
+    return {"format": "landas-coverage-areas", "version": 1, "extract_date": extract_date, "scale": OUTLINE_SCALE,
+            "tolerance": tolerance, "areas": areas}
+
+
+def write_outlines(boundaries, extract_date: str, outdir) -> dict:
+    """Writes coverage-areas.json next to coverage.json; returns its stats."""
+    import gzip
+    import json
+    from pathlib import Path
+
+    out = compute_outlines(boundaries, extract_date)
+    data = json.dumps(out, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    path = Path(outdir) / "coverage-areas.json"
+    path.write_bytes(data)
+    return {"areas": len(out["areas"]), "bytes": len(data), "gzip_bytes": len(gzip.compress(data, 9))}
+
+
+def boundary_record(o, wkb):
+    """(level, osm ref, tags, geometry) for an osmium area that is an admin boundary we use, else None. Raises on a
+    broken multipolygon."""
+    from .build import ADMIN_LEVELS
+    from .text import nfc
+
+    level = o.tags.get("admin_level")
+    if level not in ADMIN_LEVELS or "name" not in o.tags:
+        return None
+    geom = shapely.from_wkb(bytes.fromhex(wkb.create_multipolygon(o)))
+    ref = ("w" if o.from_way() else "r") + str(o.orig_id())
+    keep = {k: nfc(o.tags.get(k)) for k in ("name", "ref", "border_type", "admin_level") if o.tags.get(k)}
+    return ADMIN_LEVELS[level], ref, keep, geom
+
+
+def read_boundaries(path: str) -> list:
+    """Only the admin boundaries of an OSM file (no walking graph): enough to rebuild coverage-areas.json alone."""
+    import osmium
+
+    wkb = osmium.geom.WKBFactory()
+    out = []
+    fp = osmium.FileProcessor(path).with_areas(osmium.filter.TagFilter(("boundary", "administrative"))) \
+        .with_filter(osmium.filter.EntityFilter(osmium.osm.AREA))
+    for o in fp:
+        try:
+            b = boundary_record(o, wkb)
+        except Exception:  # noqa: BLE001 - broken multipolygons are skipped, as in the full build
+            continue
+        if b is not None:
+            out.append(b)
+    return out

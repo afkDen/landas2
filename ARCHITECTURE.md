@@ -126,6 +126,7 @@ for the map; see DECISIONS 2026-12-14.
 | `graph/{z}/{x}/{y}.bin` + `graph/tiles.json` | routing graph tiles, z12 grid split to z13+ where dense (format in ADR-3, `docs/graph-format.md`) | 81.8 MB measured by graph (§7) |
 | `search/gazetteer.json.gz` + `search/{z}-{x}-{y}.json.gz` | gzip columnar JSON. The gazetteer is national (regions, provinces, cities and towns, Manila districts, rail stations, curated landmarks, the place-word table, spelling shortcuts, stopwords, shard list `[z,x,y,bytes,count,sha16]`). Shards are an adaptive quadtree z8–z13 of names (`name`, `name:tl`, `alt_name`), PSGC barangays and OSM places with kind, plain area label and position (search, `pipeline/search/`) | 9.71 MB measured search (gazetteer 52 KB, 209 shards, max 141 KB) / budget 60 MB |
 | `coverage.json` | per city/barangay: tier, share of roads with sidewalk data, lit, crossings, checked level, extract date | < 1 MB (columnar tables) |
+| `coverage-areas.json` | simplified city outlines keyed by the `coverage.json` city ids (delta-encoded rings, holes kept), fetched only when city boxes overlap at the map centre; format in `docs/graph-format.md` | 662 KB raw / 242 KB gzip measured (publish fails above 2 MB) |
 | `packs/{id}.json`, `packs/index.json` | 36 area packs (Metro Manila + 17 LGUs + 18 Tier 2 cities): per-area basemap/pedestrian/flood archives plus graph-tile references, each file with exact bytes and SHA-256 | manifests < 1 MB published; the per-pack archives (283.9 MB, tiles) are a build output, not published |
 | `manifest.json` | every published file with bytes and SHA-256, `data_version` (monotonic, YYYYMMDDHHMM), sources and extract date | < 100 KB |
 | `flood.pmtiles` | NOAH 5/25/100-year flood hazard (layers `flood_5yr`, `flood_25yr`, `flood_100yr`, `Var` 1–3), Tier 1–2 city boxes, z13–14, ODbL with attribution in metadata | 83.4 MB measured tiles (budget 120 MB) |
@@ -215,7 +216,7 @@ reachable point and `hopefulWouldWork`. All walker text is a message key from `m
 **Offline (`src/offline`, service worker `src/sw.ts`):** an area download is planned, then stored, then served.
 - `planArea(choice)` (`plan.ts`, `pmtiles-plan.ts`) walks the national archives' PMTiles directories by Range reads and lists
   the exact byte ranges the map reads for the box (header and root, metadata, leaf directories, tiles), joined into blocks;
-  plus graph tiles (box + about 2 km), search shards and `coverage.json`. Its `bytes` is the size shown before downloading.
+  plus graph tiles (box + about 2 km), search shards, `coverage.json` and `coverage-areas.json`. Its `bytes` is the size shown before downloading.
 - `downloadArea(plan)` (`download.ts`) writes blocks to OPFS `landas-areas/<area>-<time>/<layer>-<n>.bin`, whole files to
   `landas-data/<path relative to the data root>` (the seam `readDataFile` reads), then the record to IndexedDB
   `landas-offline.areas` (`db.ts`). `removeArea(id)` deletes blocks and the files no other area lists.
@@ -256,7 +257,8 @@ Map home (src/map, map)
                  profile changes = setGlobalStateProperty. Sets data-idle on [data-testid=map] for tests.
   style.ts       buildStyle(): ≤45 layers (pedestrian ≤12), palette read from tokens.css CSS variables.
   fit.ts         profile → global state; BLOCKED/UNKNOWN/FIT expressions mirroring src/routing/cost.ts.
-  coverage.ts    coverage.json (columnar cities) → areaAt(lon, lat).
+  coverage.ts    coverage.json (columnar cities) → areaAt(lon, lat); when boxes overlap, loads
+                 coverage-areas.json once and picks the city whose outline holds the point.
   data-url.ts    VITE_DATA_BASE_URL (default /data); asset base for /glyphs and /sprites.
 Data: {dataBase}/basemap.pmtiles (z0–14), pedestrian.pmtiles (z12–15), flood.pmtiles (z13–14), coverage.json.
 Dev/e2e: server/dev/data-files.ts serves data/build under /data with Range (Vite plugin apply:'serve' + serve:local).

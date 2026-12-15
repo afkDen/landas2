@@ -13,6 +13,7 @@ graph/tiles.json        index: {format, format_version, base_zoom: 12, max_zoom,
                         columns: [z, x, y, bytes, edges, nodes], tiles: [[z, x, y, bytes, edges, nodes], …]}
 graph/{z}/{x}/{y}.bin   one tile (Web Mercator / XYZ numbering, y from the north), gzip-compressed body
 coverage.json           per city/municipality and barangay coverage (see the end of this page)
+coverage-areas.json     simplified city/municipality outlines, keyed by the coverage.json city `id` (end of this page)
 ```
 
 **Adaptive tiles.** The grid is z12 (≈ 9.7 km). Where a z12 tile would exceed the size budget, it is replaced by its
@@ -226,3 +227,41 @@ Metrics (length-weighted, each edge counted once at its middle point; areas with
 | `tactile` | share of crossings with `tactile_paving` known |
 | `checked` | mean, over walkable length, of three questions answered: is there a sidewalk or a dedicated path; surface; lighting |
 | `level` | `well` (checked ≥ 0.8), `partly` (≥ 0.4), `not` — shown to walkers only as "Well checked", "Partly checked", "Not checked yet" (DESIGN §3); numbers stay behind More info |
+
+## coverage-areas.json
+
+City boxes overlap at every border: Pasig's box `[121.0516, 14.5339, 121.111, 14.6235]` holds Araneta Center,
+Cubao, which is in Quezon City, and is smaller than Quezon City's box. So the map's checked badge, which names the city
+at the map centre, needs the outlines wherever more than one box holds the point. They sit in their own file so the
+first map paint and the coverage.json fetch never wait for them; the app fetches them only when boxes overlap at the
+map centre, caches them, and saves them with every offline area (next to coverage.json).
+
+```
+{format: "landas-coverage-areas", version: 1, extract_date, scale: 10000, tolerance: 0.0004,
+ areas: {"<city id>": [[outer ring, hole, …], …], …}}
+```
+
+- One entry per coverage.json city (same `id`s, same selection: `select_cities` in `pipeline/graph/coverage.py`). A city
+  whose outline does not survive simplification is left out and the app uses its box. In the 2026-12-12 extract the
+  10 left out are buildings wrongly tagged as `admin_level=6` (rural health units, a birthing home); their tiny boxes
+  used to win the smallest-box test.
+- Each city is a list of polygon parts; each part is its outer ring followed by its holes.
+- A ring is a flat array of integers in 1/`scale` degrees (1e-4, about 11 m), delta-encoded: `[x0, y0, dx1, dy1, …]`,
+  the first pair absolute, each later pair the step from the previous point. The closing point is implied. Decode by
+  running sums divided by `scale`.
+- Simplification: Douglas-Peucker with topology kept (`shapely.simplify`, tolerance `0.0004`° ≈ 44 m), snapped to the
+  1e-4 grid with `shapely.set_precision` (the result is valid), parts under 2e-7 deg² (about 0.25 ha) dropped. Every
+  outline stays within the tolerance plus one grid step of the OSM border. On 25,000 random points in Metro Manila and
+  Metro Cebu the simplified outlines name the same city as the raw ones for 99.65 % (the rest lie within about 50 m of a
+  border).
+- Size, 2026-12-12 extract: 910 cities, 661,745 bytes raw, 241,600 bytes gzip -9 (tolerance 0.0002: 905 KB / 319 KB;
+  0.001: 401 KB / 154 KB). `scripts/publish-site.mjs` fails above 2 MB.
+
+The app's rule (`areaAt` in `src/map/coverage.ts`): the boxes that hold the point, smallest first; one box settles it.
+With more, the first city whose outline holds the point (even-odd over every ring, so holes count); a point in no
+outline (offshore, or a sliver between simplified borders) takes a city without an outline, else the smallest box.
+Without the file (still loading: the badge waits; unavailable: the smallest box), the old smallest-box answer stands.
+
+Rebuild it alone (about 70 s; reads only the admin boundaries, not the walking graph), from `pipeline/`:
+`python -m graph outlines ../data/raw/philippines-latest.osm.pbf ../data/build`. A full `python -m graph build`
+writes it too, next to coverage.json.

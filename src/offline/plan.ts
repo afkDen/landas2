@@ -5,11 +5,13 @@
  *   routing  graph/tiles.json and every graph tile that meets the area (with a small margin for streets that cross
  *            its edge)
  *   search   the national gazetteer and every search shard that meets the area (when search data is published)
- *   checks   coverage.json, so the map can still say how well streets are checked
+ *   checks   coverage.json and coverage-areas.json (city outlines), so the map can still name the city and say how
+ *            well its streets are checked
  *
  * Only plain GET requests with a single Range header are made (the published host answers OPTIONS with 405, so no
  * custom headers). Graph tiles and search shards are fetched whole, never by range.
  */
+import { outlinesUrl } from '../map/coverage';
 import { decodeJson } from '../search/data';
 import type { AreaKind } from './db';
 import { planArchive, type BBox, AreaTooBigError, countTiles } from './pmtiles-plan';
@@ -155,9 +157,11 @@ export async function planArea(choice: AreaChoice, opts: PlanAreaOptions = {}): 
     }
   }
 
-  // Checked levels for the map.
-  const coverage = await getWhole(source.archives.coverage, fetchFn, signal).catch(() => null);
-  if (coverage && coverage[0] === 0x7b /* { */) files.push({ path: rel(source.archives.coverage), url: source.archives.coverage, bytes: coverage.byteLength, body: coverage });
+  // Checked levels for the map, and the city outlines that name the right city where boxes overlap.
+  for (const url of [source.archives.coverage, outlinesUrl(source.archives.coverage)]) {
+    const body = await getWhole(url, fetchFn, signal).catch(() => null);
+    if (body && body[0] === 0x7b /* { */) files.push({ path: rel(url), url, bytes: body.byteLength, body });
+  }
 
   const archives = (await Promise.all(layers)).filter((a): a is PlannedArchive => !!a && a.bytes > 0);
   const bytes = archives.reduce((s, a) => s + a.bytes, 0) + files.reduce((s, f) => s + f.bytes, 0);

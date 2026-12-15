@@ -1,4 +1,4 @@
-"""Build z12 pedestrian graph tiles (and coverage.json) from an OSM file with pyosmium.
+"""Build z12 pedestrian graph tiles (and coverage.json, coverage-areas.json) from an OSM file with pyosmium.
 
 Pass A (no locations): routing-relevant nodes -> node attribute records; walkable ways -> node use counts.
   A vertex is a node used twice or more (way ends count double, as in pipeline/spike_graph_size.py), or a node
@@ -122,20 +122,16 @@ def read_graph(path: str, with_boundaries: bool = True, log=print) -> Graph:
         .with_filter(osmium.filter.KeyFilter("highway").enable_for(osmium.osm.WAY))
     if with_boundaries:
         fp = fp.with_areas(osmium.filter.TagFilter(("boundary", "administrative")))
-    import shapely
+    from .coverage import boundary_record
     for o in fp:
         if o.is_area():
-            level = o.tags.get("admin_level")
-            if level in ADMIN_LEVELS and "name" in o.tags:
-                try:
-                    geom = shapely.from_wkb(bytes.fromhex(wkb.create_multipolygon(o)))
-                except Exception:  # noqa: BLE001 - broken multipolygons are skipped and counted
-                    g.stats["boundaries_failed"] = g.stats.get("boundaries_failed", 0) + 1
-                    continue
-                ref = ("w" if o.from_way() else "r") + str(o.orig_id())
-                keep = {k: nfc(o.tags.get(k)) for k in ("name", "ref", "border_type", "admin_level")
-                        if o.tags.get(k)}
-                g.boundaries.append((ADMIN_LEVELS[level], ref, keep, geom))
+            try:
+                b = boundary_record(o, wkb)
+            except Exception:  # noqa: BLE001 - broken multipolygons are skipped and counted
+                g.stats["boundaries_failed"] = g.stats.get("boundaries_failed", 0) + 1
+                continue
+            if b is not None:
+                g.boundaries.append(b)
             continue
         tags = dict(o.tags)
         kind = A.edge_kind(tags)
@@ -383,13 +379,14 @@ def build(path: str, outdir: str | os.PathLike, extract_date: int | None = None,
     g = read_graph(path, with_boundaries=coverage, log=log)
     stats = {"extract_date": _iso(date), "graph": g.stats, "tiles": write_tiles(g, outdir, date, split_bytes, log=log)}
     if coverage:
-        from .coverage import compute_coverage
+        from .coverage import compute_coverage, write_outlines
         t1 = time.time()
         cov = compute_coverage(g, _iso(date))
         (outdir / "coverage.json").write_text(json.dumps(cov, ensure_ascii=False, separators=(",", ":")),
                                               encoding="utf-8")
         stats["coverage"] = {"cities": len(cov["cities"]["rows"]), "barangays": len(cov["barangays"]["rows"]),
                              "bytes": (outdir / "coverage.json").stat().st_size,
+                             "outlines": write_outlines(g.boundaries, _iso(date), outdir),
                              "seconds": round(time.time() - t1)}
         log(f"coverage {time.time() - t1:.0f}s: {stats['coverage']['cities']} cities, "
             f"{stats['coverage']['barangays']} barangays")

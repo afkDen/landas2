@@ -1,9 +1,11 @@
 // Assemble and check the GitHub Pages site for the static data.
 //   node scripts/publish-site.mjs [--tiles data/build/tiles] [--graph data/build/graph] [--coverage data/build/coverage.json]
+//                                 [--coverage-areas data/build/coverage-areas.json]
 //                                 [--search data/build/search] [--out _site] [--published-url https://afkden.github.io/landas2/]
 //                                 [--pmtiles <path to pmtiles CLI>] [--check-only]
 //
 // Layout (ADR-2): _site/data/v{n}/{basemap,pedestrian,flood}.pmtiles.gz (see ARCHIVE_SUFFIX), graph/, search/ (if built), coverage.json,
+// coverage-areas.json (city outlines, read by the map's checked badge where city boxes overlap),
 // packs/index.json + packs/{id}.json, manifest.json; and _site/latest.json pointing at data/v{n}/.
 // Published: national archives + manifests only. Per-pack archive copies (packs/{id}/*.pmtiles) are never copied
 // (decided 2026-12-14; Pages limit 1 GB); they stay in the workflow artifact.
@@ -28,6 +30,7 @@ const opt = (k, d) => (args.has(k) ? args.get(k) : d);
 const tilesDir = resolve(opt('--tiles', 'data/build/tiles'));
 const graphDir = resolve(opt('--graph', 'data/build/graph'));
 const coverageFile = resolve(opt('--coverage', 'data/build/coverage.json'));
+const coverageAreasFile = resolve(opt('--coverage-areas', join(coverageFile, '..', 'coverage-areas.json')));
 const searchDir = resolve(opt('--search', 'data/build/search'));
 const outDir = resolve(opt('--out', '_site'));
 const publishedUrl = String(opt('--published-url', 'https://afkden.github.io/landas2/'));
@@ -38,6 +41,8 @@ const MB = 1024 * 1024;
 const BUDGET = { 'basemap.pmtiles': 330 * MB, 'pedestrian.pmtiles': 170 * MB, 'flood.pmtiles': 120 * MB };
 const BUDGET_GRAPH = 120 * MB;
 const BUDGET_SEARCH = 60 * MB;
+// The outlines are about 0.65 MB (2026-12-15); a jump means the simplification stopped working.
+const BUDGET_COVERAGE_AREAS = 2 * MB;
 const BUDGET_SITE = 950 * MB;
 const PUBLISHED = ['basemap.pmtiles', 'pedestrian.pmtiles', 'flood.pmtiles'];
 // GitHub Pages compresses responses for unknown file types (application/octet-stream, so .pmtiles) whenever the browser
@@ -156,6 +161,11 @@ async function main() {
 
   if (existsSync(coverageFile)) siteFiles.push({ from: coverageFile, to: 'coverage.json', bytes: (await stat(coverageFile)).size });
   else fail('coverage.json missing');
+  if (existsSync(coverageAreasFile)) {
+    const bytes = (await stat(coverageAreasFile)).size;
+    if (bytes > BUDGET_COVERAGE_AREAS) fail(`coverage-areas.json is ${bytes} bytes, over ${BUDGET_COVERAGE_AREAS}`);
+    siteFiles.push({ from: coverageAreasFile, to: 'coverage-areas.json', bytes });
+  } else fail('coverage-areas.json missing');
 
   let searchBytes = 0;
   if (existsSync(searchDir)) {

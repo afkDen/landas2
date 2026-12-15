@@ -5,6 +5,33 @@
 
 ## 2026-12-15
 
+**The checked badge names cities by outline, not by smallest box.**
+*Problem.* City boxes in `coverage.json` overlap at every border. Pasig's box `[121.0516, 14.5339, 121.111, 14.6235]`
+holds Araneta Center, Cubao and is smaller than Quezon City's, so the badge said "Pasig" there (UX audit P1).
+*Choice.* The pipeline writes simplified city outlines to a separate `coverage-areas.json`, keyed by the `coverage.json`
+city ids through the same shared selection. Simplification: Douglas-Peucker with topology kept (`shapely.simplify`,
+0.0004° ≈ 44 m), snapped to a 1e-4° grid with `shapely.set_precision` so rings stay valid, parts under 2e-7 deg² dropped;
+rings are delta-encoded integers, outer ring then holes. `areaAt`: when one box holds the point it settles it; when
+several do, the first city by box size whose outline holds the point (even-odd test, so holes count); a point in no
+outline takes a city without one, else the smallest box. The file is fetched only when boxes overlap, after the map has
+drawn, once, and is saved with every offline area; the badge waits while it loads and falls back to the smallest box if
+it cannot be had. It rebuilds alone with `python -m graph outlines <pbf> <outdir>` (about 70 s, boundaries only).
+*Why.* Correct at real borders; `coverage.json` stays unchanged and small, so first paint and the badge fetch do not
+grow; most views (one box) never download outlines. On 25,000 random points in Metro Manila and Metro Cebu the
+simplified outlines agree with the raw boundaries for 99.65 % of points; the rest lie within about 50 m of a border.
+Ten "cities" drop out: buildings wrongly tagged `admin_level=6` (rural health units, a birthing home) whose tiny boxes
+used to win the smallest-box test.
+*Measured (tolerance: raw / gzip).* 0.0002°: 905 / 319 KB. **0.0004° (chosen): 662 / 242 KB.** 0.0006°: 538 / 201 KB.
+0.001°: 401 / 154 KB. The publish script fails above 2 MB.
+*Rejected.* Outlines inside `coverage.json` (roughly doubles the file every badge needs). Point-in-barangay lookup
+(barangay rows have no geometry; only about 5,100 of about 42,000 barangays are mapped). A server lookup (the app is
+static and must work offline). Per-tile outlines from the basemap (more requests and code for a one-name answer). A
+coarser 0.001° tolerance (saves 87 KB gzip, misnames more points near borders). Visvalingam (not in shapely;
+Douglas-Peucker with a distance bound is enough).
+*Sources.* Shapely 2 manual, `simplify` and `set_precision` (https://shapely.readthedocs.io/); OSM wiki,
+Tag:boundary=administrative (https://wiki.openstreetmap.org/wiki/Tag:boundary%3Dadministrative); the agreement and size
+figures above were measured on the 2026-12-12 extract.
+
 **Map honesty with sparse data: unknown streets become the calm base map, and a careful "Likely fine" level joins "Fits you" (details in `docs/design/data-honesty.md`).**
 *Problem.* Measured on the built graph (extract 2026-12-12): slope is known on 0 % of walkable length in Makati CBD,
 Ermita, Cubao and downtown Cebu City, and clear width on at most 1.1 %. The wheelchair "fits" rule needs both, so it

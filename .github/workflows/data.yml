@@ -80,7 +80,7 @@ jobs:
           bash scripts/fetch-pbf.sh "${PBF_URL}" data/raw/philippines-latest.osm.pbf 8
           ls -l data/raw
 
-      - name: Routing graph and coverage
+      - name: Routing graph, coverage and city outlines
         working-directory: pipeline
         run: .venv/bin/python -m graph build ../data/raw/philippines-latest.osm.pbf ../data/build
 
@@ -110,6 +110,7 @@ jobs:
             data/build/tiles/
             data/build/graph/
             data/build/coverage.json
+            data/build/coverage-areas.json
             data/build/build-stats.json
           if-no-files-found: error
           compression-level: 0

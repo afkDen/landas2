@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'vitest';
-import { areaAt, parseCoverage } from './coverage';
+import { areaAt, needsOutlines, outlineContains, outlinesUrl, parseCoverage, parseOutlines } from './coverage';
+// Real rows and outlines (2026-12-12 extract) of every city whose box holds one of the points below.
+import real from './coverage.fixture.json';
 
 const fixture = {
   format: 'landas-coverage',
@@ -24,6 +26,7 @@ describe('coverage index', () => {
   test('reads cities with a box and a level, skipping rows without a box', () => {
     expect(index.extractDate).toBe('2026-12-12');
     expect(index.areas.map((a) => a.name)).toEqual(['Manila', 'Small Town', 'Roxas City']);
+    expect(index.areas[0]!.id).toBe('r103703');
   });
 
   test('picks the smallest area that holds the point', () => {
@@ -38,5 +41,89 @@ describe('coverage index', () => {
 
   test('refuses a file that is not a coverage file', () => {
     expect(() => parseCoverage({ format: 'other' })).toThrow();
+  });
+});
+
+describe('city outlines where boxes overlap', () => {
+  const index = parseCoverage(real.coverage);
+  const outlines = parseOutlines(real.areas);
+  const CUBAO = [121.0527, 14.6205] as const; // Araneta Center: inside Pasig's box, in Quezon City
+  const AYALA = [121.0244, 14.5567] as const; // Ayala Triangle: four boxes hold it
+  const ERMITA = [120.983, 14.583] as const;
+  const FUENTE = [123.8913, 10.311] as const; // Fuente Osmeña, Cebu City
+
+  test('Cubao is in Quezon City, not Pasig, whose box is smaller', () => {
+    expect(needsOutlines(index, ...CUBAO)).toBe(true);
+    expect(areaAt(index, ...CUBAO, outlines)?.name).toBe('Quezon City');
+  });
+
+  test('Makati, Ermita (Manila) and Cebu City', () => {
+    expect(areaAt(index, ...AYALA, outlines)?.name).toBe('Makati');
+    expect(areaAt(index, ...ERMITA, outlines)?.name).toBe('Manila');
+    expect(areaAt(index, ...FUENTE, outlines)?.name).toBe('Cebu City');
+    // one box holds them: no need to fetch the outlines at all
+    expect(needsOutlines(index, ...ERMITA)).toBe(false);
+    expect(needsOutlines(index, ...FUENTE)).toBe(false);
+  });
+
+  test('without outlines the smallest box still answers', () => {
+    expect(areaAt(index, ...CUBAO)?.name).toBe('Pasig');
+    expect(areaAt(index, ...CUBAO, null)?.name).toBe('Pasig');
+    expect(areaAt(index, ...FUENTE, null)?.name).toBe('Cebu City');
+  });
+
+  test('outlines live next to coverage.json', () => {
+    expect(outlinesUrl('https://x.test/data/v3/coverage.json')).toBe('https://x.test/data/v3/coverage-areas.json');
+    expect(outlinesUrl('/data/coverage.json')).toBe('/data/coverage-areas.json');
+  });
+
+  test('refuses a file that is not an outlines file', () => {
+    expect(() => parseOutlines({ format: 'landas-coverage', areas: {} })).toThrow();
+  });
+});
+
+describe('outline tests: holes, parts and fallbacks', () => {
+  // A ring city with a hole, the town in its hole, and an island town in two parts; delta-encoded at scale 10.
+  const rect = (x0: number, y0: number, w: number, h: number) => [x0, y0, w, 0, 0, h, -w, 0];
+  const index = parseCoverage({
+    format: 'landas-coverage',
+    cities: {
+      columns: ['id', 'name', 'tier', 'bbox', 'level', 'checked'],
+      rows: [
+        ['ring', 'Ring City', 1, [0, 0, 10, 10], 'partly', 0.5],
+        ['hole', 'Hole Town', 1, [4, 4, 6, 6], 'well', 0.9],
+        ['isles', 'Isle Town', 3, [0, 0, 10, 2], 'not', 0.1],
+        ['bldg', 'Mistagged Building', 3, [8.5, 8.5, 8.6, 8.6], 'not', 0],
+      ],
+    },
+  });
+  const outlines = parseOutlines({
+    format: 'landas-coverage-areas',
+    scale: 10,
+    areas: {
+      ring: [[rect(0, 30, 100, 70), rect(40, 40, 20, 20)]], // 0..10 x 3..10 with a hole at 4..6 x 4..6 (deltas restart per ring)
+      hole: [[rect(40, 40, 20, 20)]],
+      isles: [[rect(0, 0, 10, 10)], [rect(80, 0, 10, 10)]], // two islands, 0..1 and 8..9, along the bottom
+    },
+  });
+
+  test('the even-odd rule respects holes', () => {
+    const ring = outlines.get('ring')!;
+    expect(outlineContains(ring, 2, 8)).toBe(true);
+    expect(outlineContains(ring, 5, 5)).toBe(false);
+    expect(areaAt(index, 5, 5, outlines)?.name).toBe('Hole Town');
+    expect(areaAt(index, 2, 8, outlines)?.name).toBe('Ring City');
+  });
+
+  test('each part of a multipolygon counts', () => {
+    expect(areaAt(index, 0.5, 0.5, outlines)?.name).toBe('Isle Town');
+    expect(areaAt(index, 8.5, 0.5, outlines)?.name).toBe('Isle Town');
+  });
+
+  test('a point in no outline takes an area without one, else the smallest box', () => {
+    // inside the mistagged building's box and Ring City's outline: the outline wins over the tiny box
+    expect(areaAt(index, 8.55, 8.55, outlines)?.name).toBe('Ring City');
+    // between the islands, in no outline: the smallest box (Isle Town's) as before
+    expect(areaAt(index, 5, 1, outlines)?.name).toBe('Isle Town');
   });
 });
