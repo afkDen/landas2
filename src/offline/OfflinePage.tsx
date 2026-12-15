@@ -5,10 +5,10 @@
  */
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router';
-import { useDisplay } from '../app/display';
 import { useOnline } from '../app/offline/online';
 import { m } from '../i18n';
 import { formatLongDate } from '../i18n/format';
+import { Turtle } from '../ui/Turtle';
 import { Icon } from '../ui/Icon';
 import { checkArea, type CheckResult } from './check';
 import { AREAS_CHANNEL, listAreas, OUTBOX_CHANNEL, type SavedArea } from './db';
@@ -17,13 +17,7 @@ import { setLowData, useLowData } from './low-data';
 import { listOutbox } from './outbox';
 import { resolveDataSource } from './source';
 import { sizeWords } from './words';
-import turtleDark from '../ui/mascot/pawikan-rest-dark-128.webp';
-import turtleLight from '../ui/mascot/pawikan-rest-light-128.webp';
-import turtleNight from '../ui/mascot/pawikan-rest-lowglare-128.webp';
 import './offline.css';
-
-/** The resting turtle of empty states (DESIGN.md §15), per theme. */
-const TURTLE = { light: turtleLight, dark: turtleDark, night: turtleNight } as const;
 
 const MONTH_MS = 30 * 24 * 3600 * 1000;
 
@@ -43,7 +37,6 @@ function useChannel(name: string, fn: () => void) {
 export function Component() {
   const online = useOnline();
   const lowData = useLowData();
-  const display = useDisplay();
   const [areas, setAreas] = useState<SavedArea[] | null>(null);
   const [waiting, setWaiting] = useState(0);
   const [latestVersion, setLatestVersion] = useState<number | null>(null);
@@ -66,74 +59,89 @@ export function Component() {
   const used = (areas ?? []).reduce((s, a) => s + a.bytes, 0);
 
   return (
-    <div className="off-page">
-      <h1 className="off-title">{m.offline_title()}</h1>
-      {!online && (
-        <p className="off-chip">
-          <Icon name="info" size={20} />
-          {m.offline_no_signal_note()}
-        </p>
-      )}
-      {waiting > 0 && <p className="off-note">{m.offline_outbox_waiting({ count: waiting })}</p>}
-
-      {areas && areas.length === 0 && (
-        <div className="off-empty">
-          <img className="off-turtle" src={TURTLE[display.resolved]} alt="" width={80} height={80} />
-          <p>{m.offline_empty_body()}</p>
-        </div>
-      )}
-      {areas && areas.length > 0 && (
-        <ul className="off-list" aria-label={m.offline_title()}>
-          {areas.map((a) => (
-            <AreaRow
-              key={a.id}
-              area={a}
-              online={online}
-              update={latestVersion !== null && a.dataVersion !== null && latestVersion > a.dataVersion}
-              onRemove={() => setRemoving(a)}
-            />
-          ))}
-        </ul>
-      )}
-
-      {supported ? (
-        <Link className="btn btn-primary off-primary" to="/offline/new">
-          <Icon name="download" />
-          {m.offline_download_button()}
-        </Link>
-      ) : (
-        <p className="off-note">{m.offline_storage_unsupported()}</p>
-      )}
-      {used > 0 && <p className="off-quiet">{m.offline_space_used({ size: sizeWords(used) })}</p>}
-
-      <div className="off-switch-row">
-        <div>
-          <label htmlFor={switchId} className="off-switch-label">
-            {m.offline_lowdata_label()}
-          </label>
-          <p className="off-quiet" id={`${switchId}-hint`}>
-            {m.offline_lowdata_hint()}
+    <section className="folio">
+      <header className="folio-heading">
+        <h1>{m.offline_title()}</h1>
+        <p>{m.atlas_needs_offline()}</p>
+      </header>
+      <div className="folio-body off-page">
+        {!online && (
+          <p className="off-chip">
+            <Icon name="info" size={20} />
+            {m.offline_no_signal_note()}
           </p>
-        </div>
-        <button
-          id={switchId}
-          type="button"
-          role="switch"
-          aria-checked={lowData}
-          aria-describedby={`${switchId}-hint`}
-          className="off-switch"
-          onClick={() => setLowData(!lowData)}
-        >
-          <span className="off-switch-knob" />
-        </button>
-      </div>
+        )}
+        {waiting > 0 && <p className="off-note">{m.offline_outbox_waiting({ count: waiting })}</p>}
 
-      {removing && <RemoveDialog area={removing} onClose={() => setRemoving(null)} />}
-    </div>
+        {areas && areas.length === 0 && (
+          <div className="off-empty">
+            <Turtle state="empty" size={116} />
+            <p>{m.offline_empty_body()}</p>
+          </div>
+        )}
+        {areas && areas.length > 0 && (
+          <ul className="off-list" aria-label={m.offline_title()}>
+            {areas.map((a) => (
+              <AreaRow
+                key={a.id}
+                area={a}
+                online={online}
+                update={latestVersion !== null && a.dataVersion !== null && latestVersion > a.dataVersion}
+                onRemove={() => setRemoving(a)}
+              />
+            ))}
+          </ul>
+        )}
+
+        {supported ? (
+          <Link className="btn btn-primary off-primary" to="/offline/new">
+            <Icon name="download" />
+            {m.offline_download_button()}
+          </Link>
+        ) : (
+          <p className="off-note">{m.offline_storage_unsupported()}</p>
+        )}
+        {used > 0 && <p className="off-quiet">{m.offline_space_used({ size: sizeWords(used) })}</p>}
+
+        <div className="off-switch-row">
+          <div>
+            <label htmlFor={switchId} className="off-switch-label">
+              {m.offline_lowdata_label()}
+            </label>
+            <p className="off-quiet" id={`${switchId}-hint`}>
+              {m.offline_lowdata_hint()}
+            </p>
+          </div>
+          <button
+            id={switchId}
+            type="button"
+            role="switch"
+            aria-checked={lowData}
+            aria-describedby={`${switchId}-hint`}
+            className="off-switch"
+            onClick={() => setLowData(!lowData)}
+          >
+            <span className="off-switch-knob" />
+          </button>
+        </div>
+
+        {removing && <RemoveDialog area={removing} onClose={() => setRemoving(null)} />}
+      </div>
+    </section>
   );
 }
 
-function AreaRow({ area, online, update, onRemove }: { area: SavedArea; online: boolean; update: boolean; onRemove: () => void }) {
+function AreaRow({
+  area,
+  online,
+  update,
+  onRemove,
+}: {
+  area: SavedArea;
+  online: boolean;
+  update: boolean;
+  onRemove: () => void;
+}) {
   const [open, setOpen] = useState(false);
   const [check, setCheck] = useState<'running' | CheckResult | null>(null);
   const moreId = useId();
@@ -141,7 +149,7 @@ function AreaRow({ area, online, update, onRemove }: { area: SavedArea; online: 
   const ok = check && check !== 'running' && check.route && check.newWay && check.search !== false;
 
   return (
-    <li className="off-row card">
+    <li className="off-row">
       <div className="off-row-head">
         <div>
           <h2 className="off-row-name">{area.name}</h2>
@@ -163,7 +171,13 @@ function AreaRow({ area, online, update, onRemove }: { area: SavedArea; online: 
           {m.offline_area_update_button()}
         </Link>
       )}
-      <button type="button" className="off-more" aria-expanded={open} aria-controls={moreId} onClick={() => setOpen(!open)}>
+      <button
+        type="button"
+        className="off-more"
+        aria-expanded={open}
+        aria-controls={moreId}
+        onClick={() => setOpen(!open)}
+      >
         {m.offline_area_more_button()}
         <svg className="off-chev" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M6 9l6 6 6-6" />
@@ -206,6 +220,7 @@ function AreaRow({ area, online, update, onRemove }: { area: SavedArea; online: 
 function RemoveDialog({ area, onClose }: { area: SavedArea; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
+  const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     const d = ref.current;
@@ -215,21 +230,28 @@ function RemoveDialog({ area, onClose }: { area: SavedArea; onClose: () => void 
     <dialog ref={ref} className="off-dialog" aria-labelledby={titleId} onClose={onClose}>
       <h2 id={titleId}>{m.offline_area_remove_confirm_title({ placeName: area.name })}</h2>
       <p>{m.offline_area_remove_confirm_body()}</p>
+      {failed && <p role="alert">{m.atlas_needs_remove_error()}</p>}
       <div className="off-dialog-actions">
+        <button type="button" className="btn btn-secondary" onClick={() => ref.current?.close()}>
+          {m.offline_area_remove_keep_button()}
+        </button>
         <button
           type="button"
           className="btn btn-primary"
           disabled={busy}
           onClick={async () => {
             setBusy(true);
-            await removeArea(area.id);
-            ref.current?.close();
+            setFailed(false);
+            try {
+              await removeArea(area.id);
+              ref.current?.close();
+            } catch {
+              setFailed(true);
+              setBusy(false);
+            }
           }}
         >
           {m.offline_area_remove_confirm_button()}
-        </button>
-        <button type="button" className="btn btn-secondary" autoFocus onClick={() => ref.current?.close()}>
-          {m.offline_area_remove_keep_button()}
         </button>
       </div>
     </dialog>

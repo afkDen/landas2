@@ -6,6 +6,7 @@
 import { useId, useState } from 'react';
 import { Link } from 'react-router';
 import { m } from '../i18n';
+import { Turtle } from '../ui/Turtle';
 import { Icon } from '../ui/Icon';
 import { flushOutbox, queueReport } from './outbox';
 import './offline.css';
@@ -19,7 +20,7 @@ const HAZARDS = [
   { id: 'light_out', icon: 'hazard-light-out', label: m.app_icon_hazard_light_out_aria },
 ] as const;
 
-type State = 'idle' | 'locating' | 'location_error' | 'sent' | 'saved_offline' | 'saved_later';
+type State = 'save_error' | 'idle' | 'locating' | 'location_error' | 'sent' | 'saved_offline' | 'saved_later';
 
 function here(): Promise<{ lon: number; lat: number }> {
   return new Promise((resolve, reject) => {
@@ -46,7 +47,11 @@ export function QuickPin() {
       setState('location_error');
       return;
     }
-    const item = await queueReport({ hazard, ...at });
+    const item = await queueReport({ hazard, ...at }).catch(() => null);
+    if (!item) {
+      setState('save_error');
+      return;
+    }
     if (!navigator.onLine) {
       setState('saved_offline');
       return;
@@ -59,44 +64,64 @@ export function QuickPin() {
 
   const done = state === 'sent' || state === 'saved_offline' || state === 'saved_later';
   return (
-    <div className="off-page">
-      <h1 className="off-title">{m.offline_pin_title()}</h1>
-      {!done && (
-        <>
-          <p>{m.offline_pin_body()}</p>
-          <fieldset className="off-hazards">
-            <legend className="off-label">{m.offline_pin_legend()}</legend>
-            {HAZARDS.map((h) => (
-              <label key={h.id} className="off-hazard">
-                <input type="radio" name={name} value={h.id} checked={hazard === h.id} onChange={() => setHazard(h.id)} />
-                <Icon name={h.icon} />
-                <span>{h.label()}</span>
-              </label>
-            ))}
-          </fieldset>
-          <button type="button" className="btn btn-primary off-primary" disabled={state === 'locating'} onClick={() => void pin()}>
-            <Icon name="report" />
-            {m.offline_pin_button()}
-          </button>
-        </>
-      )}
-      <div role="status" className="off-pin-status">
-        {state === 'locating' && <p className="off-busy">{m.offline_pin_locating()}</p>}
-        {state === 'location_error' && <p className="off-note">{m.offline_pin_location_error()}</p>}
-        {state === 'sent' && <p className="off-size">{m.offline_pin_sent()}</p>}
-        {state === 'saved_offline' && <p className="off-size">{m.offline_pin_saved_offline()}</p>}
-        {state === 'saved_later' && <p className="off-size">{m.offline_pin_saved_later()}</p>}
-      </div>
-      {done && (
-        <div className="off-actions">
-          <Link className="btn btn-primary" to="/">
-            {m.route_home()}
-          </Link>
-          <button type="button" className="btn btn-quiet" onClick={() => setState('idle')}>
-            {m.offline_pin_another_button()}
-          </button>
+    <section className="folio">
+      <header className="folio-heading">
+        <h1>{m.offline_pin_title()}</h1>
+        <p>{m.offline_pin_body()}</p>
+      </header>
+      <div className="folio-body off-page">
+        {!done && (
+          <>
+            <fieldset className="off-hazards" disabled={state === 'locating'}>
+              <legend className="off-label">{m.offline_pin_legend()}</legend>
+              {HAZARDS.map((h) => (
+                <label key={h.id} className="off-hazard">
+                  <input
+                    type="radio"
+                    name={name}
+                    value={h.id}
+                    checked={hazard === h.id}
+                    onChange={() => setHazard(h.id)}
+                  />
+                  <Icon name={h.icon} size={32} />
+                  <span>{h.label()}</span>
+                </label>
+              ))}
+            </fieldset>
+            <button
+              type="button"
+              className="btn btn-primary off-primary"
+              disabled={state === 'locating'}
+              onClick={() => void pin()}
+            >
+              <Icon name="report" />
+              {m.offline_pin_button()}
+            </button>
+          </>
+        )}
+        <div role="status" className="off-pin-status">
+          {state === 'locating' && <p className="off-busy">{m.offline_pin_locating()}</p>}
+          {state === 'save_error' && <p className="off-note">{m.atlas_needs_pin_error()}</p>}
+          {state === 'location_error' && <p className="off-note">{m.offline_pin_location_error()}</p>}
+          {state === 'sent' && <p className="off-size">{m.offline_pin_sent()}</p>}
+          {state === 'saved_offline' && <p className="off-size">{m.offline_pin_saved_offline()}</p>}
+          {state === 'saved_later' && <p className="off-size">{m.offline_pin_saved_later()}</p>}
         </div>
-      )}
-    </div>
+        {done && (
+          <div className="off-actions">
+            <Link className="btn btn-primary" to="/">
+              {m.route_home()}
+            </Link>
+            <button type="button" className="btn btn-quiet" onClick={() => setState('idle')}>
+              {m.offline_pin_another_button()}
+            </button>
+          </div>
+        )}
+      </div>
+      <div className="folio-note folio-tip">
+        <Turtle state={done ? 'success' : 'explaining'} size={88} />
+        <p>{m.atlas_needs_pin()}</p>
+      </div>
+    </section>
   );
 }

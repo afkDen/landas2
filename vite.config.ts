@@ -14,6 +14,12 @@ export default defineConfig({
       apply: 'serve',
       configureServer(server) {
         server.middlewares.use((req, res, next) => {
+          // Let Vite transform the bundled station catalogue into a JSON module.
+          if (
+            req.url?.split('?')[0] === '/data/stations/stations.json' &&
+            new URLSearchParams(req.url.split('?')[1]).has('import')
+          )
+            return next();
           if (!serveData(req, res)) next();
         });
       },

@@ -1,0 +1,56 @@
+﻿.needs-intro {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+}
+.needs-intro .pawikan { flex: none; }
+.needs-intro strong { color: var(--tayum); font-size: var(--fs-label); }
+.needs-intro a { display: inline-flex; align-items: center; min-height: var(--tap); font-weight: 700; }
+.needs-options { min-inline-size: 0; margin: 0; border: none; padding: 0; }
+.needs-options legend { padding: 0; margin-bottom: var(--s4); font-size: var(--fs-title); }
+.needs-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--s3);
+  padding: var(--s3);
+  border-top: 1px solid var(--line);
+  line-height: 1.25;
+  cursor: pointer;
+}
+.needs-row small { display: block; font-size: var(--fs-label); color: var(--ink-2); margin-top: var(--s1); }
+.needs-row .icon { color: var(--ink-2); }
+.needs-row input { margin: 0; width: var(--s5); height: var(--s5); cursor: pointer; }
+.needs-row:hover { background: var(--surface); }
+.needs-row:has(:checked) {
+  border-radius: var(--r-sm);
+  color: var(--tayum);
+  background: var(--tayum-soft);
+  box-shadow: inset 0 0 0 2px currentColor;
+  border-color: transparent;
+}
+.needs-row:has(:checked) .icon { color: inherit; }
+.needs-row:has(:checked) + label { border-color: transparent; }
+.needs-form .btn { width: 100%; margin-top: var(--s4); }
+.needs-facts { margin-top: var(--s6); }
+.needs-facts summary { cursor: pointer; min-height: var(--tap); padding-block: var(--s3); font-weight: 700; color: var(--tayum); }
+.needs-facts dl { margin: 0; }
+.needs-facts dl > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--s1) var(--s3);
+  padding-block: var(--s2);
+  border-top: 1px solid var(--line);
+}
+.needs-facts dd { margin: 0; font-weight: 700; }
+.needs-facts small { display: block; color: var(--ink-2); font-size: var(--fs-cap); font-weight: 400; }
+.needs-facts p { margin-top: var(--s3); font-size: var(--fs-label); }
+@media (min-width: 56em) {
+  .needs-intro { flex-direction: column; align-items: start; }
+  .needs-intro .pawikan { width: calc(2 * var(--s16)); height: auto; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .needs-row .icon { transition: transform var(--t-ui) var(--ease-out); }
+  .needs-row:has(:checked) .icon { transform: scale(1.12); }
+}

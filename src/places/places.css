@@ -1,49 +1,21 @@
-/*
- * Place and station pages (DESIGN.md §3, §6, §7, §12). One column, plain rows, 48 px targets, one 56 px primary.
- * Colour only from tokens; every state also carries an icon and words, never colour alone.
- */
-.plc {
-  max-width: 40rem;
-  margin: 0 auto;
-  padding: var(--s2) 0 var(--s12);
-  color: var(--ink);
-  font-size: var(--fs-body);
-  line-height: var(--lh-body);
-}
-.plc p {
-  margin: 0 0 var(--s3);
-}
-.plc-back {
-  margin: 0 0 var(--s3) calc(-1 * var(--s3));
-  color: var(--ink);
-}
-
-.plc-head {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--s3);
-  margin-bottom: var(--s4);
-}
-.plc-head h1 {
-  margin: 0;
-  font-size: var(--fs-head);
-  line-height: var(--lh-tight);
-  letter-spacing: -0.01em;
-  overflow-wrap: anywhere;
-}
+.plc { overflow-wrap: anywhere; }
+.plc:not(.folio) { max-width: var(--measure); margin-inline: auto; }
+.plc:not(.folio) h1 { font-size: var(--fs-page); margin-bottom: var(--s4); }
+.plc .folio-body { padding-top: var(--s4); border-top: 2px solid var(--ink); }
+.plc .folio-body p { margin-bottom: var(--s3); }
+.plc-back { margin: 0 0 var(--s3) calc(-1 * var(--s3)); }
+.plc-head { display: flex; flex-direction: column; gap: var(--s3); }
 .plc-plate {
-  display: inline-grid;
-  place-items: center;
-  flex: none;
-  width: var(--tap);
-  height: var(--tap);
-  border-radius: var(--r-md);
-  background: var(--tayum-soft);
-  color: var(--tayum);
+  display: grid; place-items: center; width: var(--tap); height: var(--tap);
+  background: var(--tayum); color: var(--on-tayum); border-radius: var(--r-sm);
 }
-.plc-sub {
-  margin: var(--s1) 0 0 !important;
-  color: var(--ink-2);
+.plc-link { gap: var(--s2); }
+.plc .btn, .plc-field, .plc-field input, .plc-field select { min-width: 0; max-width: 100%; }
+.plc .btn { padding-block: var(--s2); }
+@media (max-width: 55.99em) {
+  .plc-head { flex-direction: row; align-items: start; }
+  .plc-plate { flex: none; }
+  .plc-back { margin-bottom: var(--s1); }
 }
 .plc-quiet {
   color: var(--ink-2);
@@ -97,11 +69,10 @@
 .plc-caution {
   margin: 0 0 var(--s4);
   padding: var(--s3) var(--s4);
-  border-left: 4px solid var(--luyang);
   border-radius: var(--r-sm);
   background: var(--luyang-soft);
 }
-.plc-caution p {
+.plc .folio-body .plc-caution p {
   margin: 0;
 }
 .plc-caution-title {
@@ -110,7 +81,7 @@
 
 /* Walk here */
 .plc-walk {
-  margin: var(--s4) 0 var(--s6);
+  margin: var(--s4) 0 var(--s1);
 }
 .plc-walk-button {
   width: 100%;
@@ -134,7 +105,7 @@
   animation: plc-in var(--t-sheet) var(--ease-out);
 }
 .plc-route-time {
-  font-size: var(--fs-title);
+  font-size: var(--fs-num-lg);
   font-weight: 700;
   line-height: var(--lh-tight);
 }
@@ -159,8 +130,10 @@
   width: 100%;
   height: auto;
   max-height: 220px;
+  background-image: radial-gradient(var(--line) 1px, transparent 1px);
+  background-size: var(--s4) var(--s4);
   border-radius: var(--r-sm);
-  background: var(--map-land);
+  background-color: var(--map-land);
 }
 .plc-sketch-casing {
   fill: none;
@@ -207,7 +180,7 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--ink);
 }
 .plc-row {
   display: flex;
@@ -215,19 +188,19 @@
   align-items: flex-start;
   gap: var(--s3);
   min-height: var(--tap);
-  padding: var(--s3) 0;
+  padding: var(--s4) 0;
   border-bottom: 1px solid var(--line);
 }
 .plc-row > .icon {
   flex: none;
   margin-top: 2px;
-  color: var(--ink-2);
+  color: var(--tayum);
 }
 .plc-row-main {
   display: flex;
   flex: 1 1 12rem;
   flex-direction: column;
-  gap: var(--s1);
+  gap: var(--s2);
   min-width: 0;
 }
 .plc-row-action {
