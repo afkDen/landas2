@@ -326,8 +326,12 @@ export const stations = pgTable(
     name: text('name').notNull(),
     osmRef: text('osm_ref'),
     geom: point('geom').notNull(),
+    /** Stable id from data/stations/stations.json ("mrt3-north-avenue"); a row is created on the first update. */
+    slug: text('slug'),
+    /** The city the station is in (PSGC); venue managers' scope is checked against it on the server. */
+    psgcCode: text('psgc_code'),
   },
-  (t) => [index('stations_geom_gist').using('gist', t.geom)],
+  (t) => [index('stations_geom_gist').using('gist', t.geom), uniqueIndex('stations_slug_key').on(t.slug)],
 );
 
 export const facilities = pgTable(
@@ -339,13 +343,28 @@ export const facilities = pgTable(
       .references(() => stations.id, { onDelete: 'cascade' }),
     kind: text('kind').notNull(),
     label: text('label').notNull(),
-    /** working, out_of_order, planned_closure, unknown (stale status reads as unknown). */
+    /**
+     * working, out_of_order or unknown. A status older than 24 hours reads as unknown (docs/VOICE.md §7.3). Planned
+     * repairs are the planned_from/planned_until window, shown as closed while it lasts.
+     */
     status: text('status').notNull().default('unknown'),
     plannedUntil: tz('planned_until'),
+    plannedFrom: tz('planned_from'),
+    /** Stable facility id from data/stations/stations.json ("mrt3-north-avenue/elevator-1"). */
+    key: text('key'),
+    /** Who said it last: 'walker' or 'venue_manager'. */
+    source: text('source').notNull().default('walker'),
+    /** Staff only: set for venue-manager updates. Walker updates keep no user id (it would be a trip trace). */
     updatedBy: uuid('updated_by').references(() => users.id, { onDelete: 'set null' }),
     updatedAt: tz('updated_at').notNull().defaultNow(),
   },
-  (t) => [index('facilities_station_idx').on(t.stationId)],
+  (t) => [
+    index('facilities_station_idx').on(t.stationId),
+    uniqueIndex('facilities_key_key').on(t.key),
+    check('facilities_status', sql`${t.status} in ('working', 'out_of_order', 'planned_closure', 'unknown')`),
+    check('facilities_source', sql`${t.source} in ('walker', 'venue_manager')`),
+    check('facilities_planned', sql`${t.plannedFrom} is null or ${t.plannedUntil} is null or ${t.plannedFrom} < ${t.plannedUntil}`),
+  ],
 );
 
 export const venues = pgTable(
@@ -355,6 +374,8 @@ export const venues = pgTable(
     osmRef: text('osm_ref').notNull(),
     hoursOverride: text('hours_override'),
     accessibleEntrance: point('accessible_entrance'),
+    /** The city the venue is in (PSGC), derived on the server from the jurisdiction that covers the entrance. */
+    psgcCode: text('psgc_code'),
     updatedBy: uuid('updated_by').references(() => users.id, { onDelete: 'set null' }),
     updatedAt: tz('updated_at').notNull().defaultNow(),
   },
