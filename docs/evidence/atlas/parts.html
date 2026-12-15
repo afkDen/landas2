@@ -1,0 +1,59 @@
+﻿<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Landas · Walking in Makati · Preview</title>
+    <style>
+      #root {
+        display: flex;
+        height: 100dvh;
+      }
+      .preview-map {
+        flex: 1;
+        position: relative;
+      }
+      .preview-map small {
+        position: absolute;
+        top: var(--s4);
+        right: var(--s4);
+        padding: var(--s1) var(--s2);
+        background: var(--surface);
+        font-size: var(--fs-cap);
+      }
+      .preview-open {
+        position: absolute;
+        inset: auto var(--s5) var(--s5);
+        width: calc(100% - 2 * var(--s5));
+      }
+      .preview-brand,
+      .preview-rest {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: var(--s2);
+        font-size: var(--fs-title);
+      }
+      .preview-brand small {
+        font: 600 var(--fs-label) var(--font-ui);
+        color: var(--ink-2);
+      }
+      .preview-rest {
+        justify-content: center;
+        margin-block: var(--s5);
+      }
+      .preview-list {
+        margin-block: var(--s5);
+        border-top: 1px solid var(--line);
+      }
+      .preview-picked {
+        padding-block: var(--s4);
+      }
+    </style>
+  </head>
+  <body>
+    <main id="root"></main>
+    <script type="module" src="./parts.tsx"></script>
+  </body>
+</html>
