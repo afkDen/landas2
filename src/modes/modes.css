@@ -1,15 +1,20 @@
-/* Night, rain and flood modes on the map (DESIGN.md §5 status row, §10). Built from the shared chip and card styles. */
-.mode-status { display: grid; gap: var(--s2); justify-items: start; pointer-events: none; }
-.mode-status > * { pointer-events: auto; }
-.mode-chips { display: flex; flex-wrap: wrap; gap: var(--s2); pointer-events: none; }
-.mode-chips > * { pointer-events: auto; }
-.mode-chip[data-mode='night'] > .icon:first-child { color: var(--lit-ink, var(--ink)); }
-.mode-chip[data-mode='rain'] > .icon:first-child { color: var(--tayum); }
-.mode-chip[data-mode='flood'] > .icon:first-child { color: var(--blocked); }
-.mode-card .btn { justify-self: start; }
-.mode-card a { font-weight: 700; }
-.mode-switches { display: grid; gap: 0; margin-top: var(--s2); padding-top: var(--s2); border-top: 1px solid var(--line); }
-.mode-switches-title { font-size: var(--fs-label); font-weight: 700; margin: 0 0 var(--s1); }
-.mode-switches-hint { color: var(--ink-2); font-size: var(--fs-cap); margin: 0; }
-/* Legend sample for a reported flood: the closed area as the map draws it (achuete ring on a light fill). */
-.sw-reported-flood { fill: color-mix(in srgb, var(--blocked) 16%, transparent); stroke: var(--blocked); stroke-width: 2; }
+.status-mode label {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--s2);
+  min-height: var(--tap);
+  cursor: pointer;
+  font-weight: 700;
+}
+.status-mode input {
+  width: var(--s6);
+  height: var(--s6);
+  margin: 0;
+  accent-color: var(--tayum);
+}
+.status-mode:has(input:checked) label { color: var(--tayum); }
+.status-mode label:has(:focus-visible) {
+  outline: var(--focus-w) solid var(--focus);
+  border-radius: var(--r-xs);
+}

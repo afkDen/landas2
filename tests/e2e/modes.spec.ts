@@ -37,7 +37,6 @@ async function answerWeather(page: Page, body: WeatherReport, asked: string[] = 
 async function openMap(page: Page, at: Date, query = '') {
   await page.clock.setFixedTime(at);
   await page.addInitScript(() => {
-    localStorage.setItem('landas.legend.seen.v1', '1');
     localStorage.setItem('landas.map.seen.v1', '1');
   });
   await page.goto(`/${query}${ERMITA}`);
@@ -60,31 +59,42 @@ async function walkerText(page: Page): Promise<string> {
   });
 }
 
+const status = (page: Page) => page.getByRole('button', { name: /Map status/ });
+async function openStatus(page: Page) {
+  await status(page).click();
+  const panel = page.getByRole('dialog', { name: 'Map status' });
+  await expect(panel).toBeVisible();
+  return panel;
+}
+
 test.describe('@modes night, rain and flood modes', () => {
   test('@modes night mode turns on by itself after sunset, with the night display', async ({ page }, info) => {
     await answerWeather(page, report({ rain: false }));
     await openMap(page, EVENING);
-    const chip = page.locator('.mode-chip[data-mode=night]');
-    await expect(chip).toHaveText(/Ligtas \(night walking\) is on/);
+    await expect(status(page)).toContainText('Night walking');
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'night');
     await snap(page, info, '01-night-auto');
-    await chip.click();
-    const panel = page.locator('.mode-card');
+    const panel = await openStatus(page);
+    await expect(panel.getByRole('checkbox', { name: 'Ligtas (night walking)' })).toBeChecked();
+    await panel.getByText('More info', { exact: true }).first().click();
     await expect(panel).toContainText('Routes favor streets with lights');
     await expect(panel).toContainText(/turns on at sunset \(5:2\d pm\) and off at sunrise \(6:1\d am\)/);
-    await expect(panel).toHaveAttribute('data-disclosure', 'more');
+    await expect(panel.getByText(/turns on at sunset/)).toBeVisible();
     await snap(page, info, '02-night-more-info');
     expect(bannedHits(await walkerText(page), ['walker'], banned)).toEqual([]);
   });
 
-  test('@modes night mode can be switched on by day, and by day the display stays light', async ({ page }, info) => {
+  test('@modes manual night mode changes the automatic display and Escape restores focus', async ({ page }, info) => {
     await answerWeather(page, report({ rain: false }));
     await openMap(page, NOON);
-    await expect(page.locator('[data-testid=mode-status]')).toHaveCount(0);
+    await expect(status(page)).not.toContainText('Night walking');
     expect(await page.locator('html').getAttribute('data-theme')).not.toBe('night');
-    await page.getByRole('button', { name: 'Map layers' }).click();
-    await page.getByRole('checkbox', { name: 'Ligtas (night walking)' }).check();
-    await expect(page.locator('.mode-chip[data-mode=night]')).toHaveText(/you turned it on/);
+    const panel = await openStatus(page);
+    await panel.getByRole('checkbox', { name: 'Ligtas (night walking)' }).check();
+    await expect(panel).toContainText('You turned it on');
+    await page.keyboard.press('Escape');
+    await expect(status(page)).toBeFocused();
+    await expect(status(page)).toContainText('Night walking');
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'night');
     await snap(page, info, '03-night-manual');
   });
@@ -98,16 +108,15 @@ test.describe('@modes night, rain and flood modes', () => {
     });
     await answerWeather(page, report(), asked);
     await openMap(page, NOON);
-    const chip = page.locator('.mode-chip[data-mode=rain]');
-    await expect(chip).toHaveText(/Rain mode · updated a few minutes ago/);
-    // Rain mode shows the modelled flood areas and explains them in the legend.
-    await expect(page.locator('.panel-legend, .legend').filter({ hasText: 'May flood in heavy rain' }).first()).toBeAttached();
+    await expect(status(page)).toContainText('Rain mode · updated a few minutes ago');
     await snap(page, info, '04-rain-weather');
-    await chip.click();
-    const panel = page.locator('.mode-card');
+    const panel = await openStatus(page);
+    await expect(panel.getByRole('checkbox', { name: 'Rain mode' })).toBeChecked();
     await expect(panel).toContainText('Routes favor covered paths');
-    await expect(panel).toContainText('may flood in heavy rain. They are a model, not live water.');
-    await expect(panel.locator('[data-scope=credits] a')).toHaveAttribute('href', 'https://open-meteo.com/');
+    await expect(panel).toContainText('May flood in heavy rain. This is an estimate');
+    await panel.getByText(/Rain mode · updated/).click();
+    await expect(panel.getByText(/Last checked at 11:54 am/)).toBeVisible();
+    await expect(panel.getByRole('link', { name: /Open-Meteo/ })).toHaveAttribute('href', 'https://open-meteo.com/');
     await snap(page, info, '05-rain-more-info');
 
     expect(asked.length).toBeGreaterThan(0);
@@ -124,22 +133,22 @@ test.describe('@modes night, rain and flood modes', () => {
     const until = new Date(NOON.getTime() + 3 * 3600_000).toISOString();
     await answerWeather(page, report({ rain: true, source: 'override', override: { mode: 'rain', by: 'lgu', until } }));
     await openMap(page, NOON);
-    const chip = page.locator('.mode-chip[data-mode=rain]');
-    await expect(chip).toHaveText(/Rain mode · turned on for this area/);
-    await chip.click();
-    await expect(page.locator('.mode-card')).toContainText('Your city or barangay turned rain mode on until 3:00 pm.');
+    await expect(status(page)).toContainText('Rain mode · turned on for this area');
+    await expect(await openStatus(page)).toContainText('Your city or barangay turned rain mode on until 3:00 pm.');
     await snap(page, info, '06-rain-override');
   });
 
   test('@modes a reported flood is shown as closed, apart from the modelled flood areas', async ({ page }, info) => {
     await answerWeather(page, report({ rain: true, floods: [{ lon: 120.9845, lat: 14.5785 }] }));
     await openMap(page, NOON);
-    const chip = page.locator('.mode-chip[data-mode=flood]');
-    await expect(chip).toHaveText('Flooding reported nearby');
+    await expect(status(page)).toContainText('Flooding reported nearby');
     await snap(page, info, '07-reported-flood');
-    await chip.click();
-    await expect(page.locator('.mode-card')).toContainText('Every route goes around it until it clears.');
-    await expect(page.locator('.mode-card')).toContainText('not where it is flooded now');
+    const panel = await openStatus(page);
+    await expect(panel).toContainText('Every route goes around it until it clears.');
+    await expect(panel).toContainText('not where it is flooded now');
+    await panel.getByRole('checkbox', { name: 'Rain mode' }).uncheck();
+    await expect(panel).toContainText('Flooding people reported. Routes go around it.');
+    await expect(panel).not.toContainText('This is an estimate');
     await snap(page, info, '08-reported-flood-more-info');
   });
 
@@ -148,19 +157,29 @@ test.describe('@modes night, rain and flood modes', () => {
     await openMap(page, NOON);
     await page.getByRole('button', { name: 'Map layers' }).click();
     await page.getByRole('checkbox', { name: 'Flood areas' }).check();
-    await expect(page.locator('.layers-card')).toContainText('May flood in heavy rain. This is a model, not live water.');
+    await page.getByRole('button', { name: 'Close map layers' }).click();
+    await expect(await openStatus(page)).toContainText('May flood in heavy rain. This is an estimate');
     await snap(page, info, '09-flood-areas-modelled');
   });
 
   test('@modes the walker can turn rain mode off; it stays off while the rain lasts', async ({ page }) => {
     await answerWeather(page, report());
     await openMap(page, NOON);
-    await page.locator('.mode-chip[data-mode=rain]').click();
-    await page.getByRole('button', { name: 'Turn off rain mode' }).click();
-    await expect(page.locator('.mode-chip[data-mode=rain]')).toHaveCount(0);
+    const panel = await openStatus(page);
+    const rain = panel.getByRole('checkbox', { name: 'Rain mode' });
+    await expect(rain).toBeChecked();
+    await rain.uncheck();
+    await page.keyboard.press('Escape');
+    await expect(status(page)).not.toContainText('Rain mode');
+    // A fresh report survives reload, so no second network request is required.
     await page.reload();
     await expect(page.locator('[data-testid=map][data-idle=true]')).toBeVisible({ timeout: 30_000 });
-    await expect(page.locator('.mode-chip[data-mode=rain]')).toHaveCount(0);
+    await openStatus(page);
+    await expect(rain).not.toBeChecked();
+    await expect(panel).toContainText('Your choice lasts for 3 hours.');
+    await rain.check();
+    await page.keyboard.press('Escape');
+    await expect(status(page)).toContainText('Rain mode · you turned it on');
   });
 
   test('@modes the real local /api/weather answers for a cell id and refuses positions', async ({ request }) => {

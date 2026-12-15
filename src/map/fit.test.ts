@@ -8,7 +8,7 @@ import { type Fit, fitIs, fitStateFor } from './fit';
 function fitOf(profile: BaseProfileId, props: Record<string, string | number>): Fit {
   const state = fitStateFor(BASE_PROFILES[profile]);
   const feature = { type: 2 as const, properties: props, geometry: [] };
-  for (const fit of ['blocked', 'unknown', 'fits'] as const) {
+  for (const fit of ['blocked', 'unknown', 'likely', 'fits'] as const) {
     if (featureFilter(fitIs(fit), 'filter', state).filter({ zoom: 16 }, feature)) return fit;
   }
   throw new Error('no fit matched');
@@ -48,11 +48,33 @@ describe('fit for Ligtas (night walking)', () => {
 
 describe('fit for cane and senior walkers (surface matters)', () => {
   test('unknown surface is not checked yet', () => expect(fitOf('cane_senior', { kind: 'footway' })).toBe('unknown'));
-  test('an inferred surface is not known', () => expect(fitOf('cane_senior', { kind: 'footway', surface: 'paved', inferred: 'surface' })).toBe('unknown'));
+  test('an inferred surface is not known', () => expect(fitOf('cane_senior', { kind: 'footway', surface: 'paved', inferred: 'surface' })).toBe('likely'));
   test('a known surface and slope fit (gentle slopes are a preference)', () => expect(fitOf('cane_senior', { kind: 'footway', surface: 'paved', incline: 30 })).toBe('fits'));
 });
 
 test('the global state carries the profile limits, -1 meaning none', () => {
   expect(fitStateFor(BASE_PROFILES.wheelchair)).toMatchObject({ fitStairs: false, fitMaxIncline: 83, fitMinWidth: 90, fitWheelchair: true });
   expect(fitStateFor(BASE_PROFILES.standard)).toMatchObject({ fitStairs: true, fitMaxIncline: -1, fitMinWidth: -1, fitInclineMatters: false });
+});
+
+describe('likely paved paths on the map', () => {
+  const paved = { kind: 'footway', surface: 'paved' };
+  test('a hint never outranks a known blocker or a complete check', () => {
+    expect(fitOf('wheelchair', paved)).toBe('likely');
+    expect(fitOf('wheelchair', { ...paved, width: 60 })).toBe('blocked');
+    expect(fitOf('wheelchair', { ...paved, width: 180, incline: 20 })).toBe('fits');
+    expect(fitOf('wheelchair', { ...paved, width: 180, incline: 20, inferred: 'surface,width' })).toBe('likely');
+  });
+  test('a paved road needs sidewalk evidence', () => {
+    const road = { kind: 'residential', surface: 'paved', inferred: 'surface' };
+    expect(fitOf('wheelchair', road)).toBe('unknown');
+    expect(fitOf('wheelchair', { ...road, sidewalk_right: 'yes' })).toBe('likely');
+    expect(fitOf('wheelchair', { ...road, sidewalk_left: 'some_side' })).toBe('likely');
+  });
+  test('rough or possibly steep paths and missing light checks get no hint', () => {
+    expect(fitOf('wheelchair', { ...paved, surface: 'unpaved' })).toBe('unknown');
+    expect(fitOf('wheelchair', { ...paved, may_be_steep: 1 })).toBe('unknown');
+    expect(fitOf('ligtas_night', paved)).toBe('unknown');
+    expect(fitOf('standard', { ...paved, kind: 'crossing' })).toBe('unknown');
+  });
 });

@@ -1,6 +1,6 @@
 /**
  * The pedestrian fit for the active profile, computed in the map style (DESIGN.md §10): each street of the
- * `pedestrian.pmtiles` layer `ways` is "fits", "blocked" or "unknown" for the profile, from its raw values and
+ * `pedestrian.pmtiles` layer `ways` is "fits", "likely", "blocked" or "unknown" for the profile, from its raw values and
  * `<attr>_state` properties (pipeline/maptiles/props.py; an absent property means unknown). The profile's limits
  * reach the style through MapLibre global state, so switching profile restyles without downloading tiles again.
  *
@@ -11,7 +11,7 @@
 import type { ExpressionSpecification } from 'maplibre-gl';
 import type { Profile } from '../routing/types';
 
-export type Fit = 'fits' | 'blocked' | 'unknown';
+export type Fit = 'fits' | 'likely' | 'blocked' | 'unknown';
 
 /** Global-state values the fit expression reads. Numbers use -1 for "no limit". */
 export interface FitState {
@@ -73,6 +73,28 @@ export const UNKNOWN: ExpressionSpecification = [
   ['all', ['==', get('kind'), 'crossing'], ['!', ['has', 'crossing']]],
 ];
 
-export const FIT: ExpressionSpecification = ['case', BLOCKED, 'blocked', UNKNOWN, 'unknown', 'fits'];
+// A map hint only. Inferred paving can suggest a path, never satisfy a hard limit.
+const sidewalk = (side: string): ExpressionSpecification =>
+  ['in', get(side), ['literal', ['yes', 'separate', 'some_side']]];
+
+export const LIKELY: ExpressionSpecification = [
+  'all',
+  ['any', gs('fitInclineMatters'), ['>=', gs('fitMinWidth'), 0], gs('fitSurfaceMatters')],
+  ['==', get('surface'), 'paved'],
+  ['!=', get('surface_state'), 'bad'],
+  ['!=', get('incline_state'), 'bad'],
+  ['!=', get('may_be_steep'), 'yes'],
+  ['!=', get('may_be_steep'), true],
+  ['!=', get('may_be_steep'), 1],
+  ['any', ['!', ['has', 'incline']], isNumber('incline')],
+  ['any',
+    ['in', get('kind'), ['literal', ['footway', 'sidewalk', 'pedestrian', 'crossing']]],
+    sidewalk('sidewalk_left'), sidewalk('sidewalk_right'),
+  ],
+];
+
+export const FIT: ExpressionSpecification = [
+  'case', BLOCKED, 'blocked', ['!', UNKNOWN], 'fits', LIKELY, 'likely', 'unknown',
+];
 
 export const fitIs = (fit: Fit): ExpressionSpecification => ['==', FIT, fit];

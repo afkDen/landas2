@@ -26,7 +26,7 @@ const style = (theme: MapTheme, highContrast = false) =>
     layers: { fit: true, flood: false }, credits: { osm: '© OpenStreetMap', flood: 'Flood map' },
   });
 
-describe('the Habi map style', () => {
+describe('the Papel map style', () => {
   test.each(['light', 'dark', 'night'] as const)('the %s style is valid', (theme) => {
     expect(validateStyleMin(style(theme))).toEqual([]);
     expect(validateStyleMin(style(theme, true))).toEqual([]);
@@ -48,16 +48,17 @@ describe('the Habi map style', () => {
     expect(s.layers.filter((l) => 'source' in l && l.source === 'pedestrian').length).toBeLessThanOrEqual(12);
   });
 
-  test('the three states differ by width and dash as well as colour', () => {
+  test('the street states differ by width and dash as well as colour', () => {
     const layers = style('light').layers as LineLayerSpecification[];
     const byId = (id: string) => layers.find((l) => l.id === id) as LineLayerSpecification;
     expect(FIT_LAYERS.every((id) => byId(id))).toBe(true);
     expect(byId('ped-fits').paint?.['line-dasharray']).toBeUndefined();
     expect(byId('ped-blocked-line').paint?.['line-dasharray']).toEqual(['literal', [1, 1]]);
-    expect(byId('ped-unknown-line').paint?.['line-dasharray']).toEqual(['literal', [0.01, 2]]);
+    expect(byId('ped-likely').paint?.['line-dasharray']).toBeUndefined();
+    expect(byId('ped-likely').paint?.['line-width']).not.toEqual(byId('ped-fits').paint?.['line-width']);
     expect(byId('ped-blocked-bars').paint?.['line-dasharray']).toEqual(['literal', [0.25, 0.75]]);
-    // Unknown is hollow from z16: a land-coloured core inside the ash casing.
-    expect(byId('ped-unknown-core').paint?.['line-color']).toBe(paletteFromTokens('light').land);
+    // Unchecked paths blend into the base streets.
+    expect(byId('ped-unknown-core').paint?.['line-color']).toBe(paletteFromTokens('light').road);
     // Blocked core is thinner than the fit strip.
     expect(JSON.stringify(byId('ped-blocked-core').paint?.['line-width'])).not.toBe(JSON.stringify(byId('ped-fits').paint?.['line-width']));
   });

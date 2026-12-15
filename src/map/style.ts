@@ -1,5 +1,5 @@
 /**
- * The Habi map style (DESIGN.md §10): the Protomaps basemap restyled as calm context, and the LANDAS pedestrian
+ * The Papel map style (DESIGN.md §10): the Protomaps basemap restyled as calm context, and the LANDAS pedestrian
  * layer as the subject, drawn by fit for the active profile through colour, width and dash (never colour alone).
  * Built from the live design tokens (palette.ts); theme and contrast changes go through `map.setStyle(style)`, which
  * MapLibre diffs into paint-property changes, so no tiles or style are downloaded again.
@@ -48,7 +48,7 @@ export const FONT_ITALIC = 'Atkinson Hyperlegible Next Italic';
 
 /** Layer ids of the pedestrian fit layer (the legend, the tests and the "no street details" check use them). */
 export const FIT_LAYERS = [
-  'ped-unknown-line', 'ped-unknown-casing', 'ped-unknown-core', 'ped-blocked-line', 'ped-blocked-core',
+  'ped-unknown-casing', 'ped-unknown-core', 'ped-likely', 'ped-blocked-line', 'ped-blocked-core',
   'ped-blocked-bars', 'ped-fits',
 ];
 export const ROAD_LAYERS = ['road-minor', 'road-major', 'road-highway'];
@@ -72,19 +72,23 @@ function pmtiles(archiveUrl: string): string {
   return `pmtiles://${archiveUrl}/{z}/{x}/{y}`;
 }
 
-const isLine: FilterSpecification = ['==', ['geometry-type'], 'LineString'];
+const isLine: ExpressionSpecification = ['==', ['geometry-type'], 'LineString'];
 const and = (...f: ExpressionSpecification[]): FilterSpecification => ['all', ...f] as FilterSpecification;
 
 export function buildStyle(o: StyleOptions): StyleSpecification {
   const p = o.palette;
   const hc = o.highContrast;
+  const tokens = typeof document === 'undefined' ? null : getComputedStyle(document.documentElement);
+  const likely = tokens?.getPropertyValue('--likely').trim() || p.fits;
+  const lamp = tokens?.getPropertyValue('--lamp').trim() || p.luyang;
+  const night = p.theme === 'night';
   // High contrast: the basemap drops to two greys, state lines gain an ink casing and 1.5× width (DESIGN §10).
   const land = hc ? p.surface : p.land;
   const water = hc ? p.sunk : p.water;
   const park = hc ? p.surface : p.park;
   const bldg = hc ? p.surface : p.bldg;
   const road = hc ? p.sunk : p.road;
-  const casing = hc ? p.sunk : p.casing;
+  const casing = p.casing;
   const label = hc ? p.ink : p.label;
   const k = hc ? 1.5 : 1;
   const W = (mult = 1, add = 0) => zoomInterp([[14, 2], [15, 2.5], [16, 3], [18, 6], [20, 10]], k * mult, add);
@@ -116,7 +120,7 @@ export function buildStyle(o: StyleOptions): StyleSpecification {
       id: FLOOD_LAYER, type: 'fill', source: 'flood', 'source-layer': 'flood_25yr', minzoom: 13,
       layout: { visibility: o.layers.flood || o.modes?.rain ? 'visible' : 'none' },
       // DESIGN §10: the hatch rises from 25 % to 40 % in rain mode (the pattern itself carries the 40 %).
-      paint: { 'fill-pattern': `pattern-flood-${p.theme}`, 'fill-opacity': o.modes?.rain ? 1 : 0.625 },
+      paint: { 'fill-pattern': `pattern-flood-${p.theme}`, 'fill-opacity': o.modes?.rain || o.layers.flood ? (night ? 0.15 : 0.2) : 0 },
     },
     {
       id: 'buildings', type: 'fill', source: 'basemap', 'source-layer': 'buildings', minzoom: 15,
@@ -159,27 +163,33 @@ export function buildStyle(o: StyleOptions): StyleSpecification {
       paint: { 'line-color': p.ink3, 'line-width': zoomInterp([[11, 0.8], [16, 2]]), 'line-dasharray': ['literal', [3, 2]] },
     },
     // ---- pedestrian layer (≤ 12 layers) ----
-    ped('ped-hc-casing', isLine, {
-      layout: { visibility: hc && o.layers.fit ? 'visible' : 'none', 'line-join': 'round', 'line-cap': 'round' },
-      paint: { 'line-color': p.ink, 'line-width': W(1, 2) },
-    }),
-    ped('ped-lit-glow', and(['==', ['get', 'lit'], 'yes']), {
-      layout: { visibility: p.theme === 'night' && o.layers.fit ? 'visible' : 'none', 'line-cap': 'round' },
-      paint: { 'line-color': p.lit, 'line-width': W(4), 'line-blur': W(2) },
-    }),
-    // Unknown: dotted at 14–15, hollow strip (ash casing, land-coloured centre) from 16.
-    ped('ped-unknown-line', and(fitIs('unknown')), {
-      maxzoom: 16,
-      layout: { visibility: fitVis, 'line-cap': 'round', 'line-join': 'round' },
-      paint: { 'line-color': p.unknown, 'line-width': W(), 'line-dasharray': ['literal', [0.01, 2]] },
-    }),
+    // Unchecked paths use the same quiet ink as the base roads.
     ped('ped-unknown-casing', and(fitIs('unknown')), {
-      minzoom: 16,
-      paint: { 'line-color': p.unknown, 'line-width': W() },
+      paint: { 'line-color': casing, 'line-width': W(1, 1.5) },
     }),
     ped('ped-unknown-core', and(fitIs('unknown')), {
-      minzoom: 16,
-      paint: { 'line-color': land, 'line-width': W(0.45) },
+      paint: { 'line-color': road, 'line-width': W() },
+    }),
+    ped('ped-lit-glow', and(['==', ['get', 'lit'], 'yes']), {
+      layout: { visibility: night ? fitVis : 'none', 'line-cap': 'round' },
+      paint: { 'line-color': p.lit, 'line-width': W(4), 'line-blur': W(2) },
+    }),
+    ped('ped-fits-casing', and(fitIs('fits')), {
+      layout: { visibility: hc ? 'none' : fitVis, 'line-cap': 'round' },
+      paint: night
+        ? { 'line-color': p.fits, 'line-width': W(3), 'line-blur': W(2), 'line-opacity': 0.38 }
+        : { 'line-color': land, 'line-width': W(1, 4) },
+    }),
+    ped('ped-hc-casing', and(['!', fitIs('unknown')]), {
+      layout: { visibility: hc ? fitVis : 'none', 'line-join': 'round', 'line-cap': 'round' },
+      paint: { 'line-color': p.ink, 'line-width': W(1, 2) },
+    }),
+    ped('ped-lamp', and(['==', ['get', 'lit'], 'yes'], night ? isLine : ['global-state', 'fitLitMatters']), {
+      layout: { visibility: fitVis, 'line-cap': 'round' },
+      paint: { 'line-color': lamp, 'line-width': W(1.9), 'line-dasharray': ['literal', [0, 5]] },
+    }),
+    ped('ped-likely', and(fitIs('likely')), {
+      paint: { 'line-color': likely, 'line-width': zoomInterp([[14, 1], [16, 1.8], [18, 3.2], [20, 5]], k) },
     }),
     // Blocked: short dashes at 14–15; from 16 a thin core crossed by bars (the kerb-paint stripe).
     ped('ped-blocked-line', and(fitIs('blocked')), {
@@ -199,7 +209,7 @@ export function buildStyle(o: StyleOptions): StyleSpecification {
     // Fits: the widest, solid strip.
     ped('ped-fits', and(fitIs('fits')), {
       layout: { visibility: fitVis, 'line-cap': 'round', 'line-join': 'round' },
-      paint: { 'line-color': p.fits, 'line-width': W() },
+      paint: { 'line-color': p.fits, 'line-width': zoomInterp([[14, 2], [16, 3.4], [18, 6.5], [20, 10.5]], k) },
     }),
     // Reported floods (closed for every profile): an achuete-ringed area about the closure's 40 m, plus the sign.
     {
@@ -231,7 +241,7 @@ export function buildStyle(o: StyleOptions): StyleSpecification {
       paint: { 'text-color': label, ...halo },
     },
     {
-      id: 'label-poi', type: 'symbol', source: 'basemap', 'source-layer': 'pois', minzoom: 16,
+      id: 'label-poi', type: 'symbol', source: 'basemap', 'source-layer': 'pois', minzoom: 17,
       filter: ['in', ['get', 'kind'], ['literal', [
         'train_station', 'station', 'bus_stop', 'bus_station', 'hospital', 'clinic', 'doctors', 'pharmacy', 'marketplace',
         'mall', 'supermarket', 'toilets', 'townhall', 'government', 'school', 'university', 'college', 'place_of_worship',
@@ -259,7 +269,7 @@ export function buildStyle(o: StyleOptions): StyleSpecification {
 
   return {
     version: 8,
-    name: `LANDAS Habi ${p.theme}${hc ? ' high contrast' : ''}`,
+    name: `LANDAS Papel ${p.theme}${hc ? ' high contrast' : ''}`,
     glyphs: `${o.assetBase}/glyphs/{fontstack}/{range}.pbf`,
     sprite: `${o.assetBase}/sprites/landas`,
     state: Object.fromEntries(Object.entries(DEFAULT_FIT_STATE).map(([key, v]) => [key, { default: v }])),
