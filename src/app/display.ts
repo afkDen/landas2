@@ -43,15 +43,27 @@ function fromAddress(base: Display): Display {
 let current: Display = typeof window === 'undefined' ? DEFAULT : fromAddress(stored());
 let systemDark = typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches === true;
 
-export function resolveTheme(d: Display, dark = systemDark): ResolvedTheme {
-  if (d.theme === 'auto') return dark ? 'dark' : 'light';
+/** Night mode is on (src/modes): "Automatic" then shows Low glare, the night display (DESIGN.md §2). */
+let autoNight = false;
+
+export function resolveTheme(d: Display, dark = systemDark, night = autoNight): ResolvedTheme {
+  if (d.theme === 'auto') return night ? 'night' : dark ? 'dark' : 'light';
   return d.theme;
+}
+
+/** Called by the modes when night mode turns on or off; only the "Automatic" theme follows it. */
+export function setAutoNight(on: boolean): void {
+  if (on === autoNight) return;
+  autoNight = on;
+  current = { ...current };
+  if (typeof document !== 'undefined') applyDisplay(current);
+  listeners.forEach((l) => l());
 }
 
 /** Puts the theme on <html> (tokens.css reads data-theme) and the browser chrome colour. */
 export function applyDisplay(d: Display = current): void {
   const root = document.documentElement;
-  root.dataset.theme = d.theme;
+  root.dataset.theme = d.theme === 'auto' && autoNight ? 'night' : d.theme;
   if (d.highContrast) root.dataset.contrast = 'high';
   else delete root.dataset.contrast;
   const ground = getComputedStyle(root).getPropertyValue('--ground').trim();

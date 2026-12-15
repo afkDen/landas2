@@ -14,6 +14,7 @@ import type {
 import type { MapArchives } from './archives';
 import { DEFAULT_FIT_STATE, fitIs } from './fit';
 import type { MapPalette } from './palette';
+import { placeLayers } from '../places/map-style';
 
 export interface StyleOptions {
   palette: MapPalette;
@@ -22,9 +23,24 @@ export interface StyleOptions {
   archives: Pick<MapArchives, 'basemap' | 'pedestrian' | 'flood'>;
   /** Absolute origin for /glyphs and /sprites. */
   assetBase: string;
-  layers: { fit: boolean; flood: boolean };
+  /** rest / transit: the rest-stop and stops-and-stations layers (src/places/map-layers.ts fills their sources). */
+  layers: { fit: boolean; flood: boolean; rest?: boolean; transit?: boolean };
   credits: { osm: string; flood: string };
+  /**
+   * Night, rain and flood modes (src/modes). Rain shows the flood-susceptibility hatch (modelled) more strongly and
+   * turns it on; reported floods are drawn as closed areas with the flooding sign.
+   */
+  modes?: MapModes;
 }
+
+export interface MapModes {
+  rain: boolean;
+  /** Active reported floods, [lon, lat]. */
+  floods: Array<[number, number]>;
+}
+
+/** Layer ids of the reported-flood marks (tests and evidence wait on them). */
+export const REPORTED_FLOOD_LAYERS = ['flood-report-area', 'flood-report-sign'];
 
 export const FONT_REGULAR = 'Atkinson Hyperlegible Next Regular';
 export const FONT_SEMIBOLD = 'Atkinson Hyperlegible Next SemiBold';
@@ -98,8 +114,9 @@ export function buildStyle(o: StyleOptions): StyleSpecification {
     { id: 'water', type: 'fill', source: 'basemap', 'source-layer': 'water', filter: ['==', ['geometry-type'], 'Polygon'], paint: { 'fill-color': water } },
     {
       id: FLOOD_LAYER, type: 'fill', source: 'flood', 'source-layer': 'flood_25yr', minzoom: 13,
-      layout: { visibility: o.layers.flood ? 'visible' : 'none' },
-      paint: { 'fill-pattern': `pattern-flood-${p.theme}` },
+      layout: { visibility: o.layers.flood || o.modes?.rain ? 'visible' : 'none' },
+      // DESIGN §10: the hatch rises from 25 % to 40 % in rain mode (the pattern itself carries the 40 %).
+      paint: { 'fill-pattern': `pattern-flood-${p.theme}`, 'fill-opacity': o.modes?.rain ? 1 : 0.625 },
     },
     {
       id: 'buildings', type: 'fill', source: 'basemap', 'source-layer': 'buildings', minzoom: 15,
@@ -184,6 +201,19 @@ export function buildStyle(o: StyleOptions): StyleSpecification {
       layout: { visibility: fitVis, 'line-cap': 'round', 'line-join': 'round' },
       paint: { 'line-color': p.fits, 'line-width': W() },
     }),
+    // Reported floods (closed for every profile): an achuete-ringed area about the closure's 40 m, plus the sign.
+    {
+      id: 'flood-report-area', type: 'circle', source: 'reported-floods', minzoom: 12,
+      paint: {
+        'circle-color': p.blocked, 'circle-opacity': 0.16, 'circle-stroke-color': p.blocked, 'circle-stroke-width': 2,
+        'circle-radius': ['interpolate', ['exponential', 2], ['zoom'], 12, 1.1, 20, 277], // 40 m at 14.6° N
+      },
+    },
+    {
+      id: 'flood-report-sign', type: 'symbol', source: 'reported-floods', minzoom: 12,
+      layout: { 'icon-image': 'hazard-flooding', 'icon-allow-overlap': true, 'icon-ignore-placement': true, 'icon-size': zoomInterp([[12, 0.8], [16, 1]]) },
+    },
+    ...placeLayers(o, p),
     // ---- labels ----
     {
       id: 'label-water', type: 'symbol', source: 'basemap', 'source-layer': 'water', minzoom: 5,
@@ -247,6 +277,15 @@ export function buildStyle(o: StyleOptions): StyleSpecification {
         bounds: [118.2992, 5.9101, 125.7456, 16.4443], attribution: o.credits.flood,
       },
       me: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
+      'places-stops': { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
+      'places-stations': { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
+      'reported-floods': {
+        type: 'geojson',
+        data: {
+          type: 'FeatureCollection',
+          features: (o.modes?.floods ?? []).map((c) => ({ type: 'Feature' as const, properties: {}, geometry: { type: 'Point' as const, coordinates: c } })),
+        },
+      },
     },
     layers,
   };

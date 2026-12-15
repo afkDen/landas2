@@ -25,7 +25,9 @@ export type BaseProfileId = 'wheelchair' | 'cane_senior' | 'blind_low_vision' | 
 /** One attribute the engine checks against a profile. */
 export type CheckId =
   | 'steps' | 'incline' | 'width' | 'kerb' | 'surface' | 'crossing' | 'barrier' | 'access' | 'lit' | 'road'
-  | 'wheelchair_tag' | 'avoided';
+  | 'wheelchair_tag' | 'avoided'
+  /** Modes (src/modes): covered in rain, a pass-through venue's opening hours, a reported flood. */
+  | 'covered' | 'hours' | 'flood';
 
 /** Three states relative to the active profile (ARCHITECTURE §4.2). */
 export type CheckState = 'ok' | 'bad' | 'unknown';
@@ -71,6 +73,13 @@ export interface Preferences {
   roughSurface: number;
   /** Profile cares about curbs at corners even without a limit (counts unknown curbs). */
   caresAboutKerbs: boolean;
+  /** Rain mode (src/modes): prefer covered paths and indoor pass-throughs; underpasses cost more. Set by applyModes. */
+  rain?: boolean;
+  /**
+   * Local time of the walk (Monday = 0, minutes since midnight, rounded to 15 min), set by applyModes. When set, a
+   * way with readable opening hours that is closed then is blocked, and an open one is a known fit.
+   */
+  hoursAt?: { day: number; minute: number } | null;
 }
 
 export interface Profile {
@@ -100,7 +109,12 @@ export type AvoidOverride =
   | { type: 'street'; way: number }
   | { type: 'segment'; way: number; seq: number }
   /** A crossing or corner: the point's position in 1e-7 degrees (stable across builds while the node does not move). */
-  | { type: 'point'; x: number; y: number };
+  | { type: 'point'; x: number; y: number }
+  /**
+   * Not the walker's choice: an area the modes close for everyone (an active reported flood, SPEC AC9). Every part of
+   * a street within `radiusM` of the point (1e-7 degrees) is excluded for every profile. Built by src/modes.
+   */
+  | { type: 'closure'; cause: 'flood'; x: number; y: number; radiusM: number };
 
 export interface Reason {
   key: MessageKey;

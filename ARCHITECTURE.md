@@ -57,7 +57,7 @@ web app for screen-off guidance.
 | Files | Vercel Blob: `landas2-photos` (public, approved photos only) and `landas2-private` (uploads awaiting moderation) | Already created in `sin1`; private until a moderator approves |
 | Push | Web Push with VAPID (`web-push` 4) | Free, no provider account; Hatid overdue/arrival notices |
 | Scheduled server work | Vercel Workflow (`workflow` 5, durable `sleep` until a Hatid deadline) + a 10-minute GitHub Actions sweep as a safety net | Vercel Hobby cron is daily only |
-| Weather | Open-Meteo, called only from `/api/weather` on a coarse 0.1° grid, cached 15 min | Users' positions never reach a third party; per-IP limits not hit |
+| Weather | Open-Meteo, called only from `/api/weather` on a coarse 0.1° grid, cached 15 min per cell (stale up to 3 h on failure), shared budget of 8,000 upstream calls a day; moderator/LGU overrides in `weather_overrides` | Users' positions never reach a third party; per-IP limits not hit |
 | Photo privacy | Client-side: canvas re-encode (drops EXIF/GPS), MediaPipe Tasks Vision 1.4 face detector, manual blur brush required before upload | Nothing un-blurred ever leaves the phone |
 | Tests | Vitest 5 (units, router golden tests), Playwright 1.66 + `@axe-core/playwright` 4.14 (phone 390×844 + desktop 1440×900 projects), Lighthouse CI 0.17, pytest for the pipeline; `tsx` 4.23 runs the `db:*` scripts and the local API server | Every AC is checked in a real browser at both sizes with saved evidence |
 | CI/CD | GitHub Actions: CI → Vercel prebuilt deploys (already live); data pipeline → Pages; APK → GitHub Releases | All free on a public repo |
@@ -83,7 +83,8 @@ src/
   guidance/     navigation state machine, position filter, speed model, prompt planner (English, from message files), voice ladder, earcons,
                 haptic rhythms, pocket view, off-route + hazard reroute, arrival + post-trip questions
   offline/      area catalogue, size preview, download manager (OPFS), storage manager, low-data mode, sync queue
-  modes/        night (sunrise/sunset), rain (weather + overrides), flood layer, pass-through venue hours
+  modes/        night (sunrise/sunset, NOAA), rain (weather + overrides), reported floods as closures, pass-through venue hours;
+                store.ts (clock, map place, /api/weather answer, walker switches), ModeStatus.tsx (status chips, More info, switches)
   reports/      quick pin, full report, photo pipeline (EXIF strip, face detect, blur brush), lifecycle, votes, my reports
   places/       place pages, stations (LRT-1, LRT-2, MRT-3), facility status, venue manager, rest stops and stops
   hatid/        AES-GCM crypto, share/revoke, walker publisher, public viewer, push opt-in
@@ -102,7 +103,7 @@ docs/           BRIEF, RESEARCH, DECISIONS, CAPABILITIES, DESIGN refs, evidence/
 ```
 
 Route map (React Router, lazy): `/` map home · `/search` · `/plan` · `/go` (navigate) · `/report/new`, `/report/:id`,
-`/me/reports` · `/place/:id`, `/station/:id` · `/hatid/new`, `/h/:id` (public viewer, no account) · `/offline` ·
+`/me/reports` · `/place/:id`, `/station/:id` · `/hatid/new`, `/h/:id` (public viewer, no account) · `/offline`, `/offline/new` ·
 `/profiles`, `/settings` · `/signin`, `/signin/recovery`, `/account` · `/community`, `/mapathon/:id`, `/audit/:taskId` · `/console/*` (role-gated) ·
 `/about/coverage`, `/about/data`, `/privacy`, `/safety`. Public trust pages are prerendered at build for SEO.
 
@@ -211,6 +212,20 @@ reachable point and `hopefulWouldWork`. All walker text is a message key from `m
   `aria-activedescendant`, Arrow keys, Enter, Escape (first closes the list, then clears the field), a polite count
   announcement after a pause in typing, and recent places in localStorage `landas:search:recent`.
 
+**Offline (`src/offline`, service worker `src/sw.ts`):** an area download is planned, then stored, then served.
+- `planArea(choice)` (`plan.ts`, `pmtiles-plan.ts`) walks the national archives' PMTiles directories by Range reads and lists
+  the exact byte ranges the map reads for the box (header and root, metadata, leaf directories, tiles), joined into blocks;
+  plus graph tiles (box + about 2 km), search shards and `coverage.json`. Its `bytes` is the size shown before downloading.
+- `downloadArea(plan)` (`download.ts`) writes blocks to OPFS `landas-areas/<area>-<time>/<layer>-<n>.bin`, whole files to
+  `landas-data/<path relative to the data root>` (the seam `readDataFile` reads), then the record to IndexedDB
+  `landas-offline.areas` (`db.ts`). `removeArea(id)` deletes blocks and the files no other area lists.
+- The service worker answers archive Range reads from saved blocks (206), whole data files from OPFS, and `latest.json`
+  without signal with the newest saved area's copy (`serve.ts`); map, router and search read the same URLs as online.
+- Reports made without signal wait in the IndexedDB outbox (`outbox.ts`, `client_id` per report) and are sent by the page on
+  start, on `online` and after each pin (`src/app/offline/OfflineStatus.tsx`); low-data mode is `low-data.ts`.
+- Screens: `/offline` (saved areas, remove, "Test without signal", low-data switch), `/offline/new` (city, barangay or a box
+  drawn on the map, size, progress), `/report/new` (the one-tap pin, `QuickPin.tsx`).
+
 **Guidance engine:** event-driven state machine (`idle → previewing → navigating ⇄ rerouting → arrived`), input =
 position fixes (web Geolocation or the Capacitor plugin through `platform/`), output = prompts (text, voice, earcon,
 haptic pattern) timed by measured speed.
@@ -219,7 +234,7 @@ haptic pattern) timed by measured speed.
 `auth/register|login|reauth|passkeys/{options,verify}`, `auth/recovery`, `auth/recovery-codes`, `auth/logout`, `auth/logout-all`, `auth/native/{code,token}`, `me` (GET, DELETE), `me/export`, `cron/retention`, `reports` (list by bbox, create, get), `reports/:id/votes`,
 `photos` (upload URL → private Blob; moderation approve/reject), `checks` (post-trip), `stations` + `facilities`,
 `venues`, `mapathons` + `audit-tasks` + `audits`, `hatid` (create, `PUT /:id/pos` ciphertext, `GET /:id` viewer poll,
-`POST /:id/push`, `POST /:id/heartbeat`, `DELETE /:id`), `weather?cell=`, `console/heatmap|repairs|export.csv|export.pdf`,
+`POST /:id/push`, `POST /:id/heartbeat`, `DELETE /:id`), `weather?cell=` + `weather/overrides` (POST/GET, `DELETE /:id`; moderator or LGU officer in scope, fresh passkey; server/weather), `console/heatmap|repairs|export.csv|export.pdf`,
 `moderation/queue`, `admin/roles|jurisdictions|audit-log`. Errors use RFC 9457 problem+json with a plain `detail`
 from `messages/en.json` and a stable `code`. Built in account: all of `/api/*` is one Vercel Function
 (`api/[...path].ts`) routing through `server/http/router.ts`, where every route declares its policy, body schema and
@@ -326,7 +341,8 @@ Vercel Production ↔ Neon `production`, Preview ↔ Neon `preview`, local dev �
 `AUTH_SECRET`, `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY`, `HATID_SIGNING_SECRET`, `CRON_SECRET` — generated during review
 or the backend task straight into Vercel env. Public config: `VITE_DATA_BASE_URL` (Pages data root). Server config (not secret): `APP_ORIGINS`, the comma-separated
 origins allowed to make state-changing calls and to be the passkey origin (the deployment's own Vercel URLs are added
-automatically).
+automatically); `OPEN_METEO_URL` (optional, the forecast endpoint; default the public one); `WEATHER_UPSTREAM` (`fixture` answers
+"dry" without calling the weather service; the local server sets it unless `live`).
 
 ## 10. Testing and evidence
 

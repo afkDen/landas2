@@ -4,6 +4,7 @@
  * search. Cached on the tile object (dropped with the tile by the LRU).
  */
 import { assessEdge, assessNode, type Assessment } from './cost';
+import { M_PER_E7, projectOnPolyline } from './geo';
 import { profileKey } from './profiles';
 import { TOUCH_PEDESTRIAN, TOUCH_ROAD, type LoadedTile } from './tiles';
 import type { AvoidOverride, Profile } from './types';
@@ -13,6 +14,8 @@ export const OPEN = 0;
 export const BLOCKED = 1;
 export const BLOCKED_UNKNOWN = 2;
 export const AVOIDED = 3;
+/** Closed for everyone by a mode (an active reported flood). */
+export const CLOSED = 4;
 
 export interface CostTables {
   attrAssess: Assessment[];
@@ -28,7 +31,8 @@ export interface CostTables {
 const cache = new WeakMap<LoadedTile, Map<string, CostTables>>();
 
 export function avoidKey(avoid: AvoidOverride[]): string {
-  return avoid.map((a) => (a.type === 'street' ? `s${a.way}` : a.type === 'segment' ? `g${a.way}:${a.seq}` : `p${a.x},${a.y}`)).sort().join(',');
+  return avoid.map((a) => (a.type === 'street' ? `s${a.way}` : a.type === 'segment' ? `g${a.way}:${a.seq}`
+    : a.type === 'closure' ? `c${a.x},${a.y},${a.radiusM}` : `p${a.x},${a.y}`)).sort().join(',');
 }
 
 export function isCorner(t: LoadedTile, local: number): boolean {
@@ -60,9 +64,11 @@ function build(t: LoadedTile, p: Profile, avoid: AvoidOverride[]): CostTables {
   const streets = new Set<number>();
   const segments = new Set<string>();
   const points = new Set<string>();
+  const closures: Array<{ x: number; y: number; radiusM: number }> = [];
   for (const a of avoid) {
     if (a.type === 'street') streets.add(a.way);
     else if (a.type === 'segment') segments.add(`${a.way}:${a.seq}`);
+    else if (a.type === 'closure') closures.push(a);
     else points.add(`${a.x},${a.y}`);
   }
   const m = g.edgeFrom.length;
@@ -72,6 +78,7 @@ function build(t: LoadedTile, p: Profile, avoid: AvoidOverride[]): CostTables {
     if (as.blocked) edgeBlocked[e] = as.blockedByUnknown ? BLOCKED_UNKNOWN : BLOCKED;
     const way = g.edgeWay[e] as number;
     if (streets.has(way) || (segments.size && segments.has(`${way}:${g.edgeSeq[e]}`))) edgeBlocked[e] = AVOIDED;
+    if (closures.length && nearClosure(t, e, closures)) edgeBlocked[e] = CLOSED;
   }
   const n = g.nodeX.length;
   const nodeBlocked = new Uint8Array(n);
@@ -95,4 +102,29 @@ function build(t: LoadedTile, p: Profile, avoid: AvoidOverride[]): CostTables {
     if (points.size && points.has(`${g.nodeX[i]},${g.nodeY[i]}`)) nodeBlocked[i] = AVOIDED;
   }
   return { attrAssess, attrFactor, attrAdd, edgeBlocked, nodeBlocked, nodeAdd, nodeAssess };
+}
+
+/** Is any part of edge e within a closure's radius? A cheap box test first, then the distance to the polyline. */
+function nearClosure(t: LoadedTile, e: number, closures: Array<{ x: number; y: number; radiusM: number }>): boolean {
+  const g = t.g;
+  const f = g.edgeFrom[e] as number, to = g.edgeTo[e] as number;
+  const pts = [g.nodeX[f] as number, g.nodeY[f] as number];
+  for (let k = g.edgeShapeStart[e] as number; k < (g.edgeShapeStart[e + 1] as number); k++) pts.push(g.shapeX[k] as number, g.shapeY[k] as number);
+  pts.push(g.nodeX[to] as number, g.nodeY[to] as number);
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  for (let i = 0; i < pts.length; i += 2) {
+    const x = pts[i] as number, y = pts[i + 1] as number;
+    if (x < minX) minX = x;
+    if (x > maxX) maxX = x;
+    if (y < minY) minY = y;
+    if (y > maxY) maxY = y;
+  }
+  for (const c of closures) {
+    // Longitude degrees are shorter than latitude degrees away from the equator; at Philippine latitudes the
+    // factor is above 0.95, so dividing by M_PER_E7 alone keeps the box generous.
+    const r = c.radiusM / M_PER_E7 / 0.9;
+    if (c.x < minX - r || c.x > maxX + r || c.y < minY - r || c.y > maxY + r) continue;
+    if (projectOnPolyline(c.x, c.y, pts).dist <= c.radiusM) return true;
+  }
+  return false;
 }

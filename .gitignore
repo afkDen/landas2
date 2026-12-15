@@ -43,3 +43,10 @@ src/i18n/paraglide/
 
 project.inlang/cache/
 dist-*/
+
+# added by sync-app
+playwright-report-*/
+test-results-*/
+.pytest_cache/
+*.blend1
+*.blend2

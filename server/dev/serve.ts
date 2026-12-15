@@ -26,6 +26,9 @@ if (existsSync('.env.local')) process.loadEnvFile('.env.local');
 const portArg = process.argv.indexOf('--port');
 const port = Number(portArg > -1 ? process.argv[portArg + 1] : (process.env.SERVE_PORT ?? 4173));
 process.env.APP_ORIGINS ??= `http://localhost:${port},http://127.0.0.1:${port}`;
+// Local trials and e2e runs never call the weather service: /api/weather answers "dry" from a fixture.
+// Set WEATHER_UPSTREAM=live to try the real service locally.
+if (process.env.WEATHER_UPSTREAM !== 'live') process.env.WEATHER_UPSTREAM = 'fixture';
 
 const root = resolve(process.env.E2E_DIST ?? 'dist');
 type HeaderRule = { source: string; headers: { key: string; value: string }[] };

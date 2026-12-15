@@ -5,8 +5,13 @@ import { useActiveProfile } from '../app/active-profile';
 import { useDisplay } from '../app/display';
 import { m } from '../i18n';
 import { formatLongDate } from '../i18n/format';
+import { isLowData } from '../offline/low-data';
+import { ModeStatus, ModeSwitches } from '../modes/ModeStatus';
+import { applyModes } from '../modes/modes';
+import { setModePlace, useModes } from '../modes/store';
 import type { BaseProfileId } from '../routing/types';
 import { Icon } from '../ui/Icon';
+import { pickState, placePath } from '../places/links';
 import { COVERAGE_MIN_ZOOM, type CoverageArea, type CoverageIndex, areaAt, loadCoverage } from './coverage';
 import { type MapArchives, resolveArchives } from './archives';
 import { assetBaseUrl, dataBaseUrl } from './data-url';
@@ -82,10 +87,13 @@ export function Component() {
   const navigate = useNavigate();
   const display = useDisplay();
   const profile = useActiveProfile();
-  const fitState = useMemo(() => fitStateFor(profile), [profile]);
+  // Night, rain and flood modes: night shows lit streets, rain the flood areas, and reported floods as closed.
+  const modes = useModes();
+  const fitState = useMemo(() => fitStateFor(applyModes(profile, modes, new Date())), [profile, modes]);
+  const mapModes = useMemo(() => ({ rain: modes.rain.on, floods: modes.floods.map((f): [number, number] => [f.lon, f.lat]) }), [modes]);
   const dataBase = useMemo(() => dataBaseUrl(), []);
   const assetBase = useMemo(() => assetBaseUrl(), []);
-  const [layers, setLayers] = useState({ fit: true, flood: false });
+  const [layers, setLayers] = useState({ fit: true, flood: false, rest: true, transit: true });
   const [view, setView] = useState<MapViewState | null>(null);
   const [coverage, setCoverage] = useState<CoverageIndex | null>(null);
   const [moreOpen, setMoreOpen] = useState(false);
@@ -97,7 +105,8 @@ export function Component() {
   const [attempt, setAttempt] = useState(0);
   const [startView] = useState(() => parseMapHash(window.location.hash));
   /** The live map is wanted: seen before, a place in the address, or the walker reached for the preview. */
-  const [mapWanted, setMapWanted] = useState(() => startView !== null || mapSeen());
+  // Low-data mode keeps the still preview until the walker reaches for the map, even on a return visit.
+  const [mapWanted, setMapWanted] = useState(() => startView !== null || (mapSeen() && !isLowData()));
   /** The walker reached for the preview, so a visible "Loading the map" is owed while it comes. */
   const [reached, setReached] = useState(false);
   const previewRef = useRef<HTMLDivElement>(null);
@@ -229,6 +238,8 @@ export function Component() {
   const onView = useCallback((v: MapViewState) => {
     rememberMapSeen();
     setView(v);
+    // The modes' clock and weather follow the place on screen once it is close enough to name a town.
+    if (v.zoom >= 10) setModePlace(v.lat, v.lon);
   }, []);
 
   const zoomBy = (d: number) => {
@@ -243,6 +254,11 @@ export function Component() {
   else if (reached && archives === undefined) notice = m.map_loading();
   else if (view?.streetDetail === 'missing' && layers.fit) notice = m.map_no_detail_body();
   else if (view && layers.fit && view.zoom >= 11 && view.zoom < 14) notice = m.map_zoom_streets_hint();
+  else if (!mapWanted && isLowData()) notice = m.offline_lowdata_on_note();
+
+  // Rain mode turns the flood areas on, so the legend explains them; reported floods get their own line.
+  const floodLegend = layers.flood || modes.rain.on;
+  const reportedLegend = modes.floods.length > 0;
 
   const badgeText = area
     ? { well: m.map_checked_badge_well, partly: m.map_checked_badge_partly, not: m.map_checked_badge_not }[area.level]({ placeName: area.name })
@@ -260,7 +276,7 @@ export function Component() {
           <span>{m.map_search_button()}</span>
         </Link>
         <div className="panel-legend">
-          <Legend flood={layers.flood} />
+          <Legend flood={floodLegend} reported={reportedLegend} />
         </div>
       </section>
 
@@ -279,6 +295,8 @@ export function Component() {
               onView={onView}
               onLoadError={() => setLoadError(true)}
               onMap={onMap}
+              onPlace={(pick) => void navigate(placePath(pick), { state: pickState(pick) })}
+              modes={mapModes}
             />
           </Suspense>
         )}
@@ -314,6 +332,13 @@ export function Component() {
               </button>
             )}
           </div>
+          <ModeStatus
+            hidePanel={moreOpen}
+            onOpen={() => {
+              setMoreOpen(false);
+              setLayersOpen(false);
+            }}
+          />
           {area && moreOpen && coverage && (
             <section id={moreId} className="card more-card" role="region" aria-label={m.app_icon_info_aria()} data-disclosure="more">
               <div className="card-head">
@@ -342,7 +367,7 @@ export function Component() {
           )}
           {legendOpen && !moreOpen && (
             <div className="card legend-card phone-only">
-              <Legend flood={layers.flood} />
+              <Legend flood={floodLegend} reported={reportedLegend} />
               <button type="button" className="btn btn-quiet" onClick={dismissLegend}>
                 {m.map_legend_dismiss_button()}
               </button>
@@ -395,7 +420,22 @@ export function Component() {
               <Icon name="layer-flood-areas" />
               <span>{m.map_layer_flood_label()}</span>
             </label>
-            <Legend flood={layers.flood} />
+            <label className="toggle">
+              <input type="checkbox" checked={layers.rest} onChange={(e) => setLayers((l) => ({ ...l, rest: e.target.checked }))} />
+              <Icon name="bench" />
+              <span>{m.place_layer_rest_label()}</span>
+            </label>
+            <label className="toggle">
+              <input type="checkbox" checked={layers.transit} onChange={(e) => setLayers((l) => ({ ...l, transit: e.target.checked }))} />
+              <Icon name="station" />
+              <span>{m.place_layer_transit_label()}</span>
+            </label>
+            <ModeSwitches />
+            <Legend flood={floodLegend} reported={reportedLegend} />
+            <Link to="/offline" className="btn btn-quiet layers-offline">
+              <Icon name="download" />
+              {m.offline_title()}
+            </Link>
           </section>
         )}
 

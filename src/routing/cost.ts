@@ -15,7 +15,9 @@
 import {
   Access, Barrier, Crossing, EdgeKind, INCLINE_DOWN, INCLINE_UNKNOWN, INCLINE_UP, INCLINE_YES, KERB_HEIGHT_UNKNOWN,
   Kerb, Lit, NodeKind, Sidewalk, Smoothness, Surface, Tri, Wheelchair, provenanceOf, type AttrRecord,
+  Covered, Structure,
 } from './graph-format';
+import { isOpenAt } from '../modes/opening-hours';
 import type { CheckId, Issue, Profile } from './types';
 
 export interface Assessment {
@@ -179,6 +181,32 @@ function litCheck(b: Builder, a: AttrRecord, p: Profile) {
   b.ok('lit');
 }
 
+/** Rain mode: uncovered ground costs more per metre, so covered walkways and indoor pass-throughs win when close. */
+const RAIN_OPEN = 0.5;
+const RAIN_PARTIAL = 0.25;
+/** Underpasses are where water collects first (a road-structure fact, not a forecast). */
+const RAIN_UNDERPASS = 0.8;
+
+function rainCheck(b: Builder, a: AttrRecord, p: Profile) {
+  if (!p.prefs.rain) return;
+  if (a.structure === Structure.tunnel) {
+    b.factor += RAIN_UNDERPASS;
+    return;
+  }
+  if (a.covered === Covered.yes || a.structure === Structure.indoor) return b.ok('covered');
+  b.factor += a.covered === Covered.partial ? RAIN_PARTIAL : RAIN_OPEN;
+}
+
+/** Opening hours of a pass-through (a mall or station passage): closed at the walk's time blocks it for everyone. */
+function hoursCheck(b: Builder, a: AttrRecord, p: Profile) {
+  const at = p.prefs.hoursAt;
+  if (!at || a.openingHours === null) return;
+  const open = provenanceOf(a.provenance, 'openingHours') !== 0 ? null : isOpenAt(a.openingHours, at);
+  if (open === true) return b.ok('hours');
+  if (open === false) return b.bad('hours');
+  b.unknown('hours', { lengthCost: p.prefs.night ? 0.1 : 0, quiet: true });
+}
+
 function roadCost(b: Builder, a: AttrRecord, p: Profile) {
   if (!isRoad(a.kind)) return;
   const base = ROAD_FACTOR[a.kind] ?? 0;
@@ -220,6 +248,8 @@ export function assessEdge(a: AttrRecord, p: Profile): Assessment {
   widthCheck(b, a, p);
   surfaceCheck(b, a, p);
   litCheck(b, a, p);
+  rainCheck(b, a, p);
+  hoursCheck(b, a, p);
   roadCost(b, a, p);
   if (a.kind === EdgeKind.crossing && a.crossing === Crossing.prohibited) b.bad('crossing');
   if (a.wheelchair === Wheelchair.no && p.base === 'wheelchair') b.bad('wheelchair_tag');

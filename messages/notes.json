@@ -1,5 +1,71 @@
 {
   "$schema": "Translator notes for messages/en.json (docs/VOICE.md §13.7). Not read by Paraglide. Each entry: note, optional spoken, maxWords, sample (placeholder values used by tests/unit/plain-language.test.ts).",
+  "place_more_checked_body": {
+    "note": "More info on a place page. The date of the map details.",
+    "sample": {
+      "date": "12 December 2026"
+    }
+  },
+  "place_route_summary": {
+    "note": "Walk preview on a place page: walking time and distance, both formatted.",
+    "sample": {
+      "walkTime": "8 min",
+      "distance": "650 m"
+    }
+  },
+  "place_route_sketch_aria": {
+    "note": "Screen-reader name of the small drawing of the walk.",
+    "sample": {
+      "placeName": "Pedro Gil Station"
+    }
+  },
+  "station_line_city": {
+    "note": "Under the station name: the line (LRT-1, LRT-2, MRT-3) and the city.",
+    "sample": {
+      "lineName": "MRT-3",
+      "cityName": "Quezon City"
+    }
+  },
+  "station_headline_closed": {
+    "note": "Station headline during planned repairs (docs/VOICE.md 7.3).",
+    "sample": {
+      "date": "20 December"
+    }
+  },
+  "station_status_closed": {
+    "note": "Status of one elevator or escalator during planned repairs.",
+    "sample": {
+      "date": "20 December"
+    }
+  },
+  "station_more_checked_body": {
+    "note": "More info: when the station facts were last checked against sources.",
+    "sample": {
+      "date": "14 December 2026"
+    }
+  },
+  "station_more_report_walker": {
+    "note": "More info: when a walker last said if it works.",
+    "sample": {
+      "facilityName": "Elevator",
+      "when": "today at 8:10 am"
+    }
+  },
+  "station_more_report_staff": {
+    "note": "More info: when station staff last said if it works.",
+    "sample": {
+      "facilityName": "Elevator",
+      "when": "today at 8:10 am"
+    }
+  },
+  "station_more_repair_planned": {
+    "note": "More info: repairs that have not started yet.",
+    "sample": {
+      "facilityName": "Elevator",
+      "fromDate": "20 December",
+      "untilDate": "22 December"
+    }
+  },
   "app_error_read_only": {
     "note": "Shown when the service is paused. Hatid is a brand name: keep it, with its gloss.",
     "sample": {}
@@ -11,6 +77,87 @@
   "settings_account_delete_body": {
     "note": "Account screen, before deleting. Hatid is a brand name: keep it.",
     "sample": {}
+  },
+  "offline_size_mb": {
+    "note": "A download size in megabytes. {size} is a number like 4.2.",
+    "sample": {
+      "size": "4.2"
+    }
+  },
+  "offline_size_gb": {
+    "note": "A download size in gigabytes.",
+    "sample": {
+      "size": "1.2"
+    }
+  },
+  "offline_area_old_body": {
+    "note": "A downloaded area older than 30 days.",
+    "sample": {
+      "placeName": "Ermita"
+    }
+  },
+  "offline_area_more_saved": {
+    "note": "Inside More info for a downloaded area. {date} is a long date.",
+    "sample": {
+      "date": "14 December 2026"
+    }
+  },
+  "offline_area_remove_confirm_title": {
+    "note": "Dialog title before removing a downloaded area.",
+    "sample": {
+      "placeName": "Ermita"
+    }
+  },
+  "offline_space_used": {
+    "note": "Space all downloaded areas take. {size} is formatted, like 12 MB.",
+    "sample": {
+      "size": "12 MB"
+    }
+  },
+  "offline_outbox_waiting": {
+    "note": "Reports made without signal that are still waiting.",
+    "sample": {
+      "count": 2
+    }
+  },
+  "offline_outbox_sent": {
+    "note": "One quiet line when queued reports were sent after the phone came back online.",
+    "sample": {
+      "count": 2
+    }
+  },
+  "offline_new_barangay_area": {
+    "note": "Name of an area chosen by barangay.",
+    "sample": {
+      "placeName": "Ermita"
+    }
+  },
+  "offline_confirm_checking": {
+    "note": "While the size is worked out before a download.",
+    "sample": {
+      "placeName": "Makati"
+    }
+  },
+  "offline_confirm_size": {
+    "note": "The size shown before a download.",
+    "sample": {
+      "placeName": "Makati",
+      "size": "6.6 MB"
+    }
+  },
+  "offline_progress": {
+    "note": "Download progress. Never a percentage.",
+    "sample": {
+      "placeName": "Makati",
+      "done": "2.1",
+      "total": "6.6 MB"
+    }
+  },
+  "offline_done": {
+    "note": "When a download is finished.",
+    "sample": {
+      "placeName": "Makati"
+    }
   },
   "app_icon_profile_ligtas_night_aria": {
     "note": "Screen-reader name of the Ligtas profile icon. Ligtas is a brand name.",
@@ -116,6 +263,18 @@
       "streetName": "Mabini Street"
     }
   },
+  "plan_no_route_block_flood_named": {
+    "note": "One barrier in the 'No route fits your limits' list: walkers reported a flood there. 'streetName' is a street name from the map.",
+    "sample": {
+      "streetName": "Mabini Street"
+    }
+  },
+  "plan_no_route_block_venue_closed_named": {
+    "note": "One barrier in the 'No route fits your limits' list: a mall or station passage that is closed at the walk's time. 'streetName' is a street name from the map.",
+    "sample": {
+      "streetName": "Mabini Street"
+    }
+  },
   "plan_no_route_block_closed_named": {
     "note": "One barrier in the 'No route fits your limits' list. 'streetName' is a street name from the map.",
     "sample": {
@@ -213,6 +372,51 @@
   "app_credit_flood": {
     "note": "Credit shown when the flood layer is on. Do not translate the name.",
     "sample": {}
+  },
+  "app_credit_weather": {
+    "note": "Credit next to rain mode details and on the data page. Required by the weather data licence (CC BY 4.0). Do not translate the name.",
+    "sample": {}
+  },
+  "mode_switch_night": {
+    "note": "Switch in the map layers card. Ligtas is a brand name (night walking): keep it, with its gloss.",
+    "sample": {}
+  },
+  "mode_night_chip": {
+    "note": "Status chip on the map while night mode is on. Ligtas is a brand name: keep it, with its gloss.",
+    "sample": {}
+  },
+  "mode_night_chip_you": {
+    "note": "Status chip on the map when the walker switched night mode on. Ligtas is a brand name: keep it, with its gloss.",
+    "sample": {}
+  },
+  "mode_night_more_title": {
+    "note": "Title of the night mode More info panel. Ligtas is a brand name: keep it, with its gloss.",
+    "sample": {}
+  },
+  "mode_night_more_sun": {
+    "note": "Night mode More info. 'sunset' and 'sunrise' are clock times for today.",
+    "sample": {
+      "sunset": "5:28 pm",
+      "sunrise": "6:12 am"
+    }
+  },
+  "mode_rain_more_weather": {
+    "note": "Rain mode More info. 'time' is the clock time of the weather reading.",
+    "sample": {
+      "time": "7:45 pm"
+    }
+  },
+  "mode_rain_more_area_lgu": {
+    "note": "Rain mode More info when a local government officer turned it on. 'time' is when it ends.",
+    "sample": {
+      "time": "9:00 pm"
+    }
+  },
+  "mode_rain_more_area_moderator": {
+    "note": "Rain mode More info when a community moderator turned it on. 'time' is when it ends.",
+    "sample": {
+      "time": "9:00 pm"
+    }
   },
   "fmt_walk_minutes": {
     "note": "Walking time on screen. 'minutes' is a number.",

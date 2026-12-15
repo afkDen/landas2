@@ -10,7 +10,8 @@ import type { MapArchives } from './archives';
 import { type FitState } from './fit';
 import { parseMapHash, prefersReducedMotion } from './motion';
 import { readPalette } from './palette';
-import { FIT_LAYERS, ROAD_LAYERS, STREET_ZOOM, buildStyle } from './style';
+import { type PlacePick, attachPlaceLayers } from '../places/map-layers';
+import { FIT_LAYERS, ROAD_LAYERS, STREET_ZOOM, buildStyle, type MapModes } from './style';
 
 /** Whole Philippines (the basemap extract's box), the first view when the address has no map position. */
 export const PH_BOUNDS: [[number, number], [number, number]] = [[116.9, 4.5], [126.7, 21.2]];
@@ -27,12 +28,16 @@ export interface MapViewProps {
   theme: ResolvedTheme;
   highContrast: boolean;
   fitState: FitState;
-  layers: { fit: boolean; flood: boolean };
+  layers: { fit: boolean; flood: boolean; rest?: boolean; transit?: boolean };
   archives: MapArchives;
   assetBase: string;
   onView: (v: MapViewState) => void;
   onLoadError: () => void;
   onMap?: (map: MapLibreMap | null) => void;
+  /** Night, rain and flood modes (src/modes): the flood hatch in rain, reported floods. */
+  modes?: MapModes;
+  /** A rest stop, transit stop or station was tapped (src/places). */
+  onPlace?: (pick: PlacePick) => void;
 }
 
 let protocolAdded = false;
@@ -70,6 +75,7 @@ export function MapView(props: MapViewProps) {
     latest.current = props;
   });
   const pedestrianFailed = useRef(false);
+  const placesRef = useRef<ReturnType<typeof attachPlaceLayers> | null>(null);
   // Read the address's map position once: removing a map clears the hash, which would lose it on a remount.
   const [startView] = useState(() => parseMapHash(window.location.hash));
 
@@ -80,6 +86,7 @@ export function MapView(props: MapViewProps) {
       archives: p.archives,
       assetBase: p.assetBase,
       layers: p.layers,
+      modes: p.modes,
       credits: {
         osm: `<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">${m.app_credit_osm()}</a>`,
         flood: `<a href="/about/data">${m.app_credit_flood()}</a>`,
@@ -122,6 +129,7 @@ export function MapView(props: MapViewProps) {
     canvas.setAttribute('role', 'application');
     mapRef.current = map;
     p.onMap?.(map);
+    placesRef.current = attachPlaceLayers(map, () => latest.current.layers, (pick) => latest.current.onPlace?.(pick));
     if (import.meta.env.DEV) (window as unknown as { __landasMap?: MapLibreMap }).__landasMap = map;
 
     // The container may change size while the screen's CSS arrives; fit the country again once it has.
@@ -173,6 +181,8 @@ export function MapView(props: MapViewProps) {
     });
     return () => {
       latest.current.onMap?.(null);
+      placesRef.current?.detach();
+      placesRef.current = null;
       mapRef.current = null;
       map.remove();
     };
@@ -180,7 +190,8 @@ export function MapView(props: MapViewProps) {
   }, [startView]);
 
   // Theme, contrast and layer visibility: a diffed style update (paint and layout changes only).
-  const { theme, highContrast, layers, fitState } = props;
+  const { theme, highContrast, layers, fitState, modes } = props;
+  const modesKey = modes ? `${modes.rain}|${modes.floods.join(';')}` : '';
   const firstStyle = useRef(true);
   useEffect(() => {
     const map = mapRef.current;
@@ -192,8 +203,9 @@ export function MapView(props: MapViewProps) {
     whenStyleReady(map, () => {
       map.setStyle(styleFor(latest.current), { diff: true });
       applyFitState(map, latest.current.fitState);
+      placesRef.current?.refresh();
     });
-  }, [theme, highContrast, layers.fit, layers.flood]);
+  }, [theme, highContrast, layers.fit, layers.flood, layers.rest, layers.transit, modesKey]);
 
   // Profile: global state only, so the tiles stay as they are.
   useEffect(() => {

@@ -4,7 +4,9 @@ import { json } from './http/problem';
 import type { Route } from './http/router';
 import { route } from './http/router';
 import { meRoutes } from './me/routes';
+import { placesRoutes } from './places/routes';
 import { runRetention } from './retention';
+import { weatherRoutes } from './weather/routes';
 
 const cronRoutes: Route[] = [
   // Vercel Cron calls with GET and `Authorization: Bearer $CRON_SECRET`; the GitHub Actions fallback does the same.
@@ -18,4 +20,4 @@ const cronRoutes: Route[] = [
 ];
 
 /** Every API route served by the catch-all function. Feature tasks append their tables here. */
-export const routes: Route[] = [...authRoutes, ...meRoutes, ...adminRoutes, ...cronRoutes];
+export const routes: Route[] = [...authRoutes, ...meRoutes, ...adminRoutes, ...weatherRoutes, ...placesRoutes, ...cronRoutes];

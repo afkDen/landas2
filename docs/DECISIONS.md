@@ -5,6 +5,100 @@
 
 ## 2026-12-14
 
+**Offline and install: areas are assembled on the phone from the national archives by Range reads, kept in OPFS, and answered by the service worker (SPEC AC12, AC13).**
+*Problem.* The per-area map archives are a build output that is not published (they would push the Pages site past its 1 GB
+limit), so an area download cannot fetch ready-made files. Checked live on 2026-12-14: `latest.json`, `packs/index.json` and
+36 `packs/{id}.json` are published under `data/v202612141143/`; `search/` is not published yet (404), and there are no
+barangay packs.
+*Choice.* (1) **Plan before downloading.** `src/offline/pmtiles-plan.ts` reads the first 16 KiB of each national archive
+(`basemap`, `pedestrian`, `flood` from `latest.json`), then walks the PMTiles v3 directories exactly as the map's reader does
+(root, then leaf directories) for every tile of the area at every zoom the archive has, and records the byte ranges the map
+will ask for: header and root, metadata, leaf directories, tiles. Neighbouring ranges are joined (gaps up to 32 KiB, blocks up
+to 4 MiB). Graph tiles come from `graph/tiles.json` (box plus about 2 km, because the router's search reaches past the box),
+search shards from the gazetteer's shard list when search is published, plus `coverage.json`. The size shown before the
+download ("Makati: about 7.4 MB") is the sum of what will be fetched, not a guess. (2) **Download** (`download.ts`): plain GETs
+with a single `Range` header, three at a time, each block written to OPFS `landas-areas/<area>-<time>/<layer>-<n>.bin`; graph
+tiles, shards and shared indexes as whole files under `landas-data/<path relative to the data root>` (the seam search already
+reads, `src/search/data.ts`); the IndexedDB record (`landas-offline.areas`, via `idb`) is written last, so a stopped download
+leaves nothing. Storage is checked first (`navigator.storage.estimate`) and `persist()` is asked once. Removing an area deletes
+its blocks and every whole file no other area lists. (3) **Serve** (`src/sw.ts`, `src/offline/serve.ts`): the service worker
+answers the map's own Range reads from the saved block that holds them (206) and whole-file reads (graph, search, coverage)
+from OPFS, before the network; `latest.json` is network first and, without signal, the copy saved with the newest area, so the
+map asks for the version that is on the phone. Map, router and search code did not change: they read the same URLs. Glyphs and
+sprites are cached on first use; the app shell is precached (repeat visits open with no signal). (4) **Areas**: city and Metro
+Manila from `packs/index.json` (list shows the pack size as "About 6 MB", the confirm step shows the planned size); a barangay
+from search (a box about 1.3 km around its centre, since barangays have no published outline); or a box drawn by moving the map
+under a frame (zoom 11 or closer, at most 400 MB). (5) **Reports made without signal** wait in an IndexedDB outbox
+(`outbox.ts`) with their own id (`client_id`, so a resend creates one report) and are sent by the page on start, on `online`
+and after each new pin; 401/403 keeps them until sign-in, 400/422 drops them, anything else retries later. (6) **Low-data
+mode** (`low-data.ts`): on when the browser asks to save data, or by the switch; the home keeps the still preview until the
+walker reaches for the map, and `isLowData()` is there so guidance puts text first.
+*Measured (live Pages, data version 202612141143, Node 24 fetch):* Makati planned 7.42 MB in 12 requests (basemap 2.30 MB in
+15 blocks, pedestrian 1.33 MB in 12, flood 1.59 MB in 6, 12 whole files 2.20 MB: graph tiles with the 2 km margin, graph index,
+coverage) against its cut pack's 5.71 MB; Metro Manila 49.0 MB in 21 requests (pack 47.6 MB). Unit tests build small PMTiles archives (root-only and with leaf directories) and serve the real
+`pmtiles` reader only from the planned blocks: every tile of the area and the metadata are found, a tile outside is not.
+*Why this is right.* No copies on Pages, no extra account or host, and the phone holds the exact bytes the map reads, so the
+same map, router and search code works with or without signal. Directory reads cost a few requests and are paid during the size
+check. Pages rules hold: plain GET with only `Range` (OPTIONS answers 405), `.bin` graph tiles fetched whole.
+*Sources (read 2026-12-14).* PMTiles v3 specification https://github.com/protomaps/PMTiles/blob/main/spec/v3/spec.md · `pmtiles`
+4.5 source (`FetchSource.getBytes`, `getHeaderAndRoot`, `deserializeIndex`) in `node_modules/pmtiles/src/index.ts` · MDN
+`StorageManager.getDirectory` (Baseline, in pages and background threads) https://developer.mozilla.org/en-US/docs/Web/API/StorageManager/getDirectory ·
+MDN `StorageManager.persist` / `estimate` · RFC 9110 §14 (Range, 206, `Content-Range` with `*` length) · Fetch, CORS-safelisted
+`Range` https://fetch.spec.whatwg.org/#cors-safelisted-request-header · Workbox 7 routing (custom match and handler functions).
+*Rejected.* Publishing the per-area archives (over the 1 GB site limit); a second Pages repo or object storage (another
+account); re-encoding a new PMTiles archive per area on the phone (more code, the same bytes); storing tiles by z/x/y behind a
+custom map protocol (the map's style and reader would have to change, and the router and search would need their own paths);
+Background Sync in the service worker for the outbox (Chromium only, and the page already sees `online`; can be added later);
+a fixed size estimate from the pack list alone (barangays and drawn boxes have none, and the national ranges differ from the
+cut packs by about 15%).
+*Not done here.* Search data is not published on Pages yet, so live search works offline only once it is; guidance and the full
+report screens are built later and use these pieces (the area self-test "Test without signal" routes, finds a new way from
+beside the route, and searches, all from the phone).
+
+**Night, rain and flood modes: the clock, the weather proxy, overrides, and what the router does with them (SPEC AC9).**
+*Night.* Sunrise and sunset come from NOAA's "General Solar Position Calculations" (fractional-year equation of time and
+declination, zenith 90.833°), computed on the phone for the place on the map, with Philippine Standard Time (UTC+8, no
+daylight saving) as the local day (`src/modes/sun.ts`, no dependency, works offline). Checked against timeanddate.com's Manila
+tables for 1/14/21 December and 1/21 June 2026: all within 2 minutes. Night mode sets the router's existing night preference
+(unlit streets and quiet minor ways cost more; objective map facts only: `lit=*`, road class, `opening_hours`; never crowd
+"safety" scores, per RA 11313 and docs/VOICE.md §9.2), and "Automatic" display turns to Low glare (DESIGN §2).
+*Rain.* `GET /api/weather?cell=` (one route in the single catch-all function, not its own `api/weather.ts`: the Hobby plan
+caps functions per deployment, ARCHITECTURE §5). The browser snaps its map position to a 0.1° cell (about 11 km) and sends only
+the cell id; the server asks Open-Meteo's forecast API (`current=precipitation,rain,showers,weather_code`,
+`timeformat=unixtime`) for the cell centre, keeps the answer 15 minutes per cell (the forecast's own 15-minute step), falls back
+to an answer up to 3 hours old when the service fails, and counts every upstream call against a shared daily budget of 8,000 in
+the Postgres rate-limit table (Open-Meteo's free tier allows 10,000 a day per IP; Vercel IPs are shared). Rain mode at
+≥ 0.5 mm/h or a rain/shower/thunderstorm WMO code (61–67, 80–82, 95–99; drizzle 51–57 is not rain mode); "heavy" from
+7.5 mm/h, the lower bound of PAGASA's yellow rainfall warning. The CSP already keeps the browser on its own origin (no change).
+*Overrides.* Moderators and LGU officers set rain mode for a city or barangay in their jurisdiction for 1–72 hours
+(`POST /api/weather/overrides`, fresh passkey, scope from `roles`, audited in the same batch; `DELETE …/:id` ends it early;
+`GET` lists active ones in scope). They use the existing `weather_overrides` table: no migration. An override wins over the
+reading for any cell its area meets. A walker's own switch wins over both, until the next automatic change (night: next sunrise
+or sunset; rain: 3 hours). *Rain routing:* uncovered ground costs +0.5 per metre (+0.25 partly covered), covered ways and
+indoor passages are a known fit, underpasses (`tunnel=*`) cost +0.8 because water collects there first.
+*Floods.* Active `flooding` reports in and near the cell come with the weather answer; the router turns each into a 40 m
+closure (`AvoidOverride` type `closure`) that excludes every street part within it for every profile, with "Avoids reported
+flooding" on the card, "Flooding reported here" in Why not, and a named no-route blocker. NOAH susceptibility stays a map layer
+labelled "May flood in heavy rain. This is a model, not live water."; rain mode turns it on and raises its hatch (DESIGN §10).
+*Pass-through hours.* A small strict `opening_hours` reader (`src/modes/opening-hours.ts`): the forms found on walking ways in
+the 2026-12-12 graph (all 7 distinct values on 26 of 2,995,109 edges: `24/7`, `Mo-Su hh:mm-hh:mm`, spans past midnight, day
+lists, `off`); anything else is "unknown" and never blocks. A way closed at the walk's time is blocked for everyone.
+*Sources.* NOAA GML, General Solar Position Calculations (https://gml.noaa.gov/grad/solcalc/solareqns.PDF); timeanddate.com,
+Manila sun tables (https://www.timeanddate.com/sun/philippines/manila); Open-Meteo API docs, terms and licence
+(https://open-meteo.com/en/docs, https://open-meteo.com/en/terms, https://open-meteo.com/en/licence: CC BY 4.0, credit "next
+to any location Open-Meteo data are displayed", so the credit sits in the rain-mode More info panel); WMO code table 4677 as
+used by Open-Meteo; PAGASA rainfall warning system (yellow 7.5–15 mm/h); OSM wiki `Key:opening_hours`, `Key:lit`,
+`Key:covered`.
+*Rejected.* Calling Open-Meteo from the browser (exposes positions to a third party, breaks the CSP); a weather cache table
+(a migration in a shared schema for a cache that 15-minute in-memory entries plus the budget already cover); the full
+`opening_hours` npm library (≈100 KB for 26 edges; holidays and sunrise rules need a country calendar we do not have yet);
+"safety" scores or crowd ratings at night; showing NOAH susceptibility as current water.
+*Gaps (honest).* NOAH susceptibility is not in graph format v1, so rain routing cannot yet prefer flood-safe streets beyond
+underpasses (adding it means a spatial join of every edge against the NOAH polygons and a format change: not small). Venue
+hours are not propagated from the mall or station polygon to the corridors inside it, so pass-through hours apply to very few
+ways. "Open places" along a street at night are not in the graph. Overrides need `jurisdictions` rows, and the dev and
+production tables are still empty. The Open-Meteo credit also belongs on the data page, which is still a placeholder.
+
 **The launch splash's inline style is allowed by its hash in the production CSP, and a check keeps the two in step.**
 *Found* on the first production deploy after CI went green: Chrome reported "Applying inline style violates ... style-src 'self'"
 on https://landas2.vercel.app, so the splash in `index.html` painted unstyled (its wordmark unsized) until the app replaced it.
