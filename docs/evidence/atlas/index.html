@@ -1,0 +1,164 @@
+﻿<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Landas - Walking atlas</title>
+<style>
+*{box-sizing:border-box}
+:root{--paper:#f6f6ee;--ink:#18263c;--accent:#34489b;--rule:#a0acae;--sea:#c9dfda;--sun:#e29d40;--frame:white}
+:root[data-theme=dark]{color-scheme:dark;--paper:#182337;--ink:#f4f3ea;--accent:#b7c7ff;--rule:#73849d;--sea:#264960;--frame:#0e1829}
+:root[data-theme=night]{color-scheme:dark;--paper:#080e20;--ink:#c5cee2;--accent:#e6be7d;--rule:#566381;--sea:#162847;--frame:#05091a}
+body{margin:auto;background:var(--paper);color:var(--ink);font:1rem/1.5 system-ui,sans-serif}
+header,main,nav,.bar,footer{width:min(92%,78rem);margin:auto}
+header{padding:2rem 0 1rem;display:flex;align-items:center;justify-content:space-between;gap:1rem}
+header svg{width:38%;max-height:14rem}
+h1,h2{font:normal clamp(2.7rem,6vw,5rem)/1.05 Georgia,serif;letter-spacing:-.045em;margin:.75rem 0}
+h2{font-size:clamp(2rem,4vw,3rem)}
+h3,p{margin:.4rem 0}p{max-width:60ch}
+header strong,h2 span,a{color:var(--accent)}
+h2 span{font:600 1rem system-ui;letter-spacing:normal;margin-right:1rem}
+nav,.bar,.group{display:flex;align-items:center;flex-wrap:wrap}
+nav{border-top:2px solid;gap:0 1.4rem}
+a{text-underline-offset:.23em;font-weight:600}
+nav a{padding:.65rem 0}
+.controls{position:sticky;top:0;background:var(--paper);border-block:1px solid var(--rule);z-index:1}
+.bar{justify-content:space-between;padding:.6rem 0;gap:.5rem}
+.group{border:1px solid var(--rule);border-radius:.5rem}
+button{font:inherit;font-weight:600;cursor:pointer;color:inherit;background:none;border:none;min-height:44px;padding:.4rem 1rem;border-radius:.4rem}
+button[aria-pressed=true]{background:var(--accent);color:var(--paper);text-decoration:underline;text-underline-offset:.25em}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+section{scroll-margin-top:6rem;margin:2.5rem auto 4rem;border-top:1px solid var(--rule);padding-top:.5rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,30rem),1fr));gap:2.5rem 2rem;margin-top:1.5rem}
+[data-view=phone] .grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,17rem),1fr))}
+article{min-width:0}
+article a{display:flex;justify-content:space-between;align-items:baseline;gap:.5rem;flex-wrap:wrap;padding:.4rem 0;text-decoration:none}
+article span{font-size:.9rem;text-decoration:underline}
+article p{font-size:.96rem;margin-bottom:1rem}
+img{display:block;width:100%;height:auto;max-height:85vh;object-fit:contain;object-position:top;background:var(--frame);box-shadow:0 0 0 1px var(--rule);border-radius:.4rem}
+a:hover img{outline:3px solid var(--accent)}
+footer{padding:1rem 0 4rem;border-top:2px solid}
+[hidden]{display:none}
+@media(max-width:42rem){header{padding-top:1rem}header svg{display:none}button{padding:.3rem .68rem}section{scroll-margin-top:9rem}.bar{justify-content:start}nav{font-size:.9rem;gap:0 1rem}}
+@media(max-height:540px){.controls{position:static}}
+</style>
+<body id="top">
+<header>
+<div><strong>Landas &nbsp; / &nbsp; Philippines</strong>
+<h1>Walking atlas</h1>
+<p>From a first search to a street check. Choose a screen size and a theme, then open any capture at full size.</p>
+</div>
+<svg viewBox="0 0 420 200" aria-hidden="true" fill="none">
+<circle cx="290" cy="77" r="43" fill="var(--sun)"/>
+<path fill="var(--sea)" d="M0 146Q60 46 121 87T260 113T420 95V183H0Z"/>
+<g stroke="var(--accent)" stroke-width="2">
+<path d="M0 146Q60 46 121 87T260 113T420 95M0 159Q60 59 121 100T260 126T420 108M0 172Q60 72 121 113T260 139T420 121"/>
+<path d="M45 172C50 140 230 194 212 131S110 60 202 29" stroke="var(--ink)" stroke-width="4" stroke-linecap="round" stroke-dasharray="4 9"/>
+<g fill="var(--paper)" stroke-width="4"><circle cx="45" cy="172" r="7"/><rect x="195" y="21" width="14" height="14"/></g>
+</g></svg>
+</header>
+<nav aria-label="Atlas sections"><a href="README.md">Review notes</a></nav>
+<div class="controls" hidden><div class="bar">
+<div class="group" role="group" aria-label="Screen size"><button>Phone</button><button>Desktop</button></div>
+<div class="group" role="group" aria-label="Appearance"><button>Light</button><button>Dark</button><button>Night</button></div>
+</div></div>
+<main>
+<noscript><p>Open the <a href="home/home-phone-light.png">phone map</a>, <a href="home/home-desktop-light.png">desktop map</a> or <a href="README.md">review notes</a>. Enable JavaScript to switch views.</p></noscript>
+</main>
+<footer><p>These captures show interface states. They cannot verify a street, an arrival or a successful sign-in.</p><a href="#top">Back to the atlas</a></footer>
+<script>
+const chapters = [
+ ['map','On the map',[
+ ['home/home','The Philippines','Start a search from the map. The desktop panel adds shortcuts and a shoreline illustration.'],
+ ['home/manila','Manila','Compare the street lines against the ground in each theme.'],
+ ['home/cebu','Cebu City','Follow the street lines from the roundabout toward Cebu South Coastal Road. Compare the stop symbols in all three themes.'],
+ ['status/manila','Map status','Rain and night walking affect route choices. Night in this gallery selects the low-glare display.'],
+ ['home/menu','You','Walking, helping others and information about Landas.']]],
+ ['walk','Planning a walk',[
+ ['pages/search','Find a place','A place name or a nearby landmark starts the search.'],
+ ['mobility/profiles','Your needs','Five profiles. The welcome can be skipped.'],
+ ['journey/plan','Plan a walk','Choose a start and destination.'],
+ ['journey/go','No walk selected','Opening the overview without a current walk leads back to planning.'],
+ ['journey/route','Compare routes','Single capture per size. Look for missing details under "Why this route?"',true],
+ ['journey/walk','Walk overview','Single capture per size. The street list has no live tracking or spoken directions.',true]]],
+ ['prepare','Before leaving',[
+ ['mobility/offline','Downloaded areas','The empty state offers a first download.'],
+ ['mobility/offline-new','Choose an area','This shows area selection only.'],
+ ['pages/settings','Display','Compare larger text, contrast and motion controls.'],
+ ['pages/signin','Sign in','Walkers can get directions without an account.'],
+ ['pages/account','Account error','The local account request failed in this capture.'],
+ ['pages/signed-in-fixture/account','Sample account','A signed-in fixture illustrates recovery and data controls.']]],
+ ['local','Check-ins and reports',[
+ ['civic/hatid-new','Hatid reminder','A link asks someone to check in. It sends no location or alerts.'],
+ ['civic/h-check-in','Receiving a reminder','Contact the walker directly. The link cannot confirm arrival.'],
+ ['mobility/report-new','Pin a problem','Choose the kind of barrier.'],
+ ['civic/me-reports','My reports','Only pins waiting on this device appear here.'],
+ ['civic/report-local','Report lookup','The pin is missing from the local queue. Its online status is unknown.']]],
+ ['community','Checking streets',[
+ ['civic/community','Help check streets','Start a checklist or pin a problem.'],
+ ['civic/audit-local','Check one block','Answers stay in this browser.'],
+ ['civic/mapathon-local','Check together','Instructions for two people. Group events are unavailable.'],
+ ['civic/console','Accessibility console','Public coverage only. Repair logs and exports are unavailable.']]],
+ ['trust','Reading the evidence',[
+ ['trust/about-coverage','Area coverage','How much is known about streets, independent of whether a path suits you.'],
+ ['trust/about-data','Data and licences','Sources and credits.'],
+ ['trust/privacy','Privacy','What happens to information you provide.'],
+ ['trust/safety','Safety','Limits of walking support.'],
+ ['controls/docs-evidence-atlas-parts-html','Component sample','An isolated sheet example with sample places.']]]
+]
+const root=document.documentElement
+const groups=document.querySelectorAll('.group')
+const links=[]
+function element(parent,tag,text=''){
+ const el=document.createElement(tag)
+ el.textContent=text
+ parent.append(el)
+ return el
+}
+chapters.forEach(([id,title,items],i)=>{
+ const nav=document.querySelector('nav')
+ const jump=element(nav,'a',title)
+ jump.href='#'+id
+ nav.querySelector('[href="README.md"]').before(jump)
+ const section=element(document.querySelector('main'),'section')
+ section.id=id
+ const heading=element(section,'h2')
+ element(heading,'span',String(i+1).padStart(2,'0'))
+ heading.append(title)
+ const grid=element(section,'div')
+ grid.className='grid'
+ for(const [path,label,note,single] of items){
+  const article=element(grid,'article')
+  const link=element(article,'a')
+  link.target='_blank'
+  link.rel='noopener'
+  element(link,'h3',label)
+  element(link,'span','Full size')
+  const img=element(link,'img')
+  img.alt=''
+
+  img.loading='lazy'
+  element(article,'p',note)
+  links.push({path,link,img,single})
+ }
+})
+function render(){
+ const {view,theme}=root.dataset
+ groups.forEach((group,i)=>{for(const button of group.children)
+ button.setAttribute('aria-pressed',button.textContent.toLowerCase()===(i?theme:view))})
+ for(const {path,link,img,single} of links){
+ const src=path+'-'+view+(single?'':'-'+theme)+'.png'
+ img.style.aspectRatio=view==='phone'?'390/844':'1440/900'
+ link.href=src
+ img.src=src
+ }
+}
+
+root.dataset.view=matchMedia('(max-width: 42rem)').matches?'phone':'desktop'
+root.dataset.theme='light'
+groups.forEach((group,i)=>{for(const button of group.children)
+ button.onclick=()=>{root.dataset[i?'theme':'view']=button.textContent.toLowerCase();render()}})
+document.querySelector('.controls').hidden=false
+render()
+</script>
+</body>
+</html>

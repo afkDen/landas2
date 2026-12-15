@@ -3,6 +3,29 @@
 > Design decisions, why, with sources, and what was rejected. Newest first.
 > Architecture decisions are summarised here and detailed in `ARCHITECTURE.md` / `docs/adr/`.
 
+## 2026-12-16
+
+**Atlas screens and the vector pawikan.** This entry supersedes earlier choices about the rendered
+character, sprite playback, home layout and planner actions. Keep the paper atlas, serif question
+and indigo action. Use the static mark in the header and the original shaded SVG for companion poses.
+One drawing supports six expressions across themes and can stay still without fetching separate frames.
+The old render sizes and playback budgets do not describe this implementation. See
+[src/ui/Pawikan.tsx](../src/ui/Pawikan.tsx), [motion rules](../src/ui/turtle.css) and
+[the current design](../DESIGN.md).
+
+**Planning and modes.** Give search and planning their own pages so names, cautions and route choices
+have room on narrow screens. Both sizes use View walk. Reject Start walking and Send to my phone
+while the next screen only offers a route overview. Keep the walking profile and rain and night
+preferences in Map status, separate from display theme. A dark screen must never imply a lit route.
+See [planning](../src/routing/PlanPage.tsx), [overview](../src/guidance/NavigatePage.tsx) and
+[mode controls](../src/modes/ModeStatus.tsx).
+
+**Civic scope.** Describe actions by what another person can actually receive. Hatid offers a reminder,
+the checklist stays in the browser and My reports covers waiting pins. The public console shows street
+coverage. Reject claims of live tracking, shared audits, repair updates or exports on this evidence.
+See [the checklist](../src/community/AuditPage.tsx), [console](../src/console/ConsolePage.tsx)
+and [capture review](evidence/atlas/README.md). Broader product goals remain in the specification.
+
 ## 2026-12-15
 
 **The checked badge names cities by outline, not by smallest box.**

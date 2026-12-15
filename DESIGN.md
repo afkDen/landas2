@@ -12,9 +12,11 @@
 > Screen rebuild order: `docs/design/rebuild-plan.md`.
 > **Language:** v1.0 is English only; Filipino words are brand names with an English gloss, and OSM place names.
 
-**History.** Design system v1 ("Habi": the woven-strip world on a buri-fibre ground) is in git history (DESIGN.md
-before 2026-12-15) and in `docs/design/specimen.html`. Of it, v2 keeps the three-channel state grammar, Atkinson, the
-sound and vibration vocabulary, the rendered turtle and the habi strip as a counted band; everything else is replaced.
+**Atlas revision - 16 December 2026.** Sections 5, 6, 12, 14 and 15 describe the current interface.
+Other specifications, including the full cartography, motion and sound tables, are design targets.
+The [capture index](docs/evidence/atlas/index.html) and [review notes](docs/evidence/atlas/README.md)
+distinguish visible states from unresolved work. This revision takes precedence over earlier prototype
+layouts and the screen list in the rebuild plan. The earlier rendered character is retired.
 
 ---
 
@@ -43,7 +45,7 @@ seconds? Read it as a 70-year-old with reading glasses at dusk, and as someone w
 **LANDAS as a calm printed city atlas: cool paper, carbon ink, crisp type and one indigo that only ever means "this fits
 you" or "do this next", with a serif voice that asks the questions. At night the same atlas turns into a blue-black
 city where the streets that fit you glow softly and lit streets carry a string of amber lamps.** It refuses glass,
-gradients, chip clutter, neon and app-store gloss; the map reads like a fine folded street map and the interface reads
+interface gradients, chip clutter, neon and app-store gloss; the map reads like a fine folded street map and the interface reads
 like its key and gazetteer.
 
 Why this direction (from `docs/design/directions/README.md` and the audit):
@@ -271,53 +273,14 @@ warmth is the brand's voice; Atkinson's distinct letterforms (I l 1, O 0, rn m) 
   a section opens with a bold 16 px label over a full 1 px ink rule; rows are separated by `--line` hairlines. No blur,
   no glass, no coloured halos.
 
-**Phone (390 × 844 reference; 360 × 800 floor):**
+**Phone and tablet below 1024 px.** The map runs between the logo and You at the top and a single
+"Where are you going?" search link at the bottom. Keep the map status button below the masthead.
+Zoom and locate belong on the map. You and Map status open sheets with a visible Close button.
 
-```
-┌──────────────────────────────┐
-│ [◐ Landas]          [≡ You]  │  logo tab (paper, 48 px) · "You" button
-│ [♿ Wheelchair │ ◐ Makati · Partly checked] │  status line: one row, scrolls sideways
-│                              │
-│            MAP               │  the map owns at least 55% of the screen
-│                     [Layers] │  right edge, lower half
-│                        [◎]   │
-├──────── sheet (18 px top) ───┤
-│ Where are you going?         │  Fraunces 26
-│ [⌕  Search for a place    ]  │  the primary: a 64 px indigo bar
-│ Your places ─────────────────│  section label over an ink rule
-│ ⌂ Home  Legazpi Village  14 min │  gazetteer rows with timetable numbers
-└──────────────────────────────┘
-```
-
-Sheet heights: peek (question and primary), half (places), full (search, route choice), each with a visible Close or
-Cancel on any height above peek. The primary action is pinned to the sheet's bottom edge on task sheets (route choice:
-"Start walking"); on the home sheet the question bar is the primary and sits at the top of the sheet. Every action
-lives in the bottom 55% of the screen or on the right edge; the top of the screen is for reading.
-
-**Desktop (1440 × 900 reference; ≥ 1024 px):** a **480 px task panel** on the left and the map in the rest.
-
-```
-┌──────── 480 px task panel ────────┬──────────────── map ──────────────────────┐
-│ [◐ Landas  Find a way that fits you]  [≡ You] │ status line over the map (top left)  │
-│ ───────────────────────────────── │                                            │
-│ Where are you going?   (Fraunces 38) │      routes, places, the walker's area    │
-│ [⌕  Search for a place       / ]  │                                            │
-│ Your places ───────────────────── │                                  [Layers]  │
-│ rows with timetable numbers       │                                  [+][−]    │
-│ Today near you ────────────────── │                                  [◎]       │
-│ condition rows (elevator out…)    │                                            │
-│ Planning for someone else? ────── │                                            │
-│ (turtle at rest)  Take your time. │ ─ scale bar              © OpenStreetMap   │
-└───────────────────────────────────┴────────────────────────────────────────────┘
-```
-
-- The panel holds the current task (idle, search, place or station, route choice, offline areas, report) and is never
-  half empty: idle fills with places, today's conditions, planning for someone else and the turtle (audit §7.5).
-- The panel's masthead: lockup left, "You" right, a full ink rule under it. The primary for a route on desktop is
-  "Send to my phone".
-- Panel content scrolls; its primary is pinned to the panel foot on task views. Map controls sit on the map's right
-  edge; keyboard: `/` focuses search, arrows pan, `+`/`-` zoom, Tab reaches every map control and "Describe this area".
-- 768–1023 px: the phone layout with a wider sheet (max 560 px, centred). 1024–1279: panel 420 px. ≥ 1280: 480 px.
+**Desktop from 1024 px.** The left panel uses `--panel-w`. The masthead and rule lead to the question,
+search link with slash hint, recent places when available, then Plan a walk, Your needs and Downloaded
+areas. The shoreline and resting turtle close the panel. Keep map controls over the map. Search,
+planning and downloads open their own pages. The desktop planner uses the same View walk action as the phone.
 
 **Pages without a map** (account, settings, privacy, safety, data sources, profiles on desktop): a centred two-column
 layout, max `--page-max` 1180 px: a 300 px side column (section list or a short note with the turtle, sticky) and a
@@ -339,48 +302,34 @@ All built from the tokens; one family each. Every interactive element is at leas
    - **Icon button:** 48 px square, surface, `--shadow-1`, for zoom and locate only (with accessible names).
    - **911:** `--sos` fill, white text, always the same words and place; never styled as a primary.
    - Press: scale 0.98 over 140 ms; hover (fine pointers only): one step of fill.
-2. **Status line and status sheet** (audit §7.4). One paper strip over the map (phone: under the logo row, one line,
-   scrolls sideways; desktop: top left of the map). Items are buttons with icon + word, split by hairlines, the
-   profile first: "♿ Wheelchair", "◐ Makati · Partly checked", "☾ Ligtas on", "☂ Rain", "≋ Flooding on Taft Ave",
-   "⇣ Using your downloaded map". Order by what changes the walk most. The first three times, one sentence of meaning
-   sits under the strip ("Routes with no steps and gentle slopes."). Tapping any item opens **the status sheet**: one
-   ruled section per item (icon, name, one sentence, a "Change" or "Turn off" quiet button) and "What the lines mean"
-   (the map key, §3). One component everywhere (map, route card, guidance), so each state has one home for its
-   explanation. A changed item pulses its fill once, never loops.
+2. **Map status.** One button names the profile, active flood, rain and night states as applicable,
+   and the area or zoom hint. Its accessible name includes details that may be hidden at narrow widths.
+   Open the sheet to change needs, read flood advice, switch Rain mode or Ligtas (night walking),
+   check coverage and read the map key. Rain favours cover and avoids underpasses. Ligtas favours
+   lighting and open passages. A profile can still favour lighting with the night switch off.
+   Display settings (Automatic, Light, Dark, Low glare) control appearance separately. A night-coloured
+   map alone says nothing about actual lighting or safety.
+
 3. **Sheets.** Phone: surface, 18 px top corners, `--shadow-2`, a 40 × 4 px grab rule, a visible **Close** or
    **Cancel** (secondary or quiet, top right of the sheet head, 48 px). Content scrolls; the primary is pinned in a
    foot with a hairline above it. Desktop: the same content in the panel; a full sheet becomes a panel view with
    "Back".
-4. **The home question bar.** The Fraunces question over an indigo 64 px bar with a search icon and "Search for a
-   place" (desktop adds a "/" key hint). It is the home's primary action: a button that opens search, not a field.
-   Search itself uses a field: surface, 2.5 px indigo inset edge, 60 px, 20 px semibold text.
+4. **Search entry.** On phones the question is the link. Desktop puts "Search for a place" below
+   the question. Both open the Find a place page, where the field accepts a place, street or landmark.
+
 5. **Rows (gazetteer).** 64 px minimum: a 28 px icon (or a lettered ink pin that matches the map), the name (17 px
    bold), one plain sub-line (15 px `--ink-2`) and a timetable number on the right. Rail lines carry a line badge
    ("MRT-3" outlined in ink, bus on `--surface-2`) so lines are told apart by word and shape.
-6. **Route cards** (route choice). Each card: the plain name (Easiest, Most shade, Shortest that fits; "Best lit" at
-   night), one reason with its state icon, and the timetable block on the right (time at 28 px phone / 32 px desktop,
-   distance beneath). Selected: 2.5 px indigo inset edge, a tint of `--tayum-soft`, a filled tick; others: a hairline
-   edge and an empty ring (it is a radio group). "Why this route?" sits last in the card, closed by default. Cards
-   settle in 50 ms apart (§9). Honest failure is one card: "No route fits your limits", each barrier with "Show on map",
-   and the closest reachable point.
-7. **The habi strip** (behind "Why this route?", and later in the guidance progress bar and the console coverage
-   column). A counted band, one cell per 50 m of the walk (100 m for walks over 2 km; 6 to 40 cells), 2 px gaps,
-   `--r-cell` corners, 10 px tall on cards and 6 px in guidance:
-   - checked and fits: solid `--fits`; likely fine: `--likely` at half the cell height, bottom-aligned; not checked:
-     hollow, 1.5 px `--unknown` edge; problem reported: `--luyang` with a small ink notch on top.
-   - A row of lamp dots (4 px, `--lamp`) sits under the cells that are lit, in every theme (in light it reads as
-     amber dots on paper); unknown lighting shows no dot, never a "dark" mark.
-   - Ringed start dot and a square end mark at the two ends (the same marks as the map).
-   - A three-item key under it ("Checked", "Likely fine", "Not checked", plus "Lit" when any cell is lit).
-   - Its sentence for screen readers and under the strip: "Most of this walk is checked. 3 short parts are not. 1
-     problem reported. Lit most of the way." In guidance, walked cells turn `--route-done` and a tick marks "you are
-     here"; the sentence is read on request.
-8. **The "You" menu.** Phone: a 48 px paper button top right ("≡ You") opening a full-height sheet; desktop: the
-   panel masthead's "You" button opening the menu inside the panel. Groups under ruled labels: Walking (Your needs,
-   Downloaded areas, Hatid (safe-walk sharing)), Helping (My reports, Help check streets), Display and sound, About
-   (How well areas are checked, Data sources, Privacy, Safety), Account (Sign in / Your account), and For officers
-   (shown to officer roles only). Each row: icon, name, one sub-line where the name is not obvious. The turtle does not
-   appear in the menu.
+6. **Route options.** Each is a pressed-state button with a name, reason, time and distance.
+   Show only returned options. Keep the selected walk's map inset, cautions and "Why this route?"
+   together below the choices. When routing fails, show the available explanation or retry action.
+7. **Habi strip.** Under "Why this route?" split the walk into 6 to 40 equal parts, aiming for 50 m
+   (100 m above 2 km). Hollow cells mark missing details from steps or points along the walk.
+   The band is decorative for screen readers. Keep the coverage level, caveats and reasons in words.
+   A filled cell offers no guarantee of access. See `src/routing/trip.ts` and `WalkDetail.tsx`.
+8. **You.** A sheet groups Walking, Helping others and About Landas. Keep the account within Walking
+   and use ordinary links to each page. The public console has a separate entry point.
+
 9. **Inputs.** 60 px, surface, 1.5 px `--line-strong` inset edge, 2.5 px indigo when focused (plus the focus ring on
    keyboard focus), 18 px text, the label above in 16 px semibold, the hint under it in `--ink-2`, errors as a sentence
    with a blocked icon under the field (never colour alone). Radio groups and segmented choices: 48 px rows with the
@@ -405,9 +354,10 @@ Atkinson's stem at 18 px), round caps and joins, outline only, `currentColor`, o
 "selected" (the ticked route) and "confirmed" (report triangle). Sizes: 20 inline with 16–18 px text, 24 default, 32 on
 rails and tiles, 64 for guidance turn glyphs. State shapes keep v1's grammar (check in a circle, bar in a square, ? in a
 dashed circle, triangle); "Likely fine" is a check in a dashed circle. **A word with every icon** on walker screens;
-only zoom and locate are icon-only, with accessible names. Never emoji, Unicode symbols or duotone. The 2.5D brand
-renders of v1 (onboarding tiles, report category tiles) stay valid in their places; the 1.75 stroke applies to the flat
-glyphs. Map sprite: unchanged from v1 (SDF, one colour, tinted in the style, ≤ 40 KB).
+only zoom and locate are icon-only, with accessible names. Never emoji, Unicode symbols or duotone. Profile and report choices use labelled outline glyphs.
+The illustrated turtle has its own colour and shading rules (section 15).
+
+Map sprite: unchanged from v1 (SDF, one colour, tinted in the style, up to 40 KB).
 
 ## 8. Touch, reach, focus
 
@@ -440,7 +390,7 @@ what changed or where something came from, never decorates, and is never animate
 | Map flies to a chosen place or route | 600 ms `fitBounds` with sheet padding | MapLibre `easeTo` | orientation |
 | Guidance camera | continuous, heading-up follow | linear | no zoom pumping |
 | Theme change at sunset | 1.5 s cross-fade of paint properties | linear | not a flash |
-| Turtle breath | 4 s per breath, 3 breaths, then still | `steps(12)` | one slow sign of life (§15) |
+| Turtle breath | 4 s per breath, 3 breaths, then still | `ease-in-out` | one slow sign of life (section 15) |
 
 **Never moves:** text being read, the guidance instruction card (it changes in place), the map key, anything on a timer,
 scroll-linked effects, parallax, skeleton shimmer (static skeletons), toasts that slide, the map camera bouncing,
@@ -448,8 +398,7 @@ scaling or rotating on its own. Nothing pulses while walking.
 
 **Reduced motion** (`prefers-reduced-motion: reduce` or the in-app "Moving pictures" switch in Display and sound, which
 follows the system by default): sheets, cards and panels appear in place (a 120 ms fade at most), the route is drawn
-whole at once, the camera jumps, there is no press scale, and the turtle shows its still and its strip is never
-downloaded. Colour and opacity changes stay because they carry state.
+whole at once, the camera jumps, there is no press scale, and the turtle keeps its static pose. Colour and opacity changes stay because they carry state.
 
 ## 10. Sound and haptics (unchanged from v1)
 
@@ -504,35 +453,35 @@ High contrast: basemap drops to two greys, street edges rise to ≥ 3:1, state l
 at 5.2:1 (light) and 6.7:1 (dark). Attribution: the one data-source name allowed on walker screens, "© OpenStreetMap",
 never hidden.
 
-## 12. Core screens (what each must show; built in the waves of `docs/design/rebuild-plan.md`)
+## 12. Current screens and limits
 
-The information architecture and flows are the audit's §7.2–§7.6 (binding). One primary action each:
-
-| Screen | Primary | The craft it carries |
+| Screen | First action | What the screen establishes |
 |---|---|---|
-| Map home (phone sheet / desktop panel) | Where are you going? (the question bar) | Fraunces question, places with timetable numbers, status line, lockup; desktop idle panel full (places, today near you, someone else, the turtle) |
-| Search (in the sheet or panel, map behind) | (rows are the actions) | lettered pins matching rows, line badges, walking time per row |
-| Place / station (in the sheet or panel) | Walk here | one-sentence headline, entrances and elevators on the map, status in words |
-| Route choice | Start walking (phone) / Send to my phone (desktop) | three named cards, timetable numbers, the inked route or lit path, "Why this route?" with the habi strip |
-| Guidance | Repeat (the screen is the instruction) | `--guide-bg` instruction card, 64 px turn glyph, 40 px distance, habi progress strip; no turtle |
-| Arrived | Done | the turtle lifts its head once beside "You've arrived at Ayala." |
-| First run (3 short steps, skippable) | Get started / Continue / Show my map | the turtle beside the words, Fraunces 44 titles, never blocks the map |
-| Your needs (profiles) | Use this profile | named profiles, each limit a plain row, sources behind More info |
-| Status sheet | Done | one ruled section per status, the map key |
-| Pin a problem / report | Pin it | category tiles (2.5D renders), the pin on a map |
-| Hatid new / viewer | Share my walk / Call (name) | plain "who sees what"; no turtle near an overdue state |
-| Downloaded areas | Download an area | the area outlined on the map, size before downloading |
-| Settings | (each row acts) | two-column page on desktop |
-| Sign in / account | Sign in with your phone's lock / Keep your account safe | two-column page, turtle in the side column, one framed block |
-| Console | Fix the next barrier | ruled tables, tabular figures, the jurisdiction map; Atkinson only, no turtle |
+| Map | Where are you going? | Search entry, active profile, map status and You |
+| Find a place | Search or try a suggestion | Names and areas help distinguish matches |
+| Your needs | Use this profile | Five base choices, a skippable welcome on first visit, one active choice on this device |
+| Plan a walk | Pick From and To, then View walk | Change or swap endpoints, compare returned options and inspect the selected walk |
+| Your walk | Review streets or edit the walk | Static overview with distances and crossings. Finish walk clears the current trip manually |
+| Downloaded areas | Download an area | Select a city, barangay or drawn area and check size before saving |
+| Pin a problem | Pin it | A category and local queue state. My reports lists waiting pins only |
+| Hatid check-in | Copy link or preview reminder | Agree on a time and contact the walker directly. No location, arrival or overdue alerts |
+| Help check streets | Open checklist | Five questions kept in this browser. Checking together gives instructions for a pair |
+| Accessibility console | Find a city or town | Public street coverage only. Repair records, restricted tools and evidence exports remain outside this view |
+| Settings | Choose a display option | Theme, larger text, contrast and moving pictures |
+| Sign in | Sign in with passkey | Recovery and account controls are separate from planning |
+| Coverage, data, privacy and safety | Look up an area or read the relevant section | Explain map gaps, sources and limits of use |
+
+The route inset retains a sketch if map resources fail. View walk opens the current in-memory choice.
+Without a matching walk and profile, the page offers planning again. The overview has no live position,
+spoken turns, rerouting or automatic arrival. Reserve guidance and pocket-view treatments for those features.
 
 ## 13. Voice and tone
 
 `docs/VOICE.md` is the writing guide and `src/i18n/banned-terms.json` the machine-readable banned list (unchanged by
 this system, plus the data-honesty additions: "accessible", "safe" and "wheelchair friendly" are never used for
 anything unchecked). Calm, plain, exact; grade 4 to 6; sentences under 15 words; buttons name the action and keep it
-through the flow ("Start walking" → "Walking"). Brand names keep their English gloss on first appearance: Hatid
-(safe-walk sharing), Ligtas (night mode), Tagapagmapa (community mappers).
+through the flow ("View walk" opens "Your walk"). Brand names keep their English gloss on first appearance: Hatid
+(check-in), Ligtas (night mode), Tagapagmapa (community mappers).
 
 ### 13.1 "Why?" and "More info"
 
@@ -544,47 +493,32 @@ beside the first sentence of a "Why?" (never in "More info").
 
 ## 14. Logo
 
-**Lockup:** the rendered heading turtle (approved, `src/ui/mascot/`) beside **Landas** in Fraunces 600, title case,
-tracking -0.02 em, nudged up 1 px optically; the full lockup adds "Find a way that fits you" in Atkinson 13 px
-`--ink-2` under the word. The turtle is the only full-colour object in the shell, like a tipped-in plate on an atlas
-cover.
-
-| Place | Lockup |
-|---|---|
-| Phone map screens | a paper tab top left: 36 px turtle, 22 px word, no tagline (48 px tall, `--shadow-1`) |
-| Desktop panel masthead | 40 px turtle, 26 px word, tagline; full ink rule beneath |
-| Pages without a map | the panel lockup in the page bar |
-| First run, screen 1 | 96 px turtle, 44 px word, tagline |
-| Console rail | 24 px heading still only (no word) |
-| Never | on the map, in guidance, in alerts |
-
-Clear space: the word's cap height on every side. Minimum: 24 px tall compact. The v1 Atkinson ExtraBold wordmark files
-in `docs/brand/logo/` stay for the app icon and splash until the brand pass rebuilds them in Fraunces (rebuild plan,
-wave 7). The app icon, favicon and small drawing are unchanged.
+The masthead pairs the static `public/icons/mark.svg` with the title-case Landas wordmark.
+Use 36 px for the phone map mark and 40 px for the desktop map. The tagline sits beneath
+the word on wide screens. Give the link the app name and leave the image alt empty.
+Keep the mark still and distinct from a location marker.
 
 ## 15. Mascot (the turtle)
 
-Who it is, its style, its renders, delivery rules, loops and budgets are unchanged from v1 (git history and
-`docs/brand/mascot/README.md`): a calm sea turtle (*pawikan*), soft matte 2.5D Blender renders, one render per theme
-(`light`, `dark`, `lowglare` = night), lazy CSS sprite loops (breathe, sleep, blink, nod, lift), stills first, no
-animation runtime, no live 3D. It speaks only through the app's words, never jokes, never looks worried.
+The pawikan is an inline SVG drawn in `src/ui/Pawikan.tsx`. Mint flippers, a rounded indigo shell,
+a pale winding trail and a soft shadow hold the silhouette together. Local gradients give the drawing
+depth in every theme. The interface around it stays flat. Head and flipper positions distinguish
+idle, sleeping, thinking, explaining, success and empty. Keep a text explanation beside each state.
 
-**Placements** (audit §7.7, binding):
+| Context | Treatment |
+|---|---|
+| Desktop shoreline | 125 px idle companion |
+| Map status | 44 px still beside the profile |
+| Your needs, downloads and quick pin | 88 px supporting the current choice or result |
+| Search, settings and account | 140 px supporting the note, including the sleeping pose when motion is off |
+| Planning and walk overview | 96 px explanatory note, 144 px for the empty or manually finished walk |
+| Community and pending reports | 128 px beside practical advice |
+| Exclusions | Street geometry, user position, warning text, urgent calls, check-in instructions and console content |
 
-| Place | Size | Pose and motion |
-|---|---|---|
-| Desktop idle panel foot | 88 px | resting, breathing 3 times, beside "Take your time." |
-| First run (each step) | 120 px | resting; nods once on "Show my map" |
-| Empty states (no results, no saved places, no downloads, no reports) | 128–160 px | resting or sleeping with "z z z", beside one sentence and one action |
-| Loading the map, finding a route | 64 px | heading, gentle lift loop |
-| Arrived | 96 px | lifts its head once |
-| "Why?" panels, the status sheet | 44 px still | beside the first sentence |
-| Not found and errors | 128 px | sleeping: "This page is resting. Go to the map." |
-| Sign in and account (side column) | 120 px desktop / 72 px phone | resting, breathing on desktop |
-| Logo | 22–96 px | heading still |
-| **Never** | — | the map, search, route choice cards, guidance, pocket view, alerts, 911, a Hatid overdue state, the console |
-
-At most one animated turtle on screen; all loops stop when the page is hidden and after their play limit.
+`src/ui/Turtle.tsx` hides the decorative SVG from assistive technology and removes it from focus.
+`src/ui/turtle.css` moves the body up 4 px over a four-second cycle, three times. Explaining and
+success use one 1.2-second head greeting instead. Pause on hidden pages. Reduced motion, low data,
+Moving pictures off or a still placement suppress movement. No per-theme render or sprite download.
 
 ## 16. Performance budget (design-owned)
 
@@ -601,7 +535,7 @@ blocks re-baselines `lighthouserc.json` with measurements.
 | Interface icons | ≤ 12 KB gzip | inline sprite of the icons used |
 | Map sprite / glyph PBFs | ≤ 40 KB / ≤ 300 KB cached once | unchanged |
 | CSS | ≤ 20 KB gzip | tokens + components; themes are variable swaps |
-| Mascot | still ≤ 6 KB; loops ≤ 40 KB, lazy | unchanged (v1 measurements stand) |
+| Mascot | inline SVG and CSS | measure in the current bundle, discard old sprite figures |
 | Screens | lazy route chunks (already) | each rebuilt screen keeps its lazy import; the map code loads on demand behind the still country preview |
 | Effects | no `backdrop-filter`, no CSS blur on interface elements, no gradients in the interface | the only blur is the map's line blur (glow, lit wash), drawn by MapLibre on the GPU |
 | Motion | transform and opacity | plus the listed colour changes; the route draw updates one GeoJSON source per frame for 900 ms, then stops |
@@ -627,21 +561,13 @@ blocks re-baselines `lighthouserc.json` with measurements.
 
 ## 18. Evidence
 
-`docs/design/system/` (Playwright, Chromium, the built app served locally, 2026-12-15) shows the current, not yet
-rebuilt, screens picking up the v2 tokens without breaking:
+Use the [local gallery](docs/evidence/atlas/index.html) to compare the Atlas captures. Its
+[review notes](docs/evidence/atlas/README.md) record first impressions, city lookups and evidence gaps.
+The token previews under `docs/design/system/` and direction studies under `docs/design/directions/`
+document earlier design work.
 
-- `home-{light,dark,night}-{390,1440}.png`: the home at country view (Fraunces title, paper and blue-black grounds).
-- `map-makati-{light,dark,night}-{390,1440}.png`: the map at z16.5 over Makati recoloured from the tokens (indigo fit
-  lines on the paper atlas; the night map with the warm wash on lit streets).
-- `station-{light,dark}-{390,1440}.png`: the North Avenue station page.
-- `account-{light,dark}-{390,1440}.png`: the account page signed out (the signed-in page needs a passkey session).
+## 19. Open checks
 
-The prototypes behind the direction: `docs/design/directions/a-papel/shots/`, `b-gabi/shots/`, `c-habi/shots/`.
-
-## 19. Left to later work (in the rebuild plan)
-
-- The map wave builds §11 and the "Likely fine" expression per `docs/design/data-honesty.md` §4.
-- The brand pass rebuilds the logo files and the splash in the v2 lockup and grounds (the inline splash in
-  `index.html` still paints the v1 ground `#ECEFE6`, and its `theme-color` meta starts on it until the app sets it).
-- Exact haptic timings stay starting values until the blind-walker walkthrough.
-- A `prefers-contrast: more` hook for the high-contrast overrides is a small follow-up in the settings wave.
+Check real assistive technology, enlarged text, low-data behaviour, offline routing, colour perception
+and throttled performance separately. The sound and haptic timings need field testing. Keep the
+overview, reminder and public coverage limitations visible until their underlying capabilities change.
