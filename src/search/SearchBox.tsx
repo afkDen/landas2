@@ -47,15 +47,16 @@ export interface SearchBoxProps {
   bbox?: BBox;
   /** Where to look when there is no map view. */
   near?: LngLat;
-  autoFocus?: boolean;
+  focusOnEntry?: boolean;
 }
 
-export function SearchBox({ onSelect, bbox, near, autoFocus }: SearchBoxProps) {
+export function SearchBox({ onSelect, bbox, near, focusOnEntry }: SearchBoxProps) {
   const id = useId();
   const inputId = `${id}-input`;
   const listId = `${id}-list`;
   const hintId = `${id}-hint`;
   const inputRef = useRef<HTMLInputElement>(null);
+  const keyboardMove = useRef(false);
   const online = useOnline();
 
   const [query, setQuery] = useState('');
@@ -70,7 +71,11 @@ export function SearchBox({ onSelect, bbox, near, autoFocus }: SearchBoxProps) {
   const trimmed = query.trim();
   const showingRecent = trimmed.length === 0;
   const settled = response !== null && response.query === query;
-  const options: SearchResult[] = showingRecent ? recent : trimmed.length >= 2 ? (response?.results ?? []) : [];
+  const options: SearchResult[] = showingRecent
+    ? recent
+    : settled && trimmed.length >= 2
+      ? (response?.results ?? [])
+      : [];
   const noMatch = !showingRecent && settled && response.results.length === 0 && trimmed.length >= 2;
   const offlineMiss = noMatch && (response.offline || !online);
   const expanded = open && options.length > 0;
@@ -98,6 +103,10 @@ export function SearchBox({ onSelect, bbox, near, autoFocus }: SearchBoxProps) {
     };
   }, [query, trimmed, bbox, near, retry]);
 
+  useEffect(() => {
+    if (focusOnEntry) inputRef.current?.focus();
+  }, [focusOnEntry]);
+
   // Warm the worker (and the small national list) as soon as the field is on screen.
   useEffect(() => {
     void getSearch().ready();
@@ -108,7 +117,8 @@ export function SearchBox({ onSelect, bbox, near, autoFocus }: SearchBoxProps) {
     let text = '';
     if (slow) text = m.search_status_searching();
     else if (showingRecent) text = open && recent.length ? m.search_status_recent({ count: recent.length }) : '';
-    else if (noMatch) text = offlineMiss ? m.search_offline_no_match_body() : m.search_no_match_body({ searchText: trimmed });
+    else if (noMatch)
+      text = offlineMiss ? m.search_offline_no_match_body() : m.search_no_match_body({ searchText: trimmed });
     else if (settled) text = m.search_status_count({ count: options.length });
     const t = window.setTimeout(() => setAnnouncement(text), text ? ANNOUNCE_PAUSE_MS : 0);
     return () => window.clearTimeout(t);
@@ -129,6 +139,7 @@ export function SearchBox({ onSelect, bbox, near, autoFocus }: SearchBoxProps) {
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     const n = options.length;
+    keyboardMove.current = e.key === 'ArrowDown' || e.key === 'ArrowUp';
     switch (e.key) {
       case 'ArrowDown':
         e.preventDefault();
@@ -161,6 +172,8 @@ export function SearchBox({ onSelect, bbox, near, autoFocus }: SearchBoxProps) {
         } else if (query) {
           e.preventDefault();
           setQuery('');
+          setSlow(false);
+          setActive(-1);
           setResponse(null);
         }
         return;
@@ -170,11 +183,18 @@ export function SearchBox({ onSelect, bbox, near, autoFocus }: SearchBoxProps) {
     }
   };
 
+  useEffect(() => {
+    if (keyboardMove.current && expanded && active >= 0) {
+      keyboardMove.current = false;
+      document.getElementById(`${id}-opt-${active}`)?.scrollIntoView({ block: 'nearest' });
+    }
+  }, [expanded, active, id]);
+
   const optionId = (i: number) => `${id}-opt-${i}`;
 
   return (
     <div className="srch">
-      <label className="srch-label" htmlFor={inputId}>
+      <label className="sr" htmlFor={inputId}>
         {m.search_field_label()}
       </label>
       <div className="srch-field">
@@ -196,12 +216,11 @@ export function SearchBox({ onSelect, bbox, near, autoFocus }: SearchBoxProps) {
           autoCorrect="off"
           autoCapitalize="none"
           spellCheck={false}
-          // The search screen exists to type into: focusing the field on arrival is what the walker came for.
-          autoFocus={autoFocus}
           placeholder={m.search_field_placeholder()}
           value={query}
           onChange={(e) => {
             setQuery(e.target.value);
+            setSlow(false);
             setOpen(true);
             setActive(-1);
           }}
@@ -216,6 +235,8 @@ export function SearchBox({ onSelect, bbox, near, autoFocus }: SearchBoxProps) {
             aria-label={m.search_clear_button()}
             onClick={() => {
               setQuery('');
+              setSlow(false);
+              setActive(-1);
               setResponse(null);
               focusField();
             }}
@@ -229,9 +250,37 @@ export function SearchBox({ onSelect, bbox, near, autoFocus }: SearchBoxProps) {
           {m.search_hint()}
         </p>
       )}
-      {!online && !showingRecent && !noMatch && settled && response.incomplete && <p className="srch-note">{m.search_offline_note()}</p>}
+      {!online && !showingRecent && !noMatch && settled && response.incomplete && (
+        <p className="srch-note">{m.search_offline_note()}</p>
+      )}
 
-      <ul id={listId} role="listbox" className="srch-list" aria-label={showingRecent ? m.search_recent_aria() : m.search_results_aria()} hidden={!expanded}>
+      {showingRecent && !recent.length && (
+        <div className="srch-examples">
+          <h2 className="t-title">{m.search_examples()}</h2>
+          {[m.search_market(), m.search_hall(), m.search_church()].map((term) => (
+            <button
+              key={term}
+              type="button"
+              onClick={() => {
+                setQuery(term);
+                setActive(-1);
+                focusField();
+              }}
+            >
+              <Icon name="search" />
+              {term}
+            </button>
+          ))}
+        </div>
+      )}
+      {showingRecent && expanded && <h2 className="t-title">{m.search_recent_aria()}</h2>}
+      <ul
+        id={listId}
+        role="listbox"
+        className="srch-list"
+        aria-label={showingRecent ? m.search_recent_aria() : m.search_results_aria()}
+        hidden={!expanded}
+      >
         {options.map((r, i) => (
           <li
             key={`${r.id}-${i}`}
@@ -241,7 +290,10 @@ export function SearchBox({ onSelect, bbox, near, autoFocus }: SearchBoxProps) {
             className="srch-opt"
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => choose(r)}
-            onMouseMove={() => active !== i && setActive(i)}
+            onMouseMove={() => {
+              keyboardMove.current = false;
+              if (active !== i) setActive(i);
+            }}
           >
             <Icon name={kindIcon(r.kind)} className="srch-opt-icon" />
             <span className="srch-opt-text">

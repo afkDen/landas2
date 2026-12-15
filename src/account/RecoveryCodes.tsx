@@ -1,3 +1,4 @@
+import { AccountNote } from './AccountNote';
 import { useEffect, useRef, useState } from 'react';
 import { m } from '../i18n/paraglide/messages.js';
 import { saveFile } from './download';
@@ -21,47 +22,56 @@ export function RecoveryCodes({ codes, onDone, note }: { codes: string[]; onDone
   const text = [m.settings_codes_file_heading(), '', ...codes].join('\n');
 
   return (
-    <section className="acct-card" aria-labelledby="codes-title">
-      <h1 id="codes-title" className="acct-title" tabIndex={-1} ref={heading}>
-        {m.settings_codes_title()}
-      </h1>
-      <p className="acct-body">{m.settings_codes_body()}</p>
-      {note ? <p className="acct-body">{note}</p> : null}
-      <ol className="codes" aria-label={m.settings_codes_list_label()} data-testid="recovery-codes">
-        {codes.map((c) => (
-          <li key={c} className="code" translate="no">
-            <CodeLines code={c} />
-          </li>
-        ))}
-      </ol>
-      <p className="acct-hint">{m.settings_codes_hint()}</p>
-      <div className="acct-row">
-        <button
-          type="button"
-          className="btn btn-secondary"
-          onClick={async () => {
-            try {
-              await navigator.clipboard.writeText(text);
-              setCopied(true);
-            } catch {
-              saveFile('landas-recovery-codes.txt', text);
-            }
-          }}
-        >
-          {m.settings_codes_copy_button()}
-        </button>
-        <button type="button" className="btn btn-secondary" onClick={() => saveFile('landas-recovery-codes.txt', text)}>
-          {m.settings_codes_save_button()}
-        </button>
+    <section className="folio" aria-labelledby="codes-title">
+      <header className="folio-heading">
+        <h1 id="codes-title" className="acct-title" tabIndex={-1} ref={heading}>
+          {m.settings_codes_title()}
+        </h1>
+        <p className="acct-body">{m.settings_codes_body()}</p>
+      </header>
+      <div className="folio-body acct-card">
+        {note ? <p className="acct-body">{note}</p> : null}
+        <ol className="codes" aria-label={m.settings_codes_list_label()} data-testid="recovery-codes">
+          {codes.map((c) => (
+            <li key={c} className="code" translate="no">
+              <CodeLines code={c} />
+            </li>
+          ))}
+        </ol>
+        <p className="acct-hint">{m.settings_codes_hint()}</p>
+        <div className="acct-row">
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={async () => {
+              try {
+                await navigator.clipboard.writeText(text);
+                setCopied(true);
+              } catch {
+                saveFile('landas-recovery-codes.txt', text);
+              }
+            }}
+          >
+            {m.settings_codes_copy_button()}
+          </button>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={() => saveFile('landas-recovery-codes.txt', text)}
+          >
+            {m.settings_codes_save_button()}
+          </button>
+        </div>
+        <p role="status" className="acct-status">
+          {copied ? m.settings_codes_copied() : ''}
+        </p>
+        <div className="acct-actions">
+          <button type="button" className="btn btn-primary" onClick={onDone}>
+            {m.settings_codes_done_button()}
+          </button>
+        </div>
       </div>
-      <p role="status" className="acct-status">
-        {copied ? m.settings_codes_copied() : ''}
-      </p>
-      <div className="acct-actions">
-        <button type="button" className="btn btn-primary" onClick={onDone}>
-          {m.settings_codes_done_button()}
-        </button>
-      </div>
+      <AccountNote codes />
     </section>
   );
 }

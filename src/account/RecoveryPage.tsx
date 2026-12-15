@@ -1,3 +1,4 @@
+import { AccountNote } from './AccountNote';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
@@ -62,24 +63,29 @@ export function Component() {
   if (step === 'passkey') {
     return (
       <div className="acct">
-        <section className="acct-card" aria-labelledby="add-title">
-          <h1 id="add-title" className="acct-title" tabIndex={-1} ref={heading}>
-            {m.settings_recovery_passkey_title()}
-          </h1>
-          <p className="acct-body">{m.settings_recovery_passkey_body()}</p>
-          {error ? (
-            <p className="acct-error" role="alert">
-              {error}
+        <section className="folio" aria-labelledby="add-title">
+          <header className="folio-heading">
+            <h1 id="add-title" className="acct-title" tabIndex={-1} ref={heading}>
+              {m.settings_recovery_passkey_title()}
+            </h1>
+            <p className="acct-body">{m.settings_recovery_passkey_body()}</p>
+          </header>
+          <div className="folio-body acct-card">
+            {error ? (
+              <p className="acct-error" role="alert">
+                {error}
+              </p>
+            ) : null}
+            <p role="status" className="acct-status">
+              {busy ? m.settings_signin_working() : ''}
             </p>
-          ) : null}
-          <p role="status" className="acct-status">
-            {busy ? m.settings_signin_working() : ''}
-          </p>
-          <div className="acct-actions">
-            <button type="button" className="btn btn-primary" disabled={busy} onClick={finish}>
-              {m.settings_recovery_passkey_button()}
-            </button>
+            <div className="acct-actions">
+              <button type="button" className="btn btn-primary" disabled={busy} onClick={finish}>
+                {m.settings_recovery_passkey_button()}
+              </button>
+            </div>
           </div>
+          <AccountNote />
         </section>
       </div>
     );
@@ -87,42 +93,47 @@ export function Component() {
 
   return (
     <div className="acct">
-      <form className="acct-card" aria-labelledby="recovery-title" onSubmit={submit} noValidate>
-        <h1 id="recovery-title" className="acct-title">
-          {m.settings_recovery_title()}
-        </h1>
-        <p className="acct-body">{m.settings_recovery_body()}</p>
-        <label className="field-label" htmlFor={inputId}>
-          {m.settings_recovery_label()}
-        </label>
-        <input
-          id={inputId}
-          className="field"
-          name="code"
-          value={code}
-          onChange={(e) => setCode(e.target.value)}
-          autoComplete="one-time-code"
-          autoCapitalize="characters"
-          autoCorrect="off"
-          spellCheck={false}
-          inputMode="text"
-          aria-invalid={error ? true : undefined}
-          aria-describedby={error ? `${inputId}-error` : undefined}
-          required
-        />
-        {error ? (
-          <p id={`${inputId}-error`} className="acct-error" role="alert">
-            {error}
-          </p>
-        ) : null}
-        <div className="acct-actions">
-          <button type="submit" className="btn btn-primary" disabled={busy}>
-            {m.settings_recovery_button()}
-          </button>
-          <Link className="btn btn-text" to="/signin">
-            {m.settings_recovery_back_button()}
-          </Link>
+      <form className="folio" aria-labelledby="recovery-title" onSubmit={submit} noValidate>
+        <header className="folio-heading">
+          <h1 id="recovery-title" className="acct-title">
+            {m.settings_recovery_title()}
+          </h1>
+          <p className="acct-body">{m.settings_recovery_body()}</p>
+        </header>
+        <div className="folio-body acct-card">
+          <label className="field-label" htmlFor={inputId}>
+            {m.settings_recovery_label()}
+          </label>
+          <input
+            id={inputId}
+            className="field"
+            name="code"
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+            autoComplete="one-time-code"
+            autoCapitalize="characters"
+            autoCorrect="off"
+            spellCheck={false}
+            inputMode="text"
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? `${inputId}-error` : undefined}
+            required
+          />
+          {error ? (
+            <p id={`${inputId}-error`} className="acct-error" role="alert">
+              {error}
+            </p>
+          ) : null}
+          <div className="acct-actions">
+            <button type="submit" className="btn btn-primary" disabled={busy}>
+              {m.settings_recovery_button()}
+            </button>
+            <Link className="btn btn-text" to="/signin">
+              {m.settings_recovery_back_button()}
+            </Link>
+          </div>
         </div>
+        <AccountNote codes busy={busy} />
       </form>
     </div>
   );

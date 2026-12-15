@@ -1,10 +1,15 @@
-import { Link, Outlet, useLocation } from 'react-router';
+﻿import { Link, Outlet, useLocation } from 'react-router';
 import { m } from '../i18n/paraglide/messages.js';
+import { Icon } from '../ui/Icon';
 import { OfflineStatus } from './offline/OfflineStatus';
 
 export function Layout() {
-  // The map home is full-bleed and carries its own wordmark; every other screen gets the plain header.
-  const home = useLocation().pathname === '/';
+  const { pathname } = useLocation();
+  const home = pathname === '/';
+  const wide =
+    /^\/(account|signin|settings|search|profiles|community|plan|go|hatid|console|audit|mapathon|offline|about|safety|privacy|place|station|report|me\/reports)(\/|$)/.test(
+      pathname,
+    );
   return (
     <>
       <a className="skip-link" href="#main">
@@ -12,10 +17,32 @@ export function Layout() {
       </a>
       {!home && (
         <header className="app-header">
-          <Link to="/">{m.app_name()}</Link>
+          <nav aria-label={m.app_nav_label()}>
+            <Link className="app-brand" to="/">
+              <img width="40" height="40" src="/icons/mark.svg" alt="" />
+              <span>
+                {m.app_wordmark()}
+                <small>{m.app_tagline()}</small>
+              </span>
+            </Link>
+            <Link to="/">
+              <Icon name="back" />
+              {m.route_home()}
+            </Link>
+            {pathname !== '/settings' && (
+              <Link to="/settings">
+                <Icon name="settings" />
+                <span>{m.route_settings()}</span>
+              </Link>
+            )}
+          </nav>
         </header>
       )}
-      <main id="main" tabIndex={-1} className={home ? 'app-main app-main-home' : 'app-main'}>
+      <main
+        id="main"
+        tabIndex={-1}
+        className={home ? 'app-main app-main-home' : wide ? 'app-main app-main-wide' : 'app-main'}
+      >
         <Outlet />
       </main>
       <OfflineStatus />

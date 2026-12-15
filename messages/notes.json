@@ -512,5 +512,137 @@
   "search_hint": {
     "note": "Under the empty search field. 'palengke' is the Filipino word for market: keep it untranslated, it shows search understands Filipino place words.",
     "sample": {}
+  },
+  "app_wordmark": {
+    "note": "Page header or recovery action."
+  },
+  "app_tagline": {
+    "note": "Page header or recovery action."
+  },
+  "app_map_link": {
+    "note": "Page header or recovery action."
+  },
+  "app_reload_button": {
+    "note": "Page header or recovery action."
+  },
+  "settings_display_title": {
+    "note": "Display preferences on this device."
+  },
+  "settings_display_hint": {
+    "note": "Display preferences on this device."
+  },
+  "settings_theme_label": {
+    "note": "Display preferences on this device."
+  },
+  "settings_theme_auto": {
+    "note": "Display preferences on this device."
+  },
+  "settings_theme_light": {
+    "note": "Display preferences on this device."
+  },
+  "settings_theme_dark": {
+    "note": "Display preferences on this device."
+  },
+  "settings_theme_night": {
+    "note": "Display preferences on this device."
+  },
+  "settings_theme_hint": {
+    "note": "Display preferences on this device."
+  },
+  "settings_contrast_label": {
+    "note": "Display preferences on this device."
+  },
+  "settings_contrast_hint": {
+    "note": "Display preferences on this device."
+  },
+  "settings_motion_label": {
+    "note": "Display preferences on this device."
+  },
+  "settings_motion_hint": {
+    "note": "Display preferences on this device."
+  },
+  "settings_text_label": {
+    "note": "Display preferences on this device."
+  },
+  "settings_text_hint": {
+    "note": "Display preferences on this device."
+  },
+  "settings_account_safe": {
+    "note": "Account safety note."
+  },
+  "settings_account_safe_hint": {
+    "note": "Account safety note."
+  },
+  "settings_signin_note": {
+    "note": "Account safety note."
+  },
+  "settings_signin_hint": {
+    "note": "Account safety note."
+  },
+  "search_examples": {
+    "note": "Place search guidance."
+  },
+  "search_market": {
+    "note": "Example place word. Selecting it starts a search."
+  },
+  "search_hall": {
+    "note": "Example place word. Selecting it starts a search."
+  },
+  "search_church": {
+    "note": "Example place word. Selecting it starts a search."
+  },
+  "search_tip": {
+    "note": "Place search guidance."
+  },
+  "atlas_status_title": {
+    "note": "Title of the sheet opened from the strip over the map."
+  },
+  "atlas_status_expand": {
+    "note": "Accessible name for making the sheet taller."
+  },
+  "atlas_status_shrink": {
+    "note": "Accessible name for making the sheet shorter."
+  },
+  "atlas_status_needs": {
+    "note": "Link to the walking profile picker."
+  },
+  "atlas_status_zoom": {
+    "note": "Short map prompt before a town can be named."
+  },
+  "atlas_status_area": {
+    "note": "Label when coverage for this location is unavailable."
+  },
+  "atlas_status_missing": {
+    "note": "No matching town or coverage file."
+  },
+  "atlas_status_night": {
+    "note": "Short label for the active night mode."
+  },
+  "atlas_status_night_effect": {
+    "note": "Effect of turning on night walking."
+  },
+  "atlas_status_night_profile": {
+    "note": "The night walking profile keeps its preference when automatic night mode is off."
+  },
+  "atlas_status_night_reset": {
+    "note": "Duration of a manual night setting."
+  },
+  "atlas_status_rain_reset": {
+    "note": "Duration of a manual rain setting."
+  },
+  "atlas_status_estimate": {
+    "note": "Key for predicted flood areas, distinct from reported flooding."
+  },
+  "atlas_status_likely": {
+    "note": "Lighter line for a paved path with incomplete checks."
+  },
+  "atlas_status_unknown": {
+    "note": "Plain streets on the map."
+  },
+  "atlas_status_lit": {
+    "note": "Lamp dots along a street with mapped lights."
+  },
+  "atlas_status_fits": {
+    "note": "A match to the chosen profile, without promising an on-site inspection."
   }
 }

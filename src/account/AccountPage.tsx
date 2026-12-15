@@ -1,3 +1,4 @@
+import { AccountNote } from './AccountNote';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { m } from '../i18n/paraglide/messages.js';
@@ -66,21 +67,26 @@ export function Component() {
   if (load.state === 'signed-out') {
     return (
       <div className="acct">
-        <section className="acct-card" aria-labelledby="acct-title">
-          <h1 id="acct-title" className="acct-title">
-            {m.settings_account_title()}
-          </h1>
-          <p className="acct-body">{m.settings_account_signed_out_body()}</p>
-          {error ? (
-            <p className="acct-error" role="alert">
-              {error}
-            </p>
-          ) : null}
-          <div className="acct-actions">
-            <Link className="btn btn-primary" to="/signin?next=/account">
-              {m.settings_signin_title()}
-            </Link>
+        <section className="folio" aria-labelledby="acct-title">
+          <header className="folio-heading">
+            <h1 id="acct-title" className="acct-title">
+              {m.settings_account_title()}
+            </h1>
+            <p className="acct-body">{m.settings_account_signed_out_body()}</p>
+          </header>
+          <div className="folio-body acct-card">
+            {error ? (
+              <p className="acct-error" role="alert">
+                {error}
+              </p>
+            ) : null}
+            <div className="acct-actions">
+              <Link className="btn btn-primary" to="/signin?next=/account">
+                {m.settings_signin_title()}
+              </Link>
+            </div>
           </div>
+          <AccountNote />
         </section>
       </div>
     );
@@ -105,110 +111,120 @@ export function Component() {
   const disabled = busy !== null;
   return (
     <div className="acct">
-      <section className="acct-card" aria-labelledby="acct-title">
-        <h1 id="acct-title" className="acct-title">
-          {m.settings_account_title()}
-        </h1>
-        <p className="acct-label">{m.settings_account_name_label()}</p>
-        <p className="acct-handle" translate="no" data-testid="handle">
-          {me.handle}
-        </p>
-        <Disclosure label={m.settings_account_more_button()}>
-          <p>{m.settings_account_more_name()}</p>
-        </Disclosure>
+      <section className="folio" aria-labelledby="acct-title">
+        <header className="folio-heading">
+          <h1 id="acct-title" className="acct-title">
+            {m.settings_account_title()}
+          </h1>
 
-        {error ? (
-          <p className="acct-error" role="alert">
-            {error}
+          <p className="acct-label">{m.settings_account_name_label()}</p>
+          <p className="acct-handle" translate="no" data-testid="handle">
+            {me.handle}
           </p>
-        ) : null}
-        <p role="status" className="acct-status">
-          {status}
-        </p>
-
-        <div className="acct-section">
-          <h2 className="acct-subtitle">{m.settings_account_codes_label()}</h2>
-          <p className="acct-hint">{m.settings_account_codes_left({ count: me.recoveryCodesLeft })}</p>
-          <button
-            type="button"
-            className="btn btn-secondary"
-            disabled={disabled}
-            onClick={() =>
-              act(
-                'codes',
-                async () => {
-                  const res = await api<{ codes: string[] }>('POST', '/api/auth/recovery-codes');
-                  setCodes(res.codes);
-                },
-                true,
-              )
-            }
-          >
-            {m.settings_account_codes_button()}
-          </button>
-        </div>
-
-        <div className="acct-section">
-          <h2 className="acct-subtitle">{m.settings_account_data_label()}</h2>
-          <p className="acct-hint">{m.settings_account_data_body()}</p>
-          <button
-            type="button"
-            className="btn btn-secondary"
-            disabled={disabled}
-            onClick={() =>
-              act(
-                'export',
-                async () => {
-                  const data = await api<unknown>('GET', '/api/me/export');
-                  saveFile('landas-my-data.json', JSON.stringify(data, null, 2), 'application/json');
-                  setStatus(m.settings_account_data_done());
-                },
-                true,
-              )
-            }
-          >
-            {m.settings_account_data_button()}
-          </button>
-        </div>
-
-        <div className="acct-section">
-          <button
-            type="button"
-            className="btn btn-secondary"
-            disabled={disabled}
-            onClick={() =>
-              act('signout', async () => {
-                await api('POST', '/api/auth/logout');
-                navigate('/signin', { replace: true });
-              })
-            }
-          >
-            {m.settings_account_signout_button()}
-          </button>
-          <button
-            type="button"
-            className="btn btn-secondary"
-            disabled={disabled}
-            aria-describedby="signout-all-hint"
-            onClick={() =>
-              act('signout-all', async () => {
-                await api('POST', '/api/auth/logout-all');
-                navigate('/signin', { replace: true });
-              })
-            }
-          >
-            {m.settings_account_signout_all_button()}
-          </button>
-          <p id="signout-all-hint" className="acct-hint">
-            {m.settings_account_signout_all_body()}
+          <Disclosure label={m.settings_account_more_button()}>
+            <p>{m.settings_account_more_name()}</p>
+          </Disclosure>
+        </header>
+        <div className="folio-body acct-card">
+          {error ? (
+            <p className="acct-error" role="alert">
+              {error}
+            </p>
+          ) : null}
+          <p role="status" className="acct-status">
+            {status}
           </p>
-        </div>
 
-        <div className="acct-section">
-          <button type="button" className="btn btn-quiet" disabled={disabled} onClick={() => dialog.current?.showModal()}>
-            {m.settings_account_delete_button()}
-          </button>
+          <div className="acct-section acct-safe">
+            <h2 className="acct-subtitle">{m.settings_account_codes_label()}</h2>
+            <p className="acct-hint">{m.settings_account_codes_left({ count: me.recoveryCodesLeft })}</p>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              disabled={disabled}
+              onClick={() =>
+                act(
+                  'codes',
+                  async () => {
+                    const res = await api<{ codes: string[] }>('POST', '/api/auth/recovery-codes');
+                    setCodes(res.codes);
+                  },
+                  true,
+                )
+              }
+            >
+              {m.settings_account_codes_button()}
+            </button>
+          </div>
+
+          <div className="acct-section">
+            <h2 className="acct-subtitle">{m.settings_account_data_label()}</h2>
+            <p className="acct-hint">{m.settings_account_data_body()}</p>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              disabled={disabled}
+              onClick={() =>
+                act(
+                  'export',
+                  async () => {
+                    const data = await api<unknown>('GET', '/api/me/export');
+                    saveFile('landas-my-data.json', JSON.stringify(data, null, 2), 'application/json');
+                    setStatus(m.settings_account_data_done());
+                  },
+                  true,
+                )
+              }
+            >
+              {m.settings_account_data_button()}
+            </button>
+          </div>
+
+          <div className="acct-section">
+            <button
+              type="button"
+              className="btn btn-secondary"
+              disabled={disabled}
+              onClick={() =>
+                act('signout', async () => {
+                  await api('POST', '/api/auth/logout');
+                  navigate('/signin', { replace: true });
+                })
+              }
+            >
+              {m.settings_account_signout_button()}
+            </button>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              disabled={disabled}
+              aria-describedby="signout-all-hint"
+              onClick={() =>
+                act('signout-all', async () => {
+                  await api('POST', '/api/auth/logout-all');
+                  navigate('/signin', { replace: true });
+                })
+              }
+            >
+              {m.settings_account_signout_all_button()}
+            </button>
+            <p id="signout-all-hint" className="acct-hint">
+              {m.settings_account_signout_all_body()}
+            </p>
+          </div>
+
+          <div className="acct-section">
+            <button
+              type="button"
+              className="btn btn-quiet"
+              disabled={disabled}
+              onClick={() => dialog.current?.showModal()}
+            >
+              {m.settings_account_delete_button()}
+            </button>
+          </div>
         </div>
+        <AccountNote codes busy={disabled} />
       </section>
 
       <dialog ref={dialog} className="acct-dialog" aria-labelledby="delete-title" aria-describedby="delete-body">
@@ -219,7 +235,7 @@ export function Component() {
           {m.settings_account_delete_body()}
         </p>
         <div className="acct-actions">
-          <button type="button" className="btn btn-primary" autoFocus onClick={() => dialog.current?.close()}>
+          <button type="button" className="btn btn-primary" onClick={() => dialog.current?.close()}>
             {m.settings_account_delete_keep_button()}
           </button>
           <button

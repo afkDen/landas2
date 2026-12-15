@@ -11,11 +11,13 @@ export type ResolvedTheme = 'light' | 'dark' | 'night';
 export interface Display {
   theme: ThemeChoice;
   highContrast: boolean;
+  movingPictures?: boolean;
+  largerText?: boolean;
 }
 
 const KEY = 'landas.display.v1';
 const THEMES: ThemeChoice[] = ['auto', 'light', 'dark', 'night'];
-const DEFAULT: Display = { theme: 'auto', highContrast: false };
+const DEFAULT: Display = { theme: 'auto', highContrast: false, largerText: false };
 const listeners = new Set<() => void>();
 
 function stored(): Display {
@@ -24,6 +26,8 @@ function stored(): Display {
     return {
       theme: THEMES.includes(v?.theme as ThemeChoice) ? (v!.theme as ThemeChoice) : DEFAULT.theme,
       highContrast: v?.highContrast === true,
+      largerText: v?.largerText === true,
+      ...(typeof v?.movingPictures === 'boolean' && { movingPictures: v.movingPictures }),
     };
   } catch {
     return DEFAULT;
@@ -35,6 +39,7 @@ function fromAddress(base: Display): Display {
   const theme = q.get('theme') as ThemeChoice | null;
   const contrast = q.get('contrast');
   return {
+    ...base,
     theme: theme && THEMES.includes(theme) ? theme : base.theme,
     highContrast: contrast === 'high' ? true : contrast === 'normal' ? false : base.highContrast,
   };
@@ -64,6 +69,10 @@ export function setAutoNight(on: boolean): void {
 export function applyDisplay(d: Display = current): void {
   const root = document.documentElement;
   root.dataset.theme = d.theme === 'auto' && autoNight ? 'night' : d.theme;
+  if (d.movingPictures === false) root.dataset.motion = 'off';
+  else delete root.dataset.motion;
+  if (d.largerText) root.dataset.text = 'large';
+  else delete root.dataset.text;
   if (d.highContrast) root.dataset.contrast = 'high';
   else delete root.dataset.contrast;
   const ground = getComputedStyle(root).getPropertyValue('--ground').trim();
@@ -77,7 +86,7 @@ export function getDisplay(): Display {
 export function setDisplay(next: Partial<Display>): void {
   current = { ...current, ...next };
   try {
-    localStorage.setItem(KEY, JSON.stringify(current));
+    localStorage.setItem(KEY, JSON.stringify({ ...stored(), ...next }));
   } catch {
     /* storage full or blocked: the choice still applies for this visit */
   }

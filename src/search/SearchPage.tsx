@@ -1,7 +1,8 @@
 import { useCallback } from 'react';
-import { useNavigate } from 'react-router';
+import { useNavigate, useNavigationType } from 'react-router';
 import { m } from '../i18n/paraglide/messages.js';
 import type { LngLat, SearchResult } from './engine';
+import { Turtle } from '../ui/Turtle';
 import { rememberRecent } from './recent';
 import { SearchBox } from './SearchBox';
 
@@ -11,6 +12,8 @@ const DEFAULT_NEAR: LngLat = [120.9842, 14.5995];
 /** /search: one heading, one field. Picking a place opens it (the place screen shows it on the map). */
 export function Component() {
   const navigate = useNavigate();
+  // The map link and slash shortcut push a route. Direct visits and history traversal use POP.
+  const fromSearchAction = useNavigationType() === 'PUSH';
   const onSelect = useCallback(
     (place: SearchResult) => {
       rememberRecent(place);
@@ -19,11 +22,17 @@ export function Component() {
     [navigate],
   );
   return (
-    <section className="srch-page" aria-labelledby="search-title">
-      <h1 id="search-title" className="srch-title">
-        {m.search_title()}
-      </h1>
-      <SearchBox onSelect={onSelect} near={DEFAULT_NEAR} autoFocus />
+    <section className="folio srch-page" aria-labelledby="search-title">
+      <header className="folio-heading">
+        <h1 id="search-title">{m.search_title()}</h1>
+      </header>
+      <div className="folio-body">
+        <SearchBox onSelect={onSelect} near={DEFAULT_NEAR} focusOnEntry={fromSearchAction} />
+      </div>
+      <aside className="folio-note folio-tip">
+        <Turtle state="thinking" size={140} />
+        <p>{m.search_tip()}</p>
+      </aside>
     </section>
   );
 }

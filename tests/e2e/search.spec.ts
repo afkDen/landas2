@@ -31,6 +31,21 @@ async function shot(page: Page, name: string, project: string) {
   await page.screenshot({ path: `${evidence}/${name}-${project}.png`, fullPage: true });
 }
 
+test.describe('@search entry focus', () => {
+  for (const entry of ['link', 'shortcut'] as const) {
+    test(`home search ${entry} focuses the field for typing`, async ({ page }) => {
+      await page.goto('/');
+      const search = page.locator('a[href="/search"]:visible');
+      await expect(search).toBeVisible();
+      if (entry === 'link') await search.click();
+      else await page.keyboard.press('/');
+      await expect(field(page)).toBeFocused();
+      await page.keyboard.type('Quiapo');
+      await expect(field(page)).toHaveValue('Quiapo');
+    });
+  }
+});
+
 test.describe('@search place search', () => {
   test.beforeEach(async ({ context, page }) => {
     await useFixture(context);
@@ -44,7 +59,7 @@ test.describe('@search place search', () => {
 
   test('@search empty screen: one heading, one field, a plain hint, no axe violations', async ({ page }, info) => {
     await expect(page.getByRole('heading', { level: 1, name: 'Find a place' })).toBeVisible();
-    await expect(field(page)).toBeFocused();
+    await expect(field(page)).not.toBeFocused();
     await expect(field(page)).toHaveAttribute('aria-expanded', 'false');
     await expect(page.getByText('Try a name, a street, or a word like palengke.')).toBeVisible();
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
@@ -91,7 +106,10 @@ test.describe('@search place search', () => {
 
   test('@search keyboard: arrows move, Escape closes then clears, Enter picks; focus stays in the field', async ({ page }) => {
     const input = field(page);
-    await input.fill('palengke');
+    await expect(input).toBeVisible();
+    await expect(input).not.toBeFocused();
+    await input.focus();
+    await page.keyboard.type('palengke');
     await expect(options(page).first()).toBeVisible();
     const n = await options(page).count();
 

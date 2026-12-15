@@ -1,3 +1,4 @@
+import { AccountNote } from './AccountNote';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { m } from '../i18n/paraglide/messages.js';
@@ -53,68 +54,72 @@ export function Component() {
   const working = state.step === 'working';
   return (
     <div className="acct">
-      <section className="acct-card" aria-labelledby="signin-title">
-        {deleted ? (
-          <div className="acct-notice" role="status">
-            <p>{m.settings_signin_deleted()}</p>
-            <Disclosure label={m.settings_signin_more_button()}>
-              <p>{m.settings_signin_deleted_more_kept()}</p>
-            </Disclosure>
-          </div>
-        ) : null}
-        <h1 id="signin-title" className="acct-title">
-          {m.settings_signin_title()}
-        </h1>
-        <p className="acct-body">{m.settings_signin_body()}</p>
-        <p className="acct-hint">{m.settings_signin_body_no_account()}</p>
+      <section className="folio" aria-labelledby="signin-title">
+        <header className="folio-heading">
+          <h1 id="signin-title" className="acct-title">
+            {m.settings_signin_title()}
+          </h1>
+          <p className="acct-body">{m.settings_signin_body()}</p>
+          <p className="acct-hint">{m.settings_signin_body_no_account()}</p>
+        </header>
+        <div className="folio-body acct-card">
+          {deleted ? (
+            <div className="acct-notice" role="status">
+              <p>{m.settings_signin_deleted()}</p>
+              <Disclosure label={m.settings_signin_more_button()}>
+                <p>{m.settings_signin_deleted_more_kept()}</p>
+              </Disclosure>
+            </div>
+          ) : null}
 
-        <Disclosure label={m.settings_signin_more_button()}>
-          <h2 className="acct-subtitle">{m.settings_signin_more_what_title()}</h2>
-          <p>{m.settings_signin_more_what_body()}</p>
-          <p>{m.settings_signin_more_no_password()}</p>
-          <p>{m.settings_signin_more_private()}</p>
-        </Disclosure>
-
-        {error ? (
-          <p className="acct-error" role="alert">
-            {error}
+          {error ? (
+            <p className="acct-error" role="alert">
+              {error}
+            </p>
+          ) : null}
+          <p role="status" className="acct-status">
+            {working ? m.settings_signin_working() : ''}
           </p>
-        ) : null}
-        <p role="status" className="acct-status">
-          {working ? m.settings_signin_working() : ''}
-        </p>
 
-        <div className="acct-actions">
-          <button
-            type="button"
-            className="btn btn-primary"
-            disabled={working}
-            onClick={() =>
-              run(async () => {
-                await signInWithPasskey();
-                navigate(next, { replace: true });
-              })
-            }
-          >
-            {m.settings_signin_button()}
-          </button>
-          <button
-            type="button"
-            className="btn btn-secondary"
-            disabled={working}
-            onClick={() =>
-              run(async () => {
-                const { codes } = await makeAccount();
-                setState({ step: 'codes', codes });
-              })
-            }
-          >
-            {m.settings_signin_new_button()}
-          </button>
-          <Link className="btn btn-text" to="/signin/recovery">
-            {m.settings_signin_recovery_button()}
-          </Link>
+          <div className="acct-actions">
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={working}
+              onClick={() =>
+                run(async () => {
+                  await signInWithPasskey();
+                  navigate(next, { replace: true });
+                })
+              }
+            >
+              {m.settings_signin_button()}
+            </button>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              disabled={working}
+              onClick={() =>
+                run(async () => {
+                  const { codes } = await makeAccount();
+                  setState({ step: 'codes', codes });
+                })
+              }
+            >
+              {m.settings_signin_new_button()}
+            </button>
+            <Link className="btn btn-text" to="/signin/recovery">
+              {m.settings_signin_recovery_button()}
+            </Link>
+          </div>
+          <Disclosure label={m.settings_signin_more_button()}>
+            <h2 className="acct-subtitle">{m.settings_signin_more_what_title()}</h2>
+            <p>{m.settings_signin_more_what_body()}</p>
+            <p>{m.settings_signin_more_no_password()}</p>
+            <p>{m.settings_signin_more_private()}</p>
+          </Disclosure>
         </div>
+        <AccountNote busy={working} />
       </section>
     </div>
   );
