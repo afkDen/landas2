@@ -3,6 +3,43 @@
 > Design decisions, why, with sources, and what was rejected. Newest first.
 > Architecture decisions are summarised here and detailed in `ARCHITECTURE.md` / `docs/adr/`.
 
+## 2026-12-15
+
+**Full UI/UX redesign, grounded in research, before any more screens are built (owner direction).**
+*Problem.* The shipped screens read as a blockout: large empty areas (the desktop left panel, the account page), controls
+and status chips nobody explains (mode chips, "Partly checked", layer and rain-mode panels), panels that bury the map in
+text, buttons of one weight with no clear main action, weak type and hierarchy, no real logo in use, the sea-turtle mascot
+absent, and almost no motion. The design and brand skills were barely applied to the real screens.
+*Choice.* Pause screen building and run, in order: (1) a dated reference board of award-level map, transit, civic and
+accessibility products, type, cartography, mascot and motion systems, and usability research on seniors, low-vision and
+first-time map users (`docs/design/reference-board.md`); (2) a UX audit of every current screen at phone and desktop size,
+walked as the six personas in Manila and outside it, ending in a prioritised problem list and a new information
+architecture; (3) two or three art directions shown as real prototype screens at 390×844 and 1440×900, held for the owner's
+pick; (4) DESIGN.md and tokens rewritten for the chosen direction, then the screens rebuilt in waves, each with the anti-slop
+review, the component check, browser evidence at both sizes and the five-second test; persona walkthroughs again at the end.
+Map data, routing, offline, accounts and backend stay unless the new design needs a change.
+*Paused or closed.* The places and stations task was finished at minimal cost: its data, pipeline, schema, API and status
+logic are final, its screens are provisional and will be restyled. Trust pages and the mascot component were returned to
+the queue without work (none had been done) and, with every other queued screen task (onboarding and profiles, plan,
+guidance, reports, Hatid, console, community, non-visual twin, brand icon masters), now wait for the new design system.
+Non-UI work (data, routing, backend, privacy) may continue in parallel.
+
+**Three binding rules clarified by the owner (permanent; part of the standing rules).**
+1. *"Plain" never means bare.* Plain words, one task per screen and details behind "More info"; never bare, undecorated or
+   generic visuals. Craft, typography, illustration, brand and motion are expected. Clutter and jargon remain bugs.
+2. *Quality before performance points.* Never weaken design, motion or visual quality to raise a Lighthouse score; solve
+   speed with engineering (code splitting, lazy loading, deferring work past first paint, lighter asset formats, the right
+   preloads). The app must still feel smooth on a mid-range Android phone on a slow connection. A justified design that the
+   CI performance threshold blocks re-baselines `lighthouserc.json`, logged here with measurements. Accessibility stays a
+   hard gate.
+3. *No blanket TDD.* Tests go where a bug is costly or hard to see: routing engine, data pipeline, privacy and security,
+   auth and accounts, offline and sync, pure logic. UI is proven in a real browser (phone and desktop screenshots saved as
+   evidence) plus a small set of end-to-end tests for critical flows. No unit tests for presentational components; tests
+   that only pin replaced markup are deleted or rewritten. `npm run verify` stays fast. This overrides the "unit tdd" line
+   of the `balanced-saas` profile gate for this app.
+*Rejected.* Reskinning the current screens (fixes colour, not the empty areas, the missing main actions or the unexplained
+settings); continuing the queued screen tasks first (each would be rebuilt).
+
 ## 2026-12-14
 
 **Offline and install: areas are assembled on the phone from the national archives by Range reads, kept in OPFS, and answered by the service worker (SPEC AC12, AC13).**
