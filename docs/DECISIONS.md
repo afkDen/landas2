@@ -40,6 +40,19 @@ Non-UI work (data, routing, backend, privacy) may continue in parallel.
 *Rejected.* Reskinning the current screens (fixes colour, not the empty areas, the missing main actions or the unexplained
 settings); continuing the queued screen tasks first (each would be rebuilt).
 
+### Design reference board sources (research gathered; conclusions follow in the art direction)
+
+Evidence is in `docs/design/reference-board.md` (118 rows across six areas, each marked opened or search summary). Main sources, all accessed 2026-12-15:
+
+- *Navigation products.* Google Maps accessible routes and Local Guides (https://blog.google/products/maps/, 2021-04-03); Citymapper, Moovit and Transit release notes (https://blog.transitapp.com/, Transit 6.0, 2025-08-26); NYC MTA app update (2026-03-25); Komoot redesign write-up (2025-09-15); Mapbox Standard style (https://docs.mapbox.com/map-styles/standard/guides/).
+- *Accessibility and civic.* GOV.UK Design System (https://design-system.service.gov.uk/); Apple Human Interface Guidelines, markdown pages for sheets, settings, segmented controls and onboarding (https://developer.apple.com/design/human-interface-guidelines/); Project Sidewalk (https://sidewalk.cs.washington.edu/).
+- *Awards.* Awwwards collections, maps category and Sites of the Day (https://www.awwwards.com/); CSS Design Awards and FWA could not be retrieved.
+- *21st catalogue.* Searches with `find`, one subject per query; the Sites catalogue holds no map, transit or travel products, so only small component patterns apply.
+- *Type, maps, mascots, motion.* Fontsource files via jsDelivr (sizes measured in `docs/design/references/font-measurements.md`); Protomaps flavors (https://docs.protomaps.com/basemaps/flavors); OpenFreeMap (https://openfreemap.org/); MapLibre style specification (https://maplibre.org/maplibre-style-spec/); IBM Carbon motion tokens (https://carbondesignsystem.com/elements/motion/overview/, updated 2026-08-12); Material 3 Expressive research summary (search summary only).
+- *Usability research.* Yu and Chattopadhyay, "Maps are hard for me", ASSETS 2020; Nielsen Norman Group on tutorials, bottom sheets, icon labels and progressive disclosure (https://www.nngroup.com/); CHI 2026 uncertainty and trust study (https://arxiv.org/abs/2602.00248); DataReportal Digital 2026 Philippines (https://datareportal.com/reports/digital-2026-philippines, published 2025-11-05).
+
+*Not verified.* Official Material 3 spring values, CSS Design Awards and FWA winners, Apple Maps step-free routing, HERE WeGo, Strava, Philippine Android/iOS split and data prices, the Project Sidewalk 2025 page, the ASSETS 2020 DOI, Rive licence and runtime size, any Filipino or Taglish interface-preference study.
+
 ## 2026-12-14
 
 **Offline and install: areas are assembled on the phone from the national archives by Range reads, kept in OPFS, and answered by the service worker (SPEC AC12, AC13).**
