@@ -5,6 +5,28 @@
 
 ## 2026-12-15
 
+**Map honesty with sparse data: unknown streets become the calm base map, and a careful "Likely fine" level joins "Fits you" (details in `docs/design/data-honesty.md`).**
+*Problem.* Measured on the built graph (extract 2026-12-12): slope is known on 0 % of walkable length in Makati CBD,
+Ermita, Cubao and downtown Cebu City, and clear width on at most 1.1 %. The wheelchair "fits" rule needs both, so it
+can never be met: the map showed 0 % fits and 99 % "not checked yet" for every real profile (UX audit P0-4), and all
+three art-direction prototypes had to fake the fit lines. Routing was never the issue: unknowns already cost rather than
+block, with "Be hopeful" as the default.
+*Choice.* (1) "Not checked yet" is drawn as nothing extra: the plain street of the base map. Dashes mean "not checked"
+only on a chosen route's line, matching the habi strip. (2) A new "Likely fine" level: no known blocker, paved surface
+(explicit or inferred from the road), and a footway, sidewalk, pedestrian street, crossing or a road tagged with a
+sidewalk; drawn thinner and lighter than "Fits you"; worded "Likely fine. Paved, with a footpath. Slope and width are
+not checked yet." It covers 38 % of Makati CBD, 39 % of Cubao, 30 % of downtown Cebu and 14 % of Ermita. (3) Hard limits
+still pass only on explicit values; a "Likely fine" edge only lowers the unknown cost. (4) The free 30 m Copernicus
+elevation data is used only to flag "may be steep" (removing "Likely fine"), never to claim a gentle slope: sidewalk
+slope needs 1 m or finer elevation data. (5) Audits and mapathons target "Likely fine" streets on popular routes, the
+way up to "Fits you".
+*Sources.* AccessMap derives incline from elevation data (https://github.com/AccessMap/accessmap-data); GMU thesis on
+elevation resolution for sidewalk slope (https://mars.gmu.edu/handle/1920/10295); Copernicus GLO-30 licence
+(https://documentation.dataspace.copernicus.eu/APIs/SentinelHub/Data/DEM/resources/license/License-COPDEM-30.pdf);
+reference board C2, C4, C5, P6, U14; docs/RESEARCH.md measured coverage. All accessed 2026-12-15.
+*Rejected.* Keeping three states (the main promise stays invisible); defaults by road class (no ground truth); claiming
+gentle slopes from 30 m elevation data; the words "accessible", "safe" or "wheelchair friendly" for anything unchecked.
+
 **Full UI/UX redesign, grounded in research, before any more screens are built (owner direction).**
 *Problem.* The shipped screens read as a blockout: large empty areas (the desktop left panel, the account page), controls
 and status chips nobody explains (mode chips, "Partly checked", layer and rain-mode panels), panels that bury the map in
