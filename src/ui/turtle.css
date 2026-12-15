@@ -1,0 +1,40 @@
+.pawikan {
+  display: block;
+  flex: none;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion='off'], [data-low-data]) .pawikan[data-moving='true'] {
+    & .pawikan-swim {
+      animation: pawikan-breathe 4s ease-in-out 3;
+    }
+
+    &[data-pose='success'] .pawikan-swim,
+    &[data-pose='explaining'] .pawikan-swim {
+      animation: none;
+    }
+
+    &[data-pose='success'] .pawikan-nod,
+    &[data-pose='explaining'] .pawikan-nod {
+      transform-origin: 158px 130px;
+      animation: pawikan-greet 1.2s ease-in-out;
+    }
+
+    &[data-paused] :is(.pawikan-swim, .pawikan-nod) {
+      animation-play-state: paused;
+    }
+  }
+}
+
+@keyframes pawikan-breathe {
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes pawikan-greet {
+  40% {
+    transform: translateY(-4px) rotate(-6deg);
+  }
+}

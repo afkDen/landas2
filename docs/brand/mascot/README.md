@@ -1,3 +1,37 @@
+﻿# Landas pawikan
+
+![Idle, sleeping, thinking, explaining, success and empty](poses.png)
+
+The cream path bends around the indigo shell and ends at a round waypoint. A jade brow and swept front flipper give the turtle its direction. The smaller favicon uses a wider path and a single eye so it reads at 16 px.
+
+Import the named `Turtle` from `src/ui/Turtle.tsx`. It defaults to `state="idle"`, `size={96}` and `moving={true}`. Use one moving figure at most. Keep text alongside it, as the artwork is decorative and hidden from screen readers. Keep guidance and urgent alerts free of mascot art.
+
+| State | Body language |
+| --- | --- |
+| idle | Level gaze, relaxed flippers |
+| sleeping | Chin down, closed eyes, two sleep marks |
+| thinking | Head tilted up toward bubbles |
+| explaining | Open mouth, front flipper pointing down |
+| success | Chin lifted, smiling eyes, spread flippers |
+| empty | Head lowered to look down |
+
+Success and explaining move the head once over 1.2 seconds. Other poses float three times over 12 seconds. Hidden pages pause the motion. Use `moving={false}` for still placements. Reduced motion, `html[data-motion="off"]` and `html[data-low-data]` each disable it. All poses use the same inline drawing and require no image fetch.
+
+## Rebuild
+
+Edit the artwork in `src/ui/Pawikan.tsx`. Run these commands from the app root with the locked dependencies installed.
+
+```sh
+node --import tsx pipeline/brand/build-turtle.mjs
+node scripts/check-icons.mjs
+```
+
+The first command renders the idle pose to transparent `public/icons/mark.svg`, exports the full-colour install and Apple icons on cream, and builds the monochrome icon and both favicons from the small drawing. The second checks size, opacity and safe margins. Earlier build scripts can overwrite these icons with the previous design.
+
+## Historical studies and renders
+
+The following notes describe earlier designs. The inline drawing above replaces the sprite player and themed stills.
+
 # The pawikan: LANDAS mascot
 
 The original flat and layered vector studies are preserved below. Round 3 contains the approved renders.
@@ -333,3 +367,4 @@ PNG icons in `public/icons/`) is original LANDAS work, licensed **CC BY 4.0**
 Attribution line: **"LANDAS pawikan mascot" by the LANDAS project, licensed CC BY 4.0.**
 
 DESIGN §15 now matches (updated in vector mascot).
+
