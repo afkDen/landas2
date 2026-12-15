@@ -1,6 +1,27 @@
-import { m } from '../i18n/paraglide/messages.js';
-import { Placeholder } from '../ui/Placeholder';
+﻿import { Link } from 'react-router';
+import { m } from '../i18n';
+import { Turtle } from '../ui/Turtle';
+import { Icon } from '../ui/Icon';
+import { Civic } from '../community/Civic';
+import { Queue } from './Queue';
 
 export function Component() {
-  return <Placeholder title={m.route_my_reports()} />;
+  return (
+    <Civic
+      title={m.route_my_reports()}
+      intro={m.atlas_civic_queue()}
+      note={
+        <>
+          <Turtle state="idle" size={128} />
+          <p>{m.atlas_civic_auto()}</p>
+        </>
+      }
+    >
+      <Queue />
+      <Link className="btn btn-primary" to="/report/new">
+        <Icon name="report" />
+        {m.offline_pin_title()}
+      </Link>
+    </Civic>
+  );
 }

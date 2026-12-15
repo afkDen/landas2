@@ -1,0 +1,154 @@
+﻿.civic-sheet {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s4);
+  border-block-start: 2px solid var(--ink);
+  padding-top: var(--s5);
+}
+.civic-sheet h2 {
+  font-size: var(--fs-title);
+}
+.civic-sheet .btn {
+  text-align: center;
+  padding-block: var(--s2);
+}
+.civic-sheet [role='status']:empty {
+  position: absolute;
+}
+.civic-path {
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+  min-height: var(--tap-primary);
+  padding: var(--s3) var(--s2);
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: none;
+}
+.civic-path .icon,
+.civic-sheet legend .icon,
+.civic-steps li::marker {
+  color: var(--tayum);
+  flex: none;
+  font-weight: 700;
+}
+.civic-path:hover,
+.civic-path:focus-visible {
+  background: var(--tayum-soft);
+  text-decoration: underline;
+}
+.civic-path small {
+  display: block;
+  font-weight: 400;
+  color: var(--ink-2);
+  font-size: var(--fs-label);
+}
+.civic-steps {
+  margin: 0;
+  padding-left: var(--s6);
+}
+.civic-steps li {
+  padding: var(--s3);
+  border-bottom: 1px solid var(--line);
+}
+.civic-sheet fieldset {
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  border: 0;
+}
+.civic-sheet legend {
+  font-weight: 700;
+  padding: 0;
+}
+.civic-sheet legend .icon {
+  vertical-align: middle;
+  margin-right: var(--s2);
+}
+.civic-progress progress {
+  width: 100%;
+  height: var(--s3);
+}
+.civic-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  margin-top: var(--s2);
+}
+.civic-options label {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s2);
+  min-height: var(--tap);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-sm);
+  cursor: pointer;
+  font-size: var(--fs-label);
+  padding-inline: var(--s2);
+}
+.civic-options input {
+  margin: 0;
+  width: var(--s4);
+  height: var(--s4);
+}
+.civic-options label:has(:checked) {
+  background: var(--tayum-soft);
+  border-color: var(--tayum);
+  font-weight: 700;
+}
+.civic-input {
+  display: block;
+  margin-top: var(--s2);
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  min-height: var(--tap);
+  padding-inline: var(--s3);
+}
+.civic-console .folio-heading h1 {
+  font: 700 var(--fs-head)/var(--lh-tight) var(--font-ui);
+  letter-spacing: normal;
+}
+.civic-console table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: var(--fs-label);
+}
+.civic-console th,
+.civic-console td {
+  text-align: left;
+  padding-block: var(--s3);
+  border-bottom: 1px solid var(--line);
+}
+.civic-console td:last-child,
+.civic-console th:last-child {
+  text-align: right;
+  padding-left: var(--s3);
+}
+.civic-console small {
+  display: block;
+  color: var(--ink-2);
+  font-weight: 400;
+  font-size: var(--fs-cap);
+}
+.civic-console summary {
+  cursor: pointer;
+  min-height: var(--tap);
+  font-weight: 700;
+}
+.civic-viewer.folio {
+  grid-template-columns: minmax(0, 1fr);
+}
+.civic-viewer .folio-body {
+  grid-area: auto;
+}
+.civic-viewer .folio-heading h1 {
+  font-size: var(--fs-page);
+}

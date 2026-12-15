@@ -1,4 +1,37 @@
 {
+  "atlas_trip_title": {"note":"Walking planner and overview. Plan a walk"},
+  "atlas_trip_intro": {"note":"Walking planner and overview. Choose two places to find a walk that fits your needs."},
+  "atlas_trip_from": {"note":"Walking planner and overview. From"},
+  "atlas_trip_to": {"note":"Walking planner and overview. To"},
+  "atlas_trip_swap": {"note":"Walking planner and overview. Swap places"},
+  "atlas_trip_change": {"note":"Walking planner and overview. Change"},
+  "atlas_trip_profile": {"note":"Walking planner and overview. Walking profile"},
+  "atlas_trip_note": {"note":"Walking planner and overview. Pick a nearby landmark if you can't find an exact address."},
+  "atlas_trip_same": {"note":"Walking planner and overview. Choose two different places."},
+  "atlas_trip_near": {"note":"Walking planner and overview. These places share a starting point on the map. Try another landmark."},
+  "atlas_trip_far": {"note":"Walking planner and overview. These places are too far apart. Try a shorter walk."},
+  "atlas_trip_start": {"note":"Walking planner and overview. We can't find a walking path near the start. Try another place."},
+  "atlas_trip_end": {"note":"Walking planner and overview. We can't find a walking path near the destination. Try another place."},
+  "atlas_trip_closest": {"note":"Walking planner and overview. The nearest path we found ends {distance} from your destination.","sample":{"distance":"150 m"}},
+  "atlas_trip_choices": {"note":"Walking planner and overview. Choose a route"},
+  "atlas_trip_why": {"note":"Walking planner and overview. Why this route?"},
+  "atlas_trip_checked": {"note":"Walking planner and overview. Well checked"},
+  "atlas_trip_strip": {"note":"Walking planner and overview. Hollow marks show where details are missing."},
+  "atlas_trip_warning": {"note":"Walking planner and overview. Some parts may be harder to walk."},
+  "atlas_trip_open": {"note":"Walking planner and overview. View walk"},
+  "atlas_trip_walk": {"note":"Walking planner and overview. Your walk"},
+  "atlas_trip_overview": {"note":"Walking planner and overview. This overview doesn't track your location or give live directions."},
+  "atlas_trip_empty": {"note":"Walking planner and overview. Choose a start and destination to see your walk here."},
+  "atlas_trip_back": {"note":"Walking planner and overview. Edit walk"},
+  "atlas_trip_path": {"note":"Walking planner and overview. Path"},
+  "atlas_trip_crossing": {"note":"Walking planner and overview. Crossing"},
+  "atlas_trip_stairs": {"note":"Walking planner and overview. Stairs"},
+  "atlas_trip_streets": {"note":"Walking planner and overview. Along the way"},
+  "atlas_trip_sketch": {"note":"Walking planner and overview. Route from {start} to {end}","sample":{"start":"Rizal Park","end":"Manila City Hall"}},
+  "atlas_trip_approx": {"note":"Walking planner and overview. This place is approximate. Check where your walk starts and ends."},
+  "atlas_trip_done": {"note":"Walking planner and overview. Finish walk"},
+  "atlas_trip_finish": {"note":"Walking planner and overview. Walk ended"},
+  "atlas_trip_retry": {"note":"Walking planner and overview. Find a route"},
   "atlas_needs_welcome": { "note": "First visit to Your needs. Keep the name Landas." },
   "atlas_needs_rise": { "note": "Maximum rise in centimetres over one horizontal metre.", "sample": { "rise": 8.3 } },
   "atlas_needs_cm": { "note": "Path width or curb height in centimetres.", "sample": { "length": 90 } },
@@ -660,5 +693,237 @@
   },
   "atlas_status_rain_effect": {
     "note": "Rain routing is a preference, never a guarantee."
+  },
+  "atlas_civic_intro": {
+    "note": "Community, reports, Hatid or public coverage. intro."
+  },
+  "atlas_civic_tip": {
+    "note": "Community, reports, Hatid or public coverage. tip."
+  },
+  "atlas_civic_solo": {
+    "note": "Community, reports, Hatid or public coverage. solo."
+  },
+  "atlas_civic_solo_detail": {
+    "note": "Community, reports, Hatid or public coverage. solo detail."
+  },
+  "atlas_civic_begin": {
+    "note": "Community, reports, Hatid or public coverage. begin."
+  },
+  "atlas_civic_group": {
+    "note": "Community, reports, Hatid or public coverage. group."
+  },
+  "atlas_civic_events": {
+    "note": "Community, reports, Hatid or public coverage. events."
+  },
+  "atlas_civic_event_missing": {
+    "note": "Community, reports, Hatid or public coverage. event missing."
+  },
+  "atlas_civic_pair": {
+    "note": "Community, reports, Hatid or public coverage. pair."
+  },
+  "atlas_civic_pair_title": {
+    "note": "Community, reports, Hatid or public coverage. pair title."
+  },
+  "atlas_civic_meet": {
+    "note": "Community, reports, Hatid or public coverage. meet."
+  },
+  "atlas_civic_compare": {
+    "note": "Community, reports, Hatid or public coverage. compare."
+  },
+  "atlas_civic_once": {
+    "note": "Community, reports, Hatid or public coverage. once."
+  },
+  "atlas_civic_surface": {
+    "note": "Community, reports, Hatid or public coverage. surface."
+  },
+  "atlas_civic_width": {
+    "note": "Community, reports, Hatid or public coverage. width."
+  },
+  "atlas_civic_curb": {
+    "note": "Community, reports, Hatid or public coverage. curb."
+  },
+  "atlas_civic_cross": {
+    "note": "Community, reports, Hatid or public coverage. cross."
+  },
+  "atlas_civic_tactile": {
+    "note": "Community, reports, Hatid or public coverage. tactile."
+  },
+  "atlas_civic_yes": {
+    "note": "Community, reports, Hatid or public coverage. yes."
+  },
+  "atlas_civic_no": {
+    "note": "Community, reports, Hatid or public coverage. no."
+  },
+  "atlas_civic_unsure": {
+    "note": "Community, reports, Hatid or public coverage. unsure."
+  },
+  "atlas_civic_check_intro": {
+    "note": "Community, reports, Hatid or public coverage. check intro."
+  },
+  "atlas_civic_unassigned": {
+    "note": "Community, reports, Hatid or public coverage. unassigned."
+  },
+  "atlas_civic_save_error": {
+    "note": "Community, reports, Hatid or public coverage. save error."
+  },
+  "atlas_civic_local": {
+    "note": "Community, reports, Hatid or public coverage. local."
+  },
+  "atlas_civic_complete": {
+    "note": "Community, reports, Hatid or public coverage. complete."
+  },
+  "atlas_civic_progress": {
+    "note": "Community, reports, Hatid or public coverage. progress.",
+    "sample": {
+      "count": 3,
+      "total": 5
+    }
+  },
+  "atlas_civic_confirm": {
+    "note": "Community, reports, Hatid or public coverage. confirm."
+  },
+  "atlas_civic_clear": {
+    "note": "Community, reports, Hatid or public coverage. clear."
+  },
+  "atlas_civic_queue": {
+    "note": "Community, reports, Hatid or public coverage. queue."
+  },
+  "atlas_civic_auto": {
+    "note": "Community, reports, Hatid or public coverage. auto."
+  },
+  "atlas_civic_detail": {
+    "note": "Community, reports, Hatid or public coverage. detail."
+  },
+  "atlas_civic_later": {
+    "note": "Community, reports, Hatid or public coverage. later."
+  },
+  "atlas_civic_unconfirmed": {
+    "note": "Community, reports, Hatid or public coverage. unconfirmed."
+  },
+  "atlas_civic_read_error": {
+    "note": "Community, reports, Hatid or public coverage. read error."
+  },
+  "atlas_civic_retry": {
+    "note": "Community, reports, Hatid or public coverage. retry."
+  },
+  "atlas_civic_waiting": {
+    "note": "Community, reports, Hatid or public coverage. waiting."
+  },
+  "atlas_civic_sending": {
+    "note": "Community, reports, Hatid or public coverage. sending."
+  },
+  "atlas_civic_send": {
+    "note": "Community, reports, Hatid or public coverage. send."
+  },
+  "atlas_civic_gone": {
+    "note": "Community, reports, Hatid or public coverage. gone."
+  },
+  "atlas_civic_empty": {
+    "note": "Community, reports, Hatid or public coverage. empty."
+  },
+  "atlas_civic_message": {
+    "note": "Community, reports, Hatid or public coverage. message."
+  },
+  "atlas_civic_copied": {
+    "note": "Community, reports, Hatid or public coverage. copied."
+  },
+  "atlas_civic_manual": {
+    "note": "Community, reports, Hatid or public coverage. manual."
+  },
+  "atlas_civic_hatid": {
+    "note": "Community, reports, Hatid or public coverage. hatid."
+  },
+  "atlas_civic_hatid_intro": {
+    "note": "Community, reports, Hatid or public coverage. hatid intro."
+  },
+  "atlas_civic_aid": {
+    "note": "Community, reports, Hatid or public coverage. aid."
+  },
+  "atlas_civic_preview": {
+    "note": "Community, reports, Hatid or public coverage. preview."
+  },
+  "atlas_civic_shared": {
+    "note": "Community, reports, Hatid or public coverage. shared."
+  },
+  "atlas_civic_link": {
+    "note": "Community, reports, Hatid or public coverage. link."
+  },
+  "atlas_civic_share": {
+    "note": "Community, reports, Hatid or public coverage. share."
+  },
+  "atlas_civic_copy": {
+    "note": "Community, reports, Hatid or public coverage. copy."
+  },
+  "atlas_civic_view": {
+    "note": "Community, reports, Hatid or public coverage. view."
+  },
+  "atlas_civic_reminder": {
+    "note": "Community, reports, Hatid or public coverage. reminder."
+  },
+  "atlas_civic_missing": {
+    "note": "Community, reports, Hatid or public coverage. missing."
+  },
+  "atlas_civic_contact": {
+    "note": "Community, reports, Hatid or public coverage. contact."
+  },
+  "atlas_civic_contact_body": {
+    "note": "Community, reports, Hatid or public coverage. contact body."
+  },
+  "atlas_civic_call": {
+    "note": "Community, reports, Hatid or public coverage. call."
+  },
+  "atlas_civic_overview": {
+    "note": "Community, reports, Hatid or public coverage. overview."
+  },
+  "atlas_civic_console_intro": {
+    "note": "Community, reports, Hatid or public coverage. console intro."
+  },
+  "atlas_civic_limited": {
+    "note": "Community, reports, Hatid or public coverage. limited."
+  },
+  "atlas_civic_find": {
+    "note": "Community, reports, Hatid or public coverage. find."
+  },
+  "atlas_civic_area": {
+    "note": "Community, reports, Hatid or public coverage. area."
+  },
+  "atlas_civic_level": {
+    "note": "Community, reports, Hatid or public coverage. level."
+  },
+  "atlas_civic_well": {
+    "note": "Community, reports, Hatid or public coverage. well."
+  },
+  "atlas_civic_partly": {
+    "note": "Community, reports, Hatid or public coverage. partly."
+  },
+  "atlas_civic_few": {
+    "note": "Community, reports, Hatid or public coverage. few."
+  },
+  "atlas_civic_missing_data": {
+    "note": "Community, reports, Hatid or public coverage. missing data."
+  },
+  "atlas_civic_no_match": {
+    "note": "Community, reports, Hatid or public coverage. no match."
+  },
+  "atlas_civic_more": {
+    "note": "Community, reports, Hatid or public coverage. more."
+  },
+  "atlas_civic_results": {
+    "note": "Community, reports, Hatid or public coverage. results.",
+    "sample": {
+      "count": 12
+    }
+  },
+  "atlas_civic_source": {
+    "note": "Community, reports, Hatid or public coverage. source.",
+    "sample": {
+      "date": "12 Dec 2026"
+    }
+  },
+  "atlas_civic_coverage_note": {
+    "note": "Community, reports, Hatid or public coverage. coverage note."
+  },
+  "atlas_civic_open": {
+    "note": "Community, reports, Hatid or public coverage. open."
   }
 }
