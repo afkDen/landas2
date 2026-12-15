@@ -1,0 +1,39 @@
+import { m } from '../i18n';
+import type { SearchResult } from '../search/engine';
+import type { MessageKey, Profile, Reason, Route } from './types';
+
+export type Places = { from?: SearchResult; to?: SearchResult };
+type Walk = Required<Places> & { route: Route; profile: Profile };
+
+// Keep places available across profile changes without putting a walk in the URL or storage.
+export const trip: { places: Places; walk?: Walk } = { places: {} };
+
+export function message(key: MessageKey, params: Reason['params'] = {}) {
+  return (m[key] as (values: typeof params) => string)(params);
+}
+
+export function reasonText(reason: Reason) {
+  return message(reason.key, reason.params);
+}
+
+export function checkedBand(route: Route) {
+  const length = route.steps.reduce((sum, step) => sum + step.lengthM, 0);
+  if (!length) return [];
+  const count = Math.min(40, Math.max(6, Math.ceil(length / (length > 2000 ? 100 : 50))));
+  const cells = Array<boolean>(count).fill(true);
+  const unknownPoints = new Set(
+    route.points.filter((p) => p.issues.some((i) => i.state === 'unknown' && !i.quiet)).map((p) => p.index),
+  );
+  let distance = 0;
+  const cell = (meters: number) => Math.min(count - 1, Math.floor((meters * count) / length));
+  for (const step of route.steps) {
+    const first = cell(distance);
+    if (unknownPoints.has(step.startIndex)) cells[first] = false;
+    distance += step.lengthM;
+    if (step.issues.some((i) => i.state === 'unknown' && !i.quiet)) {
+      cells.fill(false, first, Math.ceil((distance * count) / length));
+    }
+  }
+  if (unknownPoints.has(route.geometry.length - 1)) cells[count - 1] = false;
+  return cells;
+}

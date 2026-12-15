@@ -1,0 +1,94 @@
+import { Map as LibreMap, LngLatBounds, addProtocol, setWorkerUrl } from 'maplibre-gl';
+import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
+import { Protocol } from 'pmtiles';
+import { m } from '../i18n';
+import type { MapArchives } from '../map/archives';
+import { assetBaseUrl } from '../map/data-url';
+import { readPalette, type MapTheme } from '../map/palette';
+import { buildStyle } from '../map/style';
+import type { Route } from './types';
+
+setWorkerUrl(workerUrl);
+addProtocol('pmtiles', new Protocol().tile);
+
+export function drawInset(
+  container: HTMLDivElement,
+  geometry: Route['geometry'],
+  archives: MapArchives,
+  theme: MapTheme,
+  highContrast: boolean,
+) {
+  const palette = readPalette(theme);
+  const style = buildStyle({
+    palette,
+    highContrast,
+    archives,
+    assetBase: assetBaseUrl(),
+    layers: { fit: false, flood: false },
+    credits: { osm: m.app_credit_osm(), flood: m.app_credit_flood() },
+  });
+  // Only the basemap is shown. Personal fit, flood and position layers belong on the full map.
+  style.layers = style.layers.filter(
+    (layer) => layer.type === 'background' || ('source' in layer && layer.source === 'basemap'),
+  );
+  style.sources = { basemap: style.sources.basemap! };
+  const css = getComputedStyle(container);
+  const line = css.getPropertyValue('--route').trim();
+  const casing = css.getPropertyValue('--route-casing').trim();
+  style.sources.walk = { type: 'geojson', data: { type: 'LineString', coordinates: geometry } };
+  for (const [id, color, width] of [
+    ['border', casing, 10],
+    ['path', line, 5],
+  ] as const) {
+    style.layers.push({
+      id,
+      type: 'line',
+      source: 'walk',
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: { 'line-color': color, 'line-width': width },
+    });
+  }
+  for (const [id, point, color, stroke] of [
+    ['from', geometry[0]!, casing, line],
+    ['to', geometry.at(-1)!, line, casing],
+  ] as const) {
+    style.sources[id] = { type: 'geojson', data: { type: 'Point', coordinates: point } };
+    style.layers.push({
+      id,
+      type: 'circle',
+      source: id,
+      paint: { 'circle-color': color, 'circle-radius': 8, 'circle-stroke-color': stroke, 'circle-stroke-width': 3 },
+    });
+  }
+
+  const bounds = new LngLatBounds();
+  for (const point of geometry) bounds.extend(point);
+  const padding = 32;
+  const map = new LibreMap({
+    container,
+    style,
+    bounds,
+    fitBoundsOptions: { padding, maxZoom: 18 },
+    interactive: false,
+    attributionControl: false,
+    fadeDuration: 0,
+    trackResize: false,
+  });
+  const resize = new ResizeObserver(() => {
+    map.resize();
+    map.fitBounds(bounds, { padding, maxZoom: 18, animate: false });
+  });
+  resize.observe(container);
+  map.on('idle', () => {
+    const streets = map
+      .queryRenderedFeatures()
+      .some((feature) => feature.source === 'basemap' && feature.sourceLayer === 'roads');
+    container.toggleAttribute('data-ready', streets);
+  });
+  map.on('webglcontextlost', () => container.removeAttribute('data-ready'));
+  return () => {
+    resize.disconnect();
+    map.remove();
+    container.removeAttribute('data-ready');
+  };
+}
