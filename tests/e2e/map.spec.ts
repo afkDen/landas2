@@ -12,10 +12,7 @@ const MANILA = '#16/14.5785/120.9845';
 const banned = bannedRules(JSON.parse(readFileSync('src/i18n/banned-terms.json', 'utf8')));
 
 async function openMap(page: Page, query: string, hash = '') {
-  // The first-use legend card is shown once; tests that need it clear the flag themselves. These tests are a returning
-  // walker (the map was seen before), so the live map loads at once; the first visit has its own test below.
   await page.addInitScript(() => {
-    localStorage.setItem('landas.legend.seen.v1', '1');
     localStorage.setItem('landas.map.seen.v1', '1');
   });
   await page.goto(`/${query}${hash}`);
@@ -44,11 +41,10 @@ test.describe('@map home', () => {
     page.on('request', (r) => {
       if (/\/assets\/MapView-|\.pmtiles/.test(r.url())) mapCode.push(r.url());
     });
-    await page.addInitScript(() => localStorage.setItem('landas.legend.seen.v1', '1'));
     await page.goto('/?theme=light');
     const preview = page.getByTestId('map-preview');
     await expect(preview).toBeVisible();
-    await expect(page.getByText('Zoom in to see how well streets are checked')).toBeVisible();
+    await expect(page.getByText('Zoom in for details')).toBeVisible();
     await page.waitForTimeout(1000);
     expect(mapCode, 'no map code or tiles before the walker reaches for the map').toEqual([]);
 
@@ -72,46 +68,60 @@ test.describe('@map home', () => {
     });
     await openMap(page, '?theme=light');
 
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('LANDAS');
+    await expect(page.getByRole('heading', { level: 1, name: 'Where are you going?' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'LANDAS', exact: true })).toBeVisible();
     await expect(page.locator('.maplibregl-ctrl-attrib')).toContainText('OpenStreetMap');
-    await expect(page.getByText('Zoom in to see how well streets are checked')).toBeVisible();
+    await expect(page.getByText('Zoom in for details')).toBeVisible();
     const zoom = Number(new URL(page.url()).hash.slice(1).split('/')[0]);
     expect(zoom).toBeLessThan(7);
     expect(foreign, 'no third-party font, glyph, sprite or tile requests').toEqual([]);
   });
 
-  test('@map the legend names all three line kinds in words', async ({ page }) => {
+  test('@map layers control the drawing and the status sheet explains it', async ({ page }) => {
     await openMap(page, '?theme=light&profile=wheelchair', MANILA);
-    await page.getByRole('button', { name: 'Map layers' }).click();
+    const toggle = page.getByRole('button', { name: 'Map layers' });
+    await toggle.click();
     const layers = page.getByRole('region', { name: 'Map layers' });
-    for (const word of ['Fits you', 'Blocked for you', 'Not checked yet']) await expect(layers.getByText(word)).toBeVisible();
     await expect(layers.getByRole('checkbox', { name: 'Streets that fit you' })).toBeChecked();
+    await expect(layers.getByRole('checkbox')).toHaveCount(4);
     await page.keyboard.press('Escape');
     await expect(layers).toBeHidden();
+    await expect(toggle).toBeFocused();
+    await page.getByTestId('map-status').click();
+    const status = page.getByRole('dialog', { name: 'Map status' });
+    for (const word of ['Fits your current needs', 'Blocked for you', 'Not checked yet']) {
+      await expect(status.getByRole('listitem').filter({ hasText: word })).toBeVisible();
+    }
   });
 
-  test('@map the first-use legend shows once on a phone', async ({ page }, info) => {
-    test.skip(info.project.name !== 'phone', 'the phone shows it as a card; the desktop panel always has it');
-    await page.goto(`/?theme=light${MANILA}`);
-    await expect(page.locator('[data-testid=map][data-idle=true]')).toBeVisible({ timeout: 30_000 });
-    await page.getByRole('button', { name: 'Got it' }).click();
-    await page.reload();
-    await expect(page.locator('[data-testid=map][data-idle=true]')).toBeVisible({ timeout: 30_000 });
-    await expect(page.getByRole('button', { name: 'Got it' })).toHaveCount(0);
+  test('@map You opens planning and personal links and returns focus on close', async ({ page }) => {
+    await page.goto('/');
+    const you = page.getByRole('button', { name: 'You', exact: true });
+    await you.click();
+    const menu = page.getByRole('dialog', { name: 'You' });
+    for (const [name, href] of [['Plan a walk', '/plan'], ['Your needs', '/profiles'], ['Downloaded areas', '/offline'], ['Settings', '/settings']] as const) {
+      await expect(menu.getByRole('link', { name })).toHaveAttribute('href', href);
+    }
+    await expect(menu.locator('a[href="/console"]')).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await expect(you).toBeFocused();
+    await you.click();
+    await menu.getByRole('link', { name: 'Plan a walk' }).click();
+    await expect(page).toHaveURL(/\/plan$/);
   });
 
   test('@map Manila shows a plain checked note with details behind More info', async ({ page }) => {
     await openMap(page, '?theme=light&profile=wheelchair', MANILA);
-    const badge = page.getByRole('button', { name: /Manila · (Well|Partly|Not) checked/ });
-    await expect(badge).toBeVisible();
-    await expect(badge).toHaveAttribute('aria-expanded', 'false');
+    const badge = page.getByTestId('map-status');
+    await expect(badge).toContainText(/Manila \u00b7 (Well|Partly|Not) checked/);
     await badge.click();
-    await expect(badge).toHaveAttribute('aria-expanded', 'true');
-    const more = page.locator('[data-disclosure=more]');
-    await expect(more).toContainText('About Manila');
-    await expect(more.getByRole('link', { name: 'Help check streets' })).toBeVisible();
-    await page.getByRole('button', { name: 'Close more info' }).click();
-    await expect(more).toBeHidden();
+    const status = page.getByRole('dialog', { name: 'Map status' });
+    await expect(status.getByRole('heading', { name: /Manila/ })).toBeVisible();
+    const more = status.locator('details[data-disclosure=more]').filter({ hasText: 'How we check the map' });
+    await more.locator('summary').click();
+    await expect(more.getByRole('link')).toHaveAttribute('href', '/about/coverage');
+    await status.getByRole('button', { name: 'Close', exact: true }).click();
+    await expect(status).toBeHidden();
   });
 
   test('@map at street zoom the fit layer draws, with no notice', async ({ page }) => {

@@ -6,7 +6,7 @@ const evidenceDir = 'docs/evidence/scaffold';
 
 test('@smoke shell loads and has no axe violations', async ({ page }, testInfo) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Where are you going?' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'LANDAS' })).toBeVisible();
 
   const results = await new AxeBuilder({ page }).analyze();

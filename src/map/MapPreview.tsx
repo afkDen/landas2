@@ -8,6 +8,15 @@ import { m } from '../i18n';
  * draws over it at the same place.
  */
 export function MapPreview({ interactive, ref }: { interactive: boolean; ref?: Ref<HTMLDivElement> }) {
+  // WGS84 city centres projected into the same Mercator bounds as the outline.
+  const northing = (lat: number) => Math.asinh(Math.tan(lat * Math.PI / 180));
+  const cities = [
+    [m.atlas_home_baguio(), 120.597, 16.402, 'right'],
+    [m.atlas_home_manila(), 120.984, 14.599, 'left'],
+    [m.atlas_home_cebu(), 123.885, 10.315, 'right'],
+    [m.atlas_home_davao(), 125.612, 7.073, 'left'],
+    [m.atlas_home_palawan(), 118.735, 9.74, 'right'],
+  ] as const;
   return (
     <div
       ref={ref}
@@ -18,7 +27,19 @@ export function MapPreview({ interactive, ref }: { interactive: boolean; ref?: R
       aria-hidden={interactive ? undefined : true}
       tabIndex={interactive ? 0 : undefined}
     >
-      <div className="map-preview-land" />
+      <div className="preview-frame" aria-hidden="true">
+        <div className="preview-atlas">
+          <div className="map-preview-land" />
+          {cities.map(([name, lon, lat, side]) => (
+            <span key={name} className="preview-city" data-side={side} style={{
+              left: ((lon - 116.9) / 9.8) * 100 + '%',
+              top: ((northing(21.2) - northing(lat)) / (northing(21.2) - northing(4.5))) * 100 + '%',
+            }}><span>{name}</span></span>
+          ))}
+          <span className="preview-sea">{m.atlas_home_sea()}</span>
+          <span className="preview-sulu">{m.atlas_home_sulu()}</span>
+        </div>
+      </div>
     </div>
   );
 }

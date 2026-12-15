@@ -25,7 +25,7 @@ async function useFixture(context: BrowserContext) {
 const field = (page: Page) => page.getByRole('combobox', { name: 'Search for a place' });
 const listbox = (page: Page) => page.getByRole('listbox');
 const options = (page: Page) => page.getByRole('option');
-const status = (page: Page) => page.getByRole('status');
+const status = (page: Page) => page.getByRole('region', { name: 'Find a place' }).getByRole('status');
 
 async function shot(page: Page, name: string, project: string) {
   await page.screenshot({ path: `${evidence}/${name}-${project}.png`, fullPage: true });

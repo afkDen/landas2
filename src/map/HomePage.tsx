@@ -4,30 +4,21 @@ import { Link, useNavigate } from 'react-router';
 import { useActiveProfile } from '../app/active-profile';
 import { useDisplay } from '../app/display';
 import { m } from '../i18n';
-import { formatLongDate } from '../i18n/format';
 import { isLowData } from '../offline/low-data';
-import { ModeStatus, ModeSwitches } from '../modes/ModeStatus';
 import { applyModes } from '../modes/modes';
 import { setModePlace, useModes } from '../modes/store';
-import type { BaseProfileId } from '../routing/types';
 import { Icon } from '../ui/Icon';
 import { pickState, placePath } from '../places/links';
 import { COVERAGE_MIN_ZOOM, type CoverageArea, type CoverageIndex, type CoverageOutlines, areaAt, loadCoverage, loadOutlines, needsOutlines, outlinesUrl } from './coverage';
 import { type MapArchives, resolveArchives } from './archives';
 import { assetBaseUrl, dataBaseUrl } from './data-url';
 import { fitStateFor } from './fit';
-import { Legend } from './Legend';
+import { HomePanel } from './HomePanel';
+import { MapStatus } from './MapStatus';
 import type { MapViewState } from './MapView';
 import { MapPreview } from './MapPreview';
 import { parseMapHash, prefersReducedMotion } from './motion';
 import './map.css';
-
-const PROFILE_ICON: Record<BaseProfileId, string> = {
-  wheelchair: 'profile-wheelchair', cane_senior: 'profile-cane', blind_low_vision: 'profile-low-vision',
-  ligtas_night: 'profile-ligtas-night', standard: 'profile-standard',
-};
-const LEVEL_ICON = { well: 'state-ok', partly: 'checked-partly', not: 'state-unknown' } as const;
-const LEGEND_SEEN = 'landas.legend.seen.v1';
 
 // The map library is most of this screen's code. On a first visit the home shows MapPreview and loads it only when
 // the walker reaches for the map; once it has been seen (its code is then cached), or when the address names a place
@@ -72,16 +63,6 @@ function afterPaint(fn: () => void): () => void {
   };
 }
 
-const profileName = (key: string): string => (m as unknown as Record<string, () => string>)[key]?.() ?? key;
-
-function legendSeen(): boolean {
-  try {
-    return localStorage.getItem(LEGEND_SEEN) === '1';
-  } catch {
-    return false;
-  }
-}
-
 /** Map home (DESIGN.md §11.1): the real map, the walker's fit layer, a plain checked note and one way onward. */
 export function Component() {
   const navigate = useNavigate();
@@ -98,9 +79,7 @@ export function Component() {
   const [coverage, setCoverage] = useState<CoverageIndex | null>(null);
   /** City outlines: undefined until loaded, null when they cannot be had (the badge then goes by the smallest box). */
   const [outlines, setOutlines] = useState<CoverageOutlines | null | undefined>(undefined);
-  const [moreOpen, setMoreOpen] = useState(false);
   const [layersOpen, setLayersOpen] = useState(false);
-  const [legendOpen, setLegendOpen] = useState(() => !legendSeen());
   const [loadError, setLoadError] = useState(false);
   /** undefined while looking for the map data, null when none can be reached. */
   const [archives, setArchives] = useState<MapArchives | null | undefined>(undefined);
@@ -114,7 +93,7 @@ export function Component() {
   const previewRef = useRef<HTMLDivElement>(null);
   const [locateError, setLocateError] = useState(false);
   const mapRef = useRef<MapLibreMap | null>(null);
-  const moreId = useId();
+  const layersButton = useRef<HTMLButtonElement>(null);
   const layersId = useId();
 
   useEffect(() => {
@@ -168,7 +147,8 @@ export function Component() {
     };
   }, [archives, wantOutlines, outlines]);
 
-  const wakeMap = () => {
+  const wakeMap = (event: { target: EventTarget }) => {
+    if (!(event.target instanceof Element) || !event.target.closest(".map-preview, .map-side")) return;
     if (mapWanted) return;
     setReached(true);
     setMapWanted(true);
@@ -184,33 +164,24 @@ export function Component() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
-      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+      if (t?.closest('dialog') || (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))) return;
       if (e.key === '/') {
         e.preventDefault();
         void navigate('/search');
       } else if (e.key === 'Escape') {
+        if (layersOpen) layersButton.current?.focus();
         setLayersOpen(false);
-        setMoreOpen(false);
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [navigate]);
+  }, [navigate, layersOpen]);
 
   // While the outlines load the badge waits rather than name a neighbouring city for a moment.
   const area: CoverageArea | null =
     coverage && badgeView && !(wantOutlines && outlines === undefined) ? areaAt(coverage, badgeView.lon, badgeView.lat, outlines) : null;
   // Known before the map has drawn: the first view is the whole country unless the address names a closer one.
   const zoomedOut = (view?.zoom ?? startZoom) < COVERAGE_MIN_ZOOM && archives !== null;
-
-  const dismissLegend = () => {
-    setLegendOpen(false);
-    try {
-      localStorage.setItem(LEGEND_SEEN, '1');
-    } catch {
-      /* storage blocked */
-    }
-  };
 
   /** Marks the walker's position and moves there; waits for the map's style when it is still loading. */
   const showPosition = useCallback((map: MapLibreMap, center: [number, number]) => {
@@ -242,6 +213,7 @@ export function Component() {
     );
   }, [showPosition]);
 
+  const pendingZoom = useRef(0);
   const onMap = useCallback(
     (map: MapLibreMap | null) => {
       mapRef.current = map;
@@ -251,6 +223,11 @@ export function Component() {
       const center = pendingPosition.current;
       pendingPosition.current = null;
       if (center) showPosition(map, center);
+      map.once('load', () => {
+        const delta = pendingZoom.current;
+        pendingZoom.current = 0;
+        if (delta) queueMicrotask(() => map.zoomTo(map.getZoom() + delta, { animate: !prefersReducedMotion() }));
+      });
     },
     [showPosition],
   );
@@ -264,6 +241,10 @@ export function Component() {
 
   const zoomBy = (d: number) => {
     const map = mapRef.current;
+    if (!map?.isStyleLoaded() && !view) {
+      pendingZoom.current += d;
+      return;
+    }
     if (!map) return;
     if (d > 0) map.zoomIn({ animate: !prefersReducedMotion() });
     else map.zoomOut({ animate: !prefersReducedMotion() });
@@ -280,25 +261,9 @@ export function Component() {
   const floodLegend = layers.flood || modes.rain.on;
   const reportedLegend = modes.floods.length > 0;
 
-  const badgeText = area
-    ? { well: m.map_checked_badge_well, partly: m.map_checked_badge_partly, not: m.map_checked_badge_not }[area.level]({ placeName: area.name })
-    : null;
-
   return (
     <div className="home" data-theme-resolved={display.resolved}>
-      <section className="home-panel" aria-labelledby="home-title">
-        <h1 id="home-title" className="wordmark">
-          <Link to="/">{m.app_name()}</Link>
-        </h1>
-        {/* Search lives on /search; this is its entry point on the map. */}
-        <Link to="/search" className="search-entry" aria-keyshortcuts="/">
-          <Icon name="search" />
-          <span>{m.map_search_button()}</span>
-        </Link>
-        <div className="panel-legend">
-          <Legend flood={floodLegend} reported={reportedLegend} />
-        </div>
-      </section>
+      <HomePanel />
 
       {/* Reaching for the map (a touch, a scroll, a key or focus) loads the real one on a first visit. */}
       <div className="home-map" onPointerDownCapture={wakeMap} onWheelCapture={wakeMap} onKeyDownCapture={wakeMap} onFocusCapture={wakeMap}>
@@ -326,86 +291,17 @@ export function Component() {
           </p>
         )}
 
-        <div className="map-top">
-          <div className="map-status">
-            <span className="chip">
-              <Icon name={PROFILE_ICON[profile.base]} size={20} />
-              <span className="sr">{m.map_profile_chip_aria({ profileName: profileName(profile.nameKey) })}</span>
-              <span aria-hidden="true">{profileName(profile.nameKey)}</span>
-            </span>
-            {zoomedOut && <span className="chip chip-quiet">{m.map_checked_zoom_hint()}</span>}
-            {area && badgeText && (
-              <button
-                type="button"
-                className="chip chip-button"
-                aria-expanded={moreOpen}
-                aria-controls={moreId}
-                data-level={area.level}
-                onClick={() => {
-                  setMoreOpen((o) => !o);
-                  setLayersOpen(false);
-                }}
-              >
-                <Icon name={LEVEL_ICON[area.level]} size={20} className={`level-${area.level}`} />
-                <span>{badgeText}</span>
-                <Icon name="info" size={20} className="chip-more" />
-              </button>
-            )}
-          </div>
-          <ModeStatus
-            hidePanel={moreOpen}
-            onOpen={() => {
-              setMoreOpen(false);
-              setLayersOpen(false);
-            }}
-          />
-          {area && moreOpen && coverage && (
-            <section id={moreId} className="card more-card" role="region" aria-label={m.app_icon_info_aria()} data-disclosure="more">
-              <div className="card-head">
-                <h2>{m.map_checked_more_title({ placeName: area.name })}</h2>
-                <button type="button" className="btn-icon-quiet" aria-label={m.map_checked_more_close_aria()} onClick={() => setMoreOpen(false)}>
-                  <Icon name="close" />
-                </button>
-              </div>
-              <p>
-                {area.tier >= 3
-                  ? m.map_checked_more_basic()
-                  : area.level === 'well'
-                    ? m.map_checked_more_area_well({ placeName: area.name })
-                    : area.level === 'partly'
-                      ? m.map_checked_more_area_partly({ placeName: area.name })
-                      : m.map_checked_more_area_not()}
-              </p>
-              <p>{m.map_checked_more_how()}</p>
-              <p>{m.map_checked_more_share({ count: Math.round(area.checked * 100) })}</p>
-              {coverage.extractDate && <p className="quiet">{m.map_checked_more_updated({ date: formatLongDate(new Date(`${coverage.extractDate}T00:00:00+08:00`)) })}</p>}
-              <p className="card-links">
-                <Link to="/community">{m.map_checked_more_help_link()}</Link>
-                <Link to="/about/coverage">{m.map_checked_more_about_link()}</Link>
-              </p>
-            </section>
-          )}
-          {legendOpen && !moreOpen && (
-            <div className="card legend-card phone-only">
-              <Legend flood={floodLegend} reported={reportedLegend} />
-              <button type="button" className="btn btn-quiet" onClick={dismissLegend}>
-                {m.map_legend_dismiss_button()}
-              </button>
-            </div>
-          )}
-        </div>
+        <MapStatus area={area} coverage={coverage} zoomedOut={zoomedOut} profile={profile} floodLegend={floodLegend} reportedLegend={reportedLegend} />
 
         <div className="map-side">
           <button
             type="button"
             className="btn btn-icon"
+            ref={layersButton}
             aria-label={m.map_layers_button()}
             aria-expanded={layersOpen}
             aria-controls={layersId}
-            onClick={() => {
-              setLayersOpen((o) => !o);
-              setMoreOpen(false);
-            }}
+            onClick={() => setLayersOpen((o) => !o)}
           >
             <Icon name="layers" />
           </button>
@@ -426,7 +322,7 @@ export function Component() {
           <section id={layersId} className="card layers-card" role="region" aria-labelledby={`${layersId}-t`}>
             <div className="card-head">
               <h2 id={`${layersId}-t`}>{m.map_layers_title()}</h2>
-              <button type="button" className="btn-icon-quiet" aria-label={m.map_layers_close_aria()} onClick={() => setLayersOpen(false)}>
+              <button type="button" className="btn-icon-quiet" aria-label={m.map_layers_close_aria()} onClick={() => { setLayersOpen(false); layersButton.current?.focus(); }}>
                 <Icon name="close" />
               </button>
             </div>
@@ -450,8 +346,7 @@ export function Component() {
               <Icon name="station" />
               <span>{m.place_layer_transit_label()}</span>
             </label>
-            <ModeSwitches />
-            <Legend flood={floodLegend} reported={reportedLegend} />
+
             <Link to="/offline" className="btn btn-quiet layers-offline">
               <Icon name="download" />
               {m.offline_title()}

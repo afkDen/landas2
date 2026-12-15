@@ -1,4 +1,8 @@
 {
+  "atlas_needs_welcome": { "note": "First visit to Your needs. Keep the name Landas." },
+  "atlas_needs_rise": { "note": "Maximum rise in centimetres over one horizontal metre.", "sample": { "rise": 8.3 } },
+  "atlas_needs_cm": { "note": "Path width or curb height in centimetres.", "sample": { "length": 90 } },
+  "atlas_needs_pace": { "note": "Speed used to estimate trip time in metres per second.", "sample": { "speed": 1.2 } },
   "$schema": "Translator notes for messages/en.json (docs/VOICE.md §13.7). Not read by Paraglide. Each entry: note, optional spoken, maxWords, sample (placeholder values used by tests/unit/plain-language.test.ts).",
   "place_more_checked_body": {
     "note": "More info on a place page. The date of the map details.",
@@ -644,5 +648,17 @@
   },
   "atlas_status_fits": {
     "note": "A match to the chosen profile, without promising an on-site inspection."
+  },
+  "atlas_status_flood": {
+    "note": "Map status strip label for flooding."
+  },
+  "atlas_status_rain": {
+    "note": "Map status strip label for rain."
+  },
+  "atlas_status_dark": {
+    "note": "Map status strip label for night."
+  },
+  "atlas_status_rain_effect": {
+    "note": "Rain routing is a preference, never a guarantee."
   }
 }
