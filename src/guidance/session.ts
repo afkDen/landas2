@@ -1,0 +1,248 @@
+import { speakDistance } from '../i18n/format';
+import { m } from '../i18n';
+import { floodClosures, routeConditions } from '../modes/modes';
+import { cellAt } from '../modes/grid';
+import { getModes, onModes, setModePlace } from '../modes/store';
+import { dataFolder } from '../places/data';
+import { createRouter, type Router } from '../routing/client';
+import type { trip } from '../routing/trip';
+import type { Alerts } from './alerts';
+import { createGuidance, updateClosures, updateGuidance, type Guidance } from './engine';
+import { prompt } from './prompts';
+
+export type Walk = NonNullable<typeof trip.walk>;
+export interface Snapshot {
+  guide: Guidance;
+  routing?: 'pending' | 'failed' | 'changed';
+  denied?: boolean;
+}
+export function initial(walk: Walk) {
+  return createGuidance(walk.route, {
+    speedMps: walk.profile.limits.speedMps.value,
+    closures: walk.avoid.filter((a) => a.type === 'closure'),
+  });
+}
+
+export function upcoming(guide: Guidance) {
+  if (guide.status !== 'tracking') return null;
+  const first =
+    guide.next && guide.next.atM >= guide.progressM
+      ? guide.next
+      : guide.internal.path.landmarks.find((l) => l.atM >= guide.progressM);
+  // At a shared corner, show the crossing detail when the engine announces it.
+  const item = guide.cue && 'atM' in guide.cue && guide.cue.atM === first?.atM ? guide.cue : first;
+  if (!item) return null;
+  const distanceM = item.atM - guide.progressM;
+  return { ...item, distanceM, phase: distanceM <= guide.speedMps * 2 ? ('now' as const) : ('prepare' as const) };
+}
+
+export function watchWalk(
+  walk: Walk,
+  alerts: Alerts,
+  render: (s: Snapshot) => void,
+  awake: (on: boolean) => void,
+) {
+  let guide = initial(walk);
+  let fix: GeolocationPosition | undefined;
+  let routing: Snapshot['routing'];
+  let router: Router | undefined;
+  let active = true;
+  let lock: WakeLockSentinel | undefined;
+  let watch: number | undefined;
+  let timer: number | undefined;
+  let pending = false;
+  let denied = false;
+  let cell = cellAt(walk.from.lat, walk.from.lon);
+  let observed = -Infinity;
+  let losses = 0;
+  const controller = new AbortController();
+  const geo = navigator.geolocation;
+
+  async function wake() {
+    if (!active || document.hidden || lock || pending) return;
+    pending = true;
+    try {
+      const acquired = await navigator.wakeLock.request('screen');
+      if (!active || document.hidden) {
+        void acquired.release();
+        return;
+      }
+      lock = acquired;
+      awake(true);
+      acquired.addEventListener(
+        'release',
+        () => {
+          lock = undefined;
+          if (active) awake(false);
+        },
+        { once: true },
+      );
+    } catch {
+      if (active) awake(false);
+    } finally {
+      pending = false;
+    }
+  }
+  function visible() {
+    if (document.hidden) {
+      alerts.cancel();
+      return;
+    }
+    if (fix && Date.now() - fix.timestamp >= 15000) lost();
+    void wake();
+  }
+  document.addEventListener('visibilitychange', visible);
+  void wake();
+
+  function publish(next: Guidance) {
+    guide = next;
+    if (guide.cue) {
+      alerts.play(prompt(guide.cue));
+    }
+    render({ guide, routing, denied });
+  }
+  function closures() {
+    return floodClosures(getModes().floods).filter((a) => a.type === 'closure');
+  }
+  if (cell) setModePlace(cell.lat, cell.lon);
+  const unsubscribe = onModes(() => {
+    if (active) publish(updateClosures(guide, closures()));
+  });
+  function stop() {
+    active = false;
+    unsubscribe();
+    clearTimeout(timer);
+    document.removeEventListener('visibilitychange', visible);
+    controller.abort();
+    router?.terminate();
+    router = undefined;
+    if (watch !== undefined) geo.clearWatch(watch);
+    watch = undefined;
+    void lock?.release().catch(() => {});
+    lock = undefined;
+    fix = undefined;
+  }
+  async function reroute() {
+    if (!active || !fix || routing === 'pending' || Date.now() - fix.timestamp >= 15000) return;
+    const generation = losses;
+    const from = { lon: fix.coords.longitude, lat: fix.coords.latitude };
+    routing = 'pending';
+    render({ guide, routing });
+    try {
+      const folder = await dataFolder();
+      if (!active) return;
+      if (!folder) throw new Error();
+      router = createRouter({ dataBaseUrl: folder.replace(/\/+$/, '') });
+      const conditions = routeConditions(walk.profile, getModes(), new Date(), [], from);
+      conditions.avoid.push(...walk.avoid.filter((a) => a.type !== 'closure'));
+      const result = await router.route({ from, to: walk.to, ...conditions }, { signal: controller.signal });
+      if (!active) return;
+      const route = result.routes[0];
+      if (!route) throw new Error();
+      if (generation !== losses || !fix || Date.now() - fix.timestamp >= 15000) throw new Error();
+      const candidate = initial({ ...walk, route, avoid: conditions.avoid });
+      const checked = updateClosures(candidate, closures());
+      if (checked.closure) throw new Error();
+      const matched = updateGuidance(checked, fix, Date.now());
+      if (matched.status !== 'tracking') throw new Error();
+      routing = 'changed';
+      publish(matched);
+    } catch {
+      if (active) {
+        routing = fix ? 'failed' : undefined;
+        render({ guide, routing, denied });
+      }
+    } finally {
+      router?.terminate();
+      router = undefined;
+    }
+  }
+  function lost(error?: GeolocationPositionError) {
+    if (!active) return;
+    fix = undefined;
+    losses++;
+    if (routing !== 'pending') routing = undefined;
+    clearTimeout(timer);
+    denied = !geo || error?.code === 1;
+    alerts.cancel();
+    guide = {
+      ...guide,
+      status: 'weak',
+      next: null,
+      cue: null,
+      internal: { ...guide.internal, nearEnd: undefined, driftSince: undefined },
+    };
+    render({ guide, routing, denied });
+  }
+  function position(p: GeolocationPosition) {
+    const now = Date.now();
+    if (
+      !active ||
+      !Number.isFinite(p.timestamp) ||
+      p.timestamp <= observed ||
+      now - p.timestamp >= 15000 ||
+      p.timestamp > now + 1000
+    )
+      return;
+    observed = p.timestamp;
+    denied = false;
+    clearTimeout(timer);
+    timer = window.setTimeout(lost, 15000 - (now - p.timestamp));
+    if (routing === 'changed') routing = undefined;
+    const next = updateGuidance(guide, p, Date.now());
+    if (next.status === 'weak') {
+      lost();
+      return;
+    }
+    if (next.internal.observed !== p.timestamp) return;
+    fix = p;
+    if (next.status === 'drifting') alerts.cancel();
+    publish(next);
+    if (next.status === 'arrived') {
+      stop();
+      return;
+    }
+    const area = cellAt(p.coords.latitude, p.coords.longitude);
+    if (area && area.id !== cell?.id) {
+      cell = area;
+      setModePlace(cell.lat, cell.lon);
+    }
+    if (next.status === 'off-route' && next.cue?.kind === 'off-route') void reroute();
+  }
+  function locate() {
+    if (!active) return;
+    if (watch !== undefined) geo.clearWatch(watch);
+    watch = undefined;
+    clearTimeout(timer);
+    timer = window.setTimeout(lost, 15000);
+    try {
+      if (geo)
+        watch = geo.watchPosition(position, lost, { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 });
+      else lost();
+    } catch {
+      lost();
+    }
+  }
+  locate();
+  return {
+    stop,
+    reroute,
+    locate,
+    repeat() {
+      if (!fix || Date.now() - fix.timestamp >= 15000 || guide.status !== 'tracking' || routing === 'pending')
+        return;
+      if (guide.closure) {
+        alerts.play({ id: 'hazard', text: m.guide_hazard() });
+        return;
+      }
+      const next = upcoming(guide);
+      if (!next) {
+        alerts.play({ id: 'reassurance', text: m.guide_reassurance() });
+        return;
+      }
+      const cue = prompt(next);
+      if (next.distanceM >= 20) cue.text += ' ' + speakDistance(next.distanceM);
+      alerts.play(cue);
+    },
+  };
+}

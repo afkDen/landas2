@@ -1,0 +1,127 @@
+.guide {
+  max-width: calc(var(--panel-w) + var(--s16) * 3);
+  margin-inline: auto;
+  overflow-wrap: anywhere;
+}
+.guide h1 {
+  font: 700 min(var(--fs-guide), 56px) / var(--lh-tight) var(--font-sans);
+  letter-spacing: normal;
+}
+.guide-sign {
+  display: grid;
+  align-content: space-between;
+  min-height: calc(var(--tap-guide) * 4);
+  gap: var(--s5);
+  background: var(--guide-bg);
+  color: var(--guide-ink);
+  padding: var(--s6);
+  border-radius: var(--r-lg);
+  font-size: var(--fs-lead);
+}
+.guide-sign svg {
+  width: var(--s16);
+  color: var(--guide-icon);
+}
+.guide-sign h1 {
+  margin-block-start: var(--s2);
+  color: inherit;
+}
+.guide-setup,
+.guide-actions,
+.guide-slider {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2) var(--s5);
+}
+.guide-actions {
+  justify-content: end;
+  gap: var(--s2);
+}
+.guide-actions .btn,
+.guide-warning .btn {
+  min-height: var(--tap-guide);
+  flex: 1 1 auto;
+}
+.guide-setup label,
+.guide-slider,
+.guide-slider input {
+  display: flex;
+  align-items: center;
+  min-height: var(--tap);
+  gap: var(--s2);
+}
+.guide-setup input {
+  width: var(--s6);
+  height: var(--s6);
+  accent-color: var(--tayum);
+}
+.guide-slider {
+  justify-content: space-between;
+}
+.guide-warning {
+  display: grid;
+  gap: var(--s3);
+  background: var(--blocked-soft);
+  color: var(--ink);
+  padding: var(--s4);
+  border-radius: var(--r-md);
+}
+.guide-pocket[open] {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+  max-width: none;
+  max-height: none;
+  width: 100%;
+  height: 100dvh;
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  text-align: center;
+  background: black;
+  color: var(--line-strong);
+  font-size: var(--fs-title);
+}
+.guide-pocket p {
+  align-self: center;
+}
+.guide-pocket button {
+  background: transparent;
+  color: inherit;
+  border: 0;
+  touch-action: none;
+  user-select: none;
+  font: inherit;
+}
+.guide-pocket button:focus-visible {
+  outline: var(--focus-w) solid currentColor;
+  outline-offset: calc(-1 * var(--s2));
+}
+.guide-pocket::backdrop {
+  background: black;
+}
+@media (min-width: 768px) {
+  .guide-sign {
+    padding: var(--s8);
+  }
+}
+body:has(.guide-sign) .app-brand img {
+  display: none;
+}
+@media (max-width: 600px) {
+  .guide.trip-stack {
+    gap: var(--s3);
+  }
+  .guide-sign {
+    padding: var(--s4);
+    gap: var(--s3);
+  }
+  .guide-sign h1 {
+    font-size: min(var(--fs-head), 56px);
+  }
+  .guide-actions .btn {
+    padding-inline: var(--s2);
+  }
+}

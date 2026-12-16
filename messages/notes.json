@@ -1044,5 +1044,185 @@
   },
   "atlas_civic_open": {
     "note": "Community, reports, Hatid or public coverage. open."
+  },
+  "guide_start": {
+    "note": "Walking directions. start."
+  },
+  "guide_intro": {
+    "note": "Walking directions. intro."
+  },
+  "guide_test": {
+    "note": "Walking directions. test."
+  },
+  "guide_heard": {
+    "note": "Walking directions. heard."
+  },
+  "guide_silent": {
+    "note": "Walking directions. silent."
+  },
+  "guide_question": {
+    "note": "Walking directions. question."
+  },
+  "guide_confirmed": {
+    "note": "Walking directions. confirmed."
+  },
+  "guide_clips": {
+    "note": "Walking directions. clips."
+  },
+  "guide_tones": {
+    "note": "Walking directions. tones."
+  },
+  "guide_quiet": {
+    "note": "Walking directions. quiet."
+  },
+  "guide_hint": {
+    "note": "Walking directions. hint."
+  },
+  "guide_left": {
+    "note": "Walking directions. left."
+  },
+  "guide_right": {
+    "note": "Walking directions. right."
+  },
+  "guide_turn": {
+    "note": "Walking directions. turn."
+  },
+  "guide_prepare_left": {
+    "note": "Walking directions. prepare left."
+  },
+  "guide_prepare_right": {
+    "note": "Walking directions. prepare right."
+  },
+  "guide_prepare_turn": {
+    "note": "Walking directions. prepare turn."
+  },
+  "guide_steps": {
+    "note": "Walking directions. steps."
+  },
+  "guide_elevator": {
+    "note": "Walking directions. elevator."
+  },
+  "guide_kerb": {
+    "note": "Walking directions. kerb."
+  },
+  "guide_ramp": {
+    "note": "Walking directions. ramp."
+  },
+  "guide_barrier": {
+    "note": "Walking directions. barrier."
+  },
+  "guide_marked": {
+    "note": "Walking directions. marked."
+  },
+  "guide_unmarked": {
+    "note": "Walking directions. unmarked."
+  },
+  "guide_unknown": {
+    "note": "Walking directions. unknown."
+  },
+  "guide_traffic": {
+    "note": "Walking directions. traffic."
+  },
+  "guide_pedestrian": {
+    "note": "Walking directions. pedestrian."
+  },
+  "guide_audible": {
+    "note": "Walking directions. audible."
+  },
+  "guide_none": {
+    "note": "Walking directions. none."
+  },
+  "guide_signal_unknown": {
+    "note": "Walking directions. signal unknown."
+  },
+  "guide_hazard": {
+    "note": "Walking directions. hazard."
+  },
+  "guide_arrived": {
+    "note": "Walking directions. arrived."
+  },
+  "guide_off": {
+    "note": "Walking directions. off."
+  },
+  "guide_reassurance": {
+    "note": "Walking directions. reassurance."
+  },
+  "guide_waiting": {
+    "note": "Walking directions. waiting."
+  },
+  "guide_weak": {
+    "note": "Walking directions. weak."
+  },
+  "guide_drifting": {
+    "note": "Walking directions. drifting."
+  },
+  "guide_denied": {
+    "note": "Walking directions. denied."
+  },
+  "guide_next": {
+    "note": "Walking directions. next."
+  },
+  "guide_ahead": {
+    "note": "Walking directions. ahead."
+  },
+  "guide_remaining": {
+    "note": "Walking directions. remaining.",
+    "sample": {
+      "distance": "50 m"
+    }
+  },
+  "guide_repeat": {
+    "note": "Walking directions. repeat."
+  },
+  "guide_stop": {
+    "note": "Walking directions. stop."
+  },
+  "guide_pocket": {
+    "note": "Walking directions. pocket."
+  },
+  "guide_unlock": {
+    "note": "Walking directions. unlock."
+  },
+  "guide_awake": {
+    "note": "Walking directions. awake."
+  },
+  "guide_change": {
+    "note": "Walking directions. change."
+  },
+  "guide_failed": {
+    "note": "Walking directions. failed."
+  },
+  "guide_changed": {
+    "note": "Walking directions. changed."
+  },
+  "guide_finding": {
+    "note": "Walking directions. finding."
+  },
+  "guide_finish": {
+    "note": "Walking directions. finish."
+  },
+  "guide_here": {
+    "note": "Walking directions. here."
+  },
+  "guide_tap": {
+    "note": "Walking directions. tap."
+  },
+  "guide_audio": {
+    "note": "Walking directions. audio."
+  },
+  "guide_volume": {
+    "note": "Walking directions. volume."
+  },
+  "guide_rate": {
+    "note": "Walking directions. rate."
+  },
+  "guide_options": {
+    "note": "Walking directions. options."
+  },
+  "guide_lock": {
+    "note": "Walking directions. lock."
+  },
+  "guide_no_voice": {
+    "note": "Walking directions. no voice."
   }
 }

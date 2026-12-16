@@ -1,4 +1,8 @@
-import { useState } from 'react';
+import { useDisplay } from '../app/display';
+import { Alerts } from './alerts';
+import { Live } from './Live';
+import './guide.css';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { savedName, useActiveProfile } from '../app/active-profile';
 import { m } from '../i18n';
@@ -40,6 +44,23 @@ export function Component() {
   const profile = useActiveProfile();
   const [done, setDone] = useState(false);
   const walk = trip.walk;
+  const display = useDisplay();
+  const [feedback, feedbackTo] = useState('');
+  const [audio, setAudio] = useState(!!display.voice);
+  const [buzz, setBuzz] = useState(!!display.haptics);
+  const [alerts] = useState(() => new Alerts(audio, buzz, feedbackTo));
+  const [started, start] = useState(false);
+  useEffect(() => {
+    alerts.listen();
+    return () => alerts.close();
+  }, [alerts]);
+  function finish() {
+    alerts.close();
+    delete trip.walk;
+    trip.places = {};
+    setDone(true);
+    window.scrollTo(0, 0);
+  }
   if (done || !walk || walk.profile !== profile)
     return (
       <section className="folio">
@@ -55,12 +76,13 @@ export function Component() {
         </div>
       </section>
     );
+  if (started) return <Live walk={walk} alerts={alerts} feedback={feedback} finish={finish} />;
   const { from, to, route } = walk;
   return (
     <section className="folio">
       <header className="folio-heading">
         <h1>{m.atlas_trip_walk()}</h1>
-        <p>{m.atlas_trip_overview()}</p>
+        <p>{m.guide_intro()}</p>
       </header>
       <div className="folio-body trip-stack">
         <div className="trip-stops">
@@ -71,21 +93,103 @@ export function Component() {
             {m.atlas_trip_to()} <strong>{to.name}</strong>
           </p>
         </div>
+        <div className="guide-setup">
+          <label>
+            <input
+              type="checkbox"
+              checked={audio}
+              onChange={(e) => {
+                alerts.cancel();
+                alerts.configure({ enabled: e.target.checked });
+                setAudio(e.target.checked);
+                feedbackTo('');
+              }}
+            />
+            {m.guide_audio()}
+          </label>
+          <label>
+            <input
+              type="checkbox"
+              checked={buzz}
+              onChange={(e) => {
+                alerts.configure({ buzz: e.target.checked });
+                setBuzz(e.target.checked);
+                if (e.target.checked && !navigator.vibrate?.(60)) feedbackTo(m.settings_no_buzz());
+              }}
+            />
+            {m.settings_haptic()}
+          </label>
+        </div>
+        <button
+          className="btn btn-secondary"
+          onClick={() => {
+            setAudio(true);
+            alerts.test();
+          }}
+        >
+          {m.guide_test()}
+        </button>
+        <p role="status">{feedback}</p>
+        {feedback === m.guide_question() && (
+          <div className="guide-actions">
+            <button className="btn btn-secondary" onClick={() => alerts.confirm()}>
+              {m.guide_heard()}
+            </button>
+            <button className="btn btn-secondary" onClick={() => alerts.test(true)}>
+              {m.guide_silent()}
+            </button>
+          </div>
+        )}
+        <button
+          className="btn btn-primary"
+          onClick={() => {
+            alerts.cancel();
+            alerts.unlock();
+            if (audio && feedback !== m.guide_confirmed()) feedbackTo(m.guide_clips());
+            start(true);
+            window.scrollTo(0, 0);
+          }}
+        >
+          {m.guide_start()}
+        </button>
+        {audio && (
+          <details>
+            <summary>{m.guide_options()}</summary>
+            <label className="guide-slider">
+              {m.guide_volume()}
+              <input
+                type="range"
+                min="0"
+                max="1"
+                step="0.1"
+                defaultValue="1"
+                onChange={(e) => {
+                  alerts.configure({ volume: Number(e.target.value) });
+                }}
+              />
+            </label>
+            <label className="guide-slider">
+              {m.guide_rate()}
+              <input
+                type="range"
+                min="0.6"
+                max="1.6"
+                step="0.1"
+                defaultValue="1"
+                onChange={(e) => {
+                  alerts.configure({ rate: Number(e.target.value) });
+                }}
+              />
+            </label>
+          </details>
+        )}
         <Measures route={route} />
         <WalkDetail {...walk} />
         <Link className="btn btn-secondary" to="/plan">
           {m.atlas_trip_back()}
         </Link>
         <Streets route={route} />
-        <button
-          className="btn btn-primary"
-          onClick={() => {
-            delete trip.walk;
-            trip.places = {};
-            setDone(true);
-            window.scrollTo(0, 0);
-          }}
-        >
+        <button className="btn btn-secondary" onClick={finish}>
           {m.atlas_trip_done()}
         </button>
       </div>

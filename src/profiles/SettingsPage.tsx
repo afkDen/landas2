@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { localVoice } from '../guidance/alerts';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { setDisplay, useDisplay } from '../app/display';
 import { m } from '../i18n/paraglide/messages.js';
@@ -13,6 +14,61 @@ export function Component() {
     ['night', m.settings_theme_night()],
   ] as const;
   const [feedback, setFeedback] = useState('');
+  const cleanup = useRef<() => void>(() => {});
+  useEffect(() => () => cleanup.current(), []);
+  function preview() {
+    cleanup.current();
+    const notes: string[] = [];
+    if (display.haptics && !navigator.vibrate?.(180)) notes.push(m.settings_no_buzz());
+    const synth = window.speechSynthesis;
+    let sample: SpeechSynthesisUtterance | undefined;
+    let timer: number | undefined;
+    const cancel = () => {
+      clearTimeout(timer);
+      if (sample) {
+        sample.onerror = sample.onstart = sample.onend = null;
+        sample = undefined;
+        synth.cancel();
+      }
+    };
+    const failed = () => {
+      cancel();
+      setFeedback([...notes, m.settings_no_voice()].join(' '));
+    };
+    function speak() {
+      const voice = localVoice();
+      if (!voice || !window.SpeechSynthesisUtterance) {
+        failed();
+        return;
+      }
+      synth.removeEventListener?.('voiceschanged', speak);
+      try {
+        sample = new SpeechSynthesisUtterance(m.settings_sample());
+        sample.lang = voice.lang;
+        sample.voice = voice;
+        sample.onerror = failed;
+        sample.onstart = () => clearTimeout(timer);
+        sample.onend = () => {
+          clearTimeout(timer);
+          sample = undefined;
+        };
+        timer = window.setTimeout(failed, 2500);
+        setFeedback(notes.join(' '));
+        synth.speak(sample);
+      } catch {
+        failed();
+      }
+    }
+    cleanup.current = () => {
+      synth?.removeEventListener?.('voiceschanged', speak);
+      cancel();
+      if (display.haptics) navigator.vibrate?.(0);
+    };
+    if (display.voice) {
+      synth?.addEventListener?.('voiceschanged', speak);
+      speak();
+    } else setFeedback(notes.join(' '));
+  }
   const size = display.doubleText ? 'double' : display.largerText ? 'large' : 'regular';
   const sizes = [
     ['regular', m.settings_regular()],
@@ -89,7 +145,7 @@ export function Component() {
         ))}
         <fieldset>
           <legend>{m.settings_guidance()}</legend>
-          <p>{m.settings_preview_hint()}</p>
+          <p>{m.guide_hint()}</p>
           {alerts.map(([key, label, hint]) => (
             <label className="display-option" key={key}>
               <span>
@@ -103,29 +159,14 @@ export function Component() {
                 aria-describedby={key}
                 checked={!!display[key]}
                 onChange={(event) => {
+                  cleanup.current();
                   setFeedback('');
                   setDisplay({ [key]: event.target.checked });
                 }}
               />
             </label>
           ))}
-          <button
-            className="btn btn-secondary"
-            disabled={!display.voice && !display.haptics}
-            onClick={() => {
-              const notes = [];
-              if (display.haptics && !navigator.vibrate?.(180)) notes.push(m.settings_no_buzz());
-              if (display.voice) {
-                if (window.speechSynthesis) {
-                  const sample = new SpeechSynthesisUtterance(m.settings_sample());
-                  sample.lang = 'en-PH';
-                  sample.onerror = () => setFeedback((previous) => [previous, m.settings_no_voice()].join(' '));
-                  window.speechSynthesis.speak(sample);
-                } else notes.push(m.settings_no_voice());
-              }
-              setFeedback(notes.join(' '));
-            }}
-          >
+          <button className="btn btn-secondary" disabled={!display.voice && !display.haptics} onClick={preview}>
             {m.settings_preview()}
           </button>
           <p role="status">{feedback}</p>
