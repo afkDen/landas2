@@ -129,6 +129,24 @@ test.describe('@map home', () => {
     await expect(page.locator('.map-notice')).toHaveCount(0);
   });
 
+  // On a cache miss the published data host answers the first Range read of a large archive only after many seconds
+  // (measured 14.5 s for the street archive). The checked note must not wait for that, and the streets still arrive.
+  test('@map a slow street archive does not hold back the checked note', async ({ page }) => {
+    let release!: () => void;
+    const held = new Promise<void>((r) => (release = r));
+    await page.route('**/data/pedestrian.pmtiles', async (route) => {
+      await held;
+      await route.fallback();
+    });
+    await page.addInitScript(() => localStorage.setItem('landas.map.seen.v1', '1'));
+    await page.goto(`/?theme=light${MANILA}`);
+    await expect(page.getByTestId('map-status')).toContainText(/Manila · (Well|Partly|Not) checked/, { timeout: 15_000 });
+    await expect(page.locator('[data-testid=map][data-idle=true]')).toHaveCount(0);
+    release();
+    await expect(page.locator('[data-testid=map][data-idle=true]')).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator('.map-notice')).toHaveCount(0);
+  });
+
   test('@map where street detail is missing the map says so', async ({ page }) => {
     await page.route('**/data/pedestrian.pmtiles', (route) => route.abort());
     await openMap(page, '?theme=light', MANILA);

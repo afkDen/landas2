@@ -174,6 +174,14 @@ export function MapView(props: MapViewProps) {
       el.dataset.idle = 'false';
     });
     map.on('moveend', report);
+    // The first view is known before any tile arrives. Report it now, so the checked note does not wait for the map to
+    // go idle: on a cache miss the data host's edge holds a large archive back for many seconds before the first range.
+    // Whether streets drew is not known yet, so it reads as shown until the first idle says otherwise.
+    {
+      const c = map.getCenter();
+      const zoom = map.getZoom();
+      latest.current.onView({ lon: c.lng, lat: c.lat, zoom, streetDetail: zoom >= STREET_ZOOM ? 'shown' : 'zoomed-out' });
+    }
     map.on('error', (event) => {
       const e = event as unknown as { error?: Error; sourceId?: string };
       const msg = e.error?.message ?? '';
