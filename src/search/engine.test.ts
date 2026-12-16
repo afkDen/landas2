@@ -2,7 +2,7 @@
  * Search over real data: tests/fixtures/search is the national gazetteer plus the central-Manila shards, cut from
  * the national build by `python -m search fixture` (pipeline/search/fixture.py).
  */
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { MessageChannel } from 'node:worker_threads';
 import * as Comlink from 'comlink';
@@ -162,4 +162,39 @@ describe('search worker API over a MessageChannel', () => {
     expect(b.stale).toBe(false);
     expect(a.stale).toBe(true);
   });
+});
+
+describe('area names inside landmark queries', () => {
+  test('a municipality inside a landmark name does not redirect the search', async () => {
+    const offline = new SearchEngine(fileReader('device'));
+    for (const query of ['Ermita Gat Andres Bonifacio Building', 'Gat Andres Bonifacio Building Ermita']) {
+      expect((await offline.search(query)).results[0], query).toMatchObject({
+        name: 'Gat Andres Bonifacio Building', area: 'Ermita, Manila', fromDevice: true,
+      });
+    }
+  });
+
+  test.each([
+    ['Bonifacio', 'Bonifacio', 'town', 'Misamis Occidental'],
+    ['Bonifacio Misamis Occidental', 'Bonifacio', 'town', 'Misamis Occidental'],
+    ['San Jose del Monte', 'San Jose del Monte', 'city', 'Bulacan'],
+    ['General Trias', 'General Trias', 'city', 'Cavite'],
+  ])('%s still finds the municipality', async (query, name, kind, area) => {
+    const offline = new SearchEngine(fileReader('device', (p) => !p.endsWith('gazetteer.json.gz')));
+    expect((await offline.search(query)).results[0]).toMatchObject({ name, kind, area, fromDevice: true });
+  });
+
+  // The small checked-in fixture stops west of Taguig. Use the national build when available.
+  const build = fileURLToPath(new URL('../../data/build/', import.meta.url));
+  test.skipIf(!existsSync(build + 'search/gazetteer.json.gz'))('both word orders find the Taguig mall offline', async () => {
+    const offline = new SearchEngine(async (path) => ({
+      bytes: new Uint8Array(readFileSync(build + path)), from: 'device',
+    }));
+    for (const query of ['Taguig One Bonifacio High Street', 'One Bonifacio High Street Taguig']) {
+      const response = await offline.search(query);
+      expect(response.results[0], query).toMatchObject({
+        name: 'One Bonifacio High Street', kind: 'mall', area: 'Bonifacio Global City, Taguig', fromDevice: true,
+      });
+    }
+  }, 20_000);
 });

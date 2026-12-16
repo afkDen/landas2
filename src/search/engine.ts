@@ -131,6 +131,14 @@ export function editDistance(a: string, b: string): number {
   return d[a.length]![b.length]!;
 }
 
+/** For equal-length names, prefer a leading or trailing area over a municipality
+ * embedded in a landmark. At least one word must remain outside the area. */
+function* qualifierStarts(last: number) {
+  yield 0;
+  yield last;
+  for (let i = 1; i < last; i++) yield i;
+}
+
 export class SearchEngine {
   private gaz: Promise<{ g: GazetteerBody; loaded: Loaded; qualifiers: Map<string, number[]> }> | null = null;
   private shards = new Map<string, Promise<Loaded>>();
@@ -247,12 +255,12 @@ export class SearchEngine {
     let qualifier: number | null = null;
     let rest: string[] = tokens;
     for (let len = Math.min(4, tokens.length - 1); len >= 1 && qualifier === null; len--) {
-      for (let s = 0; s + len <= tokens.length && qualifier === null; s++) {
-        const hits = gz.qualifiers.get(tokens.slice(s, s + len).join(' '));
-        if (hits?.length) {
-          qualifier = hits.reduce((a, b) => (gz.g.rank[b]! > gz.g.rank[a]! ? b : a));
-          rest = [...tokens.slice(0, s), ...tokens.slice(s + len)];
-        }
+      for (const start of qualifierStarts(tokens.length - len)) {
+        const hits = gz.qualifiers.get(tokens.slice(start, start + len).join(' '));
+        if (!hits?.length) continue;
+        qualifier = hits.reduce((a, b) => (gz.g.rank[b]! > gz.g.rank[a]! ? b : a));
+        rest = [...tokens.slice(0, start), ...tokens.slice(start + len)];
+        break;
       }
     }
     if (qualifier !== null) {
