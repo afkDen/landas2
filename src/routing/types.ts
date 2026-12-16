@@ -7,6 +7,7 @@
  * format them, read them aloud or turn them into words like "92 % sure". Walker-facing text comes only from the
  * message keys in `reasons`, `headline`, `nameKey` and the no-route blockers, rendered with `messages/en.json`.
  */
+import type { CrossingFacts } from './crossing-facts';
 import type messages from '../../messages/en.json';
 
 /** A key of `messages/en.json` (the UI renders it with Paraglide: `m[key](params)`). */
@@ -136,6 +137,7 @@ export interface Issue {
 }
 
 export interface RouteStep {
+  crossing?: CrossingFacts;
   segment: SegmentRef;
   /** Street name as mapped (NFC), or null. */
   name: string | null;
@@ -150,6 +152,7 @@ export interface RouteStep {
 
 /** Something at a point the route passes: a crossing, a curb, a gate. */
 export interface RoutePoint {
+  crossing?: CrossingFacts;
   /** Index in Route.geometry. */
   index: number;
   x: number;

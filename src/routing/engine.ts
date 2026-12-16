@@ -7,6 +7,7 @@
  * limited sharing (a route may share at most SHARE_MAX of its length with any route already kept) and bounded
  * stretch (its profile cost at most STRETCH_MAX times the best). Names come from what each route is best at.
  */
+import { crossingFacts } from './crossing-facts';
 import { openForPassage } from './passage';
 import { distE7, cutPolyline, projectOnPolyline, reversePolyline, toE7 } from './geo';
 import { edgeKindName, nodeKindName, type Assessment } from './cost';
@@ -224,7 +225,10 @@ export class RoutingEngine {
       else if (hours && profile.prefs.passage && profile.prefs.hoursAt &&
         !openForPassage(hours, profile.prefs.hoursAt, distance / speed, (distance + meters) / speed)) closedWays.push(way);
       const name = (g.edgeName[e] as number) >= 0 ? g.strings[g.edgeName[e] as number]! : null;
-      steps.push({ segment: { way, seq }, name, kind: edgeKindName(g.attrs[g.edgeAttr[e] as number]?.kind ?? 0), lengthM: meters, startIndex, issues });
+      const attr = g.attrs[g.edgeAttr[e]!]!;
+      const kind = edgeKindName(attr.kind);
+      const crossing = kind === 'crossing' ? crossingFacts(attr) : undefined;
+      steps.push({ segment: { way, seq }, name, kind, lengthM: meters, startIndex, issues, ...(crossing && { crossing }) });
       const k = segKey(way, seq);
       segs.set(k, (segs.get(k) ?? 0) + meters);
       distance += meters;
@@ -245,9 +249,11 @@ export class RoutingEngine {
       for (const i of issues) if (i.state === 'bad') badChecks.add(i.check);
       if (as) fitCost += as.add;
       const rec = t.g.nodeAttr[local] as number;
+      const kind = rec >= 0 ? nodeKindName(t.g.attrs[rec]!.kind) : 'corner';
+      const crossing = kind === 'crossing' ? crossingFacts(t.g.attrs[rec]!) : undefined;
       points.push({
         index: coords.length / 2 - 1, x: t.g.nodeX[local] as number, y: t.g.nodeY[local] as number,
-        kind: rec >= 0 ? nodeKindName(t.g.attrs[rec]!.kind) : 'corner', issues,
+        kind, issues, ...(crossing && { crossing }),
       });
     };
 
