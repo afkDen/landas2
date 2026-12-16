@@ -191,12 +191,30 @@ test.describe('@offline offline and install', () => {
     await clearDevice(context, page);
   });
 
-  test('@offline a hazard pin made without signal waits, then is sent when back online', async ({ page, context }, info) => {
+  test('@offline @queue a saved pin stays private until Send and retries a lost receipt', async ({ page, context }, info) => {
     const project = info.project.name;
+    const snap = async (name: string) => {
+      await page.evaluate(() => document.fonts.ready.then(() => true));
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      await page.screenshot({ path: 'docs/evidence/queue/' + name + '-' + project + '.png', fullPage: true });
+    };
     const received: unknown[] = [];
+    const publisher = 'a'.repeat(64);
+    let signedIn = false;
+    let checks = 0;
+    // Exercise the real IndexedDB and reconnect path against a controlled receipt endpoint.
+    await context.route('**/api/**', (route) => route.abort());
+    await context.route('**/api/reports/publisher', (route) => {
+      checks++;
+      expect(route.request().postData()).toBeNull();
+      return signedIn ? route.fulfill({ json: { publisher } }) : route.fulfill({ status: 401, json: {} });
+    });
     await context.route('**/api/reports', async (route) => {
-      received.push(route.request().postDataJSON());
-      await route.fulfill({ status: 201, contentType: 'application/json', body: '{"ok":true}' });
+      expect(route.request().headers()['x-report-publisher']).toBe(publisher);
+      const body = route.request().postDataJSON();
+      received.push(body);
+      if (received.length === 1) return route.abort();
+      await route.fulfill({ status: 200, json: { stored: true, client_id: body.client_id } });
     });
     await context.grantPermissions(['geolocation']);
     await context.setGeolocation(PATEROS);
@@ -207,22 +225,92 @@ test.describe('@offline offline and install', () => {
     await page.getByRole('radio', { name: 'Construction' }).check();
     await page.getByRole('radio', { name: 'Blocked sidewalk' }).check();
     await plainAndAccessible(page);
-    await shot(page, '10-pin-choose', project);
+    await snap('choose');
     await page.getByRole('button', { name: 'Pin it' }).click();
-    await expect(page.getByText('No signal. Your report is saved and will send when you are back online.')).toBeVisible();
-    await shot(page, '11-pin-saved-no-signal', project);
-    expect(received).toEqual([]);
-
-    await page.goto('/offline');
-    await expect(page.getByText('1 report is waiting to send. It will send when you are back online.')).toBeVisible();
-    await shot(page, '12-report-waiting', project);
-
+    await expect(page.locator('.off-pin-status .off-size')).toBeVisible();
+    await expect(page.getByText(/No signal. Draft saved/)).toBeVisible();
+    await snap('draft-offline');
+    await page.getByRole('button', { name: 'Pin another' }).click();
+    await page.getByRole('radio', { name: 'Construction' }).check();
+    await page.getByRole('button', { name: 'Pin it' }).click();
+    await page.getByRole('link', { name: 'Review pin' }).click();
+    const send = page.getByRole('button', { name: 'Send pin' });
+    await expect(send).toBeDisabled();
+    await page.getByRole('link', { name: 'My reports' }).click();
+    await expect(page.getByText(/Draft .* Only on this device/)).toHaveCount(2);
+    await snap('saved-pins');
+    await page.getByRole('link', { name: 'Blocked sidewalk' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Report', exact: true })).toBeVisible();
+    await expect(send).toBeDisabled();
     await context.setOffline(false);
-    await expect(page.getByText('Your report was sent.')).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByText(/waiting to send/)).toHaveCount(0);
-    await shot(page, '13-report-sent', project);
+    await expect(send).toBeEnabled();
+    expect(checks).toBe(0);
+    await send.click();
+    await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible();
+    await plainAndAccessible(page);
+    await snap('signin');
+    expect(received).toHaveLength(0);
+    signedIn = true;
+    await page.reload();
+    await expect(send).toBeEnabled();
+    expect(checks).toBe(1);
+    await send.click();
+    const retry = page.getByRole('button', { name: 'Retry send' });
+    await expect(retry).toBeEnabled();
+    await expect(page.getByText(/Delivery isn/)).toBeVisible();
     expect(received).toHaveLength(1);
+    await plainAndAccessible(page);
+    await snap('unconfirmed');
+    await context.setOffline(true);
+    await expect(retry).toBeDisabled();
+    await context.setOffline(false);
+    await expect.poll(() => received.length).toBe(2);
+    await expect(retry).toHaveCount(0);
+    await expect(page.getByText('Your report was sent.')).toBeVisible();
+    await expect(page.getByText(/Try again with the account/)).toHaveCount(0);
+    await snap('receipt');
+    await page.getByRole('link', { name: 'My reports' }).click();
+    await expect(page.getByText(/Draft .* Only on this device/)).toHaveCount(1);
+    await expect(page.getByRole('link', { name: 'Construction' })).toBeVisible();
+    await plainAndAccessible(page);
+    const discard = page.getByRole('button', { name: 'Discard pin' });
+    await discard.click();
+    await page.getByRole('button', { name: 'Keep pin' }).click();
+    await discard.click();
+    await expect(page.getByText(/Discard this pin/)).toBeVisible();
+    await discard.click();
+    await expect(page.getByText('Pin removed from this device.')).toBeVisible();
+    await page.reload();
+    await expect(page.getByText('No saved pins on this device.')).toBeVisible();
+    expect(received).toHaveLength(2);
+    expect(received[1]).toEqual(received[0]);
     expect(received[0]).toMatchObject({ kind: 'quick_pin', hazard: 'blocked_sidewalk', lon: PATEROS.longitude, lat: PATEROS.latitude });
+    await clearDevice(context, page);
+  });
+
+  test('@offline @queue expired pins can be discarded without sending', async ({ page, context }, info) => {
+    const requests: string[] = [];
+    await context.route('**/api/**', (route) => {
+      if (route.request().url().includes('/api/reports')) requests.push(route.request().method());
+      return route.abort();
+    });
+    await context.grantPermissions(['geolocation']);
+    await context.setGeolocation(PATEROS);
+    await openControlled(page, '/report/new');
+    await page.getByRole('radio', { name: 'Flooding' }).check();
+    await page.getByRole('button', { name: 'Pin it' }).click();
+    await page.getByRole('link', { name: 'Review pin' }).click();
+    await expect(page.getByRole('button', { name: 'Send pin' })).toBeEnabled();
+    await page.clock.setFixedTime(new Date(Date.now() + 4 * 3600000));
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await expect(page.getByText(/Too old to send/)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Send pin' })).toHaveCount(0);
+    await plainAndAccessible(page);
+    await page.screenshot({ path: 'docs/evidence/queue/expired-' + info.project.name + '.png', fullPage: true });
+    await page.getByRole('button', { name: 'Discard pin' }).click();
+    await page.getByRole('button', { name: 'Discard pin' }).click();
+    await expect(page.getByText('Pin removed from this device.')).toBeVisible();
+    expect(requests).toEqual([]);
     await clearDevice(context, page);
   });
 

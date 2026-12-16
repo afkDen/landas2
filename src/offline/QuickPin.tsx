@@ -1,14 +1,10 @@
-/**
- * One-tap hazard pin that works with or without signal (SPEC AC12). The pin is always saved on the phone first
- * (outbox.ts), then sent straight away when there is signal; otherwise it waits and is sent when the phone is back
- * online. The full report (photo, details, lifecycle) builds on this screen later.
- */
 import { useId, useState } from 'react';
 import { Link } from 'react-router';
 import { m } from '../i18n';
 import { Turtle } from '../ui/Turtle';
 import { Icon } from '../ui/Icon';
-import { flushOutbox, queueReport } from './outbox';
+import { useOnline } from '../app/offline/online';
+import { queueReport } from './outbox';
 import './offline.css';
 
 const HAZARDS = [
@@ -20,7 +16,7 @@ const HAZARDS = [
   { id: 'light_out', icon: 'hazard-light-out', label: m.app_icon_hazard_light_out_aria },
 ] as const;
 
-type State = 'save_error' | 'idle' | 'locating' | 'location_error' | 'sent' | 'saved_offline' | 'saved_later';
+type State = 'save_error' | 'idle' | 'locating' | 'location_error' | 'saved';
 
 function here(): Promise<{ lon: number; lat: number }> {
   return new Promise((resolve, reject) => {
@@ -37,6 +33,8 @@ export function QuickPin() {
   const [hazard, setHazard] = useState<string>(HAZARDS[0].id);
   const [state, setState] = useState<State>('idle');
   const name = useId();
+  const online = useOnline();
+  const [savedId, setSavedId] = useState('');
 
   const pin = async () => {
     setState('locating');
@@ -52,17 +50,11 @@ export function QuickPin() {
       setState('save_error');
       return;
     }
-    if (!navigator.onLine) {
-      setState('saved_offline');
-      return;
-    }
-    await flushOutbox().catch(() => null);
-    const { listOutbox } = await import('./outbox');
-    const still = (await listOutbox()).some((r) => r.id === item.id);
-    setState(!still ? 'sent' : navigator.onLine ? 'saved_later' : 'saved_offline');
+    setSavedId(item.id);
+    setState('saved');
   };
 
-  const done = state === 'sent' || state === 'saved_offline' || state === 'saved_later';
+  const done = state === 'saved';
   return (
     <section className="folio">
       <header className="folio-heading">
@@ -103,13 +95,16 @@ export function QuickPin() {
           {state === 'locating' && <p className="off-busy">{m.offline_pin_locating()}</p>}
           {state === 'save_error' && <p className="off-note">{m.atlas_needs_pin_error()}</p>}
           {state === 'location_error' && <p className="off-note">{m.offline_pin_location_error()}</p>}
-          {state === 'sent' && <p className="off-size">{m.offline_pin_sent()}</p>}
-          {state === 'saved_offline' && <p className="off-size">{m.offline_pin_saved_offline()}</p>}
-          {state === 'saved_later' && <p className="off-size">{m.offline_pin_saved_later()}</p>}
+          {done && (
+            <p className="off-size">{online ? m.offline_pin_saved_later() : m.offline_pin_saved_offline()}</p>
+          )}
         </div>
         {done && (
           <div className="off-actions">
-            <Link className="btn btn-primary" to="/">
+            <Link className="btn btn-primary" to={'/report/' + encodeURIComponent(savedId)}>
+              {m.queue_review()}
+            </Link>
+            <Link className="btn btn-secondary" to="/">
               {m.route_home()}
             </Link>
             <button type="button" className="btn btn-quiet" onClick={() => setState('idle')}>

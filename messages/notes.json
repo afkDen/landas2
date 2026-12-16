@@ -271,7 +271,7 @@
     }
   },
   "offline_outbox_waiting": {
-    "note": "Reports made without signal that are still waiting.",
+    "note": "Local drafts and pins with no confirmed receipt.",
     "sample": {
       "count": 2
     }
@@ -1224,5 +1224,74 @@
   },
   "guide_no_voice": {
     "note": "Walking directions. no voice."
+  },
+  "atlas_needs_pin": {
+    "note": "Saved problem pin. atlas needs pin."
+  },
+  "offline_pin_body": {
+    "note": "Saved problem pin. offline pin body."
+  },
+  "offline_pin_saved_offline": {
+    "note": "Saved problem pin. offline pin saved offline."
+  },
+  "offline_pin_saved_later": {
+    "note": "Saved problem pin. offline pin saved later."
+  },
+  "offline_pin_sent": {
+    "note": "Saved problem pin. offline pin sent."
+  },
+  "offline_outbox_signin": {
+    "note": "Saved problem pin. offline outbox signin."
+  },
+  "queue_draft": {
+    "note": "Saved problem pin. queue draft."
+  },
+  "queue_approved": {
+    "note": "Saved problem pin. queue approved."
+  },
+  "queue_expired": {
+    "note": "Saved problem pin. queue expired."
+  },
+  "queue_offline": {
+    "note": "Saved problem pin. queue offline."
+  },
+  "queue_retry": {
+    "note": "Saved problem pin. queue retry."
+  },
+  "queue_review": {
+    "note": "Saved problem pin. queue review."
+  },
+  "queue_remove": {
+    "note": "Saved problem pin. queue remove."
+  },
+  "queue_confirm": {
+    "note": "Saved problem pin. queue confirm."
+  },
+  "queue_warning": {
+    "note": "Saved problem pin. queue warning."
+  },
+  "queue_keep": {
+    "note": "Saved problem pin. queue keep."
+  },
+  "queue_removed": {
+    "note": "Saved problem pin. queue removed."
+  },
+  "queue_error": {
+    "note": "Saved problem pin. queue error."
+  },
+  "queue_failed": {
+    "note": "Saved problem pin. queue failed."
+  },
+  "queue_account": {
+    "note": "Saved problem pin. queue account."
+  },
+  "queue_more": {
+    "note": "Saved problem pin. queue more."
+  },
+  "queue_time": {
+    "note": "Saved problem pin. queue time."
+  },
+  "queue_sent": {
+    "note": "Saved problem pin. queue sent."
   }
 }
