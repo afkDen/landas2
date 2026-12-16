@@ -1,0 +1,68 @@
+import { randomUUID } from 'node:crypto';
+import { beforeEach, expect, test, vi } from 'vitest';
+import { sha256Hex } from '../crypto';
+import type * as crypto from '../crypto';
+import type { Db } from '../db';
+import { dispatch } from '../http/router';
+import { reportRoutes } from './routes';
+
+const session = vi.hoisted(() => vi.fn());
+vi.mock('../auth/sessions', () => ({
+  tokenFrom: (req: Request) => req.headers.has('authorization') ? { bearer: true, token: 'local' } : null,
+  resolveSession: session,
+}));
+vi.mock('../crypto', async (original) => ({ ...await original<typeof crypto>(), ipKey: () => 'local' }));
+
+const batch = vi.fn();
+const db = { execute: vi.fn(async () => ({ rows: [{ count: 1 }] })), batch } as unknown as Db;
+const user = { id: randomUUID(), trust: 1, createdAt: new Date(0) };
+const body = { client_id: randomUUID(), kind: 'quick_pin', hazard: 'flooding', lon: 121, lat: 14, created_at: new Date().toISOString() };
+const send = (pin = {}, headers: Record<string, string> = { authorization: 'Bearer local', 'x-report-publisher': sha256Hex('outbox:' + user.id) }) =>
+  dispatch(new Request('http://localhost/api/reports', {
+    method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify({ ...body, ...pin }),
+  }), reportRoutes, { db });
+
+beforeEach(() => {
+  batch.mockReset();
+  session.mockResolvedValue({ user, recovery: false });
+});
+
+test('a missing, recovery-only or switched session cannot publish', async () => {
+  session.mockResolvedValueOnce(null).mockResolvedValueOnce({ user, recovery: true });
+  expect((await send()).status).toBe(401);
+  expect((await send()).status).toBe(403);
+  expect((await send({}, { authorization: 'Bearer local' })).status).toBe(403);
+  expect((await send({}, { authorization: 'Bearer local', 'x-report-publisher': 'different' })).status).toBe(403);
+  expect(batch).not.toHaveBeenCalled();
+});
+
+test('refuses invalid coordinates, timestamps, categories, extra fields and client-chosen moderation', async () => {
+  for (const invalid of [
+    { lat: 22 }, { lon: 0 }, { lat: '14' }, { client_id: 'bad' }, { kind: 'full' }, { hazard: 'unknown' },
+    { created_at: 'bad' }, { created_at: new Date(Date.now() + 3600000).toISOString() },
+    { note: 'private' }, { reporter_id: user.id }, { status: 'open' }, { tier: 'permanent' },
+  ]) expect((await send(invalid)).status).toBe(422);
+  expect(batch).not.toHaveBeenCalled();
+});
+
+test('only a committed write or matching replay returns a receipt', async () => {
+  batch.mockRejectedValueOnce(new Error('private query')).mockResolvedValueOnce([{}, {}, { rows: [] }]);
+  expect((await send()).status).toBe(503);
+  expect((await send()).status).toBe(503);
+  for (const [outcome, status] of Object.entries({ created: 201, replayed: 200, conflict: 409, expired: 422, daily: 429, busy: 429 })) {
+    batch.mockResolvedValueOnce([{}, {}, { rows: [{ outcome }] }]);
+    const response = await send();
+    expect(response.status).toBe(status);
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    if (status === 429) expect(Number(response.headers.get('retry-after'))).toBeGreaterThan(0);
+    if (response.ok) expect(await response.json()).toEqual({ stored: true, client_id: body.client_id });
+  }
+});
+
+test('public closures require a coarse cell and expose only the flood coordinates', async () => {
+  const get = (query: string) => dispatch(new Request('http://localhost/api/reports?' + query), reportRoutes, { db });
+  expect((await get('lat=14&lon=121')).status).toBe(422);
+  vi.mocked(db.execute).mockResolvedValueOnce({ rows: [{ count: 1 }] } as never)
+    .mockResolvedValueOnce({ rows: [{ lon: 121, lat: 14, reporter_id: user.id, note: 'private' }] } as never);
+  expect(await (await get('cell=140_1210')).json()).toEqual({ cell: '140_1210', floods: [{ lon: 121, lat: 14 }] });
+});

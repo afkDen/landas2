@@ -218,6 +218,8 @@ export const reports = pgTable(
   'reports',
   {
     id: uuid('id').primaryKey().defaultRandom(),
+    submissionKey: text('submission_key'),
+    submissionHash: text('submission_hash'),
     reporterId: uuid('reporter_id').references(() => users.id, { onDelete: 'set null' }),
     category: text('category').notNull(),
     tier: text('tier').notNull(),
@@ -234,6 +236,7 @@ export const reports = pgTable(
     mergedInto: uuid('merged_into'),
   },
   (t) => [
+    uniqueIndex('reports_submission_key').on(t.submissionKey),
     index('reports_geom_gist').using('gist', t.geom),
     index('reports_reporter_idx').on(t.reporterId),
     index('reports_segment_idx').on(t.segmentKey),

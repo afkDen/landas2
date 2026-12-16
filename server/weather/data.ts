@@ -5,8 +5,6 @@ import type { Db } from '../db';
 
 /** Reported floods within this margin of a cell are sent with it, so a walk across a cell edge still sees them. */
 export const FLOOD_MARGIN_DEG = 0.05;
-/** Report statuses that still count as "there". */
-const GONE = ['closed', 'cleared', 'rejected', 'merged'];
 
 /**
  * The newest active override covering any part of the cell: one drawn as an area, or one set for a city or barangay
@@ -32,12 +30,14 @@ export async function activeFloods(db: Db, cell: Cell, now = new Date()): Promis
   const [w, s, e, n] = cell.bbox;
   const m = FLOOD_MARGIN_DEG;
   const res = await db.execute<{ lon: number; lat: number }>(sql`
-    select st_x(geom) as lon, st_y(geom) as lat
+    -- A fixed grid keeps raw pin positions private. Its maximum displacement
+    -- (32 m) stays inside the routing closure radius (40 m).
+    select distinct st_x(st_snaptogrid(geom, 0.0004)) as lon, st_y(st_snaptogrid(geom, 0.0004)) as lat
     from reports
     where category = 'flooding'
       and closed_at is null and merged_into is null
-      and status not in (${sql.join(GONE.map((g) => sql`${g}`), sql`, `)})
-      and (expires_at is null or expires_at > ${now.toISOString()})
+      and tier = 'temporary' and status in ('open', 'verified')
+      and expires_at > ${now.toISOString()}
       and geom && st_makeenvelope(${w - m}, ${s - m}, ${e + m}, ${n + m}, 4326)
     limit 200`);
   return res.rows.map((r) => ({ lon: Math.round(Number(r.lon) * 1e5) / 1e5, lat: Math.round(Number(r.lat) * 1e5) / 1e5 }));

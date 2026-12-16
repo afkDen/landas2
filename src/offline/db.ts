@@ -42,6 +42,7 @@ export interface QueuedReport {
   lat: number;
   createdAt: number;
   tries: number;
+  publisher?: string;
 }
 
 interface OfflineDB extends DBSchema {

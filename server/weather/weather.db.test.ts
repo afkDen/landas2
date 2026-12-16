@@ -77,13 +77,13 @@ describe.skipIf(!hasOwner)('weather overrides and reported floods (dev database)
   });
 
   test('active flood reports in and near the cell come with the answer; cleared ones do not', async () => {
-    const [active] = await db.insert(reports).values({ category: 'flooding', tier: 'temporary', geom: { x: 120.9832, y: 14.5791 } }).returning();
-    const [gone] = await db.insert(reports).values({ category: 'flooding', tier: 'temporary', geom: { x: 120.9841, y: 14.5795 }, closedAt: new Date() }).returning();
-    const [other] = await db.insert(reports).values({ category: 'broken_surface', tier: 'temporary', geom: { x: 120.9845, y: 14.5799 } }).returning();
+    const [active] = await db.insert(reports).values({ category: 'flooding', tier: 'temporary', expiresAt: new Date(Date.now() + 60000), geom: { x: 120.9832, y: 14.5791 } }).returning();
+    const [gone] = await db.insert(reports).values({ category: 'flooding', tier: 'temporary', expiresAt: new Date(Date.now() + 60000), geom: { x: 120.9841, y: 14.5795 }, closedAt: new Date() }).returning();
+    const [other] = await db.insert(reports).values({ category: 'broken_surface', tier: 'temporary', expiresAt: new Date(Date.now() + 60000), geom: { x: 120.9845, y: 14.5799 } }).returning();
     reportIds.push(active!.id, gone!.id, other!.id);
     const w = await weather();
-    expect(w.floods).toContainEqual({ lon: 120.9832, lat: 14.5791 });
-    expect(w.floods).not.toContainEqual({ lon: 120.9841, lat: 14.5795 });
-    expect(w.floods).not.toContainEqual({ lon: 120.9845, lat: 14.5799 });
+    expect(w.floods).toContainEqual({ lon: 120.9832, lat: 14.5792 });
+    expect(w.floods).not.toContainEqual({ lon: 120.984, lat: 14.5796 });
+    expect(w.floods).not.toContainEqual({ lon: 120.9844, lat: 14.58 });
   });
 });

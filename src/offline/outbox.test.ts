@@ -1,34 +1,84 @@
-import { afterEach, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { QueuedReport } from './db';
-import { flushOutbox, listOutbox, queueReport } from './outbox';
+import { flushOutbox, listOutbox, publishOutbox, queueReport, REPORTS_ENDPOINT } from './outbox';
 
+const pins = new Map<string, QueuedReport>();
 vi.mock('./db', () => {
-  const pins = new Map<string, QueuedReport>();
   const store = {
     put: (_table: string, pin: QueuedReport) => pins.set(pin.id, pin),
     getAllFromIndex: () => [...pins.values()],
     delete: (_table: string, id: string) => pins.delete(id),
+    transaction: () => ({
+      store: { get: (id: string) => structuredClone(pins.get(id)), put: (pin: QueuedReport) => pins.set(pin.id, pin) },
+      done: Promise.resolve(),
+    }),
   };
   return { db: async () => store, announce: vi.fn(), OUTBOX_CHANNEL: 'outbox' };
 });
+const queue = () => queueReport({ hazard: 'blocked_sidewalk', lon: 121, lat: 14 });
+const account = (c = 'a') => Response.json({ publisher: c.repeat(64) });
+const receipt = (id: string) => Response.json({ stored: true, client_id: id });
+beforeEach(() => {
+  pins.clear();
+  vi.stubGlobal('navigator', { onLine: true });
+});
+afterEach(() => { vi.unstubAllGlobals(); });
 
-afterEach(() => {
-  vi.unstubAllGlobals();
+test('drafts stay local, including after reconnect and unsuccessful sign-in', async () => {
+  const pin = await queue();
+  const send = vi.fn(async () => new Response(null, { status: 401 }));
+  await flushOutbox(send);
+  expect(send).not.toHaveBeenCalled();
+  expect(await publishOutbox([pin.id], send)).toEqual({ sent: 0, left: 1, needsSignIn: true });
+  await flushOutbox(send);
+  expect(send.mock.calls).toEqual([[REPORTS_ENDPOINT + '/publisher', expect.not.objectContaining({ body: expect.anything() })]]);
+  expect(await listOutbox()).toEqual([pin]);
 });
 
-test('a disconnect during startup flush leaves the pin untouched until reconnect', async () => {
-  const network = { onLine: true };
-  vi.stubGlobal('navigator', network);
-  const pin = await queueReport({ hazard: 'blocked_sidewalk', lon: 121, lat: 14 });
-  const send = vi.fn(async () => new Response(null, { status: 201 }));
-
+test('lost reply: only selected pins retry, under the original account and id', async () => {
+  const pin = await queue(), draft = await queue();
+  const bodies: string[] = [];
+  const send = vi.fn(async (url: string, init?: RequestInit) => {
+    if (url.endsWith('/publisher')) return account();
+    expect(init?.redirect).toBe('error');
+    bodies.push(String(init?.body));
+    if (bodies.length === 1) throw new Error('disconnect');
+    return receipt(pin.id);
+  });
+  expect(await publishOutbox([pin.id], send)).toMatchObject({ sent: 0, left: 2 });
   const startup = flushOutbox(send);
-  network.onLine = false;
-  expect(await startup).toMatchObject({ sent: 0, left: 1 });
-  expect(send).not.toHaveBeenCalled();
-  expect(await listOutbox()).toEqual([pin]);
+  vi.stubGlobal('navigator', { onLine: false });
+  expect(await startup).toMatchObject({ sent: 0, left: 2 });
+  vi.stubGlobal('navigator', { onLine: true });
+  const other = vi.fn(async () => account('b'));
+  await flushOutbox(other);
+  expect(other).toHaveBeenCalledTimes(1);
+  expect(await flushOutbox(send)).toMatchObject({ sent: 1, left: 1 });
+  expect(bodies).toEqual([bodies[0], bodies[0]]);
+  expect(JSON.parse(bodies[0]!)).toMatchObject({ client_id: pin.id });
+  expect(await listOutbox()).toEqual([draft]);
+});
 
-  network.onLine = true;
-  expect(await flushOutbox(send)).toMatchObject({ sent: 1, left: 0 });
-  expect(send).toHaveBeenCalledTimes(1);
+test('only a matching JSON receipt removes a pin', async () => {
+  const pin = await queue();
+  for (const response of [
+    new Response('<html>sign in</html>'), new Response(null, { status: 201 }),
+    ...[400, 401, 403, 409, 422, 429, 503].map((status) => new Response(null, { status })),
+    Response.json({ ok: true }), receipt('wrong'), Response.redirect('https://example.invalid/'),
+    new Response('{', { headers: { 'Content-Type': 'application/json' } }),
+    Object.defineProperty(receipt(pin.id), 'redirected', { value: true }),
+  ]) {
+    const send = async (url: string) => url.endsWith('/publisher') ? account() : response;
+    expect(await publishOutbox([pin.id], send)).toMatchObject({ sent: 0, left: 1 });
+  }
+  expect((await listOutbox())[0]?.id).toBe(pin.id);
+});
+
+test('old drafts expire locally without being sent', async () => {
+  const pin = await queue();
+  pins.set(pin.id, { ...pin, createdAt: Date.now() - 31 * 86_400_000 });
+  const send = vi.fn(async () => account());
+  expect(await publishOutbox([pin.id], send)).toMatchObject({ sent: 0, left: 0 });
+  expect(send).not.toHaveBeenCalled();
+  expect(pins.size).toBe(0);
 });
