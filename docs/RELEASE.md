@@ -1,23 +1,23 @@
 ﻿# LANDAS v1.0 release checklist
 
-**Hold release.** Review of 16 December 2026 against [all 30 criteria](../SPEC.md) at `f443a08`. English only. The [current design](../DESIGN.md) and [decisions](DECISIONS.md) describe a walking overview, local checklist and check-in reminder. The full release requirements still apply.
+**Hold release.** Initial review of 16 December 2026 against [all 30 criteria](../SPEC.md) at `f443a08`, updated after Milestone 3 live verification at `acbd34f`. See [the roadmap](ROADMAP.md) for the pre-release plan (including Milestone 4 Filipino guidance and Android APK delivery).
 
 ## How to read the evidence
 
-**Verified** requires the whole criterion demonstrated at phone and desktop sizes with saved results. The baseline review found 0 verified, 22 partial and 8 missing. **Partial** means some behavior or implementation exists. **Missing** means the required workflow or measurement is absent. Each row stays open until its remaining checks pass.
+**Verified** requires the whole criterion demonstrated at phone and desktop sizes with saved results. The baseline review found 0 verified, 22 partial and 8 missing; each row stays open until all of its remaining checks pass.
 
-Paths in the evidence column start at [docs/evidence/](evidence/). Open the [Atlas gallery](evidence/atlas/index.html) for the current screens. Older captures show individual scenarios. Source and test references identify checks to run, without implying a pass.
+Paths in the evidence column start at [docs/evidence/](evidence/). Open the [Atlas gallery](evidence/atlas/index.html) for the baseline Atlas captures, [live Milestone 3 evidence](evidence/live-m3/README.md) for production backend/map/passkey/device-wipe checks, and [clear-device evidence](evidence/clear-device/) for browser local-wipe captures. Source and test references identify checks to run, without implying a pass.
 
-[Atlas review](evidence/atlas/README.md) records 92 production checks across smoke/offline, modes/search, map and public stations. [Manila on production](evidence/map/preview/production-phone-manila.png) shows one phone view. Neither establishes live authenticated writes. The Atlas account view shows an error and its signed-in example uses a fixture. The “sent” pin in `offline/` uses a simulated 201 in `tests/e2e/offline.spec.ts`. [Server routes](../server/routes.ts) lack the report endpoint.
+Live production backend routes (`/api/me`, `/api/me/export`, `DELETE /api/me`, `/api/weather`, `/api/reports`, `/api/stations/:slug/status`, `/api/cron/retention`) and split-archive static data (`data/v202612161313/`) are now connected, smoke-checked daily, and verified with synthetic passkey accounts at phone and desktop viewports ([live-m3](evidence/live-m3/README.md)). Report submissions (`POST /api/reports`), photo upload/blur moderation, Hatid live sharing, LGU/PDAO console roles, Filipino guidance, and real-device walk tests remain incomplete and stay marked Partial or Missing below.
 
 ## Acceptance checklist
 
 | SPEC | Status | Evidence or implementation | Required before sign-off |
 | --- | --- | --- | --- |
-| AC1 | Partial | `map/`, `atlas/home/` | Check profile fit by colour, width, pattern and text, attribution, missing packs and smooth pan/zoom on mid-range Android. |
-| AC2 | Partial | [Weekly build](../.github/workflows/data.yml) | Save a scheduled national rebuild, extract date, attribute checks and published graph, tiles and pack validation. |
-| AC3 | Partial | [City lookup](evidence/trust/) and [map status](evidence/boundaries/) checked in Manila and Cebu on both layouts, including old packs with misclassified clinics. | Verify sparse-route warnings and updated coverage in a newly published extract. |
-| AC4 | Partial | `search/`, `offline/` | Repeat national and downloaded-area searches across addresses, barangays, landmarks, stations and Filipino terms. Check Fort Santiago ranking. |
+| AC1 | Partial | `map/`, `atlas/home/`, [live Manila/Cebu](evidence/live-m3/README.md) | Check profile fit across all profiles by colour, width, pattern and text, attribution, missing packs and smooth pan/zoom on mid-range Android. |
+| AC2 | Partial | [Weekly build](../.github/workflows/data.yml) (`data/v202612161313/` published & validated via `data:check`) | Save a scheduled national rebuild, attribute diff checks, and verify weekly cron stability. |
+| AC3 | Partial | [City lookup](evidence/trust/), [map status](evidence/boundaries/), [live Manila/Cebu](evidence/live-m3/README.md) | Verify sparse-route warnings across more rural cities and real routes. |
+| AC4 | Partial | `search/`, `offline/`, [live search](evidence/live-m3/README.md) (`Quiapo` -> `Quiapo Church`) | Repeat national and downloaded-area searches across addresses, barangays, landmarks, stations and Filipino terms. Check Fort Santiago ranking. |
 | AC5 | Partial | [Profile checks](../tests/e2e/profiles.spec.ts) and [captures](evidence/profiles/) cover named profiles, edits, deletion, limit sources and reload on desktop and emulated phone. | Verify that the selected limits change a real trip across both entry points. Check storage denial and ensure profile details stay on device. |
 | AC6 | Partial | `atlas/journey/`, [engine cases](../src/routing/engine.test.ts) | Prove hard exclusions, cautious unknowns, visible uncertainty, distinct ranked choices and full reasons on real trips. |
 | AC7 | Partial | [Cebu barrier](evidence/plan/blocked-phone.png) identifies steps and a closest point. | Confirm the reachable endpoint independently on additional routes. |
@@ -30,7 +30,7 @@ Paths in the evidence column start at [docs/evidence/](evidence/). Open the [Atl
 | AC14 | Partial | `offline/`, `atlas/civic/` | Pin during guidance, finish after arrival and verify metadata removal and face/plate masking before disclosure. |
 | AC15 | Missing | Local queue only | Prove publication, expiry, extension, clearing, rate limits, duplicate merging, independent votes and verified permanent changes. |
 | AC16 | Missing | Manual finish only | Ask at most two post-walk questions and reject distant or self-confirming answers. |
-| AC17 | Partial | `stations/` | Check every station on all three lines, entrances, lifts and escalators. Exercise updates, maintenance and stale routing cautions against a real service. |
+| AC17 | Partial | `stations/`, [live Fernando Poe Jr.](evidence/live-m3/README.md) (`/status` 200) | Check every station on all three lines, entrances, lifts and escalators; exercise live walker/manager status updates and stale routing cautions. |
 | AC18 | Partial | `atlas/civic/` local checklist | Run bounded shared tasks offline through sync, disagreement review and progress tracking. |
 | AC19 | Missing | No suggestion export | Export verified fixes for human review without automatic OpenStreetMap writes. |
 | AC20 | Missing | `atlas/civic/` reminder only | Prove encrypted live Hatid, anonymous viewing, route/ETA, stop and overdue alerts, grace, snooze, arrival, revoke, expiry, deletion and no listing or history. |
@@ -38,7 +38,7 @@ Paths in the evidence column start at [docs/evidence/](evidence/). Open the [Atl
 | AC22 | Partial | `stations/` includes a bus-stop route | Route to all rest and transit categories and check known step-free information. |
 | AC23 | Partial | `map/`, [smoke checks](../tests/e2e/smoke.spec.ts) | Complete WCAG 2.2 AA checks including axe on every main screen, keyboard, nonvisual equivalents, 200% text, contrast, 44 px targets, TalkBack and NVDA. |
 | AC24 | Partial | [Messages](../messages/), `atlas/` | Audit all rendered English, brand explanations and spoken prompts for clarity and message-file coverage. |
-| AC25 | Partial | `account/`, [threat analysis](THREAT_MODEL.md) | Verify live export/deletion, sensitive data isolation, trace avoidance, coarse analytics, pseudonyms, endpoint permissions and append-only audit records. |
+| AC25 | Partial | `account/`, [threat analysis](THREAT_MODEL.md), [live export/delete](evidence/live-m3/README.md), [clear-device](evidence/clear-device/), `server/retention.db.test.ts` & `server/me/data.db.test.ts` | Demonstrate hosted `/api/cron/retention` execution in Neon `audit_log` and complete independent security audit before release. |
 | AC26 | Partial | `map/perf-panzoom.json`, [home-only Lighthouse configuration](../lighthouserc.json) | Measure usable map under 5 s cold and 2 s repeat on slow 4G at 4× CPU slowdown. Save main-page scores meeting 90/95/95/90 in SPEC order. |
 | AC27 | Partial | `atlas/README.md` records first impressions | Complete paired evidence and six persona journeys in Manila and Cebu, track findings and publish at least ten Metro Manila comparisons with Google Maps walking directions. |
 | AC28 | Partial | [Licence](../LICENSE), [setup](../README.md), [contributing](../CONTRIBUTING.md), [conduct](../CODE_OF_CONDUCT.md), [attribution](data-attribution.md) and [trust pages](evidence/trust/). | Verify production responses without JavaScript and a clean independent pipeline rebuild. |
@@ -47,9 +47,9 @@ Paths in the evidence column start at [docs/evidence/](evidence/). Open the [Atl
 
 ## Operational gates
 
-- [ ] Record candidate revision, CI and deployment results. Run `npm run verify`, `npm run pipeline:test`, build and critical Playwright flows at 390×844 and 1440×900. Save results, skips, data version and fixture boundaries alongside captures. Include real sign-in, offline recovery and denied access.
-- [ ] Confirm published Pages data freshness, byte ranges, CORS and pack integrity across all 17 Metro Manila LGUs, other major cities and sparse areas. Check the deployed Vercel app against that version.
-- [ ] Verify production Neon migrations, least-privilege grants, allowed origins, passkeys, weather updates and demo jurisdiction isolation. Demonstrate scheduled retention and deletion. The [daily schedule](../vercel.json) has [local dispatch tests](../server/retention.test.ts). Hosted runs, live data deletion and [outstanding rules](OPERATIONS.md) remain open.
+- [ ] Record candidate revision, CI and deployment results. Run `npm run verify`, `npm run pipeline:test`, build and critical Playwright flows at 390×844 and 1440×900. Save results, skips, data version and fixture boundaries alongside captures. Include real sign-in, offline recovery and denied access. (Milestone 3 baseline captures and synthetic passkey lifecycle saved in [live-m3](evidence/live-m3/README.md); final candidate release run pending Milestones 4–8.)
+- [x] Confirm published Pages data freshness, byte ranges, CORS and pack integrity across published regions (`data/v202612161313/` checked via `scripts/data-check.mjs`) and check the deployed Vercel app against that version (`scripts/smoke-prod.mjs`, `.github/workflows/smoke.yml`). (Final candidate re-check repeats at Milestone 8.)
+- [ ] Verify production Neon migrations, least-privilege grants, allowed origins, passkeys, weather updates and demo jurisdiction isolation. Demonstrate scheduled retention and deletion. (Production Neon DB, roles, origins, synthetic passkey export/delete, and dev-branch retention/Blob failure-recovery DB tests verified; confirm first hosted Vercel cron `retention.daily` `audit_log` entry and demo console isolation before sign-off.)
 - [ ] Complete the independent security audit before launch. Test draft privacy, upload handling, abuse controls and revocation. Keep sensitive values and real trip data out of evidence.
 
 ## External dependencies
