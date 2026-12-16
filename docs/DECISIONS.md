@@ -10,6 +10,13 @@ screenshot of an account fixture or an intercepted upload cannot demonstrate a l
 The single-language launch decision still applies to profile settings. Keep English in message
 files and defer the language selector until a second language is usable.
 
+**On-device profiles.** Read the [active choice and named profiles](../src/app/active-profile.ts)
+together from localStorage so the first route immediately uses the saved limits. A link can
+suggest a base profile only before a choice has been saved. Clear the previous walk when
+limits change. Keep names out of the routing request. When local storage rejects a write,
+keep the choice in memory and tell the walker it only applies to this visit. Use the same
+night, rain, opening hours and reported closure rules in the planner and on place pages.
+
 **Profile benchmarks.** Use the [NCDA text](https://ncda.gov.ph/revised-2024-rules-and-regulations-implementing-batas-pambansa-344/)
 for the Philippine values. Its Gazette scan stops before Appendix A. Record both the appendix
 page and PDF viewer page from the [combined copy](https://vizcodeph.com/wp-content/uploads/2025/01/BP-344_Accesibility-Law_2024_2025-01-09.pdf).

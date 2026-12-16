@@ -1,4 +1,7 @@
 {
+  "needs_page": {"note":"Page in the source PDF for this limit.","sample":{"source":"BP 344 (2024)","page":35}},
+  "needs_confirm": {"note":"Confirm removal of a locally saved profile.","sample":{"name":"Family"}},
+  "needs_based": {"note":"Base profile used for a saved choice.","sample":{"profile":"Wheelchair and stroller"}},
   "atlas_info_aid": {"note":"Trust pages. LANDAS helps you find your way. It cannot call for help in an emergency."},
   "atlas_info_change": {"note":"Trust pages. Streets can change since the last map update."},
   "atlas_info_limits": {"note":"Trust pages. What does “likely fine” mean?"},

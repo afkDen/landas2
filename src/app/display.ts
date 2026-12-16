@@ -13,6 +13,9 @@ export interface Display {
   highContrast: boolean;
   movingPictures?: boolean;
   largerText?: boolean;
+  doubleText?: boolean;
+  voice?: boolean;
+  haptics?: boolean;
 }
 
 const KEY = 'landas.display.v1';
@@ -27,6 +30,9 @@ function stored(): Display {
       theme: THEMES.includes(v?.theme as ThemeChoice) ? (v!.theme as ThemeChoice) : DEFAULT.theme,
       highContrast: v?.highContrast === true,
       largerText: v?.largerText === true,
+      doubleText: v?.doubleText === true,
+      voice: v?.voice === true,
+      haptics: v?.haptics === true,
       ...(typeof v?.movingPictures === 'boolean' && { movingPictures: v.movingPictures }),
     };
   } catch {
@@ -71,7 +77,8 @@ export function applyDisplay(d: Display = current): void {
   root.dataset.theme = d.theme === 'auto' && autoNight ? 'night' : d.theme;
   if (d.movingPictures === false) root.dataset.motion = 'off';
   else delete root.dataset.motion;
-  if (d.largerText) root.dataset.text = 'large';
+  if (d.doubleText) root.dataset.text = 'double';
+  else if (d.largerText) root.dataset.text = 'large';
   else delete root.dataset.text;
   if (d.highContrast) root.dataset.contrast = 'high';
   else delete root.dataset.contrast;

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { useActiveProfile } from '../app/active-profile';
+import { savedName, useActiveProfile } from '../app/active-profile';
 import { m } from '../i18n';
 import { formatDistance } from '../i18n/format';
 import { Measures, WalkDetail } from '../routing/WalkDetail';
@@ -92,7 +92,7 @@ export function Component() {
       <aside className="folio-note folio-tip">
         <Turtle state="explaining" />
         <div>
-          <h2>{message(profile.nameKey)}</h2>
+          <h2>{savedName(profile) ?? message(profile.nameKey)}</h2>
           <p>{message(route.headline.key, route.headline.params)}</p>
         </div>
       </aside>

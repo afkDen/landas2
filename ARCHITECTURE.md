@@ -25,7 +25,7 @@ web app for screen-off guidance.
           └────────────────────────────────────────────────────────────────┘
  Browser / installed PWA / Capacitor APK
    React UI ── MapLibre GL (pmtiles://) ── Router worker (A*) ── Search worker ── Guidance engine
-   Service worker (app shell) · OPFS (downloaded area packs) · IndexedDB (profiles, queue, settings)
+   Service worker (app shell) · OPFS (downloaded area packs) · IndexedDB (queue) ? localStorage (profiles, display)
         │ (only for community features)
         ▼
  Vercel Functions sin1 (/api/*) ── Neon Postgres 18 + PostGIS 3.6 (branches: production / preview / dev)
@@ -48,7 +48,7 @@ web app for screen-off guidance.
 | Search | Prebuilt sharded index (MiniSearch 7) + PSGC gazetteer, in a worker | Works offline per area pack; no public Nominatim (bans autocomplete) |
 | i18n | Paraglide JS 3 (compile-time messages; `en` only in v1.0) | Every string lives in `messages/en.json` (a lint rule bans hardcoded UI text) so another locale is a file, not a rewrite (AC24) |
 | PWA | vite-plugin-pwa 2 (injectManifest, Workbox) | Our own service worker with precache + runtime rules; we control pack storage |
-| Local storage | OPFS for area packs (pmtiles + graph + search); IndexedDB (`idb` 8) for profiles, settings, queued pins | OPFS handles hundreds of MB with random access; IDB for small structured data |
+| Local storage | OPFS for area packs (pmtiles + graph + search); IndexedDB (`idb` 8) for queued pins and localStorage for profiles and display settings | OPFS handles hundreds of MB with random access; IDB for queued data. Read active limits synchronously before routing |
 | Voice | Web Speech API after a voice test → recorded clip pack (CC0, where available) → earcons + haptics (Vibration API) + large text | English device voices are widely available; the ladder never leaves a walker silent and blind |
 | Android | Capacitor 9 + `@capacitor-community/background-geolocation` 2 (foreground service) + `text-to-speech` 8 + haptics | Browsers stop geolocation for hidden pages (W3C); screen-off guidance needs a native shell (AC29) |
 | API | Vercel Functions (Node, Web-standard `Request`/`Response` handlers in `api/`), region `sin1` | Already on the maintainer's Vercel; Singapore is next to Neon `ap-southeast-1` |

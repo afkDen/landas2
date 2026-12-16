@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
-import { useActiveProfile } from '../app/active-profile';
+import { savedName, useActiveProfile } from '../app/active-profile';
 import { m } from '../i18n';
 import { formatDistance } from '../i18n/format';
-import { applyModes, floodClosures } from '../modes/modes';
+import { routeConditions } from '../modes/modes';
 import { getModes } from '../modes/store';
 import { dataFolder } from '../places/data';
 import { SearchBox } from '../search/SearchBox';
@@ -83,7 +83,7 @@ function Choices({ from, to, profile }: Required<Places> & { profile: Profile })
       router = createRouter({ dataBaseUrl: folder.replace(/\/+$/, '') });
       const modes = getModes();
       const response = await router.route(
-        { from, to, profile: applyModes(profile, modes, new Date()), avoid: floodClosures(modes.floods) },
+        { from, to, ...routeConditions(profile, modes, new Date()) },
         { signal: ctrl.signal },
       );
       if (!ctrl.signal.aborted) setResult(response);
@@ -167,8 +167,8 @@ export function Component() {
           <Endpoint side="to" places={places} update={update} />
         </div>
         <div className="trip-tools">
-          <Link to="/profiles">
-            {m.atlas_trip_profile()} <strong>{message(profile.nameKey)}</strong>
+          <Link to="/profiles" state={{ fromPlan: true }}>
+            {m.atlas_trip_profile()} <strong>{savedName(profile) ?? message(profile.nameKey)}</strong>
           </Link>
           {from && to && (
             <button className="btn btn-quiet" onClick={() => update({ from: to, to: from })}>
@@ -177,7 +177,7 @@ export function Component() {
           )}
         </div>
         {from && to && (
-          <Choices key={JSON.stringify([from.id, to.id, profile.id])} from={from} to={to} profile={profile} />
+          <Choices key={JSON.stringify([from.id, to.id, profile])} from={from} to={to} profile={profile} />
         )}
       </div>
       <aside className="folio-note folio-tip">

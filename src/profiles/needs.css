@@ -54,3 +54,17 @@
   .needs-row .icon { transition: transform var(--t-ui) var(--ease-out); }
   .needs-row:has(:checked) .icon { transform: scale(1.12); }
 }
+
+.needs-editor { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); }
+.needs-editor label, .needs-editor legend { font-weight: 650; }
+.needs-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(14rem,100%),1fr)); gap: var(--s4); }
+.needs-fields label { display: flex; flex-direction: column; justify-content: end; }
+.needs-fields small, .needs-editor > p { font-weight: 400; color: var(--ink-2); font-size: var(--fs-label); }
+.needs-editor input:not([type]), .needs-editor input[type=number] {
+ display:block; margin-block:var(--s2); padding:var(--s2) var(--s3); min-height:var(--tap);
+ font: inherit; width:100%; color:var(--ink); background:var(--surface);
+ border:1px solid var(--line-strong); border-radius:var(--r-sm);
+}
+.needs-editor .needs-row {grid-template-columns:auto 1fr;}
+.needs-editor .needs-row span {font-weight: 500;}
+.needs-editor [role=group] {border-top:1px solid var(--line); padding-top:var(--s4);}

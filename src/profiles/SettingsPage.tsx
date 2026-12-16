@@ -1,4 +1,5 @@
-﻿import { Link } from 'react-router';
+import { useState } from 'react';
+import { Link } from 'react-router';
 import { setDisplay, useDisplay } from '../app/display';
 import { m } from '../i18n/paraglide/messages.js';
 import { Turtle } from '../ui/Turtle';
@@ -11,8 +12,18 @@ export function Component() {
     ['dark', m.settings_theme_dark()],
     ['night', m.settings_theme_night()],
   ] as const;
+  const [feedback, setFeedback] = useState('');
+  const size = display.doubleText ? 'double' : display.largerText ? 'large' : 'regular';
+  const sizes = [
+    ['regular', m.settings_regular()],
+    ['large', m.settings_text_label()],
+    ['double', m.settings_extra()],
+  ] as const;
+  const alerts = [
+    ['voice', m.settings_voice(), m.settings_voice_hint()],
+    ['haptics', m.settings_haptic(), m.settings_haptic_hint()],
+  ] as const;
   const switches = [
-    ['largerText', m.settings_text_label(), m.settings_text_hint()],
     ['highContrast', m.settings_contrast_label(), m.settings_contrast_hint()],
     ['movingPictures', m.settings_motion_label(), m.settings_motion_hint()],
   ] as const;
@@ -44,6 +55,22 @@ export function Component() {
           </div>
           <p id="theme-note">{m.settings_theme_hint()}</p>
         </fieldset>
+        <fieldset>
+          <legend>{m.settings_size()}</legend>
+          <div className="theme-options">
+            {sizes.map(([value, label]) => (
+              <label key={value}>
+                <input
+                  type="radio"
+                  name="size"
+                  checked={size === value}
+                  onChange={() => setDisplay({ largerText: value === 'large', doubleText: value === 'double' })}
+                />
+                {label}
+              </label>
+            ))}
+          </div>
+        </fieldset>
         {switches.map(([key, label, hint]) => (
           <label className="display-option" key={key}>
             <span>
@@ -60,9 +87,57 @@ export function Component() {
             />
           </label>
         ))}
-        <Link className="btn btn-secondary" to="/account">
-          {m.settings_account_title()}
-        </Link>
+        <fieldset>
+          <legend>{m.settings_guidance()}</legend>
+          <p>{m.settings_preview_hint()}</p>
+          {alerts.map(([key, label, hint]) => (
+            <label className="display-option" key={key}>
+              <span>
+                {label}
+                <small id={key}>{hint}</small>
+              </span>
+              <input
+                type="checkbox"
+                role="switch"
+                aria-label={label}
+                aria-describedby={key}
+                checked={!!display[key]}
+                onChange={(event) => {
+                  setFeedback('');
+                  setDisplay({ [key]: event.target.checked });
+                }}
+              />
+            </label>
+          ))}
+          <button
+            className="btn btn-secondary"
+            disabled={!display.voice && !display.haptics}
+            onClick={() => {
+              const notes = [];
+              if (display.haptics && !navigator.vibrate?.(180)) notes.push(m.settings_no_buzz());
+              if (display.voice) {
+                if (window.speechSynthesis) {
+                  const sample = new SpeechSynthesisUtterance(m.settings_sample());
+                  sample.lang = 'en-PH';
+                  sample.onerror = () => setFeedback((previous) => [previous, m.settings_no_voice()].join(' '));
+                  window.speechSynthesis.speak(sample);
+                } else notes.push(m.settings_no_voice());
+              }
+              setFeedback(notes.join(' '));
+            }}
+          >
+            {m.settings_preview()}
+          </button>
+          <p role="status">{feedback}</p>
+        </fieldset>
+        <div className="settings-links">
+          <Link className="btn btn-secondary" to="/profiles">
+            {m.atlas_needs_title()}
+          </Link>
+          <Link className="btn btn-secondary" to="/account">
+            {m.settings_account_title()}
+          </Link>
+        </div>
       </section>
       <aside className="folio-note folio-tip">
         <Turtle state={display.movingPictures === false ? 'sleeping' : 'idle'} size={140} />

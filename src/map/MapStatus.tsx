@@ -1,3 +1,4 @@
+import { savedName } from '../app/active-profile';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { useDisplay } from '../app/display';
@@ -37,7 +38,8 @@ export function MapStatus({ area, coverage, zoomedOut, profile, floodLegend, rep
   const { night, rain } = useModes();
   const { resolved } = useDisplay();
   const fit = fitStateFor(profile);
-  const [icon, name] = profiles[profile.base];
+  const [icon, baseName] = profiles[profile.base];
+  const name = savedName(profile) ?? baseName();
   const badge = area ? {
     well: m.map_checked_badge_well,
     partly: m.map_checked_badge_partly,
@@ -49,10 +51,10 @@ export function MapStatus({ area, coverage, zoomedOut, profile, floodLegend, rep
     <>
       <button type="button" className="atlas-status" data-testid="map-status" aria-haspopup="dialog"
         aria-expanded={open} onClick={() => { setHeight('half'); setOpen(true); }}>
-        <span className="sr">{[m.atlas_status_title(), name(), reportedLegend && m.mode_flood_chip(),
+        <span className="sr">{[m.atlas_status_title(), name, reportedLegend && m.mode_flood_chip(),
           rain.on && rainLabel(rain), night.on && m.atlas_status_night(), badge].filter(Boolean).join(', ')}</span>
         <span className="status-items" aria-hidden="true">
-          <span className="status-profile"><Icon name={icon} size={20} /><span>{name()}</span></span>
+          <span className="status-profile"><Icon name={icon} size={20} /><span>{name}</span></span>
           {reportedLegend && <span className="status-flood"><Icon name="mode-flood" size={20} />
             <span>{m.atlas_status_flood()}</span></span>}
           {rain.on && <span className="status-rain"><Icon name="mode-rain" size={20} />
@@ -68,7 +70,7 @@ export function MapStatus({ area, coverage, zoomedOut, profile, floodLegend, rep
         {open && <div className="status-content">
           <div className="status-needs">
             <Turtle size={44} moving={false} />
-            <div><strong>{name()}</strong><Link to="/profiles">{m.atlas_status_needs()}</Link></div>
+            <div><strong>{name}</strong><Link to="/profiles">{m.atlas_status_needs()}</Link></div>
           </div>
           <ModeStatus nightProfile={profile.prefs.night} />
           <section>

@@ -4,7 +4,7 @@
 
 ## How to read the evidence
 
-**Verified** requires the whole criterion demonstrated at phone and desktop sizes with saved results. This review found 0 verified, 22 partial and 8 missing. **Partial** means some behavior or implementation exists. **Missing** means the required workflow or measurement is absent. Each row stays open until its remaining checks pass.
+**Verified** requires the whole criterion demonstrated at phone and desktop sizes with saved results. The baseline review found 0 verified, 22 partial and 8 missing. **Partial** means some behavior or implementation exists. **Missing** means the required workflow or measurement is absent. Each row stays open until its remaining checks pass.
 
 Paths in the evidence column start at [docs/evidence/](evidence/). Open the [Atlas gallery](evidence/atlas/index.html) for the current screens. Older captures show individual scenarios. Source and test references identify checks to run, without implying a pass.
 
@@ -18,7 +18,7 @@ Paths in the evidence column start at [docs/evidence/](evidence/). Open the [Atl
 | AC2 | Partial | [Weekly build](../.github/workflows/data.yml) | Save a scheduled national rebuild, extract date, attribute checks and published graph, tiles and pack validation. |
 | AC3 | Partial | `coverage-city/`, `atlas/trust/`, `atlas/journey/` | Reconcile Cebu coverage labels and verify freshness details and sparse-route cautions. |
 | AC4 | Partial | `search/`, `offline/` | Repeat national and downloaded-area searches across addresses, barangays, landmarks, stations and Filipino terms. Check Fort Santiago ranking. |
-| AC5 | Partial | `atlas/mobility/` shows five choices | Demonstrate named local profiles, editable sourced limits, missing-data policy and persistence. Require separate consent for any sync. |
+| AC5 | Partial | [Profile checks](../tests/e2e/profiles.spec.ts) and [captures](evidence/profiles/) cover named profiles, edits, deletion, limit sources and reload on desktop and emulated phone. | Verify that the selected limits change a real trip across both entry points. Check storage denial and ensure profile details stay on device. |
 | AC6 | Partial | `atlas/journey/`, [engine cases](../src/routing/engine.test.ts) | Prove hard exclusions, cautious unknowns, visible uncertainty, distinct ranked choices and full reasons on real trips. |
 | AC7 | Partial | [Planner](../src/routing/PlanPage.tsx) lists reasons and distance | Capture a blocked trip identifying the barriers and actual closest reachable point. |
 | AC8 | Missing | Route-level Why only | Inspect any street, age and reports, explain exclusion and reroute with a personal avoidance. |

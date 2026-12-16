@@ -35,7 +35,7 @@
 .status-items > span { padding: var(--s1) var(--s3); min-width: 0; }
 .status-items > span > span { overflow: hidden; text-overflow: ellipsis; }
 .status-items .icon { flex: none; }
-.status-items > .status-profile { flex-shrink: 0; }
+.status-items > .status-profile { flex-shrink: 1; }
 .status-items > .status-area { flex-shrink: 3; }
 .status-items > .status-flood { flex-shrink: 0; }
 @media (max-width: 760px), (min-width: 1024px) and (max-width: 1199px) {

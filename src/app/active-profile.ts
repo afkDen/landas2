@@ -1,50 +1,59 @@
-/**
- * The active mobility profile the map draws fit for. Read-only here: the profile screens choose it with
- * `setActiveProfile`. Default "standard"; a `?profile=wheelchair` address parameter overrides it for one visit.
- * Limits come from src/routing/profiles.ts (never duplicated here).
- */
 import { useSyncExternalStore } from 'react';
+import { trip } from '../routing/trip';
 import { BASE_PROFILES } from '../routing/profiles';
-import type { BaseProfileId, Profile } from '../routing/types';
+import type { Profile } from '../routing/types';
+import { buildProfile, isBase, isSaved, type Saved } from '../profiles/saved';
 
+// Keep the active choice and its limits in a single synchronous write. No route
+// should start with Standard while a saved mobility profile is still loading.
 const KEY = 'landas.profile.active.v1';
 const listeners = new Set<() => void>();
-const isBase = (v: unknown): v is BaseProfileId => typeof v === 'string' && v in BASE_PROFILES;
-
-function initial(): BaseProfileId {
-  if (typeof window === 'undefined') return 'standard';
-  const q = new URLSearchParams(window.location.search).get('profile');
-  if (isBase(q)) return q;
+function read(): { id: string; saved: Saved[] } {
   try {
-    const v = localStorage.getItem(KEY);
-    if (isBase(v)) return v;
+    const raw = localStorage.getItem(KEY);
+    if (isBase(raw)) return { id: raw, saved: [] };
+    const data = JSON.parse(raw ?? 'null');
+    if (Array.isArray(data?.saved)) return { id: data.id, saved: data.saved.filter(isSaved) };
   } catch {
-    /* storage blocked */
+    /* Storage unavailable. */
   }
-  return 'standard';
+  const query = new URLSearchParams(globalThis.location?.search).get('profile');
+  return { id: isBase(query) ? query : 'standard', saved: [] };
 }
-
-let current: BaseProfileId = initial();
+let state = read();
+function resolve(id: string) {
+  const entry = state.saved.find((p) => p.id === id);
+  return entry ? buildProfile(entry) : BASE_PROFILES[isBase(id) ? id : 'standard'];
+}
+let current = resolve(state.id);
 
 export function getActiveProfile(): Profile {
-  return BASE_PROFILES[current];
+  return current;
 }
-
-export function setActiveProfile(id: BaseProfileId): void {
-  current = id;
+export function savedName(profile: Profile) {
+  return state.saved.find((p) => p.id === profile.id)?.name;
+}
+export function setActiveProfile(id: string, saved = state.saved): boolean {
+  state = { id, saved };
+  current = resolve(id);
+  delete trip.walk;
+  let stored = true;
   try {
-    localStorage.setItem(KEY, id);
+    localStorage.setItem(KEY, JSON.stringify(state));
   } catch {
-    /* storage blocked: applies for this visit */
+    stored = false;
   }
   listeners.forEach((l) => l());
+  return stored;
 }
-
-function subscribe(listener: () => void): () => void {
+function subscribe(listener: () => void) {
   listeners.add(listener);
   return () => listeners.delete(listener);
 }
-
-export function useActiveProfile(): Profile {
+export function useActiveProfile() {
   return useSyncExternalStore(subscribe, getActiveProfile, getActiveProfile);
+}
+const list = () => state.saved;
+export function useSavedProfiles() {
+  return useSyncExternalStore(subscribe, list, list);
 }

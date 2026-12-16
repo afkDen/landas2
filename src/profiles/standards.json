@@ -1,7 +1,7 @@
 {
   "format": "landas-standards",
   "version": 1,
-  "updated": "2026-12-13",
+  "updated": "2026-12-16",
   "default": "bp344_2024",
   "description": "Versioned accessibility limits with their sources (ADR-4). Profiles (src/routing/profiles.ts) point to items here; every limit shown to a walker carries the item's plain label. Benchmarks, not compliance tests: BP 344's 2024 rules apply to new construction (docs/RESEARCH.md §1.2). Owner: routing; reused by profiles and the console.",
   "standards": {
@@ -10,44 +10,48 @@
       "citation": "Amended Implementing Rules and Regulations of Batas Pambansa Blg. 344 (Accessibility Law), DPWH–DOTr with NCDA, posted by NCDA August 2024",
       "url": "https://ncda.gov.ph/revised-2024-rules-and-regulations-implementing-batas-pambansa-344/",
       "pdf": "https://ncda.gov.ph/wp-content/uploads/2024/08/amended-IRR-BP-344-Official-Gazette.pdf",
-      "verified": "2026-12-13",
-      "verifiedFrom": "NCDA web text of the amended IRR (the official PDF is a scan, not OCR'd yet; docs/RESEARCH.md open risk 1)",
+      "verified": "2026-12-16",
+      "referencePdf": "https://vizcodeph.com/wp-content/uploads/2025/01/BP-344_Accesibility-Law_2024_2025-01-09.pdf",
+      "verifiedFrom": "NCDA web text. Page numbers refer to the linked reproduction including Appendix A. The NCDA Gazette scan ends before the appendix.",
       "items": {
-        "ramp_gradient": { "permille": 50, "ratio": "1:20", "section": "A.1", "quote": "Gradient not steeper than 1:20." },
-        "ramp_gradient_short": { "permille": 67, "ratio": "1:15", "section": "A.1, Table A.1.1", "note": "steeper ramps up to 10.50 m long" },
-        "ramp_width": { "mm": 1200, "section": "A.1", "quote": "Minimum clear width of 1200 mm" },
-        "curb_ramp_gradient": { "permille": 67, "ratio": "1:15", "section": "B.2", "quote": "Curb ramps shall have a gradient not steeper than 1:15." },
-        "curb_height": { "mm": 150, "section": "B.2", "note": "the curb height the rule pairs with a curb ramp" },
-        "dropped_curb_lip": { "mm": 19, "section": "B.1", "quote": "The difference in elevation between the base/level area of a dropped sidewalk from the road or gutter shall not exceed 19 mm." },
-        "walkway_width": { "mm": 1500, "section": "B.3", "quote": "Sidewalks, walkways, and pathways shall have a minimum width of 1500 millimeters." },
-        "walkway_width_two_wheelchairs": { "mm": 1800, "section": "B.3", "quote": "Where space is required for two (2) wheelchairs to pass, the minimum width shall be 1800 mm." },
-        "obstruction_clearance": { "mm": 900, "section": "B.3", "quote": "minimum clearance of at least 900mm" },
-        "walkway_gradient": { "permille": 50, "ratio": "1:20", "section": "B.3", "quote": "not steeper than 1:20 or 5%" },
-        "cross_gradient": { "permille": 10, "ratio": "1:100", "section": "B.1, B.3", "quote": "maximum cross gradient of 1:100 or 1%" },
-        "stair_handrails": { "section": "A.10", "quote": "Handrails shall be installed at 900 mm and 700mm above stair treads." }
+        "ramp_gradient": { "pdfPage": 17, "appendixPage": 1, "permille": 50, "ratio": "1:20", "section": "A.1", "quote": "Gradient not steeper than 1:20." },
+        "ramp_gradient_short": { "pdfPage": 17, "appendixPage": 1, "permille": 67, "ratio": "1:15", "section": "A.1, Table A.1.1", "note": "steeper ramps up to 10.50 m long" },
+        "ramp_width": { "pdfPage": 17, "appendixPage": 1, "mm": 1200, "section": "A.1", "quote": "Minimum clear width of 1200 mm" },
+        "curb_ramp_gradient": { "pdfPage": 37, "appendixPage": 21, "permille": 67, "ratio": "1:15", "section": "B.2", "quote": "Curb ramps shall have a gradient not steeper than 1:15." },
+        "curb_height": { "pdfPage": 36, "appendixPage": 20, "mm": 150, "section": "B.2", "note": "the curb height the rule pairs with a curb ramp" },
+        "dropped_curb_lip": { "pdfPage": 35, "appendixPage": 19, "mm": 19, "section": "B.1", "quote": "The difference in elevation between the base/level area of a dropped sidewalk from the road or gutter shall not exceed 19 mm." },
+        "walkway_width": { "pdfPage": 37, "appendixPage": 21, "mm": 1500, "section": "B.3", "quote": "Sidewalks, walkways, and pathways shall have a minimum width of 1500 millimeters." },
+        "walkway_width_two_wheelchairs": { "pdfPage": 37, "appendixPage": 21, "mm": 1800, "section": "B.3", "quote": "Where space is required for two (2) wheelchairs to pass, the minimum width shall be 1800 mm." },
+        "obstruction_clearance": { "pdfPage": 40, "appendixPage": 24, "mm": 900, "section": "B.3", "quote": "minimum clearance of at least 900mm" },
+        "walkway_gradient": { "pdfPage": 37, "appendixPage": 21, "permille": 50, "ratio": "1:20", "section": "B.3", "quote": "not steeper than 1:20 or 5%" },
+        "cross_gradient": { "pdfPage": 37, "appendixPage": 21, "permille": 10, "ratio": "1:100", "section": "B.1, B.3", "quote": "maximum cross gradient of 1:100 or 1%" },
+        "stair_handrails": { "pdfPage": 33, "appendixPage": 17, "section": "A.10", "quote": "Handrails shall be installed at 900 mm and 700mm above stair treads." }
       }
     },
     "bp344_1983": {
       "name": "BP 344 rules before 2024",
       "citation": "Implementing Rules and Regulations of BP 344 (1983, amended 1994), as reproduced in study copies",
-      "url": "https://www.scribd.com/document/527243185/Bp344-Ramp",
-      "verified": "2026-12-13",
-      "verifiedFrom": "secondary study copy only (low authority); kept for comparison with older structures",
+      "url": "https://arki-reviewer.weebly.com/uploads/5/5/8/6/5586477/bp344_accessibility_law_and_irr.pdf",
+      "verified": "2026-12-16",
+      "referencePdf": "https://arki-reviewer.weebly.com/uploads/5/5/8/6/5586477/bp344_accessibility_law_and_irr.pdf",
+      "verifiedFrom": "Secondary study copy only. For historical comparison, never a current compliance test.",
       "items": {
-        "ramp_gradient": { "permille": 83, "ratio": "1:12" },
-        "walkway_width": { "mm": 1200 }
+        "ramp_gradient": { "pdfPage": 17, "permille": 83, "ratio": "1:12" },
+        "walkway_width": { "pdfPage": 15, "mm": 1200 }
       }
     },
     "ada_2010": {
       "name": "ADA Standards (2010)",
       "citation": "2010 ADA Standards for Accessible Design, US Access Board guide, chapter 4: ramps and curb ramps",
       "url": "https://www.access-board.gov/ada/guides/chapter-4-ramps-and-curb-ramps/",
-      "verified": "2026-12-13",
+      "verified": "2026-12-16",
+      "referencePdf": "https://www.ada.gov/assets/pdfs/2010-design-standards.pdf",
+      "verifiedFrom": "US Department of Justice, 2010 Standards, chapter 4. US comparison only.",
       "items": {
-        "ramp_gradient": { "permille": 83, "ratio": "1:12", "section": "405.2", "quote": "running slope (1:12 maximum)" },
-        "ramp_width": { "mm": 915, "section": "405.5", "quote": "Ramp runs must have a clear width of 36″ minimum" },
-        "cross_slope": { "permille": 21, "ratio": "1:48", "section": "405.2" },
-        "slope_is_ramp": { "permille": 50, "section": "303.4", "quote": "Portions of accessible routes with running slopes steeper than 5% also must be treated as ramps." }
+        "ramp_gradient": { "pdfPage": 131, "permille": 83, "ratio": "1:12", "section": "405.2", "quote": "running slope (1:12 maximum)" },
+        "ramp_width": { "pdfPage": 132, "mm": 915, "section": "405.5", "quote": "Ramp runs must have a clear width of 36″ minimum" },
+        "cross_slope": { "pdfPage": 132, "permille": 21, "ratio": "1:48", "section": "405.3" },
+        "slope_is_ramp": { "pdfPage": 121, "permille": 50, "section": "403.3", "note": "Maximum running slope for walking surfaces." }
       }
     },
     "mutcd": {
