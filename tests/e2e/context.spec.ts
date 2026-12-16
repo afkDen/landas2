@@ -20,6 +20,8 @@ for (const { city, center, start, end } of cities) {
       await page.route('**/api/**', route => route.abort());
       await page.addInitScript((places) => {
         localStorage.setItem('landas:plan:saved', JSON.stringify(places));
+        // A returning walker: the home page opens the live map instead of the still preview.
+        localStorage.setItem('landas.map.seen.v1', '1');
       }, [start, end].map(([lon, lat], index) => ({
         id: String(index), name: index ? 'End' : 'Start', lon, lat, kind: 'pin', area: city,
       })));
