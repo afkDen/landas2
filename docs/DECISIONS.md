@@ -5,6 +5,24 @@
 
 ## 2026-12-16
 
+**Database connected to Preview and Production (names only).** Applied on Neon `preview` and `production`: all
+migrations (23 tables each) and the runtime roles `app_rw`, `console_ro` and `snapshot_ro` with fresh passwords.
+Vercel Production now holds `DATABASE_URL_APP`, `DATABASE_URL_CONSOLE`, `AUTH_SECRET`, `CRON_SECRET` and
+`APP_ORIGINS`; Preview holds the first four. All are sensitive and unique per environment; nothing was reused from
+local development. Preview has no `APP_ORIGINS` because the server adds the deployment's own Vercel URLs. VAPID keys
+were not set: no server code reads them yet. `DATABASE_URL_SNAPSHOT` was generated but is kept for GitHub Actions,
+not Vercel. Production was redeployed through the Deploy workflow's manual run. Result: the database settings are no
+longer the reason the API fails (see the next entry's cause). The Neon `dev` branch was only read. *Rejected:*
+the Neon-Vercel integration and storing the owner string as the runtime string (the runtime must never hold schema
+rights). *Open:* Vercel asks for owner approval before it deletes `LANDAS_TEST_VAR` (Development only, harmless).
+The procedure is in `docs/OPERATIONS.md`.
+
+**Why the live API still returns 500, and what blocks it.** The function logs show the cause is not configuration.
+`api/[...path].ts` is built as native ESM and imports `../server/http/router` without a file extension, which Node
+refuses (`ERR_MODULE_NOT_FOUND`). Only `/api/health` works because it imports nothing from `server/`. A second
+problem: paths with more than one segment after `/api/` (for example `/api/stations/<slug>/status`) return the
+platform 404 instead of reaching the catch-all function. Both need a code or build change, made in a follow-up.
+
 **Direction through release.** The owner asked for LANDAS to be carried all the way to a
 complete, verified and releasable app, with no stops for routine approvals. Each milestone ends
 with verification, a fresh review, fixes, cleanup, green CI and a checkpoint. Work then continues.

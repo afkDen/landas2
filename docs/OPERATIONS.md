@@ -23,6 +23,39 @@ No hosted run, database state, credential validity or successful deployment is e
    passkey sign-in, forbidden access, export and immediate deletion with synthetic accounts. Identify mocked
    responses. Check a real Android device for installation, screen-off guidance and reconnection.
 
+## Connecting the database to preview and production
+
+Names only; values never go in the repository, chat or logs. The Neon project has three branches that map to
+Vercel environments: `production` to Production, `preview` to Preview, `dev` to local work (read only here).
+Run from the app root, once per branch (`preview`, then `production`), and again whenever a role must be rotated.
+
+1. Owner strings. `npx neonctl --config-dir .neon connection-string <branch> --project-id <project> --database-name neondb --role-name neondb_owner`
+   (add `--pooled` for the pooled host). Redirect each into a temporary env file outside the repository, as
+   `OWNER_URL` (direct) and `POOLED_URL` (pooled). Never print them. The Neon login lives in git-ignored `.neon/`.
+2. Migrate: `node --env-file=<temp file> node_modules/tsx/dist/cli.mjs db/migrate.ts --url-env OWNER_URL`.
+   (The strings contain `&`, so do not `source` the file in a shell; `npm run` is blocked by long Windows paths
+   with spaces, so call `tsx` directly. On a normal checkout `npm run db:migrate -- --url-env OWNER_URL` is the same.)
+3. Roles and secrets: `db/provision-roles.ts --owner-env OWNER_URL --pooled-env POOLED_URL --out <runtime file outside git>`
+   writes `DATABASE_URL_APP`, `DATABASE_URL_CONSOLE`, `DATABASE_URL_SNAPSHOT`, `AUTH_SECRET` and `CRON_SECRET`
+   (fresh random values per branch). Add `--rotate` to replace role passwords.
+4. Vercel, per environment, value piped on stdin and marked sensitive:
+   `npx --yes vercel@69.1.0 env add <NAME> production --sensitive` (Preview: `env add <NAME> preview "" --sensitive`).
+   - Production: `DATABASE_URL_APP`, `DATABASE_URL_CONSOLE`, `AUTH_SECRET`, `CRON_SECRET`, `APP_ORIGINS`
+     (`https://landas2.vercel.app`).
+   - Preview: `DATABASE_URL_APP`, `DATABASE_URL_CONSOLE`, `AUTH_SECRET`, `CRON_SECRET`. No `APP_ORIGINS`:
+     `server/config.ts` adds `VERCEL_URL`, `VERCEL_BRANCH_URL` and `VERCEL_PROJECT_PRODUCTION_URL` itself.
+   - `DATABASE_URL_SNAPSHOT` is not a Vercel variable (the server never reads it); it belongs to the GitHub Actions
+     `production` environment for the snapshot job.
+   - No VAPID names are read by `server/` today, so none are set. Generate production ones with `web-push` when
+     push alerts ship; never reuse the local development pair.
+5. Delete the temporary files. Existing `DATABASE_URL`, `DATABASE_URL_UNPOOLED` (owner strings, used by migrations
+   only) and `BLOB_READ_WRITE_TOKEN` stay as they are.
+6. Redeploy: `gh workflow run deploy.yml --ref main` (the Deploy workflow has `workflow_dispatch`), then
+   `gh run watch <id> --exit-status`. Variables only reach deployments created after they were added.
+7. Check signed out: `/api/health` 200, `/api/me` 401, `/api/weather?cell=<id>` 200, `/api/reports?cell=<id>` 200,
+   `/api/stations/<slug>/status` 200. A 500 with `FUNCTION_INVOCATION_FAILED` means read
+   `npx --yes vercel@69.1.0 logs --deployment <url>` before suspecting configuration.
+
 ## Database and storage
 
 - Match Vercel development, preview and production to Neon dev, preview and production respectively.
