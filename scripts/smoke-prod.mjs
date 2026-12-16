@@ -5,8 +5,8 @@
  *   node scripts/smoke-prod.mjs https://landas2.vercel.app
  *
  * Visits real map, search, and station screens in clean Chromium contexts without creating
- * accounts or writing data. Fails on any HTTP >= 500 response, x-vercel-error header,
- * pageerror, console.error, or route assertion failure.
+ * accounts or writing data. Fails on any HTTP >= 500 response, data-host HTTP >= 400 response,
+ * x-vercel-error header, pageerror, console.error, or route assertion failure.
  */
 import { chromium } from '@playwright/test';
 
@@ -26,6 +26,8 @@ const SEARCH_DATA_RE = /\/search\/[^/?#]+\.json\.gz(?:$|[?#])/;
 const STREET_NOTE_RE = /(Well|Partly|Not)\s+checked/i;
 const STATION_ID = 'lrt1-fernando-poe-jr';
 const STATION_OFFLINE_FALLBACK = "We can't check elevators right now";
+const NO_DETAIL_FALLBACK = 'Street details are not ready for this area yet.';
+const DATA_HOST_RE = /^https:\/\/afkden\.github\.io\/landas2\/|\/data\//;
 
 const results = [];
 const serverFailures = [];
@@ -51,9 +53,10 @@ async function runCheck(label, fn) {
 function attachContextListeners(context, scopeLabel) {
   context.on('response', (res) => {
     const status = res.status();
+    const url = res.url();
     const vercelErr = res.headers()['x-vercel-error'];
-    if (status >= 500 || vercelErr) {
-      serverFailures.push(`[${scopeLabel}] ${status} ${res.url()}${vercelErr ? ` (x-vercel-error: ${vercelErr})` : ''}`);
+    if (status >= 500 || vercelErr || (status >= 400 && DATA_HOST_RE.test(url))) {
+      serverFailures.push(`[${scopeLabel}] ${status} ${url}${vercelErr ? ` (x-vercel-error: ${vercelErr})` : ''}`);
     }
   });
   context.on('page', (page) => {
@@ -113,12 +116,17 @@ async function checkMapRoute(context, { path, cityPattern, requireStreetNote, re
       throw new Error(`map canvas bounding box invalid (${JSON.stringify(box)})`);
     }
 
+    const idleTimeout = Math.max(10_000, 30_000 - (Date.now() - started));
+    await page.locator('[data-testid="map"][data-idle="true"]').waitFor({ state: 'visible', timeout: idleTimeout });
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+
+    const bodyText = await page.locator('body').innerText();
+    if (bodyText.includes(NO_DETAIL_FALLBACK)) {
+      throw new Error(`map rendered missing street detail fallback "${NO_DETAIL_FALLBACK}"`);
+    }
+
     if (requirePedestrian206 && ped206Urls.length === 0) {
-      const remaining = Math.max(1_000, 25_000 - (Date.now() - started));
-      await page.waitForResponse(
-        (res) => res.status() === 206 && PEDESTRIAN_PART_RE.test(res.url()),
-        { timeout: remaining },
-      );
+      throw new Error('no HTTP 206 pedestrian archive responses observed');
     }
 
     const statusLine = (await statusEl.innerText()).split('\n').find((s) => cityPattern.test(s)) ?? '';
@@ -225,12 +233,12 @@ try {
   });
   attachContextListeners(desktop, 'desktop');
   try {
-    await runCheck('[desktop] Cebu City map + coverage + canvas', () =>
+    await runCheck('[desktop] Cebu City map + coverage + pedestrian 206 + canvas', () =>
       checkMapRoute(desktop, {
         path: '/#16/10.3157/123.8854',
         cityPattern: /Cebu/,
         requireStreetNote: true,
-        requirePedestrian206: false,
+        requirePedestrian206: true,
       }),
     );
     await runCheck('[desktop] Manila returning session + coverage + canvas', () =>
@@ -252,7 +260,7 @@ const globalErrors = [...serverFailures, ...pageErrors, ...consoleErrors];
 if (globalErrors.length > 0) {
   record(false, 'Runtime/HTTP error budget', `${globalErrors.length} error(s): ${globalErrors.slice(0, 5).join(' | ')}`);
 } else {
-  record(true, 'Runtime/HTTP error budget', '0 HTTP >= 500, x-vercel-error, pageerror, or console.error');
+  record(true, 'Runtime/HTTP error budget', '0 HTTP >= 500, data HTTP >= 400, x-vercel-error, pageerror, or console.error');
 }
 
 const failedCount = results.filter((r) => !r.ok).length;

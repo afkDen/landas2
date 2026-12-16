@@ -88,3 +88,13 @@ All commands below were executed directly during this review against `d490425` (
 | `node scripts/data-check.mjs --url https://afkden.github.io/landas2/` | **Passed** | `data/v202612161313/` (`202612161313`): 56 basemap parts, 20 pedestrian parts, 10 flood parts (all 206 + CORS), 36 packs, 4,417 graph tiles, 22,125 stops, 209 search shards, `coverage.json`, and `coverage-areas.json` valid. |
 | `node scripts/smoke-prod.mjs https://landas2.vercel.app` | **Passed** | `6/6` checks passed (`[phone]` Manila map + `6 pedestrian 206`, Search `Quiapo -> Quiapo Church`, Station `Fernando Poe Jr.` 200; `[desktop]` Cebu City map, Manila returning session; `0` HTTP `>= 500`, `x-vercel-error`, `pageerror`, or `console.error`). |
 | `gh run list` & `gh api` repo inspection | **Observed** | `CI` (`49811744245`), `Deploy` (`49812438909`), and `Smoke` (`49812757513`) green on `acbd34f`; `Data` (`49801841966`) green on `31eeda7`. Repo `visibility: public`, `main` branch protection `404`, no `production` environment, secret scanning `disabled`. |
+
+---
+
+## Resolution
+
+- **Important Finding #4 (Resolved):** Updated `scripts/smoke-prod.mjs` so `attachContextListeners` records any HTTP `>= 400` response matching the data host (`/^https:\/\/afkden\.github\.io\/landas2\/|\/data\//`) in `serverFailures`, and `checkMapRoute` waits for `[data-testid="map"][data-idle="true"]`, rejects `"Street details are not ready for this area yet."` (`NO_DETAIL_FALLBACK`), and enforces `requirePedestrian206: true` on both `[phone] Manila` and cold `[desktop] Cebu City` (keeping `requirePedestrian206: false` on same-context `[desktop] Manila returning session` to avoid cache-reuse false positives). Verified live with `node scripts/smoke-prod.mjs https://landas2.vercel.app` (`6/6` passed: `[phone]` Manila `6 pedestrian 206`, `[desktop]` Cebu City `11 pedestrian 206`, `0` HTTP `>= 500`, data HTTP `>= 400`, `x-vercel-error`, `pageerror`, or `console.error`).
+- **Important Finding #1:** Maintainer-reserved GitHub repository settings (`main` branch protection, `production` deploy environment gate, secret scanning, and push protection) remain highlighted for the repository maintainer to apply.
+- **Important Finding #2:** Awaiting the first scheduled `18:00 UTC` Vercel cron execution (`retention.daily` in production `audit_log`) and Milestone 5 provisioning of `BLOB_PRIVATE_TOKEN` before photo uploads ship.
+- **Important Finding #3:** Handled with the milestone gate (pushing clean commits to `origin/main` and verifying green CI).
+- **Important Finding #5:** Six-persona walkthroughs across Manila and Cebu and consolidating `StationPage` walk actions (`Plan a walk here` / `Walk here`) are scheduled in Milestone 4.
