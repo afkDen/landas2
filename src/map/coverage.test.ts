@@ -29,6 +29,23 @@ describe('coverage index', () => {
     expect(index.areas[0]!.id).toBe('r103703');
   });
 
+  test('ignores facility ways in older extracts while retaining city boundaries', () => {
+    const cities = {
+      columns: ['id', 'name', 'psgc', 'type', 'bbox', 'level'],
+      rows: [
+        ['w402566579', 'Cebu City Health Department', 'DOH000000000023729', null, [123.89, 10.30, 123.90, 10.31], 'not'],
+        ['r1', 'Cebu', null, null, [123.8, 10.2, 124, 10.5], 'partly'],
+        ['w2', 'City', '1380600000', null, [120, 14, 121, 15], 'well'],
+        ['w3', 'Legacy', '133900000', null, [120, 14, 121, 15], 'well'],
+        ['w4', 'Town', null, 'municipality', [120, 14, 121, 15], 'well'],
+        ['w5', 'Office', '1234', null, [120, 14, 121, 15], 'not'],
+      ],
+    };
+    const parsed = parseCoverage({ ...fixture, cities });
+    expect(parsed.areas.map((a) => a.id)).toEqual(['r1', 'w2', 'w3', 'w4']);
+    expect(areaAt(parsed, 123.895, 10.305)?.name).toBe('Cebu');
+  });
+
   test('picks the smallest area that holds the point', () => {
     expect(areaAt(index, 120.985, 14.575)?.name).toBe('Small Town');
     expect(areaAt(index, 120.98, 14.6)).toMatchObject({ name: 'Manila', level: 'partly', tier: 1, checked: 0.48 });

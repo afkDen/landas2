@@ -5,7 +5,7 @@ import math
 import shapely
 
 from graph.coverage import (OUTLINE_SCALE, OUTLINE_TOLERANCE, compute_outlines, decode_ring, encode_outline, read_boundaries,
-                            simplify_outline, write_outlines)
+                            select_cities, simplify_outline, write_outlines)
 from graph.build import build
 
 from test_build import FIX, fresh
@@ -21,6 +21,20 @@ CITY = shapely.MultiPolygon([
     shapely.Polygon(_circle(121.10, 14.62, 0.003, 300)),
     shapely.Polygon(_circle(121.12, 14.62, 0.0001, 30)),  # about 0.01 ha: dropped
 ])
+
+
+def test_city_selection_requires_a_psgc_shaped_ref_or_border_type_for_ways():
+    boundaries = [
+        ("region", "r1", {"name": "Region"}, shapely.box(120, 14, 122, 15)),
+        ("city", "r2", {"name": "Town"}, CITY),
+        ("city", "w3", {"name": "Cebu City Health Department", "ref": "DOH000000000023729"}, CITY),
+        ("city", "w4", {"name": "City", "ref": "1380600000"}, CITY),
+        ("city", "w5", {"name": "Legacy", "ref": "133900000"}, CITY),
+        ("city", "w6", {"name": "Municipality", "border_type": "municipality"}, CITY),
+        ("city", "w7", {"name": "Office", "ref": "1234"}, CITY),
+    ]
+    _, cities, _ = select_cities(boundaries)
+    assert [c[1] for c in cities] == ["r2", "w4", "w5", "w6"]
 
 
 def test_simplified_outline_is_valid_small_and_on_the_grid():

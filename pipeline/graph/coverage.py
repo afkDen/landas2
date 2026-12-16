@@ -18,6 +18,8 @@ Metrics (length-weighted; each edge counted once, at its middle point):
   level        "well" (checked >= 0.8), "partly" (>= 0.4) or "not" - DESIGN's "Well checked / Partly checked /
                Not checked yet"
 """
+import re
+
 import numpy as np
 import shapely
 
@@ -45,7 +47,11 @@ def _table(rows: list[dict], columns: list[str]) -> dict:
 def _credible(b) -> bool:
     """Boundary relations count; a closed way counts only with a PSGC ref or border_type. Some buildings (city halls,
     3S centres) are wrongly tagged boundary=administrative admin_level=6 as closed ways."""
-    return b[1].startswith("r") or "ref" in b[2] or "border_type" in b[2]
+    tags = b[2]
+    if b[1].startswith("r") or tags.get("border_type"):
+        return True
+    # Legacy and current PSGC codes have 9 and 10 digits. Health facilities carry DOH refs.
+    return re.fullmatch(r"[0-9]{9,10}", tags.get("ref", "")) is not None
 
 
 def _dedupe(items):

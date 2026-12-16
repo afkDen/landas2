@@ -33,13 +33,17 @@ export function parseCoverage(json: unknown): CoverageIndex {
   if (j?.format !== 'landas-coverage' || !j.cities) throw new Error('not a coverage file');
   const col = (name: string) => j.cities!.columns.indexOf(name);
   const [iId, iName, iTier, iBbox, iLevel, iChecked] = ['id', 'name', 'tier', 'bbox', 'level', 'checked'].map(col) as [number, number, number, number, number, number];
+  const iPsgc = col('psgc'), iType = col('type');
   const areas: CoverageArea[] = [];
   for (const row of j.cities.rows) {
+    const id = String(row[iId]);
+    // Mirror graph/coverage.py for older downloads where DOH facility refs passed as PSGC codes.
+    if (id.startsWith('w') && !row[iType] && !/^[0-9]{9,10}$/.test(String(row[iPsgc]))) continue;
     const bbox = row[iBbox] as number[] | null;
     const level = row[iLevel] as CheckedLevel;
     if (!Array.isArray(bbox) || bbox.length !== 4 || !LEVELS.has(level)) continue;
     areas.push({
-      id: String(row[iId]),
+      id,
       name: String(row[iName]),
       tier: Number(row[iTier] ?? 3),
       bbox: bbox as CoverageArea['bbox'],
