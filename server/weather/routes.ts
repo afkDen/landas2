@@ -1,19 +1,19 @@
 import { and, eq, gt, sql } from 'drizzle-orm';
 import { z } from 'zod';
-import { jurisdictions, weatherOverrides } from '../../db/schema';
-import { parseCell } from '../../src/modes/grid';
-import type { OverrideBy, OverrideMode, ReportedFlood, WeatherOverrideInfo, WeatherReport } from '../../src/modes/weather-types';
-import { auditInsert } from '../audit';
-import type { AuthState } from '../auth/sessions';
-import type { Db } from '../db';
-import { HttpError, json } from '../http/problem';
-import type { Route } from '../http/router';
-import { route } from '../http/router';
-import type { Limit } from '../ratelimit';
-import { LIMITS, hit } from '../ratelimit';
-import { ancestorChain, chainInScope, grantsFor, requireScope } from '../rbac';
-import { activeFloods, activeOverride } from './data';
-import { type Reading, readingFor } from './open-meteo';
+import { jurisdictions, weatherOverrides } from '../../db/schema.js';
+import { parseCell } from '../../src/modes/grid.js';
+import type { OverrideBy, OverrideMode, ReportedFlood, WeatherOverrideInfo, WeatherReport } from '../../src/modes/weather-types.js';
+import { auditInsert } from '../audit.js';
+import type { AuthState } from '../auth/sessions.js';
+import type { Db } from '../db.js';
+import { HttpError, json } from '../http/problem.js';
+import type { Route } from '../http/router.js';
+import { route } from '../http/router.js';
+import type { Limit } from '../ratelimit.js';
+import { LIMITS, hit } from '../ratelimit.js';
+import { ancestorChain, chainInScope, grantsFor, requireScope } from '../rbac.js';
+import { activeFloods, activeOverride } from './data.js';
+import { type Reading, readingFor } from './open-meteo.js';
 
 /**
  * Rain mode's server side (SPEC AC9, ARCHITECTURE §2 "Weather"):

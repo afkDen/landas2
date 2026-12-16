@@ -11,9 +11,9 @@ import {
   roles,
   sessions,
   users,
-} from '../../db/schema';
-import { auditInsert } from '../audit';
-import type { Db } from '../db';
+} from '../../db/schema.js';
+import { auditInsert } from '../audit.js';
+import type { Db } from '../db.js';
 
 export const EXPORT_FORMAT = 'landas-account-export/1';
 

@@ -1,12 +1,12 @@
 import { inArray } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { facilities, roles, stations, users } from '../../db/schema';
-import { createSession } from '../auth/sessions';
-import { newHandle } from '../crypto';
-import { dispatch } from '../http/router';
-import { resetLocalCounters } from '../ratelimit';
-import { routes } from '../routes';
-import { apiRequest, appDb, hasOwner, rawAs } from '../test/env';
+import { facilities, roles, stations, users } from '../../db/schema.js';
+import { createSession } from '../auth/sessions.js';
+import { newHandle } from '../crypto.js';
+import { dispatch } from '../http/router.js';
+import { resetLocalCounters } from '../ratelimit.js';
+import { routes } from '../routes.js';
+import { apiRequest, appDb, hasOwner, rawAs } from '../test/env.js';
 
 /**
  * Station facility status on the Neon dev branch (skipped without it). The station's own jurisdiction (Quezon City

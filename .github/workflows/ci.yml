@@ -29,6 +29,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run verify
+      - name: Every API function loads under plain Node ESM, as on Vercel
+        run: node scripts/check-functions.mjs
       - run: npm run build
       - name: Inline styles and scripts are allowed by the production CSP (vercel.json)
         run: node scripts/check-csp.mjs

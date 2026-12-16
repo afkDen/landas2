@@ -6,7 +6,7 @@
  * Writes the grant to the audit log.
  */
 import { neon } from '@neondatabase/serverless';
-import { loadLocalEnv, requireUrl } from './env';
+import { loadLocalEnv, requireUrl } from './env.js';
 
 loadLocalEnv();
 const handle = process.argv[2] ?? '';

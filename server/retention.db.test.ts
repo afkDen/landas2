@@ -1,9 +1,9 @@
 import { eq, sql } from 'drizzle-orm';
 import { afterAll, describe, expect, test } from 'vitest';
-import { authChallenges, rateLimits, recoveryCodes, reportVotes, reports, sessions, users } from '../db/schema';
-import { newHandle } from './crypto';
-import { runRetention } from './retention';
-import { appDb, hasDb } from './test/env';
+import { authChallenges, rateLimits, recoveryCodes, reportVotes, reports, sessions, users } from '../db/schema.js';
+import { newHandle } from './crypto.js';
+import { runRetention } from './retention.js';
+import { appDb, hasDb } from './test/env.js';
 
 describe.skipIf(!hasDb)('daily retention job (THREAT_MODEL §5.2)', () => {
   const db = hasDb ? appDb() : (undefined as never);

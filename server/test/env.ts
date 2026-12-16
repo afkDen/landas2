@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { neon } from '@neondatabase/serverless';
 import { drizzle } from 'drizzle-orm/neon-http';
-import * as schema from '../../db/schema';
+import * as schema from '../../db/schema.js';
 
 /**
  * Database tests run against the Neon dev branch when .env.local (or CI env) provides the role strings,

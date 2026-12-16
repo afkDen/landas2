@@ -23,6 +23,23 @@ No hosted run, database state, credential validity or successful deployment is e
    passkey sign-in, forbidden access, export and immediate deletion with synthetic accounts. Identify mocked
    responses. Check a real Android device for installation, screen-off guidance and reconnection.
 
+## API load check and live smoke
+
+Two checks guard the API functions. They read nothing secret and write no data.
+
+- **Before merge** (CI, `quality` job): `node scripts/check-functions.mjs` compiles every file each `api/` entry
+  reaches, one file at a time as Vercel does, and imports each entry with plain Node ESM. It fails when an import
+  cannot load, for example a relative import without `.js`. Run it locally the same way; it takes about a second.
+- **Before deploy** (Deploy workflow, both jobs): `node scripts/check-functions.mjs --vercel-output` imports every
+  Node function in `.vercel/output` exactly as `vercel build` produced it.
+- **After the production deploy**: `node scripts/smoke-api.mjs https://landas2.vercel.app` sends six GETs:
+  `/api/health` (200), signed-out `/api/me` (401), `/api/weather?cell=145_1209` (200),
+  `/api/reports?cell=145_1209` (200), `/api/stations/lrt1-fernando-poe-jr/status` (200) and an unknown station's
+  status (the API's own 404). It fails on any 5xx, any other status or a response marked `x-vercel-error`, which
+  means the request never reached a function. It retries server errors twice. The only side effect is the
+  per-address rate-limit counter. A failed smoke run leaves the new deployment live: roll back as described in
+  "Rollback and recovery", then fix forward.
+
 ## Connecting the database to preview and production
 
 Names only; values never go in the repository, chat or logs. The Neon project has three branches that map to

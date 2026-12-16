@@ -1,14 +1,14 @@
 import type { z } from 'zod';
-import type { RoleName } from '../../db/schema';
-import type { AuthState } from '../auth/sessions';
-import { isFresh, resolveSession, tokenFrom } from '../auth/sessions';
-import { allowedOrigins, cronSecret } from '../config';
-import { ipKey, safeEqual } from '../crypto';
-import type { Db } from '../db';
-import { getDb } from '../db';
-import type { Limit } from '../ratelimit';
-import { LIMITS, hit } from '../ratelimit';
-import { HttpError, problem } from './problem';
+import type { RoleName } from '../../db/schema.js';
+import type { AuthState } from '../auth/sessions.js';
+import { isFresh, resolveSession, tokenFrom } from '../auth/sessions.js';
+import { allowedOrigins, cronSecret } from '../config.js';
+import { ipKey, safeEqual } from '../crypto.js';
+import type { Db } from '../db.js';
+import { getDb } from '../db.js';
+import type { Limit } from '../ratelimit.js';
+import { LIMITS, hit } from '../ratelimit.js';
+import { HttpError, problem } from './problem.js';
 
 /**
  * Every route declares a policy; there is no default (THREAT_MODEL A4). The route-table test fails the build

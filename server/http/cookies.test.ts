@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { SESSION_COOKIE, clearSessionCookie, readCookie, sessionCookie } from './cookies';
+import { SESSION_COOKIE, clearSessionCookie, readCookie, sessionCookie } from './cookies.js';
 
 test('session cookie flags follow THREAT_MODEL §6.2', () => {
   const c = sessionCookie('tok', 3600);

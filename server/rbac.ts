@@ -1,8 +1,8 @@
 import { sql } from 'drizzle-orm';
-import type { RoleName } from '../db/schema';
-import type { AuthState, Grant } from './auth/sessions';
-import type { Db } from './db';
-import { HttpError } from './http/problem';
+import type { RoleName } from '../db/schema.js';
+import type { AuthState, Grant } from './auth/sessions.js';
+import type { Db } from './db.js';
+import { HttpError } from './http/problem.js';
 
 /**
  * Jurisdiction scope (THREAT_MODEL C4). A grant covers its psgc_code and every descendant; admin grants

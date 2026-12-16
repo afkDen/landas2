@@ -1,5 +1,5 @@
 import { beforeAll, expect, test } from 'vitest';
-import { reporterAlias, trustBand } from './alias';
+import { reporterAlias, trustBand } from './alias.js';
 
 beforeAll(() => {
   process.env.AUTH_SECRET ??= 'test-only-auth-secret-0123456789abcdef';

@@ -1,8 +1,8 @@
 import { beforeAll, beforeEach, expect, test } from 'vitest';
-import type { Db } from './db';
-import { dispatch } from './http/router';
-import { resetLocalCounters } from './ratelimit';
-import { routes } from './routes';
+import type { Db } from './db.js';
+import { dispatch } from './http/router.js';
+import { resetLocalCounters } from './ratelimit.js';
+import { routes } from './routes.js';
 
 // A stand-in database: rate-limit upserts return a count; nothing else should be reached without a session.
 let counter = 0;

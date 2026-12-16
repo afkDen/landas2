@@ -1,14 +1,14 @@
 import { del } from '@vercel/blob';
 import { and, count, eq, isNull } from 'drizzle-orm';
 import { z } from 'zod';
-import { passkeys, recoveryCodes } from '../../db/schema';
-import { clearSessionCookie } from '../http/cookies';
-import { HttpError, json } from '../http/problem';
-import type { Route } from '../http/router';
-import { route } from '../http/router';
-import { LIMITS } from '../ratelimit';
-import type { BlobDeleter } from './data';
-import { deleteAccount, exportAccount } from './data';
+import { passkeys, recoveryCodes } from '../../db/schema.js';
+import { clearSessionCookie } from '../http/cookies.js';
+import { HttpError, json } from '../http/problem.js';
+import type { Route } from '../http/router.js';
+import { route } from '../http/router.js';
+import { LIMITS } from '../ratelimit.js';
+import type { BlobDeleter } from './data.js';
+import { deleteAccount, exportAccount } from './data.js';
 
 /** Deletes Blob objects in both stores; skipped when no token is configured (local dev, tests). */
 const blobDeleter: BlobDeleter = async (refs) => {

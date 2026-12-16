@@ -5,6 +5,39 @@
 
 ## 2026-12-16
 
+**The API loads on Vercel: `.js` on every relative server import, one rewrite for all API paths.** Vercel
+compiles each TypeScript file of a function separately, keeps the import paths as written and, because
+`package.json` has `"type": "module"`, runs the output as native ES modules. Node ES modules never add a missing
+file extension, so `import … from '../server/http/router'` failed in production with `ERR_MODULE_NOT_FOUND` while
+tsx, Vite and Vitest (which do guess) hid it locally. The fix adds `.js` to every relative import in `api/`,
+`server/` and `db/` (181 imports in 44 files, tests included so the code reads one way). TypeScript resolves
+`./router.js` to `router.ts` under our `moduleResolution: "bundler"`, and Vite and Vitest do the same, so
+nothing else changes. The four `src/` modules the server uses (`src/modes/grid`, `src/modes/weather-types`,
+`src/places/stations-types`, `src/places/status`) import no other files, so they needed no edit; the server
+imports them with `.js`. Paths with more than one segment after `/api/` (all of `/api/auth/…`, station status,
+cron) never reached `api/[...path].ts`: on this deployment the file matched one segment only, and deeper paths
+got the platform's 404. One rewrite,
+`/api/((?!health$).*)` → `/api/[...path]`, now sends every API path to the catch-all, which routes by the
+original path; `/api/health` stays its own database-free function. The test file `api/health.test.ts` moved to
+`server/`, because Vercel turns every source file in `api/` into a function. A new CI check
+(`scripts/check-functions.mjs`) compiles the functions the way Vercel does and imports them with plain Node, so
+this cannot return unnoticed. It fails on the old code with the production error. The Deploy workflow runs it
+against the real build output and then smoke-tests the live API (`scripts/smoke-api.mjs`, see
+`docs/OPERATIONS.md`). *Sources:* Vercel, "Using the Node.js Runtime with Vercel Functions" (native ES modules
+with `"type": "module"`; one shared entry plus rewrites; TypeScript in `api/`),
+https://vercel.com/docs/functions/runtimes/node-js; Vercel, "Rewrites",
+https://vercel.com/docs/routing/rewrites; TypeScript, "Modules reference" ("Extensionless relative paths are not
+supported in `import` paths in Node.js"; `./a.js` finds `a.ts` and works in every `moduleResolution`),
+https://www.typescriptlang.org/docs/handbook/modules/reference.html; the production function log
+(`Cannot find module '/var/task/server/http/router' imported from /var/task/api/[...path].js`). *Rejected:*
+(b) bundling each function at build time. Vercel builds `api/` itself, so a bundle would need a custom build step
+or hand-written Build Output, and the bundler (esbuild) is only in the tree through tsx, an unpinned indirect
+dependency. That means more moving parts for the same result. (c) A Vercel setting: none exists. Vercel documents
+no option to bundle Node functions or to resolve extensionless ES module imports. Node removed
+`--experimental-specifier-resolution=node` in version 19, and dropping `"type": "module"` would change the whole
+repository to fix the server. Switching TypeScript to `moduleResolution: "nodenext"` would enforce extensions
+but breaks the Vite app's imports; the load check enforces it for the server instead.
+
 **Database connected to Preview and Production (names only).** Applied on Neon `preview` and `production`: all
 migrations (23 tables each) and the runtime roles `app_rw`, `console_ro` and `snapshot_ro` with fresh passwords.
 Vercel Production now holds `DATABASE_URL_APP`, `DATABASE_URL_CONSOLE`, `AUTH_SECRET`, `CRON_SECRET` and

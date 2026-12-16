@@ -12,7 +12,7 @@
 import { randomBytes } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { neon } from '@neondatabase/serverless';
-import { loadLocalEnv, requireUrl } from './env';
+import { loadLocalEnv, requireUrl } from './env.js';
 
 const ROLES = [
   { role: 'app_rw', envName: 'DATABASE_URL_APP', pooled: true },

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { chainInScope } from './rbac';
+import { chainInScope } from './rbac.js';
 
 const manila = '1380600000';
 const ermita = '1380601000';

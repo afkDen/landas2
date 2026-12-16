@@ -12,13 +12,13 @@ import {
   reports,
   sessions,
   users,
-} from '../../db/schema';
-import { createSession } from '../auth/sessions';
-import { hashRecoveryCode, newHandle, newRecoveryCode, randomToken } from '../crypto';
-import { dispatch } from '../http/router';
-import { routes } from '../routes';
-import { apiRequest, appDb, hasDb } from '../test/env';
-import { deleteAccount, exportAccount } from './data';
+} from '../../db/schema.js';
+import { createSession } from '../auth/sessions.js';
+import { hashRecoveryCode, newHandle, newRecoveryCode, randomToken } from '../crypto.js';
+import { dispatch } from '../http/router.js';
+import { routes } from '../routes.js';
+import { apiRequest, appDb, hasDb } from '../test/env.js';
+import { deleteAccount, exportAccount } from './data.js';
 
 describe.skipIf(!hasDb)('self-service export and deletion (AC25)', () => {
   const db = hasDb ? appDb() : (undefined as never);

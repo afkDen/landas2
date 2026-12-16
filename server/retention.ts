@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
-import { auditInsert } from './audit';
-import type { Db } from './db';
+import { auditInsert } from './audit.js';
+import type { Db } from './db.js';
 
 /**
  * The daily retention job (ARCHITECTURE §11.11, THREAT_MODEL §5.2). Each rule is one statement; the cleanup runs in one batch.

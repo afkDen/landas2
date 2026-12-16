@@ -1,4 +1,4 @@
-import type { Cell } from '../../src/modes/grid';
+import type { Cell } from '../../src/modes/grid.js';
 
 /**
  * Current rainfall for one coarse cell from the Open-Meteo forecast API (https://open-meteo.com/en/docs, `current=`

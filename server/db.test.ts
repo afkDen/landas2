@@ -3,7 +3,7 @@ import { afterEach, expect, test, vi } from 'vitest';
 afterEach(() => vi.unstubAllEnvs());
 
 test('importing the db module does not read env or connect', async () => {
-  await expect(import('./db')).resolves.toHaveProperty('getDb');
+  await expect(import('./db.js')).resolves.toHaveProperty('getDb');
 });
 
 test('getDb fails clearly when the app role string is missing, and never falls back to the owner role', async () => {
@@ -11,6 +11,6 @@ test('getDb fails clearly when the app role string is missing, and never falls b
   vi.stubEnv('DATABASE_URL_APP', '');
   delete process.env.DATABASE_URL_APP;
   vi.resetModules();
-  const { getDb } = await import('./db');
+  const { getDb } = await import('./db.js');
   expect(() => getDb()).toThrow(/DATABASE_URL_APP/);
 });

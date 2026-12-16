@@ -1,11 +1,11 @@
 import { eq, inArray } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { reports, roles, users, weatherOverrides } from '../../db/schema';
-import { createSession } from '../auth/sessions';
-import { newHandle } from '../crypto';
-import { dispatch } from '../http/router';
-import { routes } from '../routes';
-import { apiRequest, appDb, hasOwner, rawAs } from '../test/env';
+import { reports, roles, users, weatherOverrides } from '../../db/schema.js';
+import { createSession } from '../auth/sessions.js';
+import { newHandle } from '../crypto.js';
+import { dispatch } from '../http/router.js';
+import { routes } from '../routes.js';
+import { apiRequest, appDb, hasOwner, rawAs } from '../test/env.js';
 
 /**
  * Rain-mode overrides and reported floods on the Neon dev branch (skipped without it). Two demo jurisdictions are

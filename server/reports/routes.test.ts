@@ -1,17 +1,17 @@
 import { randomUUID } from 'node:crypto';
 import { beforeEach, expect, test, vi } from 'vitest';
-import { sha256Hex } from '../crypto';
-import type * as crypto from '../crypto';
-import type { Db } from '../db';
-import { dispatch } from '../http/router';
-import { reportRoutes } from './routes';
+import { sha256Hex } from '../crypto.js';
+import type * as crypto from '../crypto.js';
+import type { Db } from '../db.js';
+import { dispatch } from '../http/router.js';
+import { reportRoutes } from './routes.js';
 
 const session = vi.hoisted(() => vi.fn());
-vi.mock('../auth/sessions', () => ({
+vi.mock('../auth/sessions.js', () => ({
   tokenFrom: (req: Request) => req.headers.has('authorization') ? { bearer: true, token: 'local' } : null,
   resolveSession: session,
 }));
-vi.mock('../crypto', async (original) => ({ ...await original<typeof crypto>(), ipKey: () => 'local' }));
+vi.mock('../crypto.js', async (original) => ({ ...await original<typeof crypto>(), ipKey: () => 'local' }));
 
 const batch = vi.fn();
 const db = { execute: vi.fn(async () => ({ rows: [{ count: 1 }] })), batch } as unknown as Db;

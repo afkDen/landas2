@@ -1,13 +1,13 @@
 import { PgDialect } from 'drizzle-orm/pg-core';
 import type { SQL } from 'drizzle-orm';
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
-import { parseCell } from '../../src/modes/grid';
-import type { Db } from '../db';
-import { dispatch } from '../http/router';
-import { resetLocalCounters } from '../ratelimit';
-import { routes } from '../routes';
-import { FRESH_MS, STALE_MS, clearWeatherCache, parseOpenMeteo, readingFor, upstreamUrl } from './open-meteo';
-import { buildReport } from './routes';
+import { parseCell } from '../../src/modes/grid.js';
+import type { Db } from '../db.js';
+import { dispatch } from '../http/router.js';
+import { resetLocalCounters } from '../ratelimit.js';
+import { routes } from '../routes.js';
+import { FRESH_MS, STALE_MS, clearWeatherCache, parseOpenMeteo, readingFor, upstreamUrl } from './open-meteo.js';
+import { buildReport } from './routes.js';
 
 // Recorded shape of a real answer (2026-12-14, Manila cell centre, `current=` + timeformat=unixtime).
 const DRY = {

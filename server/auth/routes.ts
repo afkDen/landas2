@@ -10,17 +10,17 @@ import type {
 } from '@simplewebauthn/server';
 import { and, eq, isNull } from 'drizzle-orm';
 import { z } from 'zod';
-import { hatidSessions, passkeys, recoveryCodes, sessions, users } from '../../db/schema';
-import { RP_NAME, rpIdFor } from '../config';
-import { hashRecoveryCode, newHandle, newRecoveryCode, randomToken, sha256Hex } from '../crypto';
-import type { Db } from '../db';
-import { clearSessionCookie } from '../http/cookies';
-import { HttpError, json } from '../http/problem';
-import type { Ctx, Route } from '../http/router';
-import { route } from '../http/router';
-import { LIMITS } from '../ratelimit';
-import { saveChallenge, takeChallenge, takeChallengeByValue } from './challenges';
-import { createSession, endAllSessions, endSession, markFresh } from './sessions';
+import { hatidSessions, passkeys, recoveryCodes, sessions, users } from '../../db/schema.js';
+import { RP_NAME, rpIdFor } from '../config.js';
+import { hashRecoveryCode, newHandle, newRecoveryCode, randomToken, sha256Hex } from '../crypto.js';
+import type { Db } from '../db.js';
+import { clearSessionCookie } from '../http/cookies.js';
+import { HttpError, json } from '../http/problem.js';
+import type { Ctx, Route } from '../http/router.js';
+import { route } from '../http/router.js';
+import { LIMITS } from '../ratelimit.js';
+import { saveChallenge, takeChallenge, takeChallengeByValue } from './challenges.js';
+import { createSession, endAllSessions, endSession, markFresh } from './sessions.js';
 
 export const RECOVERY_CODE_COUNT = 10;
 

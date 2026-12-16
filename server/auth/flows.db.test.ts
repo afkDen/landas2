@@ -1,12 +1,12 @@
 import { eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { hatidSessions, recoveryCodes, roles, sessions, users } from '../../db/schema';
-import { hashRecoveryCode, newHandle, newRecoveryCode, randomToken } from '../crypto';
-import { dispatch } from '../http/router';
-import { resetLocalCounters } from '../ratelimit';
-import { routes } from '../routes';
-import { apiRequest, appDb, cookieFrom, hasDb, rawAs } from '../test/env';
-import { createSession } from './sessions';
+import { hatidSessions, recoveryCodes, roles, sessions, users } from '../../db/schema.js';
+import { hashRecoveryCode, newHandle, newRecoveryCode, randomToken } from '../crypto.js';
+import { dispatch } from '../http/router.js';
+import { resetLocalCounters } from '../ratelimit.js';
+import { routes } from '../routes.js';
+import { apiRequest, appDb, cookieFrom, hasDb, rawAs } from '../test/env.js';
+import { createSession } from './sessions.js';
 
 describe.skipIf(!hasDb)('sessions, recovery codes and roles against the dev database', () => {
   const db = hasDb ? appDb() : (undefined as never);

@@ -1,5 +1,5 @@
-import { auditLog } from '../db/schema';
-import type { Db } from './db';
+import { auditLog } from '../db/schema.js';
+import type { Db } from './db.js';
 
 /**
  * Writes one row to the append-only audit log (THREAT_MODEL C8). The database fills the hash chain.

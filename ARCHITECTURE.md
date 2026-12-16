@@ -240,7 +240,9 @@ haptic pattern) timed by measured speed.
 from `messages/en.json` and a stable `code`. Built in account: all of `/api/*` is one Vercel Function
 (`api/[...path].ts`) routing through `server/http/router.ts`, where every route declares its policy, body schema and
 rate limits; `api/health.ts` stays separate. Local runs and e2e use `npm run serve:local` (dist + vercel.json headers
-+ API).
++ API). Vercel runs the functions as native ES modules, so every relative import in `api/`, `server/` and `db/`
+carries `.js`, and one rewrite sends every `/api/` path except health to the catch-all. CI loads the compiled functions
+with plain Node (`scripts/check-functions.mjs`), and each production deploy ends with a read-only API smoke test.
 
 **Hatid crypto:** the walker's device creates a random AES-GCM-256 key; the share link is `/h/{id}#k={base64url key}`
 (the fragment never reaches the server). Positions are encrypted on the device and `PUT` as ciphertext (overwriting the

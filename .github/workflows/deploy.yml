@@ -55,6 +55,9 @@ jobs:
           # The map data root (GitHub Pages); the app reads latest.json there for the archive URLs.
           VITE_DATA_BASE_URL: https://afkden.github.io/landas2
         run: npx --yes "$VERCEL_CLI" build
+      - name: Every built function loads under Node ESM
+        if: steps.app.outputs.ready == 'true'
+        run: node scripts/check-functions.mjs --vercel-output
       - name: Deploy prebuilt
         if: steps.app.outputs.ready == 'true'
         env:
@@ -101,6 +104,9 @@ jobs:
           # The map data root (GitHub Pages); the app reads latest.json there for the archive URLs.
           VITE_DATA_BASE_URL: https://afkden.github.io/landas2
         run: npx --yes "$VERCEL_CLI" build --prod
+      - name: Every built function loads under Node ESM
+        if: steps.app.outputs.ready == 'true'
+        run: node scripts/check-functions.mjs --vercel-output
       - name: Deploy prebuilt
         if: steps.app.outputs.ready == 'true'
         env:
@@ -108,3 +114,10 @@ jobs:
         run: |
           url=$(npx --yes "$VERCEL_CLI" deploy --prebuilt --prod --token "$VERCEL_TOKEN")
           echo "Production: $url" >> "$GITHUB_STEP_SUMMARY"
+      - name: Live API smoke (read-only)
+        if: steps.app.outputs.ready == 'true'
+        # GETs only: health, signed-out me (401), weather, flood reports and a station's status. No sign-ups,
+        # no writes. Fails on any 5xx or on the platform's own NOT_FOUND. See docs/OPERATIONS.md.
+        run: node scripts/smoke-api.mjs "$PRODUCTION_URL"
+        env:
+          PRODUCTION_URL: https://landas2.vercel.app

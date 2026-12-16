@@ -1,12 +1,12 @@
 import { sql } from 'drizzle-orm';
 import { z } from 'zod';
-import { parseCell, PH_BOX } from '../../src/modes/grid';
-import type { AuthState } from '../auth/sessions';
-import { sha256Hex } from '../crypto';
-import type { Db } from '../db';
-import { HttpError, json } from '../http/problem';
-import { route } from '../http/router';
-import { activeFloods } from '../weather/data';
+import { parseCell, PH_BOX } from '../../src/modes/grid.js';
+import type { AuthState } from '../auth/sessions.js';
+import { sha256Hex } from '../crypto.js';
+import type { Db } from '../db.js';
+import { HttpError, json } from '../http/problem.js';
+import { route } from '../http/router.js';
+import { activeFloods } from '../weather/data.js';
 
 const pin = z.strictObject({
   client_id: z.uuid(),

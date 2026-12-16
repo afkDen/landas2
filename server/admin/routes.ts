@@ -1,11 +1,11 @@
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import { z } from 'zod';
-import { ROLE_NAMES, roles, sessions, users } from '../../db/schema';
-import { auditInsert } from '../audit';
-import { HttpError, json } from '../http/problem';
-import type { Route } from '../http/router';
-import { route } from '../http/router';
-import { LIMITS } from '../ratelimit';
+import { ROLE_NAMES, roles, sessions, users } from '../../db/schema.js';
+import { auditInsert } from '../audit.js';
+import { HttpError, json } from '../http/problem.js';
+import type { Route } from '../http/router.js';
+import { route } from '../http/router.js';
+import { LIMITS } from '../ratelimit.js';
 
 const grantBody = z
   .object({

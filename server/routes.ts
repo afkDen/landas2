@@ -1,13 +1,13 @@
-import { adminRoutes } from './admin/routes';
-import { authRoutes } from './auth/routes';
-import { json } from './http/problem';
-import type { Route } from './http/router';
-import { route } from './http/router';
-import { meRoutes } from './me/routes';
-import { placesRoutes } from './places/routes';
-import { reportRoutes } from './reports/routes';
-import { runRetention } from './retention';
-import { weatherRoutes } from './weather/routes';
+import { adminRoutes } from './admin/routes.js';
+import { authRoutes } from './auth/routes.js';
+import { json } from './http/problem.js';
+import type { Route } from './http/router.js';
+import { route } from './http/router.js';
+import { meRoutes } from './me/routes.js';
+import { placesRoutes } from './places/routes.js';
+import { reportRoutes } from './reports/routes.js';
+import { runRetention } from './retention.js';
+import { weatherRoutes } from './weather/routes.js';
 
 const cronRoutes: Route[] = [
   // Vercel Cron calls with GET and `Authorization: Bearer $CRON_SECRET`; the GitHub Actions fallback does the same.

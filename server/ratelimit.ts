@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import type { Db } from './db';
+import type { Db } from './db.js';
 
 /**
  * Rate limits (THREAT_MODEL §6.4) in Postgres: one fixed-window counter row per key and window, incremented with

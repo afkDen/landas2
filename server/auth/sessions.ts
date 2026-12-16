@@ -1,9 +1,9 @@
 import { and, eq, sql } from 'drizzle-orm';
-import { roles, sessions, users } from '../../db/schema';
-import type { RoleName } from '../../db/schema';
-import { randomToken, sha256Hex } from '../crypto';
-import type { Db } from '../db';
-import { SESSION_COOKIE, readCookie, sessionCookie } from '../http/cookies';
+import { roles, sessions, users } from '../../db/schema.js';
+import type { RoleName } from '../../db/schema.js';
+import { randomToken, sha256Hex } from '../crypto.js';
+import type { Db } from '../db.js';
+import { SESSION_COOKIE, readCookie, sessionCookie } from '../http/cookies.js';
 
 /** THREAT_MODEL A1: walkers 30 days sliding; staff (anyone holding a role) 12 h absolute and 30 min idle. */
 export const WALKER_TTL_S = 30 * 24 * 3600;

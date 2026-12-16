@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { FRESH_AUTH_S, isFresh, sessionExpired } from './sessions';
+import { FRESH_AUTH_S, isFresh, sessionExpired } from './sessions.js';
 
 const t0 = new Date('2026-12-13T08:00:00Z');
 const plus = (s: number) => new Date(t0.getTime() + s * 1000);

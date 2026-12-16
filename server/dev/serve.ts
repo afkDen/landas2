@@ -17,10 +17,10 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { extname, join, normalize, resolve } from 'node:path';
-import { GET as health } from '../../api/health';
-import { serveData } from './data-files';
-import { dispatch } from '../http/router';
-import { routes } from '../routes';
+import { GET as health } from '../../api/health.js';
+import { serveData } from './data-files.js';
+import { dispatch } from '../http/router.js';
+import { routes } from '../routes.js';
 
 if (existsSync('.env.local')) process.loadEnvFile('.env.local');
 const portArg = process.argv.indexOf('--port');

@@ -1,5 +1,5 @@
 import { beforeAll, expect, test } from 'vitest';
-import { hashRecoveryCode, ipKey, newHandle, newRecoveryCode, normaliseRecoveryCode, randomToken, safeEqual } from './crypto';
+import { hashRecoveryCode, ipKey, newHandle, newRecoveryCode, normaliseRecoveryCode, randomToken, safeEqual } from './crypto.js';
 
 beforeAll(() => {
   process.env.AUTH_SECRET ??= 'test-only-auth-secret-0123456789abcdef';

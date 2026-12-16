@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { hasDb, hasOwner, rawAs } from './test/env';
+import { hasDb, hasOwner, rawAs } from './test/env.js';
 
 /**
  * Database-level guarantees (THREAT_MODEL C8, §6.7, V1, V8, V17). Runs against the Neon dev branch.

@@ -21,6 +21,7 @@
     { "source": "/about/data", "destination": "/about/data.html" },
     { "source": "/privacy", "destination": "/privacy.html" },
     { "source": "/safety", "destination": "/safety.html" },
+    { "source": "/api/((?!health$).*)", "destination": "/api/[...path]" },
     {
       "source": "/((?!api/).*)",
       "destination": "/index.html"

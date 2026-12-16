@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { GET } from './health';
+import { GET } from '../api/health.js';
 
 test('health returns ok and a version', async () => {
   const res = GET();

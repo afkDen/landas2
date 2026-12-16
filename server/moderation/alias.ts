@@ -1,7 +1,7 @@
-import { authSecret } from '../config';
-import { hmac } from '../crypto';
-import type { Db } from '../db';
-import { writeAudit } from '../audit';
+import { authSecret } from '../config.js';
+import { hmac } from '../crypto.js';
+import type { Db } from '../db.js';
+import { writeAudit } from '../audit.js';
 
 /**
  * Per-report reporter alias for moderators (ARCHITECTURE §11.4, THREAT_MODEL R7). The same person gets a

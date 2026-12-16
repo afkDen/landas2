@@ -1,5 +1,5 @@
 import { beforeEach, expect, test } from 'vitest';
-import { localOverLimit, resetLocalCounters, retryAfterS, windowStart } from './ratelimit';
+import { localOverLimit, resetLocalCounters, retryAfterS, windowStart } from './ratelimit.js';
 
 beforeEach(() => resetLocalCounters());
 

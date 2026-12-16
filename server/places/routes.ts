@@ -1,18 +1,18 @@
 import { eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import stationsJson from '../../data/stations/stations.json' with { type: 'json' };
-import { facilities, stations, venues } from '../../db/schema';
-import type { Station, StationsData } from '../../src/places/stations-types';
-import { facilityKey } from '../../src/places/stations-types';
-import type { FacilityStatus } from '../../src/places/status';
-import { auditInsert } from '../audit';
-import type { AuthState } from '../auth/sessions';
-import type { Db } from '../db';
-import { HttpError, json } from '../http/problem';
-import type { Route } from '../http/router';
-import { route } from '../http/router';
-import type { Limit } from '../ratelimit';
-import { requireScope } from '../rbac';
+import { facilities, stations, venues } from '../../db/schema.js';
+import type { Station, StationsData } from '../../src/places/stations-types.js';
+import { facilityKey } from '../../src/places/stations-types.js';
+import type { FacilityStatus } from '../../src/places/status.js';
+import { auditInsert } from '../audit.js';
+import type { AuthState } from '../auth/sessions.js';
+import type { Db } from '../db.js';
+import { HttpError, json } from '../http/problem.js';
+import type { Route } from '../http/router.js';
+import { route } from '../http/router.js';
+import type { Limit } from '../ratelimit.js';
+import { requireScope } from '../rbac.js';
 
 /**
  * Station facility status and the venue manager (SPEC AC17, ARCHITECTURE §4.3 stations/facilities/venues).

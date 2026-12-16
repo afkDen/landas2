@@ -1,6 +1,6 @@
 import { and, eq, gt } from 'drizzle-orm';
-import { authChallenges } from '../../db/schema';
-import type { Db } from '../db';
+import { authChallenges } from '../../db/schema.js';
+import type { Db } from '../db.js';
 
 export type Purpose = 'register' | 'login' | 'reauth' | 'add_passkey' | 'native';
 const TTL_S: Record<Purpose, number> = { register: 300, login: 300, reauth: 300, add_passkey: 300, native: 60 };

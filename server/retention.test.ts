@@ -1,13 +1,13 @@
 ﻿import { randomUUID } from 'node:crypto';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { GET, POST } from '../api/[...path]';
-import { auditLog } from '../db/schema';
+import { GET, POST } from '../api/[...path].js';
+import { auditLog } from '../db/schema.js';
 import config from '../vercel.json';
-import { getDb, type Db } from './db';
-import { RETENTION_RULES } from './retention';
+import { getDb, type Db } from './db.js';
+import { RETENTION_RULES } from './retention.js';
 
 // Exercise the deployed entry point and real policies without constructing a Neon client.
-vi.mock('./db', () => ({ getDb: vi.fn() }));
+vi.mock('./db.js', () => ({ getDb: vi.fn() }));
 
 const path = '/api/cron/retention';
 const url = new URL(path, 'https://example.test');

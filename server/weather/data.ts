@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm';
-import type { Cell } from '../../src/modes/grid';
-import type { OverrideBy, OverrideMode, ReportedFlood, WeatherOverrideInfo } from '../../src/modes/weather-types';
-import type { Db } from '../db';
+import type { Cell } from '../../src/modes/grid.js';
+import type { OverrideBy, OverrideMode, ReportedFlood, WeatherOverrideInfo } from '../../src/modes/weather-types.js';
+import type { Db } from '../db.js';
 
 /** Reported floods within this margin of a cell are sent with it, so a walk across a cell edge still sees them. */
 export const FLOOD_MARGIN_DEG = 0.05;

@@ -1,5 +1,5 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
-import { authSecret } from './config';
+import { authSecret } from './config.js';
 
 /** 256-bit random token, base64url (43 characters). */
 export function randomToken(bytes = 32): string {
