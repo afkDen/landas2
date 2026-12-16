@@ -11,11 +11,16 @@ import { PinMap } from './PinMap';
 import { Street, type Target, type Request } from './Street';
 import { dataFolder, loadStations, matchStation } from '../places/data';
 import { SearchBox } from '../search/SearchBox';
+import { Icon } from '../ui/Icon';
 import { Turtle } from '../ui/Turtle';
 import { createRouter, type Router } from './client';
 import { message, reasonText, trip, type Places } from './trip';
-import type { Profile, RouteResult, LngLat, SegmentRef } from './types';
+import type { CheckId, Profile, Route, RouteResult, LngLat, SegmentRef } from './types';
 import { Measures, WalkDetail } from './WalkDetail';
+
+/** Checks the selected card already states in words, so the notice under the map does not repeat them. */
+const CARD_CHECK: Partial<Record<string, CheckId>> = { route_why_crossings_no_signal: 'crossing', route_why_has_steps: 'steps' };
+const onCard = (route: Route) => route.cautions.flatMap((c) => CARD_CHECK[c.key] ?? []);
 
 function Endpoint({ side, places, update }: { side: keyof Places; places: Places; update: (next: Places) => void }) {
   const field = useRef<HTMLDivElement>(null);
@@ -49,7 +54,8 @@ function Endpoint({ side, places, update }: { side: keyof Places; places: Places
   );
 }
 
-function failure(result: RouteResult) {
+/** The no-route message: what is missing first, then where the walker can get to, then what they could change. */
+function failure(result: RouteResult, place: string) {
   switch (result.error) {
     case 'passage_unverified':
       return m.planner_unverified();
@@ -62,13 +68,20 @@ function failure(result: RouteResult) {
   }
   const no = result.unreachable;
   if (!no) return m.atlas_trip_near();
-  const reasons = no.reasons
-    .filter(
-      (r) => !['plan_no_route_closest', 'plan_no_route_try_hopeful', 'plan_no_route_change_limits'].includes(r.key),
-    )
-    .map(reasonText);
+  const later = ['plan_no_route_closest', 'plan_no_route_try_hopeful', 'plan_no_route_change_limits'];
+  const reasons = no.reasons.filter((r) => !later.includes(r.key)).map(reasonText);
   for (const blocker of no.blockers) reasons.push(reasonText(blocker.reason));
-  if (no.closest) reasons.push(m.atlas_trip_closest({ distance: formatDistance(no.closest.distanceToDestinationM) }));
+  const closest = no.closest;
+  if (closest) {
+    // Keep the number and its unit together when the sentence wraps.
+    const distance = formatDistance(closest.distanceToDestinationM).replace(' ', '\u00a0');
+    reasons.push(
+      closest.street
+        ? m.atlas_trip_closest_street({ street: closest.street, distance, place })
+        : m.atlas_trip_closest({ distance, place }),
+    );
+  }
+  for (const r of no.reasons) if (r.key !== 'plan_no_route_closest' && later.includes(r.key)) reasons.push(reasonText(r));
   return [...new Set(reasons)].join(' ');
 }
 
@@ -77,7 +90,7 @@ type Options = {
   departure: string;
   avoids: SegmentRef[];
   avoid: (ref: SegmentRef) => void;
-  closer: (p: LngLat) => void;
+  closer: (p: LngLat, name?: string) => void;
 };
 function Choices({ from, to, profile, departure, avoids, avoid, closer }: Required<Places> & Options) {
   const [request, setRequest] = useState<Request>();
@@ -154,7 +167,7 @@ function Choices({ from, to, profile, departure, avoids, avoid, closer }: Requir
   if (!route || !route.distanceM)
     return (
       <section className="trip-stack">
-        <p role="alert">{failure(result)}</p>
+        <p role="alert">{failure(result, to.name)}</p>
         {result.unreachable?.blockers
           .filter((b) => b.segment)
           .map((b, i) => (
@@ -167,8 +180,8 @@ function Choices({ from, to, profile, departure, avoids, avoid, closer }: Requir
           <>
             <h2 className="t-title">{m.planner_closest()}</h2>
             <PinMap center={closest} />
-            <button className="btn btn-secondary" onClick={() => closer(closest)}>
-              {m.planner_instead()}
+            <button className="btn btn-secondary" onClick={() => closer(closest, closest.street)}>
+              {closest.street ? m.planner_instead_street({ street: closest.street }) : m.planner_instead()}
             </button>
           </>
         )}
@@ -189,17 +202,23 @@ function Choices({ from, to, profile, departure, avoids, avoid, closer }: Requir
               select(undefined);
             }}
           >
-            <span>
+            <span className="trip-card">
               <strong>{message(option.nameKey)}</strong>
-              <br />
-              {reasonText(option.headline)}
+              <span>{reasonText(option.headline)}</span>
+              {option.via && <span className="trip-via">{m.route_card_via({ street: option.via })}</span>}
+              {option.cautions.map((c) => (
+                <span key={c.key} className="trip-caution">
+                  <Icon name="state-problem" size={20} />
+                  {reasonText(c)}
+                </span>
+              ))}
             </span>
             <Measures route={option} />
           </button>
         ))}
       </div>
       {destination !== to && <p>{m.planner_entrance({ name: to.name })}</p>}
-      <WalkDetail route={route} from={from} to={destination} inspect={inspect} />
+      <WalkDetail route={route} from={from} to={destination} inspect={inspect} onCard={onCard(route)} />
       {street}
       {!departure && (
         <Link
@@ -319,7 +338,7 @@ function Planner({ profile }: { profile: Profile }) {
             departure={departure}
             avoids={avoids}
             avoid={(ref) => changeAvoid([...avoids, ref])}
-            closer={(p) => update({ ...places, to: pin(p, m.planner_closest()) })}
+            closer={(p, name) => update({ ...places, to: pin(p, name ?? m.planner_closest()) })}
           />
         )}
       </div>

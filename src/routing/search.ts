@@ -34,6 +34,8 @@ export interface Snap {
 
 export interface SearchContext {
   store: TileStore;
+  /** Original destination pin in E7 units, before projection onto a path. */
+  destination?: readonly [number, number];
   profile: Profile;
   avoid: AvoidOverride[];
   isCancelled?: () => boolean;
@@ -195,6 +197,7 @@ export async function astar(
   const pen = (t: LoadedTile, e: number) =>
     penalties?.get(segKey(t.g.edgeWay[e] as number, t.g.edgeSeq[e] as number)) ?? 1;
   const tx = end.x, ty = end.y;
+  const [pinX, pinY] = ctx.destination ?? [tx, ty];
   const h = (x: number, y: number) => distE7(x, y, tx, ty) * 0.99;
   // Search ellipse: never wander further than a generous detour (keeps unreachable searches bounded).
   const direct = distE7(start.x, start.y, tx, ty);
@@ -267,7 +270,7 @@ export async function astar(
     const t = store.bySlotId(slot);
     const tg = t.g;
     const x = tg.nodeX[local] as number, y = tg.nodeY[local] as number;
-    const d = distE7(x, y, tx, ty);
+    const d = distE7(x, y, pinX, pinY);
     if (d < closestDist) {
       closestDist = d;
       closestNode = id;

@@ -7,6 +7,7 @@
  * limited sharing (a route may share at most SHARE_MAX of its length with any route already kept) and bounded
  * stretch (its profile cost at most STRETCH_MAX times the best). Names come from what each route is best at.
  */
+import { roundWalkMinutes } from '../i18n/format';
 import { crossingFacts } from './crossing-facts';
 import { openForPassage } from './passage';
 import { distE7, cutPolyline, projectOnPolyline, reversePolyline, toE7 } from './geo';
@@ -41,7 +42,7 @@ const UNKNOWN_ORDER: CheckId[] = ['kerb', 'crossing', 'incline', 'width', 'surfa
 
 interface Built {
   closedWays: number[];
-  route: Omit<Route, 'kind' | 'nameKey' | 'headline' | 'reasons' | 'extraSecondsVsFastest' | '_rankScore'>;
+  route: Omit<Route, 'kind' | 'nameKey' | 'headline' | 'reasons' | 'cautions' | 'via' | 'extraSecondsVsFastest' | '_rankScore'>;
   /** Profile cost without alternative penalties. */
   fitCost: number;
   segs: Map<number, number>;
@@ -106,6 +107,7 @@ export class RoutingEngine {
     try {
       const fromE = [toE7(req.from.lon), toE7(req.from.lat)] as const;
       const toEE = [toE7(req.to.lon), toE7(req.to.lat)] as const;
+      ctx.destination = toEE;
       if (distE7(fromE[0], fromE[1], toEE[0], toEE[1]) > MAX_TRIP_M) return { routes: [], error: 'too_far' };
       // Snap to the nearest street the profile may use, unless the point is clearly on a part that blocks it
       // (then the honest answer is "no route", not a silent detour to another street).
@@ -163,6 +165,7 @@ export class RoutingEngine {
       if (!kept.includes(c) && distinct(c)) kept.push(c);
     }
     const shortestKept = Math.min(...kept.map((k) => k.route.durationS));
+    const vias = viaStreets(kept);
     const fastestKept = kept.reduce((a, b) => (b.route.distanceM < a.route.distanceM ? b : a));
     // Names are unique: the first other route is Balanced; a third that is neither shortest nor easiest is "Another way".
     let balancedUsed = false;
@@ -182,10 +185,13 @@ export class RoutingEngine {
         const kind = kindOf(c);
         const extra = Math.max(0, Math.round(c.route.durationS - shortestKept));
         const rank = c.fitCost / Math.max(1, minLen);
-        const words = reasonsFor(c, profile, baselineBad, kind, extra);
+        // Compare the minutes the cards show, so "longer by" never disagrees with them. Raw seconds stay for guidance.
+        const minutes = cardMinutes(c.route.durationS) - cardMinutes(shortestKept);
+        const words = reasonsFor(c, profile, baselineBad, kind, minutes);
+        const via = vias.get(c);
         return {
           ...c.route, kind, nameKey: `route_card_name_${kind}` as MessageKey, headline: words.headline,
-          reasons: words.reasons, extraSecondsVsFastest: extra, _rankScore: rank,
+          reasons: words.reasons, cautions: words.cautions, ...(via && { via }), extraSecondsVsFastest: extra, _rankScore: rank,
         } satisfies Route;
       })
       .sort((a, b) => order[a.kind] - order[b.kind]);
@@ -317,14 +323,20 @@ export class RoutingEngine {
   /** AC7: no route fits. Names the barriers on the least-blocked way and the closest reachable point. */
   private async noRoute(ctx: SearchContext, start: Snap, end: Snap, startBlocked: Snap | null, closestNode = -1): Promise<NoRoute> {
     let closest: NoRoute['closest'] = null;
+    if (closestNode < 0 && !startBlocked) closestNode = (await astar(ctx, start, end, 'short')).closestNode;
     if (closestNode >= 0) {
       const [x, y] = nodeXY(this.store, closestNode);
-      closest = { lon: x / 1e7, lat: y / 1e7, distanceToDestinationM: Math.round(distE7(x, y, end.x, end.y)) };
-    } else if (!startBlocked) {
-      const reach = await astar(ctx, start, end, 'short');
-      if (reach.closestNode >= 0) {
-        const [x, y] = nodeXY(this.store, reach.closestNode);
-        closest = { lon: x / 1e7, lat: y / 1e7, distanceToDestinationM: Math.round(distE7(x, y, end.x, end.y)) };
+      const [pinX, pinY] = ctx.destination ?? [end.x, end.y];
+      closest = { lon: x / 1e7, lat: y / 1e7, distanceToDestinationM: Math.round(distE7(x, y, pinX, pinY)) };
+      // Only name a street that touches this point. This says nothing about an entrance.
+      const tile = this.store.bySlotId(Math.floor(closestNode / NODE_STRIDE));
+      const local = closestNode % NODE_STRIDE;
+      for (let j = tile.adjStart[local]!; j < tile.adjStart[local + 1]!; j++) {
+        const name = tile.g.strings[tile.g.edgeName[tile.adjEdge[j]!]!];
+        if (name) {
+          closest.street = name;
+          break;
+        }
       }
     }
     const open = await astar(ctx, start, end, 'open');
@@ -362,10 +374,10 @@ export class RoutingEngine {
       const e2 = await this.snap({ lon: end.x / 1e7, lat: end.y / 1e7 }, hopeful.profile, ctx.avoid);
       if (s2 && e2) hopefulWouldWork = !!(await astar(hopeful, s2, e2, 'short')).found;
     }
-    const reasons: Reason[] = [{ key: 'plan_no_route_title' }];
+    const reasons: Reason[] = [];
     // No way at all, even through barriers: the map has no connected walking way here (a gap in the data, a river,
     // a closed compound). Say so instead of blaming the walker's limits.
-    if (!open.found) reasons.push({ key: 'plan_no_route_not_connected' });
+    reasons.push({ key: open.found ? 'plan_no_route_title' : 'plan_no_route_not_connected' });
     reasons.push(...blockers.slice(0, 5).map((b) => b.reason));
     if (closest) reasons.push({ key: 'plan_no_route_closest' });
     if (hopefulWouldWork) reasons.push({ key: 'plan_no_route_try_hopeful' });
@@ -536,7 +548,42 @@ function countIssues(c: Built, check: CheckId, pred: (i: Issue) => boolean): num
 const UNKNOWN_KEY: Partial<Record<CheckId, string>> = { incline: 'slope', width: 'width', surface: 'surface', lit: 'lit' };
 
 /** Headline and "Why this route?" list (DESIGN §11.3 rule; docs/VOICE.md §5.2 order). */
-function reasonsFor(c: Built, p: Profile, baselineBad: Set<CheckId>, kind: RouteKind, extraS: number): { headline: Reason; reasons: Reason[] } {
+/** Whole minutes as a route card shows them ("Less than 1 min" counts as 0). */
+function cardMinutes(seconds: number): number {
+  return seconds < 60 ? 0 : roundWalkMinutes(seconds / 60);
+}
+
+/** Least length (m) a street must add over every other choice before it names a route ("Via San Andres Street"). */
+const VIA_MIN_M = 25;
+
+/**
+ * For each kept route, the named street it uses most beyond the other choices, so cards that look alike in time and
+ * distance still say how they differ. Each street names at most one route; routes with no clear difference get none.
+ */
+function viaStreets(kept: Built[]): Map<Built, string> {
+  const out = new Map<Built, string>();
+  if (kept.length < 2) return out;
+  const lengths = kept.map((c) => {
+    const m = new Map<string, number>();
+    for (const s of c.route.steps) if (s.name && s.kind !== 'crossing') m.set(s.name, (m.get(s.name) ?? 0) + s.lengthM);
+    return m;
+  });
+  kept.forEach((c, i) => {
+    let best: string | null = null;
+    let margin = VIA_MIN_M;
+    for (const [name, own] of lengths[i]!) {
+      const others = Math.max(0, ...lengths.filter((_, j) => j !== i).map((m) => m.get(name) ?? 0));
+      if (own - others >= margin) {
+        margin = own - others;
+        best = name;
+      }
+    }
+    if (best) out.set(c, best);
+  });
+  return out;
+}
+
+function reasonsFor(c: Built, p: Profile, baselineBad: Set<CheckId>, kind: RouteKind, minutes: number): { headline: Reason; reasons: Reason[]; cautions: Reason[] } {
   const reasons: Reason[] = [];
   const avoided = AVOID_ORDER.filter((k) => baselineBad.has(k) && !c.badChecks.has(k));
   const avoidKey: Partial<Record<CheckId, string>> = {
@@ -550,14 +597,18 @@ function reasonsFor(c: Built, p: Profile, baselineBad: Set<CheckId>, kind: Route
   }
   if (!p.limits.stairsAllowed.value && !avoided.includes('steps')) reasons.push({ key: 'route_why_no_steps_recorded' });
   // 2. what we know
-  const signals = countIssues(c, 'crossing', (i) => i.state === 'ok');
-  const cautionCrossings = countIssues(c, 'crossing', (i) => !!i.caution);
+  // A crossing with no traffic light recorded is "ok, with caution": count it once, never as a traffic light too.
+  const signals = countIssues(c, 'crossing', (i) => i.state === 'ok' && !i.caution);
+  const cautionCrossings = countIssues(c, 'crossing', (i) => i.state === 'ok' && !!i.caution);
   const curbsOk = countIssues(c, 'kerb', (i) => i.state === 'ok');
   const steps = c.route.steps.filter((s) => s.issues.some((i) => i.check === 'steps' && i.caution)).length;
   if (curbsOk > 0) reasons.push({ key: 'route_why_curbs_fit', params: { count: curbsOk } });
   if (signals > 0) reasons.push({ key: 'route_why_signal_crossings', params: { count: signals } });
-  if (cautionCrossings > 0) reasons.push({ key: 'route_why_crossings_no_signal', params: { count: cautionCrossings } });
-  if (steps > 0) reasons.push({ key: 'route_why_has_steps', params: { count: steps } });
+  // The card face repeats these two cautions word for word, so the card and "Why this route?" always agree.
+  const cautions: Reason[] = [];
+  if (cautionCrossings > 0) cautions.push({ key: 'route_why_crossings_no_signal', params: { count: cautionCrossings } });
+  if (steps > 0) cautions.push({ key: 'route_why_has_steps', params: { count: steps } });
+  reasons.push(...cautions);
   const len = Math.max(1, c.route.distanceM);
   const litOk = c.route.steps.filter((s) => s.issues.some((i) => i.check === 'lit' && i.state === 'ok')).reduce((a, s) => a + s.lengthM, 0);
   const unlit = c.route.steps.filter((s) => s.issues.some((i) => i.check === 'lit' && i.caution)).reduce((a, s) => a + s.lengthM, 0);
@@ -575,7 +626,6 @@ function reasonsFor(c: Built, p: Profile, baselineBad: Set<CheckId>, kind: Route
     }
   }
   // 4. the trade-off
-  const minutes = Math.round(extraS / 60);
   if (minutes >= 1) reasons.push({ key: 'route_why_tradeoff_longer', params: { count: minutes } });
   // 5. how well checked
   if (c.route.checkedLevel === 'not') reasons.push({ key: 'route_why_few_checked' });
@@ -594,7 +644,7 @@ function reasonsFor(c: Built, p: Profile, baselineBad: Set<CheckId>, kind: Route
   } else if (kind === 'fastest') headline = { key: 'route_card_reason_shortest' };
   else if (cautionCrossings === 0 && signals > 0) headline = { key: 'route_card_reason_signal_crossings' };
   else headline = { key: 'route_card_reason_fits' };
-  return { headline, reasons };
+  return { headline, reasons, cautions };
 }
 
 const BLOCK_KEY: Record<CheckId, string> = {

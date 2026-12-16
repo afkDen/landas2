@@ -200,6 +200,10 @@ export interface Route {
   headline: Reason;
   /** The "Why this route?" list, in VOICE §5.2 order. */
   reasons: Reason[];
+  /** Cautions for the card face (crossings with no traffic light recorded, steps), the same sentences as in `reasons`. */
+  cautions: Reason[];
+  /** The street that sets this route apart from the other choices, when there is one ("Via San Andres Street"). */
+  via?: string;
   summary: PassabilitySummary;
   unknowns: UnknownItem[];
   /** Shown only as "Well checked" / "Partly checked" / "Not checked yet". */
@@ -226,7 +230,7 @@ export interface NoRoute {
   reasons: Reason[];
   blockers: Blocker[];
   /** Closest point the walker can reach within their limits, and how far it is from the destination. */
-  closest: (LngLat & { distanceToDestinationM: number }) | null;
+  closest: (LngLat & { distanceToDestinationM: number; street?: string }) | null;
   /** True when switching "When details are missing" to "Be hopeful" would find a route. */
   hopefulWouldWork: boolean;
 }

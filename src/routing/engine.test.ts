@@ -7,6 +7,7 @@
 import { fileURLToPath } from 'node:url';
 import { describe, expect, test, vi } from 'vitest';
 import messages from '../../messages/en.json';
+import { roundWalkMinutes } from '../i18n/format';
 import { RoutingEngine } from './engine';
 import { BASE_PROFILES, makeProfile } from './profiles';
 import { FileTileSource } from './testing/file-source';
@@ -99,7 +100,12 @@ const CASES = {
   cebuNotConnected: { area: 'cebu' as Area, from: { lon: 123.888, lat: 10.31026 }, to: { lon: 123.89321, lat: 10.29463 } },
   malateLong: { area: 'malate-ermita' as Area, from: { lon: 120.98859, lat: 14.57679 }, to: { lon: 120.98059, lat: 14.58205 } },
   cebuLong: { area: 'cebu' as Area, from: { lon: 123.9027, lat: 10.29532 }, to: { lon: 123.89474, lat: 10.30557 } },
+  // Malate Church to the Manila Baywalk park (walkthrough trip 4): three choices within a minute of each other.
+  malateBaywalk: { area: 'malate-ermita' as Area, from: { lon: 120.98462, lat: 14.56931 }, to: { lon: 120.98247, lat: 14.56914 } },
 };
+/** Ground distance in meters (equirectangular; fine at walking scale). */
+const meters = (a: LngLat, b: LngLat) =>
+  Math.hypot((a.lon - b.lon) * 111_320 * Math.cos((a.lat * Math.PI) / 180), (a.lat - b.lat) * 110_574);
 const run = (c: (typeof CASES)[keyof typeof CASES], profile: Profile, avoid?: AvoidOverride[]) =>
   engine(c.area).route({ from: c.from, to: c.to, profile, avoid });
 
@@ -179,6 +185,53 @@ describe.each(['malate-ermita', 'cebu'] as const)('golden invariants on %s', (ar
       expectPlainWords(result);
     }
   });
+
+  test('cards and "Why this route?" agree: minutes, crossings, cautions and the street each route is via', async () => {
+    await ready;
+    const shown = (s: number) => (s < 60 ? 0 : roundWalkMinutes(s / 60));
+    let tradeoffs = 0, vias = 0;
+    for (const { result } of results) {
+      const rs = result.routes;
+      if (!rs.length) continue;
+      const fastest = Math.min(...rs.map((r) => shown(r.durationS)));
+      for (const r of rs) {
+        // "It takes N minutes longer" is the difference between the minutes the two cards show, or absent when equal.
+        const longer = r.reasons.find((x) => x.key === 'route_why_tradeoff_longer');
+        const diff = shown(r.durationS) - fastest;
+        expect(longer?.params?.count ?? 0).toBe(diff);
+        if (longer) tradeoffs++;
+        // A crossing is counted once: with a traffic light, or with none recorded, never both.
+        const lights = r.reasons.find((x) => x.key === 'route_why_signal_crossings')?.params?.count ?? 0;
+        const none = r.reasons.find((x) => x.key === 'route_why_crossings_no_signal')?.params?.count ?? 0;
+        const crossings = r.points.filter((p) => p.issues.some((i) => i.check === 'crossing' && i.state === 'ok'));
+        expect(Number(lights) + Number(none)).toBe(crossings.length);
+        expect(none).toBe(crossings.filter((p) => p.issues.some((i) => i.check === 'crossing' && i.caution)).length);
+        // The card's cautions are the same sentences as in the Why list.
+        for (const c of r.cautions) expect(r.reasons).toContainEqual(c);
+        if (r.via) {
+          vias++;
+          expect(r.steps.some((s) => s.name === r.via)).toBe(true);
+        }
+      }
+      const named = rs.flatMap((r) => r.via ?? []);
+      expect(new Set(named).size).toBe(named.length);
+      if (rs.length === 1) expect(rs[0]!.via).toBeUndefined();
+    }
+    expect(tradeoffs).toBeGreaterThan(0);
+    expect(vias).toBeGreaterThan(0);
+  });
+});
+
+describe('golden cases: choices that look alike', () => {
+  test('Malate Church to the Baywalk, blind and low vision: same minutes, no "longer" line, each card says how it differs', async () => {
+    const r = await run(CASES.malateBaywalk, BASE_PROFILES.blind_low_vision);
+    expect(r.routes.length).toBe(3);
+    const minutes = new Set(r.routes.map((x) => roundWalkMinutes(x.durationS / 60)));
+    expect(minutes.size).toBe(1);
+    for (const x of r.routes) expect(x.reasons.map((q) => q.key)).not.toContain('route_why_tradeoff_longer');
+    const faces = r.routes.map((x) => JSON.stringify([x.headline, x.via, x.cautions]));
+    expect(new Set(faces).size).toBe(3);
+  });
 });
 
 describe('golden cases: stairs', () => {
@@ -219,6 +272,8 @@ describe('no route (AC7)', () => {
       expect(u.reasons.map((x) => x.key)).toEqual(expect.arrayContaining(['plan_no_route_title', 'plan_no_route_block_steps', 'plan_no_route_closest', 'plan_no_route_change_limits']));
       expect(u.closest).not.toBeNull();
       expect(u.closest!.distanceToDestinationM).toBeLessThan(50);
+      // Measured to the place the walker chose, not to where it was moved onto a path.
+      expect(Math.abs(u.closest!.distanceToDestinationM - meters(u.closest!, c.to))).toBeLessThanOrEqual(2);
       expect(u.hopefulWouldWork).toBe(false);
       expectPlainWords(r);
     });
@@ -243,7 +298,9 @@ describe('no route (AC7)', () => {
     const r = await run(CASES.cebuNotConnected, BASE_PROFILES.standard);
     expect(r.routes).toEqual([]);
     const keys = r.unreachable!.reasons.map((x) => x.key);
-    expect(keys).toContain('plan_no_route_not_connected');
+    // The missing connection leads; the walker's limits are not blamed for it.
+    expect(keys[0]).toBe('plan_no_route_not_connected');
+    expect(keys).not.toContain('plan_no_route_title');
     expect(keys).not.toContain('plan_no_route_change_limits');
     expect(r.unreachable!.blockers).toEqual([]);
     expect(r.unreachable!.closest).not.toBeNull();

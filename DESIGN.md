@@ -321,8 +321,14 @@ All built from the tokens; one family each. Every interactive element is at leas
    bold), one plain sub-line (15 px `--ink-2`) and a timetable number on the right. Rail lines carry a line badge
    ("MRT-3" outlined in ink, bus on `--surface-2`) so lines are told apart by word and shape.
 6. **Route options.** Each is a pressed-state button with a name, reason, time and distance.
-   Show only returned options. Keep the selected walk's map inset, cautions and "Why this route?"
-   together below the choices. When routing fails, show the available explanation or retry action.
+   When options look alike, a card adds the street that sets it apart ("Via …"). It also shows its
+   own cautions, such as crossings without a recorded light or steps, in the same words as
+   "Why this route?". Show only returned options. Keep the selected walk's map inset and "Why this
+   route?" together below the choices, and do not repeat a caution the selected card already shows.
+   Time differences compare the rounded minutes the cards display. When routing fails, show the
+   available explanation or retry action. A walk with no connection leads with the missing
+   connection, then names the closest street and its distance from the place, before offering a
+   walk to it.
 7. **Habi strip.** Under "Why this route?" split the walk into 6 to 40 equal parts, aiming for 50 m
    (100 m above 2 km). Hollow cells mark missing details from steps or points along the walk.
    The band is decorative for screen readers. Keep the coverage level, caveats and reasons in words.

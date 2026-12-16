@@ -96,6 +96,23 @@
 .trip-option strong {
   font-size: var(--fs-lead);
 }
+.trip-card {
+  display: grid;
+  gap: var(--s1);
+}
+.trip-via {
+  color: var(--ink-2);
+}
+.trip-caution {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s2);
+  color: var(--ink);
+}
+.trip-caution .icon {
+  flex: none;
+  color: var(--blocked);
+}
 .trip-option[aria-pressed='true'] {
   box-shadow: inset var(--s1) 0 var(--tayum);
   background: var(--tayum-soft);

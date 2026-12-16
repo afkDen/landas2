@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { bannedHits, bannedRules } from '../../src/i18n/plain-language';
 
 const banned = bannedRules(JSON.parse(readFileSync('src/i18n/banned-terms.json', 'utf8')));
-async function proof(page: Page, info: TestInfo, name: string) {
+async function proof(page: Page, info: TestInfo, name: string, folder = 'plan') {
   await page.evaluate(() => document.fonts.ready.then(() => true));
   // Required map attribution and measurements have their own scopes.
   const copy = (await page.locator('main').innerText())
@@ -13,7 +13,7 @@ async function proof(page: Page, info: TestInfo, name: string) {
   expect(bannedHits(copy, ['walker'], banned)).toEqual([]);
   expect(await page.locator('.btn-primary:visible').count()).toBeLessThanOrEqual(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-  await page.screenshot({ path: 'docs/evidence/plan/' + name + '-' + info.project.name + '.png', fullPage: true });
+  await page.screenshot({ path: `docs/evidence/${folder}/${name}-${info.project.name}.png`, fullPage: true });
   const results = await new AxeBuilder({ page }).analyze();
   expect(results.violations.map((v) => [v.id, v.nodes.map((n) => n.target)])).toEqual([]);
 }
@@ -128,3 +128,60 @@ test('@plan Cebu wheelchair walk shows stairs and the nearest reachable point', 
     .click();
   await expect(page.getByText('This way is blocked for you.')).toBeVisible();
 });
+
+/** A fixed theme, so the evidence does not depend on the time of day (Automatic follows night mode). */
+async function theme(page: Page, scheme: 'light' | 'dark') {
+  await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
+  await page.addInitScript((t) => localStorage.setItem('landas.display.v1', JSON.stringify({ theme: t })), scheme);
+}
+
+/** Search a field and pick the option whose text includes `area` (the sub-line that tells same-named places apart). */
+async function choose(page: Page, side: 'From' | 'To', place: string, area: string) {
+  const group = page.getByRole('group', { name: side, exact: true });
+  await group.getByRole('combobox').fill(place);
+  await group.getByRole('option').filter({ hasText: place }).filter({ hasText: area }).first().click();
+}
+
+for (const scheme of ['light', 'dark'] as const) {
+  for (const profile of ['standard', 'wheelchair'] as const) {
+    test(`@plan Ali Mall, ${profile}, ${scheme}: names the missing connection, then the nearest street and how far`, async ({ page }, info) => {
+      test.setTimeout(60000);
+      await theme(page, scheme);
+      await page.goto('/plan?profile=' + profile);
+      await choose(page, 'From', 'Araneta Coliseum Plaza', 'Cubao');
+      await choose(page, 'To', 'Ali Mall', 'Mangga');
+      const alert = page.locator('main [role=alert]');
+      await expect(alert).toBeVisible({ timeout: 20000 });
+      // The map gap leads. The walker's limits are not blamed for it, even for Standard.
+      await expect(alert).toHaveText(/^Our map has no connected walking path between these places yet\./);
+      await expect(alert).not.toContainText('fits your limits');
+      await expect(alert).toContainText(/The closest you can get is Times Square Avenue\. That is \d+\sm from Ali Mall\./);
+      await expect(page.getByRole('button', { name: 'Plan a walk to Times Square Avenue' })).toBeVisible();
+      await expect(page.locator('.trip-pin [data-ready]')).toBeVisible({ timeout: 15000 });
+      await proof(page, info, `ali-mall-${profile}-${scheme}`, 'planner');
+    });
+  }
+
+  test(`@plan Baywalk, blind and low vision, ${scheme}: like-looking choices say how they differ and agree with Why`, async ({ page }, info) => {
+    test.setTimeout(60000);
+    await theme(page, scheme);
+    await page.goto('/plan?profile=blind_low_vision');
+    await choose(page, 'From', 'Malate Church', 'Malate');
+    await choose(page, 'To', 'Manila Baywalk', 'Malate');
+    const cards = page.locator('.trip-option[aria-pressed]');
+    await expect(cards.first()).toBeVisible({ timeout: 20000 });
+    const faces = await cards.evaluateAll((els) => els.map((el) => el.querySelector('.trip-card')?.textContent ?? ''));
+    expect(new Set(faces).size).toBe(faces.length);
+    const minutes = await cards.locator('.trip-measures strong').allInnerTexts();
+    // The crossing with no traffic light is on the card, in the same words as "Why this route?".
+    const caution = cards.first().locator('.trip-caution', { hasText: 'no traffic light recorded' });
+    await expect(caution).toBeVisible();
+    const why = page.locator('.trip-why[data-disclosure=why]');
+    await why.getByText('Why this route?').click();
+    await expect(why).toContainText((await caution.innerText()).trim());
+    // Cards that show the same minutes never say one takes longer.
+    if (new Set(minutes).size === 1) await expect(why).not.toContainText('longer than the fastest way');
+    await expect(page.locator('.trip-map')).toHaveAttribute('data-ready', '', { timeout: 15000 });
+    await proof(page, info, `baywalk-blind-${scheme}`, 'planner');
+  });
+}

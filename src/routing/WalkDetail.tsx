@@ -34,12 +34,13 @@ export function WalkDetail({
   from,
   to,
   inspect,
-}: Required<Places> & { route: Route; inspect?: (at: LngLat) => void }) {
+  onCard = [],
+}: Required<Places> & { route: Route; inspect?: (at: LngLat) => void; onCard?: CheckId[] }) {
   const band = checkedBand(route);
   const cautions = new Set<string>();
   for (const part of [...route.steps, ...route.points]) {
     for (const issue of part.issues) {
-      if (issue.caution) cautions.add(warnings[issue.check]?.() ?? m.atlas_trip_warning());
+      if (issue.caution && !onCard.includes(issue.check)) cautions.add(warnings[issue.check]?.() ?? m.atlas_trip_warning());
     }
   }
   const checked = { well: m.atlas_trip_checked, partly: m.app_icon_checked_partly_aria, not: m.map_legend_unknown };
