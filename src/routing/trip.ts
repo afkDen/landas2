@@ -16,10 +16,16 @@ export function reasonText(reason: Reason) {
   return message(reason.key, reason.params);
 }
 
+/** Shared 6..40 cell count used by both the checked summary band and the scrubbable habi strip. */
+export function routeStripCellCount(distanceM: number): number {
+  if (!Number.isFinite(distanceM) || distanceM <= 0) return 0;
+  return Math.min(40, Math.max(6, Math.ceil(distanceM / (distanceM > 2000 ? 100 : 50))));
+}
+
 export function checkedBand(route: Route) {
   const length = route.steps.reduce((sum, step) => sum + step.lengthM, 0);
-  if (!length) return [];
-  const count = Math.min(40, Math.max(6, Math.ceil(length / (length > 2000 ? 100 : 50))));
+  const count = routeStripCellCount(length);
+  if (!count) return [];
   const cells = Array<boolean>(count).fill(true);
   const unknownPoints = new Set(
     route.points.filter((p) => p.issues.some((i) => i.state === 'unknown' && !i.quiet)).map((p) => p.index),

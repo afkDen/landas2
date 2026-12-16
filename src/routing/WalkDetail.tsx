@@ -1,15 +1,16 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useDisplay } from '../app/display';
-import { resolveArchives } from '../map/archives';
-import { dataBaseUrl } from '../map/data-url';
 import { m } from '../i18n';
 import { formatDistance, formatWalkTime } from '../i18n/format';
+import { resolveArchives } from '../map/archives';
+import { dataBaseUrl } from '../map/data-url';
 import { RouteSketch } from '../places/WalkHere';
 import '../places/places.css';
-import { Turtle } from '../ui/Turtle';
 import { Icon } from '../ui/Icon';
+import { Turtle } from '../ui/Turtle';
+import { buildHabiStrip, type HabiCell } from './habi';
 import { checkedBand, reasonText, type Places } from './trip';
-import type { CheckId, Route, LngLat } from './types';
+import type { CheckId, LngLat, Route, SegmentRef } from './types';
 import './trip.css';
 
 export function Measures({ route }: { route: Route }) {
@@ -29,13 +30,184 @@ const warnings: Partial<Record<CheckId, () => string>> = {
   road: m.map_street_why_road_caution,
 };
 
+function habiHazard(cell: HabiCell): 'steps' | 'steep' | 'rough' | null {
+  if (cell.steepness === 'steps') return 'steps';
+  if (cell.steepness === 'steep') return 'steep';
+  if (cell.surface === 'rough') return 'rough';
+  return null;
+}
+
+function habiDetail(cell: HabiCell): string {
+  const parts: string[] = [];
+  if (cell.steepness === 'steps') parts.push(m.planner_habi_steps());
+  else if (cell.steepness === 'steep') parts.push(m.planner_habi_steep());
+  if (cell.surface === 'rough') parts.push(m.planner_habi_rough());
+  if (parts.length > 0) return parts.join(' ');
+  if (cell.steepness === 'flat' && cell.surface === 'smooth') return m.planner_habi_flat();
+  if (cell.steepness === 'flat') return `${m.map_street_why_incline_ok()} ${m.map_street_why_surface_unknown()}`;
+  if (cell.surface === 'smooth') return `${m.map_street_why_surface_ok()} ${m.map_street_why_incline_unknown()}`;
+  return m.planner_habi_unknown();
+}
+
+export function HabiStrip({
+  route,
+  onFocusCell,
+  onInspectCell,
+}: {
+  route: Route;
+  onFocusCell?: (at: LngLat | null) => void;
+  onInspectCell?: (target: { at: LngLat; segment: SegmentRef }) => void;
+}) {
+  const cells = useMemo(() => buildHabiStrip(route), [route]);
+  const [activeIdx, setActiveIdx] = useState(0);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const dragging = useRef(false);
+  const hintId = useId();
+  const labelId = useId();
+
+  if (cells.length === 0) return null;
+
+  const safeIdx = Math.min(activeIdx, cells.length - 1);
+  const activeCell = cells[safeIdx]!;
+  const where = m.planner_habi_where({
+    distance: formatDistance(activeCell.midM),
+    street: activeCell.street || m.atlas_trip_path(),
+  });
+  const readout = `${where} ${habiDetail(activeCell)}`;
+
+  const activate = (next: number) => {
+    const clamped = Math.max(0, Math.min(cells.length - 1, next));
+    setActiveIdx(clamped);
+    const cell = cells[clamped];
+    if (cell) onFocusCell?.(cell.at);
+  };
+
+  const pickFromClientX = (clientX: number) => {
+    const el = trackRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    if (rect.width <= 0) return;
+    const ratio = Math.max(0, Math.min(0.999999, (clientX - rect.left) / rect.width));
+    activate(Math.floor(ratio * cells.length));
+  };
+
+  const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    switch (event.key) {
+      case 'ArrowRight':
+      case 'ArrowUp':
+        event.preventDefault();
+        activate(safeIdx + 1);
+        return;
+      case 'ArrowLeft':
+      case 'ArrowDown':
+        event.preventDefault();
+        activate(safeIdx - 1);
+        return;
+      case 'Home':
+        event.preventDefault();
+        activate(0);
+        return;
+      case 'End':
+        event.preventDefault();
+        activate(cells.length - 1);
+        return;
+      case 'PageUp':
+        event.preventDefault();
+        activate(safeIdx + Math.max(1, Math.round(cells.length / 5)));
+        return;
+      case 'PageDown':
+        event.preventDefault();
+        activate(safeIdx - Math.max(1, Math.round(cells.length / 5)));
+        return;
+    }
+  };
+
+  return (
+    <div className="habi" role="group" aria-labelledby={labelId}>
+      <div className="habi-head">
+        <span id={labelId} className="habi-label">
+          {m.planner_habi_label()}
+        </span>
+        <span id={hintId} className="habi-hint">
+          {m.planner_habi_hint()}
+        </span>
+      </div>
+      <div
+        ref={trackRef}
+        className="habi-track"
+        role="slider"
+        tabIndex={0}
+        aria-labelledby={labelId}
+        aria-describedby={hintId}
+        aria-valuemin={0}
+        aria-valuemax={cells.length - 1}
+        aria-valuenow={safeIdx}
+        aria-valuetext={readout}
+        onPointerDown={(event) => {
+          if (!event.isPrimary || event.button > 0) return;
+          event.currentTarget.setPointerCapture(event.pointerId);
+          dragging.current = true;
+          pickFromClientX(event.clientX);
+        }}
+        onPointerMove={(event) => {
+          if (!dragging.current) return;
+          pickFromClientX(event.clientX);
+        }}
+        onPointerUp={() => {
+          dragging.current = false;
+        }}
+        onPointerCancel={() => {
+          dragging.current = false;
+        }}
+        onKeyDown={onKeyDown}
+      >
+        {cells.map((cell, i) => {
+          const hazard = habiHazard(cell);
+          return (
+            <span
+              key={cell.index}
+              className="habi-cell"
+              data-known={cell.known ? 'true' : 'false'}
+              data-hazard={hazard ?? undefined}
+              data-active={i === safeIdx ? 'true' : undefined}
+            />
+          );
+        })}
+      </div>
+      <div className="habi-foot">
+        <p className="habi-readout" aria-live="off">
+          {readout}
+        </p>
+        {onInspectCell && (
+          <button
+            type="button"
+            className="btn btn-quiet habi-inspect"
+            onClick={() => {
+              onFocusCell?.(activeCell.at);
+              onInspectCell({ at: activeCell.at, segment: activeCell.segment });
+            }}
+          >
+            {m.planner_habi_inspect()}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export function WalkDetail({
   route,
   from,
   to,
   inspect,
   onCard = [],
-}: Required<Places> & { route: Route; inspect?: (at: LngLat) => void; onCard?: CheckId[] }) {
+  hideMap = false,
+}: Required<Places> & {
+  route: Route;
+  inspect?: (at: LngLat) => void;
+  onCard?: CheckId[];
+  hideMap?: boolean;
+}) {
   const band = checkedBand(route);
   const cautions = new Set<string>();
   for (const part of [...route.steps, ...route.points]) {
@@ -46,11 +218,13 @@ export function WalkDetail({
   const checked = { well: m.atlas_trip_checked, partly: m.app_icon_checked_partly_aria, not: m.map_legend_unknown };
   return (
     <>
-      <RouteInset
-        inspect={inspect}
-        geometry={route.geometry}
-        label={m.atlas_trip_sketch({ start: from.name, end: to.name })}
-      />
+      {!hideMap && (
+        <RouteInset
+          inspect={inspect}
+          geometry={route.geometry}
+          label={m.atlas_trip_sketch({ start: from.name, end: to.name })}
+        />
+      )}
       {(from.approx || to.approx) && <p>{m.atlas_trip_approx()}</p>}
       {cautions.size > 0 && (
         <div className="trip-warning">
@@ -117,7 +291,7 @@ function RouteInset({
   }, [geometry, resolved, highContrast, inspect]);
   return (
     <div>
-      {inspect&&<p className="trip-map-help">{m.planner_inspect()}</p>}
+      {inspect && <p className="trip-map-help">{m.planner_inspect()}</p>}
       <div className="trip-inset" role="img" aria-label={label}>
         <RouteSketch geometry={geometry} label={label} />
         <div ref={host} aria-hidden="true" className="trip-map" data-interactive={!!inspect} />

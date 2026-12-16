@@ -69,7 +69,7 @@ export function Street({
               {Number.isFinite(date.getTime()) && <p>{m.place_more_checked_body({ date: formatLongDate(date) })}</p>}
               <p>{m.planner_reports()}</p>
               {!ex.excluded && (
-                <button className="btn btn-secondary" onClick={() => avoid(ex.segment)}>
+                <button type="button" className="btn btn-secondary" onClick={() => avoid(ex.segment)}>
                   {m.planner_avoid()}
                 </button>
               )}
@@ -84,6 +84,7 @@ export function Street({
             {route.steps.map((s, i) => (
               <li key={i}>
                 <button
+                  type="button"
                   className="trip-option"
                   onClick={() => {
                     const [lon, lat] = route.geometry[s.startIndex]!;

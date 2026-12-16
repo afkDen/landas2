@@ -1395,5 +1395,154 @@
   },
   "place_entrance_unknown": {
     "note": "Entrance status on a named place page when step-free access is not known yet."
+  },
+  "planner_sheet_expand": {
+    "note": "Button label to expand the bottom planner sheet on phones."
+  },
+  "planner_sheet_shrink": {
+    "note": "Button label to lower the bottom planner sheet and show more of the map on phones."
+  },
+  "planner_habi_label": {
+    "note": "Accessible label for the route slope and surface bar."
+  },
+  "planner_habi_hint": {
+    "note": "Short helper hint under the route slope and surface bar."
+  },
+  "planner_habi_where": {
+    "note": "Position part of the readout for the active step along the route bar. distance = meters along the walk, street = street name.",
+    "sample": {
+      "distance": "200 m",
+      "street": "Taft Avenue"
+    }
+  },
+  "planner_habi_flat": {
+    "note": "Plain readout when slope and ground are smooth and level."
+  },
+  "planner_habi_steep": {
+    "note": "Plain readout when the active segment has a steep slope."
+  },
+  "planner_habi_rough": {
+    "note": "Plain readout when the active segment has rough ground."
+  },
+  "planner_habi_steps": {
+    "note": "Plain readout when the active segment has stairs or steps."
+  },
+  "planner_habi_unknown": {
+    "note": "Plain readout when slope or surface has not been checked yet."
+  },
+  "planner_habi_inspect": {
+    "note": "Button under the route bar to inspect the highlighted street segment."
+  },
+  "planner_map_route_aria": {
+    "note": "Accessible label for the interactive route map on the planner screen."
+  },
+  "planner_map_idle_hint": {
+    "note": "Short note on the planner map before two places are chosen."
+  },
+  "map_twin_button": {
+    "note": "Map side button that opens the nearby places and spoken area summary panel."
+  },
+  "map_twin_title": {
+    "note": "Heading of the non-visual map text panel."
+  },
+  "map_twin_describe_button": {
+    "note": "Button that describes the current map area and stop count."
+  },
+  "map_twin_nearby_title": {
+    "note": "Subheading for the list of nearby stops in the text map view."
+  },
+  "map_twin_nearby_empty": {
+    "note": "Shown when no stops are mapped near the current center."
+  },
+  "map_twin_where": {
+    "note": "Distance and compass direction from the map center to a nearby stop. distance = formatted distance, direction = compass direction.",
+    "sample": {
+      "distance": "80 m",
+      "direction": "north"
+    }
+  },
+  "map_twin_area_known": {
+    "note": "Plain summary of the current city area. area = city name, checked = coverage text, stops = nearby stops sentence.",
+    "sample": {
+      "area": "Manila",
+      "checked": "Partly checked.",
+      "stops": "5 stops nearby."
+    }
+  },
+  "map_twin_area_overview": {
+    "note": "Summary read when zoomed out to the whole Philippines."
+  },
+  "map_twin_stops_count": {
+    "note": "Nearby stop count sentence used inside area summaries.",
+    "sample": {
+      "count": 5
+    }
+  },
+  "map_twin_no_stops": {
+    "note": "Short sentence when no stops are mapped nearby."
+  },
+  "map_twin_around_button": {
+    "note": "Toggle button that speaks nearby stops as the walker moves."
+  },
+  "map_twin_around_on": {
+    "note": "Announcement when Around me mode turns on."
+  },
+  "map_twin_around_off": {
+    "note": "Announcement when Around me mode turns off."
+  },
+  "map_twin_around_fallback": {
+    "note": "Announcement when location permission is off so stops come from the map center."
+  },
+  "map_twin_around_callout": {
+    "note": "Short spoken or live status callout when approaching a nearby stop.",
+    "spoken": true,
+    "sample": {
+      "name": "Plaza Miranda",
+      "distance": "60 m",
+      "direction": "east"
+    }
+  },
+  "map_twin_moved": {
+    "note": "Polite live announcement after panning the map with arrow keys.",
+    "sample": {
+      "direction": "north",
+      "summary": "Manila. Partly checked."
+    }
+  },
+  "map_twin_zoom_street": {
+    "note": "Polite live announcement when zooming in to street view."
+  },
+  "map_twin_zoom_city": {
+    "note": "Polite live announcement when zoomed to city view."
+  },
+  "map_twin_zoom_country": {
+    "note": "Polite live announcement when zoomed out to country view."
+  },
+  "map_dir_north": {
+    "note": "Compass direction north."
+  },
+  "map_dir_northeast": {
+    "note": "Compass direction north-east."
+  },
+  "map_dir_east": {
+    "note": "Compass direction east."
+  },
+  "map_dir_southeast": {
+    "note": "Compass direction south-east."
+  },
+  "map_dir_south": {
+    "note": "Compass direction south."
+  },
+  "map_dir_southwest": {
+    "note": "Compass direction south-west."
+  },
+  "map_dir_west": {
+    "note": "Compass direction west."
+  },
+  "map_dir_northwest": {
+    "note": "Compass direction north-west."
+  },
+  "map_twin_keyboard_hint": {
+    "note": "Screen-reader hint attached to the map explaining arrow and zoom keys."
   }
 }
