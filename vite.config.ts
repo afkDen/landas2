@@ -41,6 +41,7 @@ export default defineConfig({
       filename: 'sw.ts',
       registerType: 'prompt',
       injectRegister: false,
+      includeManifestIcons: false,
       manifest: {
         name: 'LANDAS',
         short_name: 'LANDAS',
@@ -59,7 +60,7 @@ export default defineConfig({
           { src: '/icons/icon-monochrome-512.png', sizes: '512x512', type: 'image/png', purpose: 'monochrome' },
         ],
       },
-      injectManifest: { globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest,woff2,mp3}'], globIgnores: ['icons/**'] },
+      injectManifest: { globPatterns: ['**/*.{js,mjs,css,html,svg,png,ico,webmanifest,woff2,mp3}'], globIgnores: ['icons/icon-*.png'] },
       devOptions: { enabled: false },
     }),
   ],

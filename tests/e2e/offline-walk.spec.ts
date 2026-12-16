@@ -12,7 +12,7 @@ import { mkdirSync } from 'node:fs';
  * What a browser cannot prove (GPS hardware, screen off, real audio, vibration) is listed in
  * docs/evidence/offline-walk/README.md.
  */
-const evidence = 'docs/evidence/offline-walk';
+const evidence = 'docs/evidence/m4-offline';
 mkdirSync(evidence, { recursive: true });
 
 type Point = [number, number];
@@ -201,9 +201,16 @@ test.describe('@offline-walk signal lost during walking directions', () => {
       const quarter = along.findIndex((x) => x >= length * 0.25);
       await walk(context, page, planned, 1, quarter);
       await expect(page.getByText(/to go$/)).toBeVisible();
+      const criticalRe = /assets\/maplibre-gl-worker-.*\.mjs|\/icons\/mark\.svg|places\/stops\.json|\/data\//;
       const failedData: string[] = [];
+      const badResponses: string[] = [];
       page.on('requestfailed', (r) => {
-        if (/\/data\//.test(r.url())) failedData.push(r.url());
+        if (/\/data\/latest\.json$/.test(r.url())) return;
+        if (criticalRe.test(r.url())) failedData.push(`${r.url()} (${r.failure()?.errorText ?? 'failed'})`);
+      });
+      page.on('response', (r) => {
+        if (/\/data\/latest\.json$/.test(r.url()) && r.status() === 404) return;
+        if (criticalRe.test(r.url()) && !r.ok()) badResponses.push(`${r.status()} ${r.url()}`);
       });
       await context.setOffline(true);
       expect(await page.evaluate(() => navigator.onLine)).toBe(false);
@@ -255,8 +262,174 @@ test.describe('@offline-walk signal lost during walking directions', () => {
 
       // The network stayed off the whole time: every file came from the phone.
       expect(await page.evaluate(() => navigator.onLine)).toBe(false);
-      expect(failedData, 'no map, graph or search file was missing').toEqual([]);
+      expect(failedData, 'no map, graph, search, stops, brand mark or maplibre worker file failed').toEqual([]);
+      expect(badResponses, 'no critical offline request returned an error status').toEqual([]);
       await context.setOffline(false);
     });
   }
+
+  test('@offline-walk pateros: full reload across /, /offline, /plan, /go and low-data mode work offline', async ({
+    page,
+    context,
+  }, info) => {
+    const project = info.project.name;
+    const pateros = CASES[0]!;
+    await context.grantPermissions(['geolocation']);
+    await at(context, [pateros.start.longitude, pateros.start.latitude]);
+
+    await openControlled(page, '/offline');
+    await download(page, pateros);
+
+    // Warm map sprite/glyph runtime cache on the home view, then cut the network for every reload and route check.
+    await page.goto('/#16/14.5455/121.0703');
+    await expect(page.locator('[data-testid=map][data-idle=true]')).toBeVisible({ timeout: 30_000 });
+
+    const criticalRe = /assets\/maplibre-gl-worker-.*\.mjs|\/icons\/mark\.svg|places\/stops\.json|\/data\//;
+    const failedCritical: string[] = [];
+    const badCritical: string[] = [];
+    const seen = { worker: false, mark: false, stops: false };
+    page.on('requestfailed', (r) => {
+      if (/\/data\/latest\.json$/.test(r.url())) return;
+      if (criticalRe.test(r.url())) failedCritical.push(`${r.url()} (${r.failure()?.errorText ?? 'failed'})`);
+    });
+    page.on('response', (r) => {
+      const url = r.url();
+      if (/\/data\/latest\.json$/.test(url) && r.status() === 404) return;
+      if (criticalRe.test(url)) {
+        if (!r.ok()) badCritical.push(`${r.status()} ${url}`);
+        if (/assets\/maplibre-gl-worker-.*\.mjs/.test(url)) seen.worker = true;
+        if (/\/icons\/mark\.svg/.test(url)) seen.mark = true;
+        if (/places\/stops\.json/.test(url)) seen.stops = true;
+      }
+    });
+
+    const expectBrandMark = async () => {
+      const mark = page.locator('img[src="/icons/mark.svg"]');
+      await expect(mark).toBeVisible();
+      await expect.poll(() => mark.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBe(true);
+    };
+
+    await context.setOffline(true);
+    expect(await page.evaluate(() => navigator.onLine)).toBe(false);
+
+    // 1. Full reload of /: maplibre worker, places/stops.json, and /icons/mark.svg all work offline.
+    await page.reload();
+    await expect(page.locator('[data-testid=map][data-idle=true]')).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText('The map did not load')).toHaveCount(0);
+    await expect
+      .poll(
+        () => page.locator('[data-testid=map]').evaluate((el) => Number((el as HTMLElement).dataset.placesStops ?? '0')),
+        { timeout: 15_000 },
+      )
+      .toBeGreaterThan(0);
+    await expectBrandMark();
+    await shot(page, '05-reload-home-no-signal', pateros, project);
+
+    // 2. Full reload of /offline: downloaded area and brand mark stay available offline.
+    await page.goto('/offline');
+    await page.reload();
+    await expect(page.getByRole('heading', { level: 1, name: 'Downloaded areas' })).toBeVisible();
+    await expect(page.getByText('No signal. Your downloaded areas still work.')).toBeVisible();
+    await expect(page.getByRole('listitem').filter({ hasText: 'Pateros' })).toBeVisible();
+    await expectBrandMark();
+
+    // 3. Full reload of /plan: plan a walk offline, verify the route inset map renders, then move to /go and reroute.
+    await page.goto('/plan?profile=standard');
+    await page.reload();
+    await expectBrandMark();
+    const to = page.getByRole('group', { name: 'To', exact: true });
+    await to.getByRole('combobox').fill(pateros.destination);
+    await to.getByRole('option', { name: pateros.destination }).first().click();
+    await page.getByText('Use my location').click();
+    await expect(page.getByRole('link', { name: 'View walk' })).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator('.trip-map[data-ready]')).toBeVisible({ timeout: 30_000 });
+    await page.getByRole('link', { name: 'View walk' }).click();
+
+    // 4. On /go: verify route inset + brand mark, start directions, and reroute off-route while offline.
+    await expect(page.getByText('Start directions')).toBeVisible();
+    await expectBrandMark();
+    await page.getByText('Start directions').click();
+    const planned = await page.evaluate(() => window.trail);
+    expect(planned.length).toBeGreaterThan(5);
+    await at(context, planned[0]!);
+    await expect(page.getByText(/to go$/)).toBeVisible({ timeout: 15_000 });
+    const along = cumulative(planned);
+    const half = along.findIndex((x) => x >= along.at(-1)! * 0.5);
+    await walk(context, page, planned, 1, half);
+    const routesBefore = await page.evaluate(() => window.routes);
+    const off = beside(planned, along[half]!, 50);
+    let jitter = 0;
+    await expect
+      .poll(
+        async () => {
+          jitter = (jitter + 1) % 4;
+          await at(context, [off.point[0] + jitter * 0.000002, off.point[1]]);
+          return page.evaluate((n) => window.routes > n, routesBefore);
+        },
+        { timeout: 40_000, intervals: [1000] },
+      )
+      .toBe(true);
+    expect(await page.evaluate(() => window.sawNewWay)).toBe(true);
+
+    // 5. Full reload of /go offline renders the walk screen cleanly with brand mark.
+    await page.goto('/go');
+    await page.reload();
+    await expect(page.getByRole('heading', { level: 1, name: 'Walk' })).toBeVisible();
+    await expectBrandMark();
+
+    // 6. Low-data mode ([data-low-data]) persists across offline reloads and keeps planning/rerouting working.
+    await page.goto('/offline');
+    const lowDataSwitch = page.getByRole('switch', { name: 'Low-data mode' });
+    await lowDataSwitch.click();
+    await expect(lowDataSwitch).toHaveAttribute('aria-checked', 'true');
+    await expect(page.locator('html')).toHaveAttribute('data-low-data', '');
+    await page.reload();
+    await expect(page.locator('html')).toHaveAttribute('data-low-data', '');
+    await expect(page.getByRole('switch', { name: 'Low-data mode' })).toHaveAttribute('aria-checked', 'true');
+
+    await page.goto('/');
+    await page.reload();
+    await expect(page.locator('html')).toHaveAttribute('data-low-data', '');
+    await expect(page.getByTestId('map-preview')).toBeVisible();
+    await expect(page.getByText('Low-data mode: text first, fewer pictures.')).toBeVisible();
+    await expectBrandMark();
+    await shot(page, '06-low-data-offline', pateros, project);
+
+    await page.locator('a[href="/plan"]:visible').first().click();
+    await expect(page).toHaveURL(/\/plan$/);
+    await expect(page.locator('html')).toHaveAttribute('data-low-data', '');
+    const toLowData = page.getByRole('group', { name: 'To', exact: true });
+    await toLowData.getByRole('combobox').fill(pateros.destination);
+    await toLowData.getByRole('option', { name: pateros.destination }).first().click();
+    await page.getByText('Use my location').click();
+    await page.getByRole('link', { name: 'View walk' }).click({ timeout: 30_000 });
+    await page.getByText('Start directions').click();
+    const lowDataTrail = await page.evaluate(() => window.trail);
+    expect(lowDataTrail.length).toBeGreaterThan(5);
+    await at(context, lowDataTrail[0]!);
+    await expect(page.getByText(/to go$/)).toBeVisible({ timeout: 15_000 });
+    const lowAlong = cumulative(lowDataTrail);
+    const lowHalf = Math.max(1, lowAlong.findIndex((x) => x >= lowAlong.at(-1)! * 0.5));
+    await walk(context, page, lowDataTrail, 1, lowHalf);
+    const lowRoutesBefore = await page.evaluate(() => window.routes);
+    const lowOff = beside(lowDataTrail, lowAlong[lowHalf]!, 50);
+    let lowJitter = 0;
+    await expect
+      .poll(
+        async () => {
+          lowJitter = (lowJitter + 1) % 4;
+          await at(context, [lowOff.point[0] + lowJitter * 0.000002, lowOff.point[1]]);
+          return page.evaluate((n) => window.routes > n, lowRoutesBefore);
+        },
+        { timeout: 40_000, intervals: [1000] },
+      )
+      .toBe(true);
+    expect(await page.evaluate(() => window.sawNewWay)).toBe(true);
+
+    expect(await page.evaluate(() => navigator.onLine)).toBe(false);
+    expect(seen).toEqual({ worker: true, mark: true, stops: true });
+    expect(failedCritical, 'no critical offline request failed').toEqual([]);
+    expect(badCritical, 'no critical offline request returned an error status').toEqual([]);
+    await context.setOffline(false);
+  });
 });

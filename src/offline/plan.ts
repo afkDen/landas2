@@ -7,6 +7,7 @@
  *   search   the national gazetteer and every search shard that meets the area (when search data is published)
  *   checks   coverage.json and coverage-areas.json (city outlines), so the map can still name the city and say how
  *            well its streets are checked
+ *   places   places/stops.json, so rest stops and transit stops draw and open offline
  *
  * Only plain GET requests with a single Range header are made (the published host answers OPTIONS with 405, so no
  * custom headers). Graph tiles and search shards are fetched whole, never by range.
@@ -165,6 +166,19 @@ export async function planArea(choice: AreaChoice, opts: PlanAreaOptions = {}): 
   for (const url of [source.archives.coverage, outlinesUrl(source.archives.coverage)]) {
     const body = await getWhole(url, fetchFn, signal).catch(() => null);
     if (body && body[0] === 0x7b /* { */) files.push({ path: rel(url), url, bytes: body.byteLength, body });
+  }
+
+  // National rest stops and transit stops so place layers and detail screens keep working offline.
+  const stopsBody = await getWhole(folderUrl('places/stops.json'), fetchFn, signal).catch(() => null);
+  if (stopsBody) {
+    try {
+      const parsed = await decodeJson<unknown>(stopsBody);
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        add('places/stops.json', stopsBody.byteLength, stopsBody);
+      }
+    } catch {
+      /* not valid JSON (HTML fallback or truncated transfer): skip cleanly */
+    }
   }
 
   const archives = (await Promise.all(layers)).filter((a): a is PlannedArchive => !!a && a.bytes > 0);
