@@ -73,6 +73,7 @@ def read_graph(path: str, with_boundaries: bool = True, log=print, terrain: Terr
     t0 = time.time()
     # ---- pass A
     node_attr: dict[int, int] = {}
+    entrance_ids: set[int] = set()
     refs = array("q")
     ends = array("q")
     ways = 0
@@ -81,9 +82,12 @@ def read_graph(path: str, with_boundaries: bool = True, log=print, terrain: Terr
         .with_filter(osmium.filter.KeyFilter("highway").enable_for(osmium.osm.WAY))
     for o in fp:
         if o.is_node():
-            rec = A.node_attrs(dict(o.tags))
+            tags_dict = dict(o.tags)
+            rec = A.node_attrs(tags_dict)
             if rec is not None:
                 node_attr[o.id] = g.attrs(rec)
+                if A.is_entrance_tags(tags_dict) or tags_dict.get("highway") == "elevator":
+                    entrance_ids.add(o.id)
         elif A.edge_kind(dict(o.tags)) is not None:
             r = [n.ref for n in o.nodes]
             if len(r) < 2:
@@ -106,6 +110,7 @@ def read_graph(path: str, with_boundaries: bool = True, log=print, terrain: Terr
         tagged[nid] = aid
         g.tagged_ids.append(nid)
         g.tagged_attr.append(aid)
+    entrance_ids &= set(tagged)
     del node_attr, t_ids
     log(f"pass A {time.time() - t0:.0f}s: walkable ways {ways:,}, vertices {len(vertices):,}, "
         f"tagged nodes on ways {len(tagged):,}")
@@ -120,21 +125,36 @@ def read_graph(path: str, with_boundaries: bool = True, log=print, terrain: Terr
     sx_ext, sy_ext = c["sx"].extend, c["sy"].extend
     skipped = 0
     wkb = osmium.geom.WKBFactory()
+    from .coverage import boundary_record
+    from .venues import VENUE_AREA_KEYS, apply_venues, venue_record
+    area_keys = list(VENUE_AREA_KEYS)
+    if with_boundaries:
+        area_keys.append("boundary")
     fp = osmium.FileProcessor(path).with_locations() \
         .with_filter(osmium.filter.EntityFilter(osmium.osm.WAY | osmium.osm.AREA)) \
-        .with_filter(osmium.filter.KeyFilter("highway").enable_for(osmium.osm.WAY))
-    if with_boundaries:
-        fp = fp.with_areas(osmium.filter.TagFilter(("boundary", "administrative")))
-    from .coverage import boundary_record
+        .with_filter(osmium.filter.KeyFilter("highway").enable_for(osmium.osm.WAY)) \
+        .with_areas(osmium.filter.KeyFilter(*area_keys))
+    venues = []
+    explicit_outdoor_edges: set[int] = set()
+    building_passage_edges: set[int] = set()
+    node_coords: dict[int, tuple[int, int]] = {}
     for o in fp:
         if o.is_area():
+            if with_boundaries:
+                try:
+                    b = boundary_record(o, wkb)
+                except Exception:  # noqa: BLE001 - broken multipolygons are skipped and counted
+                    g.stats["boundaries_failed"] = g.stats.get("boundaries_failed", 0) + 1
+                    b = None
+                if b is not None:
+                    g.boundaries.append(b)
             try:
-                b = boundary_record(o, wkb)
-            except Exception:  # noqa: BLE001 - broken multipolygons are skipped and counted
-                g.stats["boundaries_failed"] = g.stats.get("boundaries_failed", 0) + 1
-                continue
-            if b is not None:
-                g.boundaries.append(b)
+                v = venue_record(o, wkb)
+            except Exception:  # noqa: BLE001 - broken venue polygons are skipped and counted
+                g.stats["venues_failed"] = g.stats.get("venues_failed", 0) + 1
+                v = None
+            if v is not None:
+                venues.append(v)
             continue
         tags = dict(o.tags)
         kind = A.edge_kind(tags)
@@ -152,6 +172,10 @@ def read_graph(path: str, with_boundaries: bool = True, log=print, terrain: Terr
         n = len(dedup)
         if n < 2:
             continue
+        if entrance_ids:
+            for ref, x, y in dedup:
+                if ref in entrance_ids and ref not in node_coords:
+                    node_coords[ref] = (x, y)
         closed = dedup[0][0] == dedup[-1][0]
         mid = n // 2 if closed else -1
         on_way = [g.attrs.items[tagged[p[0]]] for p in dedup if p[0] in tagged] if kind == A.K_CROSSING else ()
@@ -161,6 +185,8 @@ def read_graph(path: str, with_boundaries: bool = True, log=print, terrain: Terr
         name = nfc(tags.get("name"))
         nid = -1 if name is None else g.strings(name)
         wid = o.id
+        is_explicit_outdoor = (tags.get("indoor") or "").strip().lower() == "no"
+        is_building_passage = (tags.get("tunnel") or "").strip().lower() == "building_passage"
         start = 0
         acc = 0.0
         px, py = dedup[0][1], dedup[0][2]
@@ -170,6 +196,7 @@ def read_graph(path: str, with_boundaries: bool = True, log=print, terrain: Terr
             px, py = x, y
             if i == n - 1 or i == mid or ref in vertices:
                 s = dedup[start]
+                edge_idx = len(c["from"])
                 f_from(s[0]); f_fx(s[1]); f_fy(s[2])
                 f_to(ref); f_tx(x); f_ty(y)
                 edge_attr = aid
@@ -185,12 +212,19 @@ def read_graph(path: str, with_boundaries: bool = True, log=print, terrain: Terr
                                 incline=A.INCLINE_YES, provenance=attr.provenance | A.prov(incline=A.INFERRED_LOW)))
                 f_len(int(round(acc * 10))); f_attr(edge_attr); f_name(nid); f_way(wid); f_seq(start)
                 f_count(i - start - 1)
+                if is_explicit_outdoor:
+                    explicit_outdoor_edges.add(edge_idx)
+                if is_building_passage:
+                    building_passage_edges.add(edge_idx)
                 if i - start > 1:
                     inner = dedup[start + 1:i]
                     sx_ext(p[1] for p in inner)
                     sy_ext(p[2] for p in inner)
                 start = i
                 acc = 0.0
+    venue_stats = apply_venues(
+        g, venues, explicit_outdoor_edges, building_passage_edges, entrance_ids, node_coords,
+    )
     for s in g.strings.items:
         if has_combining_marks(s):
             g.stats["names_with_combining_marks"] = g.stats.get("names_with_combining_marks", 0) + 1
@@ -199,7 +233,9 @@ def read_graph(path: str, with_boundaries: bool = True, log=print, terrain: Terr
         log(f"terrain: {g.stats['terrain']}")
     g.stats.update(walkable_ways=ways, ways_missing_locations=skipped, edges=len(c["from"]),
                    shape_points=len(c["sx"]), attr_records=len(g.attrs.items), strings=len(g.strings.items),
-                   boundaries=len(g.boundaries))
+                   boundaries=len(g.boundaries), venues=venue_stats["venues"],
+                   venue_edges_hours=venue_stats["edges_hours"], venue_edges_indoor=venue_stats["edges_indoor"],
+                   venue_nodes_hours=venue_stats["nodes_hours"])
     log(f"pass B {time.time() - t1:.0f}s: edges {len(c['from']):,}, shape points {len(c['sx']):,}, "
         f"attr records {len(g.attrs.items):,}, boundaries {len(g.boundaries):,}")
     return g

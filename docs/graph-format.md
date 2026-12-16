@@ -115,10 +115,13 @@ street, 6 area_outline, 7 steps, 8 corridor, 9 elevator (way), 10 platform, 11 l
 `foot=yes`), 21 cycleway (only with foot allowed), 22 other (bridleway/busway/road with foot allowed). `_link`
 roads take their parent class.
 
-Node kinds: 1 crossing, 2 kerb, 3 elevator, 4 barrier, 5 other (tactile paving only). For node records only kerb,
-kerb_height_mm, width_cm (barrier gaps, `maxwidth:physical`), crossing, crossing_island, tactile, elevator,
-wheelchair, access, barrier, audible_signal and opening_hours are meaningful; a node's attributes apply when a route
-passes through or ends at it.
+Node kinds: 1 crossing, 2 kerb, 3 elevator, 4 barrier, 5 other (tactile paving and entrance nodes without a barrier).
+For node records kerb, kerb_height_mm, width_cm (barrier gaps, entrance widths, `maxwidth:physical`), steps, step_count,
+ramp_wheelchair, handrail, crossing, crossing_island, tactile, elevator, wheelchair, access, barrier, audible_signal
+and opening_hours are preserved; a node's attributes apply when a route passes through or ends at it. Entrance nodes
+(`entrance=*`, `railway=subway_entrance|train_station_entrance`) preserve `wheelchair` (`yes`/`limited`/`no`/unknown,
+never promoting unknown to `yes`), mark `access=no` for `entrance=emergency` or `access=private|no`, and map revolving
+or manual doors to `barrier` records while keeping automatic/open doors unobstructed.
 
 ### nodes
 
@@ -184,6 +187,8 @@ Multipolygon pedestrian areas (relations) and `area:highway` polygons are skippe
 | I4 | a road with a sidewalk but no `sidewalk:*:surface` gets the road's surface class | low | sidewalks usually match the road, often not |
 | I5 | `est_width` → width | low | a mapper's estimate |
 | I6 | Unknown incline on an outdoor, ground-level edge at least 30 m long with absolute GLO-30 endpoint rise over path length above 80‰ → `incline=32766`, provenance slot 0 = 1 | low | May be steep. A surface grid can include buildings and trees. |
+| I7 | Corridor/indoor/pass-through edge, entrance/elevator node, or connected bridge skywalk without explicit `opening_hours` → smallest enclosing (or connected) venue `opening_hours`, provenance slot 11 = 3 | high | Physically inside or attached to a gated venue; when neither the way nor an enclosing venue records hours, `opening_hours` stays unknown (0) while keeping pass-through indicators (`kind=corridor` / `structure=indoor`) so uncertain passages are never assumed 24/7 |
+| I8 | Dedicated pedestrian way inside an enclosed mall, station or retail building footprint (unless `bridge=yes`, `tunnel=*`, or `indoor=no`) → `structure=indoor`, `covered=yes` (provenance slot 8 = 3) | high | Inside a roofed building footprint |
 
 For I6 the sentinel with low provenance means a terrain caution. The same sentinel with zero provenance remains
 an explicit `incline=yes`. Both have unknown magnitude. Never use either to clear a hard limit. A flat or missing

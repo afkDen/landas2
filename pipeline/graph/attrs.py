@@ -431,8 +431,24 @@ def _barrier(value: str | None) -> int:
     return BARRIER["other"]
 
 
+def valid_opening_hours(value: str | None) -> str | None:
+    """Normalize OSM opening_hours and reject non-schedule placeholders like 'yes' or 'unknown'."""
+    v = nfc(value)
+    if v is None:
+        return None
+    low = v.lower()
+    if low in ("yes", "no", "unknown", "fixme", "tbd", "none", "?", "-"):
+        return None
+    if any(ch.isdigit() for ch in v) or any(tok in low for tok in ("off", "closed", "open", "sunrise", "sunset", "dawn", "dusk", "ph", "mo", "tu", "we", "th", "fr", "sa", "su")):
+        return v
+    return None
+
+
 def _access(tags: Mapping[str, str]) -> int:
     foot, access = tags.get("foot"), tags.get("access")
+    entrance = (tags.get("entrance") or "").strip().lower()
+    if entrance == "emergency" and foot not in FOOT_OK and access not in ("yes", "public", "permissive"):
+        return ACCESS["no"]
     if foot in ("no", "private") or (access in ("no", "private") and foot not in FOOT_OK):
         return ACCESS["no"]
     if foot in ("yes", "designated") or access in (None, "yes", "public"):
@@ -519,8 +535,12 @@ def way_attrs(tags: Mapping[str, str], kind: int, nodes_on_way: Iterable[Attr] =
                 p["width"] = INFERRED_LOW
 
     # steps (I1)
-    if kind == K_STEPS:
+    step_cnt = _step_count(tags.get("step_count"))
+    steps_tag = (tags.get("steps") or "").strip().lower()
+    if kind == K_STEPS or steps_tag == "yes" or step_cnt > 0:
         steps = YES
+    elif steps_tag == "no":
+        steps = NO
     else:
         steps = NO
         p["steps"] = INFERRED_MEDIUM
@@ -545,6 +565,11 @@ def way_attrs(tags: Mapping[str, str], kind: int, nodes_on_way: Iterable[Attr] =
     else:
         crossing = CROSSING["none"]
 
+    wheelchair = parse_wheelchair(tags.get("wheelchair"))
+    if wheelchair == UNKNOWN and (tags.get("door") or "").strip().lower() == "revolving":
+        wheelchair = WHEELCHAIR["no"]
+        p["wheelchair"] = INFERRED_HIGH
+
     kh = parse_kerb_height_mm(tags.get("kerb:height"))
     return Attr(
         kind=kind,
@@ -555,7 +580,7 @@ def way_attrs(tags: Mapping[str, str], kind: int, nodes_on_way: Iterable[Attr] =
         width_cm=width or 0,
         kerb_height_mm=KERB_HEIGHT_UNKNOWN if kh is None else kh,
         steps=steps,
-        step_count=_step_count(tags.get("step_count")) if kind == K_STEPS else 0,
+        step_count=step_cnt if (kind == K_STEPS or steps == YES) else 0,
         ramp_wheelchair=_tri(tags.get("ramp:wheelchair")),
         handrail=_handrail(tags),
         crossing=crossing,
@@ -567,12 +592,12 @@ def way_attrs(tags: Mapping[str, str], kind: int, nodes_on_way: Iterable[Attr] =
         sidewalk_left=left,
         sidewalk_right=right,
         elevator=YES if kind == K_ELEVATOR else NO,
-        wheelchair=parse_wheelchair(tags.get("wheelchair")),
+        wheelchair=wheelchair,
         conveying=_conveying(tags.get("conveying")),
         access=_access(tags),
         barrier=BARRIER["none"],
         audible_signal=_tri(tags.get("traffic_signals:sound")),
-        opening_hours=nfc(tags.get("opening_hours")),
+        opening_hours=valid_opening_hours(tags.get("opening_hours")),
         provenance=prov(**p),
     )
 
@@ -581,41 +606,95 @@ ROADS_KINDS_SET = ROAD_KINDS
 
 # Keys that make a node routing-relevant (pass-1 filter; node_attrs decides).
 NODE_KEYS = ("highway", "barrier", "kerb", "kerb:height", "crossing", "crossing:markings", "tactile_paving",
-             "traffic_signals:sound")
+             "traffic_signals:sound", "entrance", "railway")
+
+_AUTO_DOOR_OK = frozenset({"yes", "motion", "button", "floor", "slowdown_button", "continuous"})
+_MANUAL_DOORS = frozenset({"hinged", "swinging", "manual", "yes"})
+
+
+def is_entrance_tags(tags: Mapping[str, str]) -> bool:
+    entrance = (tags.get("entrance") or "").strip().lower()
+    railway = (tags.get("railway") or "").strip().lower()
+    return (entrance not in ("", "no")) or railway in ("subway_entrance", "train_station_entrance")
 
 
 def node_attrs(tags: Mapping[str, str]) -> Attr | None:
-    """Record for a routing-relevant node (crossing, kerb, elevator, barrier, tactile paving), else None."""
+    """Record for a routing-relevant node (crossing, kerb, elevator, barrier, entrance, tactile paving), else None."""
     hw = tags.get("highway")
     barrier = tags.get("barrier")
+    entrance = (tags.get("entrance") or "").strip().lower()
+    door = (tags.get("door") or "").strip().lower()
+    auto_door = (tags.get("automatic_door") or "").strip().lower()
+    is_ent = is_entrance_tags(tags)
     has_kerb = barrier == "kerb" or "kerb" in tags or "kerb:height" in tags
+    manual_door = bool(
+        is_ent and door not in ("", "no", "revolving")
+        and auto_door not in _AUTO_DOOR_OK
+        and (auto_door == "no" or door in _MANUAL_DOORS)
+    )
+    has_width = bool(is_ent and (tags.get("maxwidth:physical") or tags.get("width")))
     if hw == "crossing" or ("crossing" in tags and hw is None and barrier is None):
         kind = N_CROSSING
     elif hw == "elevator":
         kind = N_ELEVATOR
-    elif has_kerb:
+    elif has_kerb and not is_ent and not (barrier and barrier != "kerb"):
         kind = N_KERB
     elif barrier:
         kind = N_BARRIER
-    elif "tactile_paving" in tags:
+    elif is_ent and (door == "revolving" or manual_door or has_width):
+        kind = N_BARRIER
+    elif is_ent or "tactile_paving" in tags:
         kind = N_OTHER
     else:
         return None
+    if barrier:
+        b_val = _barrier(barrier)
+    elif is_ent and door == "revolving":
+        b_val = BARRIER["turnstile"]
+    elif is_ent and (manual_door or has_width):
+        b_val = BARRIER["gate"]
+    else:
+        b_val = BARRIER["none"]
+    p: dict[str, int] = {}
+    step_cnt = _step_count(tags.get("step_count"))
+    steps_tag = (tags.get("steps") or "").strip().lower()
+    if entrance == "staircase" or step_cnt > 0 or steps_tag == "yes":
+        steps = YES
+    elif steps_tag == "no":
+        steps = NO
+    else:
+        steps = UNKNOWN
+    wc = parse_wheelchair(tags.get("wheelchair"))
+    if wc == UNKNOWN and is_ent:
+        # Step-only or revolving-door entrances cannot be traversed by standard wheelchairs unless ramped.
+        if (entrance == "staircase" or step_cnt > 0 or steps_tag == "yes" or door == "revolving") \
+                and (tags.get("ramp:wheelchair") or "").strip().lower() != "yes":
+            wc = WHEELCHAIR["no"]
+            p["wheelchair"] = INFERRED_HIGH
+    if (barrier and barrier != "kerb") or is_ent or kind == N_ELEVATOR or "access" in tags or "foot" in tags:
+        acc = _access(tags)
+    else:
+        acc = ACCESS["yes"]
     kh = parse_kerb_height_mm(tags.get("kerb:height"))
     kerb = parse_kerb(tags.get("kerb"))
-    width = parse_length_cm(tags.get("maxwidth:physical") or tags.get("width")) if kind == N_BARRIER else None
+    width = parse_length_cm(tags.get("maxwidth:physical") or tags.get("width")) if (kind == N_BARRIER or is_ent) else None
     return Attr(
         kind=kind,
         kerb=kerb,
         width_cm=width or 0,
         kerb_height_mm=KERB_HEIGHT_UNKNOWN if kh is None else kh,
+        steps=steps,
+        step_count=step_cnt,
+        ramp_wheelchair=_tri(tags.get("ramp:wheelchair")),
+        handrail=_handrail(tags),
         crossing=parse_crossing(tags) if kind == N_CROSSING else CROSSING["none"],
         crossing_island=_tri(tags.get("crossing:island")),
         tactile=parse_tactile(tags.get("tactile_paving")),
         elevator=YES if kind == N_ELEVATOR else NO,
-        wheelchair=parse_wheelchair(tags.get("wheelchair")),
-        access=_access(tags) if barrier and barrier != "kerb" else ACCESS["yes"],
-        barrier=_barrier(barrier),
+        wheelchair=wc,
+        access=acc,
+        barrier=b_val,
         audible_signal=_tri(tags.get("traffic_signals:sound")),
-        opening_hours=nfc(tags.get("opening_hours")),
+        opening_hours=valid_opening_hours(tags.get("opening_hours")),
+        provenance=prov(**p),
     )
