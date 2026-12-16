@@ -15,8 +15,9 @@ import { assetBaseUrl, dataBaseUrl } from './data-url';
 import { fitStateFor } from './fit';
 import { HomePanel } from './HomePanel';
 import { MapStatus } from './MapStatus';
-import type { MapViewState } from './MapView';
+import type { MapPanZoomEvent, MapViewState } from './MapView';
 import { MapPreview } from './MapPreview';
+import { MapTextTwin } from './a11y/MapTextTwin';
 import { parseMapHash, prefersReducedMotion } from './motion';
 import './map.css';
 
@@ -80,6 +81,8 @@ export function Component() {
   /** City outlines: undefined until loaded, null when they cannot be had (the badge then goes by the smallest box). */
   const [outlines, setOutlines] = useState<CoverageOutlines | null | undefined>(undefined);
   const [layersOpen, setLayersOpen] = useState(false);
+  const [twinOpen, setTwinOpen] = useState(false);
+  const [liveAnnounce, setLiveAnnounce] = useState('');
   const [loadError, setLoadError] = useState(false);
   /** undefined while looking for the map data, null when none can be reached. */
   const [archives, setArchives] = useState<MapArchives | null | undefined>(undefined);
@@ -94,7 +97,10 @@ export function Component() {
   const [locateError, setLocateError] = useState(false);
   const mapRef = useRef<MapLibreMap | null>(null);
   const layersButton = useRef<HTMLButtonElement>(null);
+  const twinButton = useRef<HTMLButtonElement>(null);
   const layersId = useId();
+  const twinId = useId();
+  const hintId = useId();
 
   useEffect(() => {
     const ctrl = new AbortController();
@@ -160,6 +166,13 @@ export function Component() {
     setAttempt((n) => n + 1);
   };
 
+  useEffect(() => {
+    const el = previewRef.current;
+    if (!el) return;
+    if (!mapWanted) el.setAttribute('aria-describedby', hintId);
+    else el.removeAttribute('aria-describedby');
+  }, [hintId, mapWanted]);
+
   // "/" opens search (DESIGN §5, desktop keyboard); Escape closes an open panel.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -170,12 +183,14 @@ export function Component() {
         void navigate('/search');
       } else if (e.key === 'Escape') {
         if (layersOpen) layersButton.current?.focus();
+        if (twinOpen) twinButton.current?.focus();
         setLayersOpen(false);
+        setTwinOpen(false);
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [navigate, layersOpen]);
+  }, [navigate, layersOpen, twinOpen]);
 
   // While the outlines load the badge waits rather than name a neighbouring city for a moment.
   const area: CoverageArea | null =
@@ -239,6 +254,44 @@ export function Component() {
     if (v.zoom >= 10) setModePlace(v.lat, v.lon);
   }, []);
 
+  const zoomTierMessage = (zoom: number) => {
+    if (zoom >= 14) return m.map_twin_zoom_street();
+    if (zoom >= 10) return m.map_twin_zoom_city();
+    return m.map_twin_zoom_country();
+  };
+
+  const onPanZoom = useCallback(
+    (event: MapPanZoomEvent) => {
+      if (event.kind === 'zoom') {
+        setLiveAnnounce(zoomTierMessage(event.zoom));
+        return;
+      }
+      const dirText = {
+        north: m.map_dir_north,
+        south: m.map_dir_south,
+        east: m.map_dir_east,
+        west: m.map_dir_west,
+      }[event.direction]();
+      const map = mapRef.current;
+      const center = map?.getCenter();
+      const zoom = map?.getZoom() ?? view?.zoom ?? startZoom;
+      const nextArea =
+        coverage && center && zoom >= COVERAGE_MIN_ZOOM && !(wantOutlines && outlines === undefined)
+          ? areaAt(coverage, center.lng, center.lat, outlines)
+          : area;
+      const summary =
+        zoom >= COVERAGE_MIN_ZOOM && nextArea
+          ? {
+              well: m.map_checked_badge_well,
+              partly: m.map_checked_badge_partly,
+              not: m.map_checked_badge_not,
+            }[nextArea.level]({ placeName: nextArea.name })
+          : m.map_twin_area_overview();
+      setLiveAnnounce(m.map_twin_moved({ direction: dirText, summary }));
+    },
+    [area, coverage, outlines, startZoom, view?.zoom, wantOutlines],
+  );
+
   const zoomBy = (d: number) => {
     const map = mapRef.current;
     if (!map?.isStyleLoaded() && !view) {
@@ -246,9 +299,16 @@ export function Component() {
       return;
     }
     if (!map) return;
+    const nextZoom = Math.max(map.getMinZoom(), Math.min(map.getMaxZoom(), map.getZoom() + d));
     if (d > 0) map.zoomIn({ animate: !prefersReducedMotion() });
     else map.zoomOut({ animate: !prefersReducedMotion() });
+    setLiveAnnounce(zoomTierMessage(nextZoom));
   };
+
+  const closeTwin = useCallback(() => {
+    setTwinOpen(false);
+    twinButton.current?.focus();
+  }, []);
 
   let notice: string | null = null;
   if (locateError) notice = m.map_locate_error();
@@ -268,6 +328,12 @@ export function Component() {
       {/* Reaching for the map (a touch, a scroll, a key or focus) loads the real one on a first visit. */}
       <div className="home-map" onPointerDownCapture={wakeMap} onWheelCapture={wakeMap} onKeyDownCapture={wakeMap} onFocusCapture={wakeMap}>
         <MapPreview ref={previewRef} interactive={!mapWanted} />
+        <p id={hintId} className="sr">
+          {m.map_twin_keyboard_hint()}
+        </p>
+        <p className="sr" role="status" aria-live="polite" aria-atomic="true" data-testid="map-live-announce">
+          {liveAnnounce}
+        </p>
         {archives && (
           <Suspense fallback={null}>
             <MapView
@@ -280,6 +346,8 @@ export function Component() {
               onView={onView}
               onLoadError={() => setLoadError(true)}
               onMap={onMap}
+              describedBy={hintId}
+              onPanZoom={onPanZoom}
               onPlace={(pick) => void navigate(placePath(pick), { state: pickState(pick) })}
               modes={mapModes}
             />
@@ -301,9 +369,32 @@ export function Component() {
             aria-label={m.map_layers_button()}
             aria-expanded={layersOpen}
             aria-controls={layersId}
-            onClick={() => setLayersOpen((o) => !o)}
+            onClick={() => {
+              setLayersOpen((o) => {
+                const next = !o;
+                if (next) setTwinOpen(false);
+                return next;
+              });
+            }}
           >
             <Icon name="layers" />
+          </button>
+          <button
+            type="button"
+            className="btn map-twin-trigger"
+            ref={twinButton}
+            aria-expanded={twinOpen}
+            aria-controls={twinId}
+            onClick={() => {
+              setTwinOpen((o) => {
+                const next = !o;
+                if (next) setLayersOpen(false);
+                return next;
+              });
+            }}
+          >
+            <Icon name="place" />
+            <span>{m.map_twin_button()}</span>
           </button>
           <button type="button" className="btn btn-icon" aria-label={m.map_locate_button()} onClick={locate}>
             <Icon name="locate" />
@@ -317,6 +408,16 @@ export function Component() {
             </button>
           </span>
         </div>
+
+        {twinOpen && (
+          <MapTextTwin
+            id={twinId}
+            area={area}
+            view={view}
+            voiceEnabled={display.voice === true}
+            onClose={closeTwin}
+          />
+        )}
 
         {layersOpen && (
           <section id={layersId} className="card layers-card" role="region" aria-labelledby={`${layersId}-t`}>

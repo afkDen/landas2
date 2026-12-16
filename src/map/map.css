@@ -2,8 +2,8 @@
 .map-canvas, .map-canvas.maplibregl-map { position: absolute; inset: 0; }
 .map-canvas canvas:focus-visible { outline: var(--focus-w) solid var(--focus); outline-offset: calc(-1 * var(--focus-w) - 2px); }
 
-/* right edge, lower half: layers and locate (48 px, 12 px apart) */
-.map-side { position: absolute; z-index: 3; right: var(--s3); bottom: calc(var(--s12) + var(--s4)); display: grid; gap: var(--s3); }
+/* right edge, lower half: layers, nearby and locate (48 px, 12 px apart) */
+.map-side { position: absolute; z-index: 3; right: var(--s3); bottom: calc(var(--s12) + var(--s4)); display: grid; justify-items: end; gap: var(--s3); }
 .map-zoom { display: grid; gap: var(--s3); }
 .layers-card {
   position: absolute; z-index: 4; right: calc(var(--s3) * 2 + var(--tap)); bottom: calc(var(--s12) + var(--s4));

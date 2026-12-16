@@ -25,6 +25,10 @@ export interface MapViewState {
   streetDetail: StreetDetail;
 }
 
+export type MapPanZoomEvent =
+  | { kind: 'pan'; direction: 'north' | 'south' | 'east' | 'west' }
+  | { kind: 'zoom'; delta: number; zoom: number };
+
 export interface MapViewProps {
   theme: ResolvedTheme;
   highContrast: boolean;
@@ -35,6 +39,10 @@ export interface MapViewProps {
   onView: (v: MapViewState) => void;
   onLoadError: () => void;
   onMap?: (map: MapLibreMap | null) => void;
+  /** ID of the keyboard-instructions paragraph linked to the canvas via aria-describedby. */
+  describedBy?: string;
+  /** Notified when keyboard arrow pan or +/- zoom runs on the map. */
+  onPanZoom?: (event: MapPanZoomEvent) => void;
   /** Night, rain and flood modes (src/modes): the flood hatch in rain, reported floods. */
   modes?: MapModes;
   /** A rest stop, transit stop or station was tapped (src/places). */
@@ -129,14 +137,60 @@ export function MapView(props: MapViewProps) {
     });
     map.touchZoomRotate.disableRotation();
     map.keyboard.disableRotation();
+    map.keyboard.disable();
     map.addControl(new AttributionControl({ compact: false }), 'bottom-right');
     const canvas = map.getCanvas();
     canvas.setAttribute('aria-label', m.map_canvas_aria());
     canvas.setAttribute('role', 'application');
+    if (p.describedBy) canvas.setAttribute('aria-describedby', p.describedBy);
     mapRef.current = map;
     p.onMap?.(map);
     placesRef.current = attachPlaceLayers(map, () => latest.current.layers, (pick) => latest.current.onPlace?.(pick));
     if (import.meta.env.DEV) (window as unknown as { __landasMap?: MapLibreMap }).__landasMap = map;
+
+    const el = container.current;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      if (e.target !== canvas && e.target !== el) return;
+      let pan: ['north' | 'south' | 'east' | 'west', [number, number]] | null = null;
+      let zoomDelta = 0;
+      switch (e.key) {
+        case 'ArrowUp':
+          if (!e.shiftKey) pan = ['north', [0, -100]];
+          break;
+        case 'ArrowDown':
+          if (!e.shiftKey) pan = ['south', [0, 100]];
+          break;
+        case 'ArrowLeft':
+          if (!e.shiftKey) pan = ['west', [-100, 0]];
+          break;
+        case 'ArrowRight':
+          if (!e.shiftKey) pan = ['east', [100, 0]];
+          break;
+        case '+':
+        case '=':
+          zoomDelta = 1;
+          break;
+        case '-':
+        case '_':
+          zoomDelta = -1;
+          break;
+        default:
+          return;
+      }
+      if (pan) {
+        e.preventDefault();
+        const [direction, offset] = pan;
+        map.panBy(offset, { animate: false });
+        latest.current.onPanZoom?.({ kind: 'pan', direction });
+      } else if (zoomDelta) {
+        e.preventDefault();
+        const nextZoom = Math.max(map.getMinZoom(), Math.min(map.getMaxZoom(), map.getZoom() + zoomDelta));
+        map.zoomTo(nextZoom, { animate: false });
+        latest.current.onPanZoom?.({ kind: 'zoom', delta: zoomDelta, zoom: nextZoom });
+      }
+    };
+    el.addEventListener('keydown', onKeyDown);
 
     // The container may change size while the screen's CSS arrives; fit the country again once it has.
     map.once('load', () => {
@@ -161,7 +215,6 @@ export function MapView(props: MapViewProps) {
       latest.current.onView({ lon: c.lng, lat: c.lat, zoom, streetDetail });
     };
     // data-idle lets tests and evidence scripts wait until every tile and glyph has drawn.
-    const el = container.current;
     map.on('idle', () => {
       everIdle = true;
       el.dataset.idle = 'true';
@@ -194,6 +247,7 @@ export function MapView(props: MapViewProps) {
       if (!everIdle && (e.sourceId === 'basemap' || !e.sourceId)) latest.current.onLoadError();
     });
     return () => {
+      el.removeEventListener('keydown', onKeyDown);
       latest.current.onMap?.(null);
       placesRef.current?.detach();
       placesRef.current = null;
@@ -227,6 +281,13 @@ export function MapView(props: MapViewProps) {
     if (!map) return;
     applyFitState(map, fitState);
   }, [fitState]);
+
+  useEffect(() => {
+    const canvas = mapRef.current?.getCanvas();
+    if (!canvas) return;
+    if (props.describedBy) canvas.setAttribute('aria-describedby', props.describedBy);
+    else canvas.removeAttribute('aria-describedby');
+  }, [props.describedBy]);
 
   return <div ref={container} className="map-canvas" data-testid="map" />;
 }
