@@ -12,13 +12,20 @@ const inputs = (over: Partial<ModeInputs> = {}): ModeInputs => ({
   now: pht('2026-12-14T12:05:00'), place: DEFAULT_PLACE, weather: null, manual: { night: null, rain: null }, ...over,
 });
 
+test('a later start uses local night and preserves both personal and reported closures',()=>{
+  const input=inputs({weather:report({floods:[DEFAULT_PLACE]})});
+  const value=routeConditions(BASE_PROFILES.standard,resolveModes(input),pht('2026-12-14T20:13:00'),[{way:9,seq:1}],DEFAULT_PLACE);
+  expect(value.profile.prefs).toMatchObject({night:true,hoursAt:{day:0,minute:1213},passage:{closedWays:[]}});
+  expect(value.avoid).toEqual([...floodClosures([DEFAULT_PLACE]),{type:'segment',way:9,seq:1}]);
+});
+
 test('a dry daytime route still respects reported closures and personal limits', () => {
   const flood = { lat: 14.58, lon: 120.98 };
   const input = inputs({ weather: report({ floods: [flood] }) });
   const base = BASE_PROFILES.wheelchair;
   const { profile, avoid } = routeConditions(base, resolveModes(input), input.now);
   expect(profile.limits).toEqual(base.limits);
-  expect(profile.prefs).toMatchObject({ rain: false, night: false, hoursAt: { minute: 720 } });
+  expect(profile.prefs).toMatchObject({ rain: false, night: false, hoursAt: { minute: 725 }, passage: { closedWays: [] } });
   expect(avoid).toEqual(floodClosures([flood]));
   expect(avoid).toHaveLength(1);
 });

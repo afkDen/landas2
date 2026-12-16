@@ -14,6 +14,7 @@ export interface Router {
   route(req: RouteRequest, opts?: { signal?: AbortSignal }): Promise<RouteResult>;
   explainSegment(ref: SegmentRef & { at: LngLat }, profile: Profile, avoid?: AvoidOverride[]): Promise<SegmentExplanation | null>;
   explainPoint(at: LngLat, profile: Profile, avoid?: AvoidOverride[]): Promise<(SegmentExplanation & { x: number; y: number }) | null>;
+  inspect(at: LngLat, profile: Profile, avoid?: AvoidOverride[]): Promise<WhyNot | null>;
   whyNot(ref: SegmentRef & { at: LngLat }, profile: Profile, avoid?: AvoidOverride[]): Promise<WhyNot | null>;
   terminate(): void;
 }
@@ -43,6 +44,7 @@ export function wrapRouter(remote: Comlink.Remote<RouterApi>, terminate: () => v
     },
     explainSegment: (ref, profile, avoid) => remote.explainSegment(ref, profile, avoid),
     explainPoint: (at, profile, avoid) => remote.explainPoint(at, profile, avoid),
+    inspect: (at, profile, avoid) => remote.inspect(at, profile, avoid),
     whyNot: (ref, profile, avoid) => remote.whyNot(ref, profile, avoid),
     terminate,
   };

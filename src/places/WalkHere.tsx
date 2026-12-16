@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { personalAvoids } from '../routing/avoids';
 import { getActiveProfile } from '../app/active-profile';
 import { routeConditions } from '../modes/modes';
 import { getModes } from '../modes/store';
@@ -49,11 +50,13 @@ export function WalkHere({ to, placeName, caution }: { to: { lon: number; lat: n
         const { createRouter } = await import('../routing/client');
         router.current = createRouter({ dataBaseUrl: folder.replace(/\/+$/, '') });
       }
-      const conditions = routeConditions(getActiveProfile(), getModes(), new Date());
+      const profile = getActiveProfile();
+      const conditions = routeConditions(profile, getModes(), new Date(), personalAvoids(profile.id), from);
       const res = await router.current.route({ from, to, ...conditions }, { signal: c.signal });
       if (c.signal.aborted) return;
       const best = res.routes[0];
       if (best) setState({ s: 'route', route: best });
+      else if (res.error === 'passage_unverified') setState({s:'error',text:m.planner_unverified(),retry:true});
       else if (res.error === 'too_far') setState({ s: 'error', text: m.place_route_too_far(), retry: false });
       else if (res.error) setState({ s: 'error', text: m.place_route_no_data(), retry: false });
       else setState({ s: 'error', text: m.place_route_none(), retry: false });

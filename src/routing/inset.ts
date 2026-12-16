@@ -1,3 +1,4 @@
+import 'maplibre-gl/dist/maplibre-gl.css';
 import { Map as LibreMap, LngLatBounds, addProtocol, setWorkerUrl } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { Protocol } from 'pmtiles';
@@ -6,7 +7,7 @@ import type { MapArchives } from '../map/archives';
 import { assetBaseUrl } from '../map/data-url';
 import { readPalette, type MapTheme } from '../map/palette';
 import { buildStyle } from '../map/style';
-import type { Route } from './types';
+import type { LngLat, Route } from './types';
 
 setWorkerUrl(workerUrl);
 addProtocol('pmtiles', new Protocol().tile);
@@ -17,6 +18,7 @@ export function drawInset(
   archives: MapArchives,
   theme: MapTheme,
   highContrast: boolean,
+  inspect?: (at: LngLat) => void,
 ) {
   const palette = readPalette(theme);
   const style = buildStyle({
@@ -69,11 +71,18 @@ export function drawInset(
     style,
     bounds,
     fitBoundsOptions: { padding, maxZoom: 18 },
-    interactive: false,
+    interactive: !!inspect,
+    keyboard: false,
+    scrollZoom: false,
+    dragRotate: false,
     attributionControl: false,
     fadeDuration: 0,
     trackResize: false,
   });
+  if (inspect) {
+    map.getCanvas().setAttribute('tabindex', '-1');
+    map.on('click', ({ lngLat }) => inspect({ lon: lngLat.lng, lat: lngLat.lat }));
+  }
   const resize = new ResizeObserver(() => {
     map.resize();
     map.fitBounds(bounds, { padding, maxZoom: 18, animate: false });
@@ -91,4 +100,52 @@ export function drawInset(
     map.remove();
     container.removeAttribute('data-ready');
   };
+}
+
+export function pinMap(
+  container: HTMLDivElement,
+  center: LngLat,
+  archives: MapArchives,
+  theme: MapTheme,
+  highContrast: boolean,
+  change?: (point: LngLat) => void,
+) {
+  const style = buildStyle({
+    palette: readPalette(theme),
+    highContrast,
+    archives,
+    assetBase: assetBaseUrl(),
+    layers: { fit: false, flood: false },
+    credits: { osm: m.app_credit_osm(), flood: m.app_credit_flood() },
+  });
+  const map = new LibreMap({
+    container,
+    style,
+    center: [center.lon, center.lat],
+    zoom: change ? 15 : 18,
+    interactive: !!change,
+    attributionControl: false,
+    dragRotate: false,
+    pitchWithRotate: false,
+    fadeDuration: 0,
+  });
+  map.getCanvas().setAttribute('aria-label', m.map_canvas_aria());
+  if (change) {
+    map.on('click', ({ lngLat }) => map.jumpTo({ center: lngLat }));
+    map.on('moveend', () => {
+      const c = map.getCenter();
+      change({ lon: c.lng, lat: c.lat });
+    });
+  }
+  map.on('idle', () => {
+    const ready = map
+      .queryRenderedFeatures()
+      .some((feature) => feature.source === 'basemap' && feature.sourceLayer === 'roads');
+    container.toggleAttribute('data-ready', ready);
+    if (ready) {
+      const c = map.getCenter();
+      change?.({ lon: c.lng, lat: c.lat });
+    }
+  });
+  return () => map.remove();
 }

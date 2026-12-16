@@ -169,7 +169,14 @@
   height: 100%;
   max-height: none;
 }
-.trip-map {
+.trip-map-help {
+  display: none;
+}
+.trip-map-help:has(+ .trip-inset .trip-map[data-ready]) {
+  display: block;
+  margin-bottom: var(--s2);
+}
+.trip-inset .trip-map {
   position: absolute;
   inset: 0;
   visibility: hidden;
@@ -188,4 +195,79 @@
   min-height: var(--tap);
   align-items: center;
   font-size: var(--fs-cap);
+}
+
+.trip-actions,
+.trip-guide,
+.trip-depart label {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  flex-wrap: wrap;
+}
+.trip-guide > div {
+  flex: 1 1 12rem;
+}
+.trip-actions {
+  gap: var(--s1);
+}
+.trip-stop .btn-quiet {
+  padding-inline: var(--s1);
+  font-size: var(--fs-label);
+}
+.trip-inset.trip-pin > div {
+  position: absolute;
+  inset: 0;
+}
+.trip-pin:after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: var(--s5);
+  height: var(--s5);
+  background: var(--tayum);
+  border: 3px solid var(--ground);
+  border-radius: 50%;
+  pointer-events: none;
+}
+.trip-map[data-interactive='true'] {
+  pointer-events: auto;
+}
+.trip-map[data-interactive='true'] canvas {
+  cursor: crosshair;
+}
+.trip-depart label {
+  min-height: var(--tap);
+  font-weight: 700;
+}
+.trip-depart input {
+  color: var(--ink);
+  background: var(--ground);
+  accent-color: var(--tayum);
+  font: inherit;
+  min-width: 0;
+  max-width: 100%;
+}
+.trip-depart input[type='checkbox'] {
+  width: var(--s5);
+  height: var(--s5);
+}
+.trip-depart input[type='datetime-local'] {
+  min-height: var(--tap);
+  padding: var(--s2);
+  border: 1px solid var(--ink-2);
+  border-radius: var(--r-sm);
+}
+.trip-parts {
+  max-height: 40vh;
+  overflow: auto;
+  padding-inline-start: var(--s8);
+}
+.trip-parts button {
+  font-size: inherit;
+}
+.trip-stack {
+  overflow-wrap: anywhere;
 }

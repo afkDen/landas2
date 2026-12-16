@@ -202,7 +202,15 @@ function rainCheck(b: Builder, a: AttrRecord, p: Profile) {
 /** Opening hours of a pass-through (a mall or station passage): closed at the walk's time blocks it for everyone. */
 function hoursCheck(b: Builder, a: AttrRecord, p: Profile) {
   const at = p.prefs.hoursAt;
-  if (!at || a.openingHours === null) return;
+  if (!at) return;
+  if (p.prefs.passage && (a.kind === EdgeKind.corridor || a.structure === Structure.indoor || a.openingHours !== null)
+    && (provenanceOf(a.provenance, 'openingHours') !== 0 || isOpenAt(a.openingHours, at) === null)) {
+    b.unknown('hours');
+    b.blocked = true;
+    b.blockedByUnknown = true;
+    return;
+  }
+  if (a.openingHours === null) return;
   const open = provenanceOf(a.provenance, 'openingHours') !== 0 ? null : isOpenAt(a.openingHours, at);
   if (open === true) return b.ok('hours');
   if (open === false) return b.bad('hours');

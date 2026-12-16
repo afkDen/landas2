@@ -6,9 +6,10 @@ import { m } from '../i18n';
 import { formatDistance, formatWalkTime } from '../i18n/format';
 import { RouteSketch } from '../places/WalkHere';
 import '../places/places.css';
+import { Turtle } from '../ui/Turtle';
 import { Icon } from '../ui/Icon';
 import { checkedBand, reasonText, type Places } from './trip';
-import type { CheckId, Route } from './types';
+import type { CheckId, Route, LngLat } from './types';
 import './trip.css';
 
 export function Measures({ route }: { route: Route }) {
@@ -28,7 +29,12 @@ const warnings: Partial<Record<CheckId, () => string>> = {
   road: m.map_street_why_road_caution,
 };
 
-export function WalkDetail({ route, from, to }: Required<Places> & { route: Route }) {
+export function WalkDetail({
+  route,
+  from,
+  to,
+  inspect,
+}: Required<Places> & { route: Route; inspect?: (at: LngLat) => void }) {
   const band = checkedBand(route);
   const cautions = new Set<string>();
   for (const part of [...route.steps, ...route.points]) {
@@ -39,7 +45,11 @@ export function WalkDetail({ route, from, to }: Required<Places> & { route: Rout
   const checked = { well: m.atlas_trip_checked, partly: m.app_icon_checked_partly_aria, not: m.map_legend_unknown };
   return (
     <>
-      <RouteInset geometry={route.geometry} label={m.atlas_trip_sketch({ start: from.name, end: to.name })} />
+      <RouteInset
+        inspect={inspect}
+        geometry={route.geometry}
+        label={m.atlas_trip_sketch({ start: from.name, end: to.name })}
+      />
       {(from.approx || to.approx) && <p>{m.atlas_trip_approx()}</p>}
       {cautions.size > 0 && (
         <div className="trip-warning">
@@ -51,9 +61,15 @@ export function WalkDetail({ route, from, to }: Required<Places> & { route: Rout
           </div>
         </div>
       )}
-      <details className="trip-why">
+      <details className="trip-why" data-disclosure="why">
         <summary>{m.atlas_trip_why()}</summary>
-        <strong>{checked[route.checkedLevel]()}</strong>
+        <div className="trip-guide">
+          <Turtle state="explaining" size={96} />
+          <div>
+            <strong>{checked[route.checkedLevel]()}</strong>
+            <p>{m.planner_tip()}</p>
+          </div>
+        </div>
         {band.length > 0 && (
           <div className="trip-band" aria-hidden="true">
             {band.map((known, i) => (
@@ -70,7 +86,15 @@ export function WalkDetail({ route, from, to }: Required<Places> & { route: Rout
   );
 }
 
-function RouteInset({ geometry, label }: { geometry: Route['geometry']; label: string }) {
+function RouteInset({
+  geometry,
+  label,
+  inspect,
+}: {
+  geometry: Route['geometry'];
+  label: string;
+  inspect?: (at: LngLat) => void;
+}) {
   const host = useRef<HTMLDivElement>(null);
   const { resolved, highContrast } = useDisplay();
   useEffect(() => {
@@ -81,7 +105,7 @@ function RouteInset({ geometry, label }: { geometry: Route['geometry']; label: s
       if (!archives || ctrl.signal.aborted || geometry.length < 2) return;
       const { drawInset } = await import('./inset');
       if (!ctrl.signal.aborted && host.current)
-        dispose = drawInset(host.current, geometry, archives, resolved, highContrast);
+        dispose = drawInset(host.current, geometry, archives, resolved, highContrast, inspect);
     }
     // The sketch stays visible when archives, the optional chunk or WebGL are unavailable.
     void load().catch(() => {});
@@ -89,12 +113,13 @@ function RouteInset({ geometry, label }: { geometry: Route['geometry']; label: s
       ctrl.abort();
       dispose?.();
     };
-  }, [geometry, resolved, highContrast]);
+  }, [geometry, resolved, highContrast, inspect]);
   return (
     <div>
+      {inspect&&<p className="trip-map-help">{m.planner_inspect()}</p>}
       <div className="trip-inset" role="img" aria-label={label}>
         <RouteSketch geometry={geometry} label={label} />
-        <div ref={host} aria-hidden="true" className="trip-map" />
+        <div ref={host} aria-hidden="true" className="trip-map" data-interactive={!!inspect} />
       </div>
       <a
         className="trip-credit"

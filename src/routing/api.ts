@@ -44,6 +44,16 @@ export class RouterApi {
     return this.need().explainPoint(at, profile, avoid);
   }
 
+  async inspect(at: LngLat, profile: Profile, avoid: AvoidOverride[] = []) {
+    const engine = this.need();
+    try {
+      const hit = await engine.snap(at, profile, avoid, true);
+      if (!hit || hit.dist > 25) return null;
+      const {tile:{g},edge} = hit;
+      return await engine.whyNot({at,way:g.edgeWay[edge]!,seq:g.edgeSeq[edge]!},profile,avoid);
+    } finally { engine.store.unpinAll(); }
+  }
+
   whyNot(ref: SegmentRef & { at: LngLat }, profile: Profile, avoid?: AvoidOverride[]): Promise<WhyNot | null> {
     return this.need().whyNot(ref, profile, avoid);
   }

@@ -79,6 +79,7 @@ export interface Preferences {
    * Local time of the walk (Monday = 0, minutes since midnight, rounded to 15 min), set by applyModes. When set, a
    * way with readable opening hours that is closed then is blocked, and an open one is a known fit.
    */
+  passage?: { closedWays: number[] };
   hoursAt?: { day: number; minute: number } | null;
 }
 
@@ -238,7 +239,7 @@ export interface RouteResult {
   routes: Route[];
   unreachable?: NoRoute;
   /** Why no route could start: the point is not near any walkable street in the published data. */
-  error?: 'no_data_at_start' | 'no_data_at_destination' | 'too_far';
+  error?: 'no_data_at_start' | 'no_data_at_destination' | 'too_far' | 'passage_unverified';
 }
 
 export interface DetailLine {

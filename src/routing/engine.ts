@@ -7,6 +7,7 @@
  * limited sharing (a route may share at most SHARE_MAX of its length with any route already kept) and bounded
  * stretch (its profile cost at most STRETCH_MAX times the best). Names come from what each route is best at.
  */
+import { openForPassage } from './passage';
 import { distE7, cutPolyline, projectOnPolyline, reversePolyline, toE7 } from './geo';
 import { edgeKindName, nodeKindName, type Assessment } from './cost';
 import { astar, globalNode, nodeXY, segKey, Cancelled, type CostMode, type PathEdge, type SearchContext, type SearchResult, type Snap } from './search';
@@ -38,6 +39,7 @@ const UNKNOWN_WEIGHT: Partial<Record<CheckId, number>> = { incline: 0.5, width: 
 const UNKNOWN_ORDER: CheckId[] = ['kerb', 'crossing', 'incline', 'width', 'surface', 'lit', 'barrier'];
 
 interface Built {
+  closedWays: number[];
   route: Omit<Route, 'kind' | 'nameKey' | 'headline' | 'reasons' | 'extraSecondsVsFastest' | '_rankScore'>;
   /** Profile cost without alternative penalties. */
   fitCost: number;
@@ -83,6 +85,21 @@ export class RoutingEngine {
   }
 
   async route(req: RouteRequest, opts: RouteOptions = {}): Promise<RouteResult> {
+    let current = req;
+    // One initial search and at most two detours. Never return an unchecked passage.
+    for (let round = 0; round < 3; round++) {
+      const result = await this.searchPassages(current, opts);
+      if ('routes' in result) return result;
+      const prefs = current.profile.prefs;
+      const previous = prefs.passage?.closedWays ?? [];
+      const closedWays = [...new Set([...previous, ...result.closedWays])];
+      if (closedWays.length <= previous.length) break;
+      current = { ...req, profile: { ...req.profile, prefs: { ...prefs, passage: {closedWays} } } };
+    }
+    return {routes:[],error:'passage_unverified'};
+  }
+
+  private async searchPassages(req: RouteRequest, opts: RouteOptions): Promise<RouteResult | {closedWays:number[]}> {
     const avoid = req.avoid ?? [];
     const ctx: SearchContext = { store: this.store, profile: req.profile, avoid, isCancelled: opts.isCancelled };
     try {
@@ -119,7 +136,11 @@ export class RoutingEngine {
       // Baseline for "Avoids stairs": the plain shortest way, ignoring every limit (what the walker would otherwise face).
       const baseline = await astar(ctx, start, end, 'free');
       const baselineBad = baseline.found ? (await this.build(ctx, start, end, baseline.found)).badChecks : new Set<CheckId>();
-      return { routes: this.choose(candidates, req.profile, baselineBad) };
+      const usableCandidates = candidates.filter((c) => !c.closedWays.length);
+      if (!usableCandidates.length && req.profile.prefs.passage) {
+        return {closedWays: candidates.flatMap(c => c.closedWays)};
+      }
+      return { routes: this.choose(usableCandidates, req.profile, baselineBad) };
     } finally {
       this.store.unpinAll();
     }
@@ -172,6 +193,7 @@ export class RoutingEngine {
   /** Turn a search result into a Route (geometry, steps, points, issues, summary, unknowns, confidence). */
   private async build(ctx: SearchContext, start: Snap, end: Snap, r: SearchResult): Promise<Built> {
     const { store, profile, avoid } = ctx;
+    const closedWays: number[] = [];
     const coords: number[] = [];
     const steps: RouteStep[] = [];
     const points: RoutePoint[] = [];
@@ -196,6 +218,11 @@ export class RoutingEngine {
       if (tb.edgeBlocked[e] === CLOSED) issues.push({ check: 'flood', state: 'bad' });
       for (const i of issues) if (i.state === 'bad') badChecks.add(i.check);
       const way = g.edgeWay[e] as number, seq = g.edgeSeq[e] as number;
+      const hours = g.attrs[g.edgeAttr[e]!] ?.openingHours;
+      const speed = profile.limits.speedMps.value;
+      if (profile.prefs.passage?.closedWays.includes(way)) issues.push({ check: 'hours', state: 'bad' });
+      else if (hours && profile.prefs.passage && profile.prefs.hoursAt &&
+        !openForPassage(hours, profile.prefs.hoursAt, distance / speed, (distance + meters) / speed)) closedWays.push(way);
       const name = (g.edgeName[e] as number) >= 0 ? g.strings[g.edgeName[e] as number]! : null;
       steps.push({ segment: { way, seq }, name, kind: edgeKindName(g.attrs[g.edgeAttr[e] as number]?.kind ?? 0), lengthM: meters, startIndex, issues });
       const k = segKey(way, seq);
@@ -277,7 +304,7 @@ export class RoutingEngine {
         distanceM: Math.round(distance), durationS: Math.round(distance / profile.limits.speedMps.value), geometry,
         steps: cleanSteps, points, summary, unknowns, checkedLevel: level, _confidence: confidence,
       },
-      fitCost, segs, badChecks,
+      closedWays, fitCost, segs, badChecks,
     };
   }
 
@@ -301,7 +328,7 @@ export class RoutingEngine {
       const seen = new Set<string>();
       for (const s of built.route.steps) {
         for (const i of s.issues) {
-          if (i.state === 'bad' || (i.state === 'unknown' && i.blocksWhenCautious && ctx.profile.missingData === 'cautious')) {
+          if ((i.check === 'hours' && i.state === 'unknown' && ctx.profile.prefs.passage) || i.state === 'bad' || (i.state === 'unknown' && i.blocksWhenCautious && ctx.profile.missingData === 'cautious')) {
             const k = `${i.check}|${s.name ?? s.segment.way}`;
             if (seen.has(k)) continue;
             seen.add(k);
@@ -312,7 +339,7 @@ export class RoutingEngine {
       }
       for (const p of built.route.points) {
         for (const i of p.issues) {
-          if (i.state === 'bad' || (i.state === 'unknown' && i.blocksWhenCautious && ctx.profile.missingData === 'cautious')) {
+          if ((i.check === 'hours' && i.state === 'unknown' && ctx.profile.prefs.passage) || i.state === 'bad' || (i.state === 'unknown' && i.blocksWhenCautious && ctx.profile.missingData === 'cautious')) {
             const step = [...built.route.steps].reverse().find((s) => s.startIndex <= p.index);
             const k = `${i.check}|${p.x},${p.y}`;
             if (seen.has(k)) continue;
@@ -574,6 +601,7 @@ const BLOCK_KEY: Record<CheckId, string> = {
 const UNKNOWN_BLOCK_KEY: Partial<Record<CheckId, string>> = { kerb: 'curb', crossing: 'crossing' };
 
 function blockerReason(i: Issue, name: string | null): Reason {
+  if (i.check === 'hours' && i.state === 'unknown') return { key: 'planner_missing' };
   const base = i.state === 'unknown'
     ? `plan_no_route_unknown_${UNKNOWN_BLOCK_KEY[i.check] ?? 'other'}`
     : `plan_no_route_block_${BLOCK_KEY[i.check]}`;

@@ -77,6 +77,7 @@ function build(t: LoadedTile, p: Profile, avoid: AvoidOverride[]): CostTables {
     const as = attrAssess[g.edgeAttr[e] as number]!;
     if (as.blocked) edgeBlocked[e] = as.blockedByUnknown ? BLOCKED_UNKNOWN : BLOCKED;
     const way = g.edgeWay[e] as number;
+    if (p.prefs.passage?.closedWays.includes(way)) edgeBlocked[e] = BLOCKED;
     if (streets.has(way) || (segments.size && segments.has(`${way}:${g.edgeSeq[e]}`))) edgeBlocked[e] = AVOIDED;
     if (closures.length && nearClosure(t, e, closures)) edgeBlocked[e] = CLOSED;
   }

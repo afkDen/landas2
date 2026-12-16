@@ -9,6 +9,7 @@ import { loadStations } from './data';
 import { StaffPanel, facilityLabel } from './StaffPanel';
 import type { Known, Station, StationFacility, StationsData } from './stations-types';
 import { type FacilityState, type FacilityStatus, needsCaution, readStatus, upcomingRepair } from './status';
+import { PlanLink } from '../routing/PlaceOptions';
 import { WalkHere } from './WalkHere';
 import './places.css';
 
@@ -205,6 +206,7 @@ export function Component() {
           </div>
         )}
 
+        <PlanLink place={{id:station.id,name:station.name,kind:'station',lon:station.lon,lat:station.lat}} />
         <WalkHere to={{ lon: target.lon, lat: target.lat }} placeName={station.name} caution={head.caution} />
 
         <p>

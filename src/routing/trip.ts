@@ -1,12 +1,12 @@
 import { m } from '../i18n';
 import type { SearchResult } from '../search/engine';
-import type { MessageKey, Profile, Reason, Route } from './types';
+import type { AvoidOverride, MessageKey, Profile, Reason, Route } from './types';
 
 export type Places = { from?: SearchResult; to?: SearchResult };
-type Walk = Required<Places> & { route: Route; profile: Profile };
+type Walk = Required<Places> & { route: Route; profile: Profile; avoid: AvoidOverride[] };
 
 // Keep places available across profile changes without putting a walk in the URL or storage.
-export const trip: { places: Places; walk?: Walk } = { places: {} };
+export const trip: { places: Places; departure?: string; walk?: Walk } = { places: {} };
 
 export function message(key: MessageKey, params: Reason['params'] = {}) {
   return (m[key] as (values: typeof params) => string)(params);

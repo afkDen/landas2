@@ -13,7 +13,7 @@
 import { weekTime } from './opening-hours';
 import { nextSunChange, sunTimes } from './sun';
 import type { ReportedFlood, WeatherOverrideInfo, WeatherReport } from './weather-types';
-import type { AvoidOverride, Profile } from '../routing/types';
+import type { AvoidOverride, Profile, SegmentRef, LngLat } from '../routing/types';
 
 /** Rizal Park, Manila: the clock's place until the map or the walker gives a better one. */
 export const DEFAULT_PLACE = { lat: 14.5826, lon: 120.9787 };
@@ -121,8 +121,17 @@ export function floodClosures(floods: ReportedFlood[]): AvoidOverride[] {
 }
 
 /** Use the same access restrictions for a quick walk and a planned trip. */
-export function routeConditions(profile: Profile, modes: ModeState, departure: Date) {
-  return { profile: applyModes(profile, modes, departure), avoid: floodClosures(modes.floods) };
+export function routeConditions(profile: Profile, modes: ModeState, departure: Date, personal: SegmentRef[] = [], start?: LngLat) {
+  const active = applyModes(profile, modes, departure);
+  active.prefs.hoursAt = weekTime(departure);
+  active.prefs.passage = { closedWays: [] };
+  if (start && (modes.night.source === 'sun' || departure >= modes.night.changesAt)) {
+    const sun = sunTimes(departure, start.lat, start.lon);
+    if (sun) active.prefs.night = profile.prefs.night || departure < sun.sunrise || departure >= sun.sunset;
+  }
+  const avoid = floodClosures(modes.floods);
+  for (const {way, seq} of personal) avoid.push({type:'segment',way,seq});
+  return { profile: active, avoid };
 }
 
 /** A walker's switch, kept until the next automatic change. */

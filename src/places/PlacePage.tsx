@@ -7,6 +7,7 @@ import { kindIcon, kindLabel } from '../search/kinds';
 import { Icon } from '../ui/Icon';
 import { STOP_KINDS, type StopKind, loadStations, loadStops, matchStation } from './data';
 import type { PlaceHint } from './links';
+import { PlanLink } from '../routing/PlaceOptions';
 import { WalkHere } from './WalkHere';
 import './places.css';
 
@@ -156,6 +157,7 @@ export function Component() {
         {facts.slice(stopKind ? 1 : 0).map((f) => (
           <p key={f}>{f}</p>
         ))}
+        <PlanLink place={{...place,name:title}} />
         <WalkHere to={{ lon: place.lon, lat: place.lat }} placeName={title} />
         <p>
           <Link className="plc-link" to={`/#18/${place.lat.toFixed(5)}/${place.lon.toFixed(5)}`}>
