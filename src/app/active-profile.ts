@@ -46,6 +46,12 @@ export function setActiveProfile(id: string, saved = state.saved): boolean {
   listeners.forEach((l) => l());
   return stored;
 }
+export function resetActiveProfile(): void {
+  state = { id: 'standard', saved: [] };
+  current = resolve('standard');
+  delete trip.walk;
+  listeners.forEach((l) => l());
+}
 function subscribe(listener: () => void) {
   listeners.add(listener);
   return () => listeners.delete(listener);

@@ -4,7 +4,7 @@ import { clientsClaim } from 'workbox-core';
 import { cleanupOutdatedCaches, createHandlerBoundToURL, precacheAndRoute } from 'workbox-precaching';
 import { NavigationRoute, registerRoute } from 'workbox-routing';
 import { partOf } from './map/archives';
-import { AREAS_CHANNEL } from './offline/db';
+import { AREAS_CHANNEL, CLEAR_DEVICE_CHANNEL, closeDb } from './offline/db';
 import { forgetIndex, savedLatest, serveFile, serveRange } from './offline/serve';
 
 declare const self: ServiceWorkerGlobalScope & {
@@ -102,9 +102,31 @@ try {
   /* no BroadcastChannel: the page also sends a message */
 }
 
+try {
+  new BroadcastChannel(CLEAR_DEVICE_CHANNEL).onmessage = (event) => {
+    if (event.data?.type === 'RELEASE_STORAGE') {
+      forgetIndex();
+      void closeDb();
+    } else if (event.data?.type === 'DEVICE_CLEARED') {
+      forgetIndex();
+    }
+  };
+} catch {
+  /* no BroadcastChannel: the page also sends a message */
+}
+
 self.addEventListener('message', (event) => {
   if (event.data?.type === 'SKIP_WAITING') void self.skipWaiting();
   if (event.data?.type === 'AREAS_CHANGED') forgetIndex();
+  if (event.data?.type === 'RELEASE_STORAGE') {
+    forgetIndex();
+    const port = event.ports?.[0];
+    event.waitUntil(
+      closeDb().then(() => {
+        port?.postMessage({ ok: true });
+      }),
+    );
+  }
 });
 // The first install takes over open pages at once, so the first visit is ready for the next one without signal.
 // Later updates wait for every tab to close, so a page never mixes two builds.

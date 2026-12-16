@@ -1299,5 +1299,32 @@
   "queue_account": "Sign in with the account you used to send this pin.",
   "queue_more": "When was this saved?",
   "queue_time": "Pins are removed after 30 days.",
-  "queue_sent": "Report received. It may still need review."
+  "queue_sent": "Report received. It may still need review.",
+  "settings_device_title": "This device",
+  "settings_device_body": "Remove your profiles, saved places, settings and offline maps from this device. Your online account stays as it is.",
+  "settings_clear_button": "Clear this device",
+  "settings_clear_title": "Clear this device?",
+  "settings_clear_body": "This removes your profiles, saved places, settings and offline maps from this device. This cannot be undone. Your online account stays as it is.",
+  "settings_clear_unsent": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "You have 1 unsent report on this device. Send it first or it will be lost.",
+        "countPlural=other": "You have {count} unsent reports on this device. Send them first or they will be lost."
+      }
+    }
+  ],
+  "settings_clear_reports_link": "Check My reports",
+  "settings_clear_unreadable": "We could not check for unsent reports on this device.",
+  "settings_clear_keep_button": "Keep my data",
+  "settings_clear_working": "Clearing data from this device",
+  "settings_clear_done": "Data cleared from this device. Your online account stays as it is.",
+  "settings_clear_blocked": "Another tab is using data on this device. Close other tabs and try again.",
+  "settings_clear_partial": "Some data on this device could not be cleared. Try again, or clear site data in your browser."
 }

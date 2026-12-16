@@ -151,6 +151,14 @@ export function setMode(kind: 'night' | 'rain', on: boolean) {
   changed();
 }
 
+export function resetModes(): void {
+  choices = { night: null, rain: null };
+  visit = { night: null, rain: null };
+  weather = null;
+  fetchedAt = 0;
+  changed();
+}
+
 /** Run something whenever the modes change (the display theme follows night mode). Runs once at once. */
 export function onModes(fn: (s: ModeState) => void): () => void {
   sideEffects.add(fn);

@@ -47,6 +47,12 @@ export function setLowData(on: boolean): void {
   listeners.forEach((l) => l());
 }
 
+export function resetLowData(): void {
+  current = saveDataHint();
+  mark();
+  listeners.forEach((l) => l());
+}
+
 function subscribe(l: () => void): () => void {
   listeners.add(l);
   const onStorage = (e: StorageEvent) => {

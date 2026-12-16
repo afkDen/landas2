@@ -1299,5 +1299,47 @@
   },
   "queue_sent": {
     "note": "Saved problem pin. queue sent."
+  },
+  "settings_device_title": {
+    "note": "Settings page section heading for local device data."
+  },
+  "settings_device_body": {
+    "note": "Settings page explanation under This device. Online account is untouched."
+  },
+  "settings_clear_button": {
+    "note": "Button that opens the confirmation dialog and confirms clearing local device data."
+  },
+  "settings_clear_title": {
+    "note": "Confirmation dialog heading before removing all local device data."
+  },
+  "settings_clear_body": {
+    "note": "Confirmation dialog body listing what is removed on this device and that it cannot be undone."
+  },
+  "settings_clear_unsent": {
+    "note": "Warning shown inside the clear-device dialog when local unsent barrier reports exist.",
+    "sample": {
+      "count": 2
+    }
+  },
+  "settings_clear_reports_link": {
+    "note": "Link inside the clear-device dialog to open My reports before clearing."
+  },
+  "settings_clear_unreadable": {
+    "note": "Warning shown inside the clear-device dialog when local unsent reports could not be read."
+  },
+  "settings_clear_keep_button": {
+    "note": "Primary safe button in the clear-device dialog to keep all local data."
+  },
+  "settings_clear_working": {
+    "note": "Status message shown while local device data is being removed."
+  },
+  "settings_clear_done": {
+    "note": "Status message after all local device data has been cleared."
+  },
+  "settings_clear_blocked": {
+    "note": "Alert message when another open tab holds local offline database storage open."
+  },
+  "settings_clear_partial": {
+    "note": "Alert message when some local device data could not be removed cleanly."
   }
 }

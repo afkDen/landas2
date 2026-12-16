@@ -54,16 +54,45 @@ export const DB_NAME = 'landas-offline';
 /** OPFS folder for archive blocks: landas-areas/<area id>/<layer>-<n>.bin */
 export const AREAS_DIR = 'landas-areas';
 
+/** Tells every open page and the service worker to release storage handles or react after device wipe. */
+export const CLEAR_DEVICE_CHANNEL = 'landas-clear-device';
+
 let dbp: Promise<IDBPDatabase<OfflineDB>> | null = null;
 
 export function db(): Promise<IDBPDatabase<OfflineDB>> {
-  dbp ??= openDB<OfflineDB>(DB_NAME, 1, {
-    upgrade(d) {
-      d.createObjectStore('areas', { keyPath: 'id' });
-      d.createObjectStore('outbox', { keyPath: 'id' }).createIndex('createdAt', 'createdAt');
-    },
-  });
+  if (!dbp) {
+    const opening = openDB<OfflineDB>(DB_NAME, 1, {
+      upgrade(d) {
+        d.createObjectStore('areas', { keyPath: 'id' });
+        d.createObjectStore('outbox', { keyPath: 'id' }).createIndex('createdAt', 'createdAt');
+      },
+      blocking(_currentVersion, _blockedVersion, event) {
+        (event.target as IDBDatabase | null)?.close();
+        if (dbp === opening) dbp = null;
+      },
+      terminated() {
+        if (dbp === opening) dbp = null;
+      },
+    });
+    dbp = opening;
+    opening.catch(() => {
+      if (dbp === opening) dbp = null;
+    });
+  }
   return dbp;
+}
+
+export async function closeDb(): Promise<void> {
+  const pending = dbp;
+  if (!pending) return;
+  try {
+    const database = await pending;
+    database.close();
+  } catch {
+    /* ignore failed open */
+  } finally {
+    if (dbp === pending) dbp = null;
+  }
 }
 
 export async function listAreas(): Promise<SavedArea[]> {
@@ -99,4 +128,15 @@ export function announce(channel: string, data: unknown = { at: Date.now() }): v
   } catch {
     /* no BroadcastChannel: pages refresh on their next visit */
   }
+}
+
+try {
+  if (typeof BroadcastChannel !== 'undefined') {
+    const clearChannel = new BroadcastChannel(CLEAR_DEVICE_CHANNEL);
+    clearChannel.onmessage = (event) => {
+      if (event.data?.type === 'RELEASE_STORAGE') void closeDb();
+    };
+  }
+} catch {
+  /* no BroadcastChannel */
 }

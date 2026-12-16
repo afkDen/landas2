@@ -101,6 +101,12 @@ export function setDisplay(next: Partial<Display>): void {
   listeners.forEach((l) => l());
 }
 
+export function resetDisplay(): void {
+  current = { ...DEFAULT };
+  if (typeof document !== 'undefined') applyDisplay(current);
+  listeners.forEach((l) => l());
+}
+
 function subscribe(listener: () => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
