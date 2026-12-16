@@ -1,0 +1,19 @@
+{
+  "left": "Turn left now.",
+  "right": "Turn right now.",
+  "u-turn": "Turn around now.",
+  "prepare-left": "Get ready to turn left.",
+  "prepare-right": "Get ready to turn right.",
+  "prepare-u-turn": "Get ready to turn around.",
+  "steps": "Steps recorded ahead.",
+  "elevator": "Elevator recorded ahead.",
+  "kerb": "Curb recorded ahead.",
+  "ramp": "Ramp recorded ahead.",
+  "barrier": "Barrier recorded ahead.",
+  "crossing": "Crossing recorded ahead. Check your surroundings.",
+  "hazard": "Hazard reported ahead. Check your surroundings.",
+  "arrived": "You are near your destination.",
+  "off-route": "You may be off the route.",
+  "reassurance": "You are still on the route.",
+  "test": "This is a voice test."
+}

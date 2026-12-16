@@ -4,7 +4,7 @@
 
 ## Product constraints
 
-Voice uses device speech, CC0 clips and earcons. No paid generated audio, payments or monetisation. Use Pexels and sharp for stock images, Neon for storage and Capacitor for Android if required. Publishing requires store accounts. Security checks do not certify compliance.
+Voice uses confirmed device-local speech, licensed offline English clips and earcons. No paid generated audio, payments or monetisation. Use Pexels and sharp for stock images, Neon for storage and Capacitor for Android if required. Publishing requires store accounts. Security checks do not certify compliance.
 
 ### Need-to-tool map
 
@@ -16,7 +16,7 @@ Voice uses device speech, CC0 clips and earcons. No paid generated audio, paymen
 | Routing (A* in a Web Worker, accessibility cost model) | Project code. `property-based-testing` for route invariants, `test-driven-development`, `performance` |
 | Search / geocoding | Local index built from the PBF, no external geocoder. `api-and-interface-design` |
 | Offline and PWA (vite-plugin-pwa injectManifest, Workbox) | `best-practices`, `core-web-vitals`, `performance-optimization`; Context7 for Workbox and vite-plugin-pwa. A PWA skill was not installed: candidates were generic and overlap `best-practices` |
-| Voice guidance | Web Speech API plus CC0 recorded clips and earcons (generated audio declined) |
+| Voice guidance | Local English Web Speech voices after a listening check. Prebuilt licensed English clips and Web Audio earcons when device speech is unavailable. See [English launch decision](DECISIONS.md) and [audio provenance](guidance-audio.md). No hosted speech API. |
 | Android shell, background geolocation | `capacitor-best-practices` (cap-go, pinned); Context7 for `@capacitor/*` and the chosen background-geolocation plugin |
 | Auth with passkeys | `security-and-hardening`, `api-and-interface-design`; Context7 `/masterkale/simplewebauthn` |
 | Web Push (VAPID) | Context7 for `web-push`; `security-and-hardening` |

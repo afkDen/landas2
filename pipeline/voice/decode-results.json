@@ -1,0 +1,169 @@
+{
+  "chromium": "160.0.8195.19",
+  "offline": true,
+  "viewports": [
+    {
+      "width": 390,
+      "height": 844
+    },
+    {
+      "width": 1440,
+      "height": 900
+    }
+  ],
+  "clips": [
+    {
+      "id": "left",
+      "seconds": 1.3558,
+      "peak": 0.7522,
+      "rms": 0.1,
+      "phrase": "Turn left now.",
+      "bytes": 11536,
+      "sha256": "04736955157cc157011726567ca33063e40d5180977f4723632a6992d7cfa924"
+    },
+    {
+      "id": "right",
+      "seconds": 1.1585,
+      "peak": 0.7539,
+      "rms": 0.0973,
+      "phrase": "Turn right now.",
+      "bytes": 10074,
+      "sha256": "0f713354d0ea345c1df8ec23bcb0925740dd53bef3c0212650282f8fdbd48696"
+    },
+    {
+      "id": "u-turn",
+      "seconds": 1.3907,
+      "peak": 0.7484,
+      "rms": 0.0925,
+      "phrase": "Turn around now.",
+      "bytes": 11954,
+      "sha256": "6d9c304032e886845c2ad01539b266af6e2678e8d0bf7ea01ed851a587d55b64"
+    },
+    {
+      "id": "prepare-left",
+      "seconds": 1.7738,
+      "peak": 0.7092,
+      "rms": 0.1114,
+      "phrase": "Get ready to turn left.",
+      "bytes": 14880,
+      "sha256": "a566094ebd4f257ccf132956e92299e56cc1bf233642e03cd0564da0eae86366"
+    },
+    {
+      "id": "prepare-right",
+      "seconds": 1.6345,
+      "peak": 0.7518,
+      "rms": 0.0958,
+      "phrase": "Get ready to turn right.",
+      "bytes": 13835,
+      "sha256": "30599d82424ab122a8986b9c0b63dc67f6ece34f9ad2fd15757921f7675a5568"
+    },
+    {
+      "id": "prepare-u-turn",
+      "seconds": 1.7738,
+      "peak": 0.7456,
+      "rms": 0.0955,
+      "phrase": "Get ready to turn around.",
+      "bytes": 14880,
+      "sha256": "b354d701544a87cea900388f3243190a16a7d9dadb6b8a04afc077dd4d3515f7"
+    },
+    {
+      "id": "steps",
+      "seconds": 1.8318,
+      "peak": 0.7601,
+      "rms": 0.1015,
+      "phrase": "Steps recorded ahead.",
+      "bytes": 15507,
+      "sha256": "7c6ed14f89bf4c6d267bf3cbb1fde9a208376a46289c937bd79486d4bc9a87aa"
+    },
+    {
+      "id": "elevator",
+      "seconds": 1.6925,
+      "peak": 0.7488,
+      "rms": 0.103,
+      "phrase": "Elevator recorded ahead.",
+      "bytes": 14253,
+      "sha256": "3502baf7cdb9d4a93eae3d97bbd2be3de70067c9faab8dbbf3349c6dfc6e95aa"
+    },
+    {
+      "id": "kerb",
+      "seconds": 1.5184,
+      "peak": 0.7553,
+      "rms": 0.1022,
+      "phrase": "Curb recorded ahead.",
+      "bytes": 12999,
+      "sha256": "bb898bf9e01efd29b24dcd948a811ac232c18dec38838fe2994d55160b5a8f63"
+    },
+    {
+      "id": "ramp",
+      "seconds": 1.5648,
+      "peak": 0.7605,
+      "rms": 0.0973,
+      "phrase": "Ramp recorded ahead.",
+      "bytes": 13208,
+      "sha256": "4da794e31003000b81fe93e8715947bedcf80949dfb49d430f3bb2f4ee620ca8"
+    },
+    {
+      "id": "barrier",
+      "seconds": 1.5764,
+      "peak": 0.7507,
+      "rms": 0.1107,
+      "phrase": "Barrier recorded ahead.",
+      "bytes": 13417,
+      "sha256": "962af9b26ecdd363ff702077f8e2b13b30c4baf8251b7e9024af7202dddaf2a5"
+    },
+    {
+      "id": "crossing",
+      "seconds": 3.4083,
+      "peak": 0.7689,
+      "rms": 0.101,
+      "phrase": "Crossing recorded ahead. Check your surroundings.",
+      "bytes": 28046,
+      "sha256": "abac345acf02ebde02c75e691e0460f24f664d0ad15fc9e82bbb0c57a37924b3"
+    },
+    {
+      "id": "hazard",
+      "seconds": 3.2457,
+      "peak": 0.7683,
+      "rms": 0.0986,
+      "phrase": "Hazard reported ahead. Check your surroundings.",
+      "bytes": 26792,
+      "sha256": "3c67dc441b584d25fd86880da7fd4f89262983b1fb3988b75a8456dd8f56f5c6"
+    },
+    {
+      "id": "arrived",
+      "seconds": 1.7854,
+      "peak": 0.7547,
+      "rms": 0.1127,
+      "phrase": "You are near your destination.",
+      "bytes": 15089,
+      "sha256": "f5e5edef37d33d68018f62336686d800430d21ae33e15219426efabc7d974dc8"
+    },
+    {
+      "id": "off-route",
+      "seconds": 1.6925,
+      "peak": 0.679,
+      "rms": 0.1147,
+      "phrase": "You may be off the route.",
+      "bytes": 14253,
+      "sha256": "2a7e0a32ea80faf44c13d76318e1bd12e949ed9169278422e522b9533b34e2f9"
+    },
+    {
+      "id": "reassurance",
+      "seconds": 1.5996,
+      "peak": 0.6686,
+      "rms": 0.0898,
+      "phrase": "You are still on the route.",
+      "bytes": 13626,
+      "sha256": "ace19c0ff3f8b7ddb8a84e20ae11613bc98a43ef5804ce0a980a77683eb8609d"
+    },
+    {
+      "id": "test",
+      "seconds": 1.7273,
+      "peak": 0.7595,
+      "rms": 0.1087,
+      "phrase": "This is a voice test.",
+      "bytes": 14671,
+      "sha256": "f385beab756e54bc43530374bbf911e66178684fc6938e172d6faab3f7970ce6"
+    }
+  ]
+}

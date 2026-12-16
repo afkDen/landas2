@@ -5,6 +5,14 @@
 
 ## 2026-12-16
 
+**English audio fallback.** Use a tested, local device voice first. For offline fallback, ship
+[17 static clips](guidance-audio.md) rendered locally from the pinned LJ Speech voice.
+The source publisher identifies the voice as public domain. Check the published file digest
+against the pinned weights. Only the 259 KB of output travels with the app. No route text
+goes to a voice provider. Keep earcons, text and vibration available if audio fails.
+The English release decision supersedes the earlier volunteer-only clip plan. Avoid a
+full device model download and avoid hosted voice costs and network dependence.
+
 **Release evidence.** Keep the [release checklist](RELEASE.md) tied to end-to-end outcomes. A
 screenshot of an account fixture or an intercepted upload cannot demonstrate a live service.
 The single-language launch decision still applies to profile settings. Keep English in message

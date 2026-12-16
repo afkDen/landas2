@@ -59,7 +59,7 @@ export default defineConfig({
           { src: '/icons/icon-monochrome-512.png', sizes: '512x512', type: 'image/png', purpose: 'monochrome' },
         ],
       },
-      injectManifest: { globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest,woff2}'], globIgnores: ['icons/**'] },
+      injectManifest: { globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest,woff2,mp3}'], globIgnores: ['icons/**'] },
       devOptions: { enabled: false },
     }),
   ],
