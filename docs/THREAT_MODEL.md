@@ -228,11 +228,12 @@ the pipeline built (P2); `workflow_run` only fires after CI on our own `main` (I
 
 ### 5.2 Retention per table and store
 
-A daily retention job (Vercel cron, daily is enough) runs every rule below and writes a count summary to the audit log.
+The table defines retention requirements. The daily Vercel cron covers a subset and writes counts to the audit
+log after the cleanup batch. See [operations](OPERATIONS.md) for outstanding rules and verification.
 
 | Store | Kept | Then |
 |---|---|---|
-| `users` | Until deletion is requested | Sessions and passkeys revoked at once; personal rows purged within 7 days (undo window) |
+| `users` | Until confirmed deletion | The request removes the live account and credentials immediately. There is no undo window. Backup history expires separately. |
 | `passkeys` | While the account exists | Deleted with the account or on revoke |
 | `sessions` | 30 days sliding (walker), 12 h (staff) | Expired rows purged daily |
 | `recovery_codes` | Until used or regenerated | Used codes purged daily |
@@ -273,10 +274,13 @@ A daily retention job (Vercel cron, daily is enough) runs every rule below and w
 - `GET /api/me/export` (fresh passkey assertion, 3 per day): JSON with the user row, passkey metadata (no keys),
   sessions, roles, reports, votes, photo links, mapathon audits, active Hatid metadata. Device data export
   (profiles, places) is a local file from settings.
-- `DELETE /api/me` (fresh passkey assertion): revoke sessions, passkeys and recovery codes at once; end active Hatid
-  shares; delete votes, photos (both stores) and unmoderated notes; set `reporter_id` and audit `user_id` to NULL;
-  purge the user row within 7 days. Staff `actor_id` stays in `audit_log` (legal basis: accountability; disclosed).
-  The response says what was deleted and what was kept and why.
+- `DELETE /api/me` requires fresh authentication. The request removes the live user row, credentials, sessions,
+  pending sign-ins, grants, Hatid shares, votes, photo rows and unverified reports immediately, without an undo
+  period or a scheduled purge. Verified reports lose their reporter link and note. Mapathon audits lose
+  `auditor_id`. Staff actions stay in the audit log for accountability. The response describes retained records.
+  Both Blob stores require separate deletion before database cleanup. Missing tokens can silently skip files,
+  and storage and database changes are not atomic. Verify both stores independently. Backup history can
+  outlive the live row until the provider's restore window expires.
 - "Clear this device" removes IndexedDB, OPFS, caches and the service worker.
 
 ### 5.5 Breach handling (NPC)

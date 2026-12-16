@@ -3,8 +3,8 @@ import { auditInsert } from './audit';
 import type { Db } from './db';
 
 /**
- * The daily retention job (ARCHITECTURE §11.11, THREAT_MODEL §5.2). Each rule is one statement; the whole run
- * is one transaction and ends with a count summary in the audit log. Runs as app_rw.
+ * The daily retention job (ARCHITECTURE §11.11, THREAT_MODEL §5.2). Each rule is one statement; the cleanup runs in one batch.
+ * A separate audit batch records counts and can fail after cleanup has committed. Runs as app_rw.
  * Not here, on purpose: photo files (reports deletes the Blob objects with their rows), audit-log pruning (needs
  * the owner role; due in 2028), and console aggregates.
  */

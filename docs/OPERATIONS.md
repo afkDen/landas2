@@ -1,0 +1,108 @@
+﻿# LANDAS operations
+
+**Release on hold.** [Release evidence](RELEASE.md) is incomplete. Require the quality and security reviews
+(`docs/QUALITY.md` and `docs/SECURITY_REVIEW.md`), resolution of blocking findings and evidence for every
+[SPEC](../SPEC.md) criterion before launch. The schedule added after the release review is local configuration.
+No hosted run, database state, credential validity or successful deployment is established by this document.
+
+## Before a push or promotion
+
+1. Record the candidate SHA, last healthy deployment ID, data manifest version and checksums, database
+   migration head and verified restore window. A push to main can publish automatically. Keep the candidate
+   off main until all gates pass. Require protected main and production approvals before public access.
+   The current deploy job has no production environment gate. Manual dispatch on main skips the CI condition.
+2. In an isolated Node 22 checkout run `npm ci`, `npm run verify`, `npm run build`, `node scripts/check-csp.mjs`,
+   `npm run pipeline:test`, `npm run test:e2e` and `npm run lhci`. Check DB test skips explicitly.
+   Tests can load `.env.local` and write records. Use only a disposable seeded database and isolated storage.
+   Require [CI](../.github/workflows/ci.yml) including Impeccable and Lighthouse scores of at least 90 performance,
+   95 accessibility, 95 best practices and 90 SEO. Inspect
+   `gh run list --workflow ci.yml --branch main --event push --limit 5 --json headSha,conclusion,url`
+   and match the exact SHA for production. A green smoke subset alone is insufficient.
+3. Save redacted phone (390×844) and desktop (1440×900) browser captures, results, skips, revision and data
+   version under `docs/evidence/`. Exercise Manila and a second city, route and map, offline reload and recovery,
+   passkey sign-in, forbidden access, export and immediate deletion with synthetic accounts. Identify mocked
+   responses. Check a real Android device for installation, screen-off guidance and reconnection.
+
+## Database and storage
+
+- Match Vercel development, preview and production to Neon dev, preview and production respectively.
+  Confirm project, branch and endpoint in provider metadata before connecting. Create test environments from
+  schema and synthetic seed only. Protect previews and isolate both Blob stores. Never copy production into tests.
+- Compare `db/migrations/meta/_journal.json` to ordered SQL files (currently 0000 through 0003).
+  Compare each file's SHA-256 and journal timestamp to `SELECT hash, created_at FROM drizzle.__drizzle_migrations
+  ORDER BY created_at;` on the intended branch with authorized read access. Stop on drift, missing history
+  in an existing database or unexpected migrations. Review locks, destructive changes and compatibility
+  with the previous app. Rehearse from empty and previous schemas, then repeat to check for a no-op.
+- Deployment does not migrate. In a separately authorized migration session, use the branch-specific direct
+  owner connection with `npm run db:migrate -- --url-env DATABASE_URL_UNPOOLED`. Keep owner URLs out of
+  Vercel runtime and normal CI. Recheck history, PostGIS availability, table counts and station status reads.
+  On first setup review `db/provision-roles.ts` before provisioning because it changes passwords and writes
+  local configuration. Never rotate credentials as part of a routine deploy.
+- Use pooled `DATABASE_URL_APP` for app_rw. Verify the login and run grant tests with synthetic records.
+  Require denied DDL and denied audit updates/deletes, append-only audit writes, and restricted views for
+  `DATABASE_URL_CONSOLE` and `DATABASE_URL_SNAPSHOT`. Inspect [Neon pooling guidance](https://neon.com/docs/connect/connection-pooling).
+- Verify both `BLOB_PRIVATE_TOKEN` and `BLOB_READ_WRITE_TOKEN` against their correct stores. With fresh
+  passkey confirmation on preview, prove session invalidation, removal of both objects, account removal
+  and anonymization of verified reports. Missing tokens silently skip objects. Reconcile partial failures
+  across stores and SQL before closing a deletion request. There is no undo period.
+
+## Delivery and data
+
+- [Deploy](../.github/workflows/deploy.yml) uses read-only repository permissions, same-repository PR previews,
+  and prebuilt Vercel artifacts. Review trusted PR code before exposing preview settings. Verify GitHub secret
+  names `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`, `VERCEL_TOKEN` and the intended project. Confirm Git auto-deploy
+  remains disabled. Keep credentials out of logs, artifacts and all client variables.
+- Check exact `APP_ORIGINS`, passkey host, distinct strong `AUTH_SECRET` and `CRON_SECRET`, and no fixture
+  weather override. Validate Hatid signing and VAPID configuration before enabling sharing or push.
+  Confirm the public `VITE_DATA_BASE_URL` points to the correct Pages release.
+- Check [data publication](../.github/workflows/data.yml) independently. Verify the weekly extract date,
+  checksum and build result. Run `node scripts/data-check.mjs --url https://afkden.github.io/landas2/`
+  against the approved publication. Inspect latest.json, CORS, HTTP 206 byte ranges, archive hashes,
+  graph compatibility, attribution and downloadable packs across all 17 Metro Manila LGUs and sparse areas.
+  Block promotion on a stale or mixed release.
+- On protected preview check JSON from `GET /api/health` (liveness only), a seeded station status read
+  through `/api/stations/:slug/status`, JSON 404 for an unknown nested API path, and 401 for unauthenticated
+  `GET /api/cron/retention`. Confirm no HTML fallback or redirects, API no-store, CSP, service worker
+  revalidation and direct navigation to a client route. Check the hosted catch-all explicitly.
+- After approval, verify the successful main push CI SHA matches the deploy checkout and current intended
+  release. Record the Actions URL, Vercel deployment ID and alias. Repeat read-only probes on production.
+
+## Monitoring and retention
+
+Check deployment errors, function latency, 401/429 spikes, Neon connections and compute, Blob operations
+and Pages freshness at release, after 15 minutes and daily. Escalate immediately on privacy failures,
+incorrect access or unsafe guidance. Investigate two consecutive failed probes or 5xx above 1% for five
+minutes. Review free quotas at 80% and pause optional work before exhaustion. These are proposed operating
+thresholds. Confirm alert delivery separately. Record times, status codes, counts and revision only.
+Exclude coordinates, payloads, tokens, share links, cookies and personal identifiers.
+
+[Configuration](../vercel.json) requests daily GET /api/cron/retention at 18:00 UTC (02:00 Manila next day).
+Confirm the production schedule and bearer authentication in Vercel. Allow the
+[Hobby scheduling window](https://vercel.com/docs/cron-jobs/usage-and-pricing).
+By 03:15 Manila check invocation status and, with authorized read access, inspect
+`SELECT at, details FROM audit_log WHERE action = 'retention.daily' ORDER BY at DESC LIMIT 2;`.
+Compare all eleven counts with seeded boundary tests. Investigate missing, duplicate or unusual runs.
+Check routing, secret scope, timeout, grants and database availability. Cleanup commits before the separate
+audit insert. Reconcile affected rows and exclude an overlapping run before any authorized retry.
+Never infer that no data changed from a missing audit row. See [cron management](https://vercel.com/docs/cron-jobs/manage-cron-jobs).
+
+Outstanding [retention requirements](THREAT_MODEL.md) include the ten-minute Hatid sweep, photo lifecycle,
+audit pruning and the fallback scheduler. Vote cleanup currently unlinks users instead of deleting closed
+vote rows. Timestamp truncation also affects temporary reports. Validate and resolve these differences
+before sign-off. Daily cleanup cannot enforce a live sharing deadline.
+
+## Rollback and recovery
+
+1. Freeze promotion on regression. For a privacy incident restrict affected access immediately, preserve
+   sanitized evidence and follow the incident procedure in [the threat model](THREAT_MODEL.md). Confirm
+   write controls actually work before relying on them.
+2. Check old code compatibility with current schema and packs. Restore the last healthy Vercel deployment
+   through the authorized rollback control. Recheck alias, secrets, cron registration, API, CSP, offline
+   cache updates and both browser sizes. Watch for queued deploys that could undo recovery.
+3. For bad map data restore the last verified complete Pages artifact and matching manifest together.
+   Recheck hashes, ranges, new downloads and existing offline packs. Vercel rollback leaves Pages and Neon unchanged.
+4. For database errors stop writes and inspect applied history. Prefer a rehearsed forward correction.
+   For data loss, obtain explicit authorization, restore to an isolated restricted recovery branch within
+   the confirmed window, reconcile subsequent writes and deletions, and validate grants and integrity before
+   cutover. Never overwrite the live branch or resurrect deleted accounts. Record recovery time, data gap,
+   final versions and follow-up checks.

@@ -49,7 +49,7 @@ Paths in the evidence column start at [docs/evidence/](evidence/). Open the [Atl
 
 - [ ] Record candidate revision, CI and deployment results. Run `npm run verify`, `npm run pipeline:test`, build and critical Playwright flows at 390×844 and 1440×900. Save results, skips, data version and fixture boundaries alongside captures. Include real sign-in, offline recovery and denied access.
 - [ ] Confirm published Pages data freshness, byte ranges, CORS and pack integrity across all 17 Metro Manila LGUs, other major cities and sparse areas. Check the deployed Vercel app against that version.
-- [ ] Verify production Neon migrations, least-privilege grants, allowed origins, passkeys, weather updates and demo jurisdiction isolation. Demonstrate scheduled retention and deletion. The retention endpoint exists but no schedule appears in `vercel.json` or the checked workflows.
+- [ ] Verify production Neon migrations, least-privilege grants, allowed origins, passkeys, weather updates and demo jurisdiction isolation. Demonstrate scheduled retention and deletion. The [daily schedule](../vercel.json) has [local dispatch tests](../server/retention.test.ts). Hosted runs, live data deletion and [outstanding rules](OPERATIONS.md) remain open.
 - [ ] Complete the independent security audit before launch. Test draft privacy, upload handling, abuse controls and revocation. Keep sensitive values and real trip data out of evidence.
 
 ## External dependencies
