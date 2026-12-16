@@ -5,6 +5,14 @@
 
 ## 2026-12-16
 
+**Direction through release.** The owner asked for LANDAS to be carried all the way to a
+complete, verified and releasable app, with no stops for routine approvals. Each milestone ends
+with verification, a fresh review, fixes, cleanup, green CI and a checkpoint. Work then continues.
+Features are reported honestly as working, partial, waiting on something outside the project, or
+planned after release. A designed screen or a mock never counts as a working service. Money,
+accounts, outside contact, system-wide installs and public release stay with the owner. The full
+text is kept with the project's local working notes, outside the repository.
+
 **Detailed building outlines on street views.** The Protomaps daily build simplifies buildings at
 zoom 14, the deepest level we serve. Around Cristobal Street that left 75 shapes in a tile where
 OpenStreetMap has about 12,800 buildings, so street views looked empty and blocky. The tile build
