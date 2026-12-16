@@ -37,7 +37,7 @@ This Code of Conduct applies within all community spaces, and also applies when 
 
 ## Enforcement
 
-Instances of abusive, harassing, or otherwise unacceptable behavior may be reported to the community leaders responsible for enforcement at the maintainer through the contact options on their GitHub profile (https://github.com/afkDen). All complaints will be reviewed and investigated promptly and fairly.
+Report abuse privately through a contact option on the [project maintainer profile](https://github.com/afkDen), if available. Include the location of the incident and only the details needed to review it. Do not post personal information in public issues. If no private contact is listed or the concern involves the maintainer, use [GitHub reporting process](https://docs.github.com/en/communities/maintaining-your-safety-on-github/reporting-abuse-or-spam) for conduct on GitHub.
 
 All community leaders are obligated to respect the privacy and security of the reporter of any incident.
 

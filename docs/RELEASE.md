@@ -16,15 +16,15 @@ Paths in the evidence column start at [docs/evidence/](evidence/). Open the [Atl
 | --- | --- | --- | --- |
 | AC1 | Partial | `map/`, `atlas/home/` | Check profile fit by colour, width, pattern and text, attribution, missing packs and smooth pan/zoom on mid-range Android. |
 | AC2 | Partial | [Weekly build](../.github/workflows/data.yml) | Save a scheduled national rebuild, extract date, attribute checks and published graph, tiles and pack validation. |
-| AC3 | Partial | `coverage-city/`, `atlas/trust/`, `atlas/journey/` | Reconcile Cebu coverage labels and verify freshness details and sparse-route cautions. |
+| AC3 | Partial | [City lookup](evidence/trust/) and [map status](evidence/boundaries/) checked in Manila and Cebu on both layouts, including old packs with misclassified clinics. | Verify sparse-route warnings and updated coverage in a newly published extract. |
 | AC4 | Partial | `search/`, `offline/` | Repeat national and downloaded-area searches across addresses, barangays, landmarks, stations and Filipino terms. Check Fort Santiago ranking. |
 | AC5 | Partial | [Profile checks](../tests/e2e/profiles.spec.ts) and [captures](evidence/profiles/) cover named profiles, edits, deletion, limit sources and reload on desktop and emulated phone. | Verify that the selected limits change a real trip across both entry points. Check storage denial and ensure profile details stay on device. |
 | AC6 | Partial | `atlas/journey/`, [engine cases](../src/routing/engine.test.ts) | Prove hard exclusions, cautious unknowns, visible uncertainty, distinct ranked choices and full reasons on real trips. |
-| AC7 | Partial | [Planner](../src/routing/PlanPage.tsx) lists reasons and distance | Capture a blocked trip identifying the barriers and actual closest reachable point. |
-| AC8 | Missing | Route-level Why only | Inspect any street, age and reports, explain exclusion and reroute with a personal avoidance. |
+| AC7 | Partial | [Cebu barrier](evidence/plan/blocked-phone.png) identifies steps and a closest point. | Confirm the reachable endpoint independently on additional routes. |
+| AC8 | Partial | [Planner journeys](../tests/e2e/plan.spec.ts) cover inspection, keyboard alternatives, personal avoids and recalculation. | Connect live street reports and verify freshness and reasons on alternative streets. |
 | AC9 | Partial | `modes/` includes simulated weather | Verify live and manual modes, age, open places, flood susceptibility and closure exclusion for every profile. |
-| AC10 | Partial | [Hours logic](../src/modes/opening-hours.ts) | Propagate venue hours to corridors, enforce buffered passage, select accessible entrances and test later departures. |
-| AC11 | Missing | `atlas/journey/` shows a static walk | Demonstrate speed-timed English cues, crossings, hazards, voice fallback, haptics, pocket lock and both reroute triggers. |
+| AC10 | Partial | [Later trips and station entrances](../tests/e2e/plan.spec.ts) and [buffered hours](../src/routing/passage.test.ts). | Check linked venue corridors and entrances against real opening schedules. |
+| AC11 | Partial | [Guidance engine](../src/guidance/engine/) tested using simulated positions over two city graphs. | Verify actual spoken and tactile prompts, pocket mode and rerouting in the browser and on a device. |
 | AC12 | Partial | `offline/`, [service worker](../src/sw.ts) | Install on Android, cut connectivity mid-walk, reroute offline and prove queued pins reach the service once on reconnect. |
 | AC13 | Partial | `atlas/mobility/`, `offline/` | Prove size previews and downloads for city, barangay and drawn box, then low-data guidance. |
 | AC14 | Partial | `offline/`, `atlas/civic/` | Pin during guidance, finish after arrival and verify metadata removal and face/plate masking before disclosure. |
@@ -41,7 +41,7 @@ Paths in the evidence column start at [docs/evidence/](evidence/). Open the [Atl
 | AC25 | Partial | `account/`, [threat analysis](THREAT_MODEL.md) | Verify live export/deletion, sensitive data isolation, trace avoidance, coarse analytics, pseudonyms, endpoint permissions and append-only audit records. |
 | AC26 | Partial | `map/perf-panzoom.json`, [home-only Lighthouse configuration](../lighthouserc.json) | Measure usable map under 5 s cold and 2 s repeat on slow 4G at 4× CPU slowdown. Save main-page scores meeting 90/95/95/90 in SPEC order. |
 | AC27 | Partial | `atlas/README.md` records first impressions | Complete paired evidence and six persona journeys in Manila and Cebu, track findings and publish at least ten Metro Manila comparisons with Google Maps walking directions. |
-| AC28 | Partial | [Licence](../LICENSE), [setup](../README.md), [contributing](../CONTRIBUTING.md), [conduct](../CODE_OF_CONDUCT.md), `atlas/trust/` | Verify anonymous public access, current credits, accurate scope and a clean independent pipeline rebuild. |
+| AC28 | Partial | [Licence](../LICENSE), [setup](../README.md), [contributing](../CONTRIBUTING.md), [conduct](../CODE_OF_CONDUCT.md), [attribution](data-attribution.md) and [trust pages](evidence/trust/). | Verify production responses without JavaScript and a clean independent pipeline rebuild. |
 | AC29 | Missing | No Android project in reviewed revision | Publish a Capacitor APK on GitHub Releases. Prove screen-off foreground location, notification, native speech and vibration and explain the browser limit. |
 | AC30 | Partial | [Voice guide](VOICE.md), `atlas/README.md`, [language checks](../tests/unit/plain-language.test.ts) | Scan every rendered walker view and spoken prompt with only permitted detail exceptions. Record one primary action and five-second findings per screen and persona. |
 

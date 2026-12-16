@@ -17,6 +17,10 @@
     }
   ],
   "rewrites": [
+    { "source": "/about/coverage", "destination": "/about/coverage.html" },
+    { "source": "/about/data", "destination": "/about/data.html" },
+    { "source": "/privacy", "destination": "/privacy.html" },
+    { "source": "/safety", "destination": "/safety.html" },
     {
       "source": "/((?!api/).*)",
       "destination": "/index.html"

@@ -5,11 +5,14 @@ export function Component() {
   return (
     <Info
       title={m.route_safety()}
-      intro={m.atlas_info_aid()}
+      intro={m.trust_safety_aid()}
       tip={m.atlas_info_change()}
       to="/about/coverage"
       link={m.route_about_coverage()}
     >
+      <a className="emergency" href="tel:911">
+        {m.trust_safety_call()}
+      </a>
       <Topic title={m.atlas_info_limits()}>
         <p>{m.atlas_info_more_limits()}</p>
         <p>{m.atlas_info_more_likely()}</p>
@@ -17,6 +20,7 @@ export function Component() {
       <Topic title={m.atlas_info_rain()}>
         <p>{m.mode_flood_more_map()}</p>
         <p>{m.atlas_info_more_flood()}</p>
+        <p>{m.trust_safety_more_rain()}</p>
       </Topic>
       <Topic title={m.atlas_info_dark()}>
         <p>{m.atlas_info_more_dark()}</p>

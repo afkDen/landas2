@@ -17,14 +17,36 @@ async function readAreas(signal: AbortSignal) {
   if (!areas.length) throw new Error();
   // Region distinguishes namesakes. Keep the map's own checks and labels.
   const { columns, rows } = raw.cities;
-  const id = columns.indexOf('id'),
-    region = columns.indexOf('region');
-  const regions = new Map(rows.map((row) => [String(row[id]), String(row[region] ?? '')]));
+  const index = (name: string) => columns.indexOf(name);
+  const byId = new Map(rows.map((row) => [String(row[index('id')]), row]));
+  const percent = new Intl.NumberFormat('en-PH', { style: 'percent' });
   return {
     extractDate,
     areas: areas
       .sort((a, b) => a.name.localeCompare(b.name))
-      .map((a) => ({ ...a, region: regions.get(a.id), match: fold(a.name) })),
+      .map((a) => {
+        const row = byId.get(a.id);
+        const value = (name: string) => row?.[index(name)];
+        const share = (name: string) => {
+          const n = value(name);
+          return typeof n === 'number' && n >= 0 && n <= 1 ? percent.format(n) : m.trust_coverage_more_unknown();
+        };
+        return {
+          ...a,
+          region: String(value('region') ?? ''),
+          match: fold(a.name),
+          details: [
+            [
+              m.trust_coverage_more_tier(),
+              [1, 2, 3].includes(Number(value('tier'))) ? String(a.tier) : m.trust_coverage_more_unknown(),
+            ],
+            [m.trust_coverage_more_checked(), share('checked')],
+            [m.trust_coverage_more_sidewalk(), share('sidewalk')],
+            [m.trust_coverage_more_crossing(), share('crossing_known')],
+            [m.trust_coverage_more_lit(), share('lit')],
+          ] as const,
+        };
+      }),
   };
 }
 
@@ -44,7 +66,8 @@ function Lookup({ retry }: { retry: () => void }) {
     );
     return () => ctrl.abort();
   }, []);
-  if (data === undefined) return <p role="status">{m.app_loading()}</p>;
+  if (data === undefined)
+    return <p role="status">{import.meta.env.SSR ? m.trust_coverage_more_static() : m.app_loading()}</p>;
   if (!data)
     return (
       <>
@@ -63,6 +86,8 @@ function Lookup({ retry }: { retry: () => void }) {
         {m.atlas_civic_find()}
         <input
           type="search"
+          autoComplete="off"
+          name="area"
           value={query}
           onChange={(e) => {
             setQuery(e.target.value);
@@ -83,6 +108,22 @@ function Lookup({ retry }: { retry: () => void }) {
             <li key={a.id}>
               <strong>{badge[a.level]({ placeName: a.name })}</strong>
               <small>{a.region}</small>
+              <Topic title={m.trust_coverage_more_area({ place: a.name })}>
+                <dl>
+                  {a.details.map(([label, value]) => (
+                    <div key={label}>
+                      <dt>{label}</dt>
+                      <dd>{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+                <p>
+                  {data.extractDate ? m.atlas_civic_source({ date: data.extractDate }) : m.atlas_info_more_nodate()}
+                </p>
+                <p>{m.trust_coverage_more_meaning()}</p>
+                <p>{m.trust_coverage_more_how()}</p>
+                <p>{m.trust_coverage_more_groups()}</p>
+              </Topic>
             </li>
           ))}
         </ul>

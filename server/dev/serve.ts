@@ -32,7 +32,10 @@ if (process.env.WEATHER_UPSTREAM !== 'live') process.env.WEATHER_UPSTREAM = 'fix
 
 const root = resolve(process.env.E2E_DIST ?? 'dist');
 type HeaderRule = { source: string; headers: { key: string; value: string }[] };
-const vercel = JSON.parse(readFileSync('vercel.json', 'utf8')) as { headers: HeaderRule[] };
+const vercel = JSON.parse(readFileSync('vercel.json', 'utf8')) as {
+  headers: HeaderRule[];
+  rewrites: { source: string; destination: string }[];
+};
 const headerRules = vercel.headers.map((h) => ({
   re: new RegExp(`^${h.source.replace(/\(\.\*\)/g, '.*')}$`),
   headers: h.headers,
@@ -99,7 +102,9 @@ const server = createServer(async (req, res) => {
     if (serveData(req, res)) return; // /data/… → the local pipeline output, with Range support
     if (url.pathname === '/api/health') return send(res, health());
     if (url.pathname.startsWith('/api/')) return send(res, await dispatch(await toRequest(req), routes));
-    let file = normalize(join(root, decodeURIComponent(url.pathname)));
+    // Match explicit public documents before the SPA fallback, as on Vercel.
+    const document = vercel.rewrites.find(rule => rule.source === url.pathname);
+    let file = normalize(join(root, decodeURIComponent(document?.destination ?? url.pathname)));
     if (!file.startsWith(root) || !existsSync(file) || statSync(file).isDirectory()) file = join(root, 'index.html');
     res.setHeader('Content-Type', TYPES[extname(file)] ?? 'application/octet-stream');
     res.end(readFileSync(file));

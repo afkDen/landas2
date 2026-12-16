@@ -1,3 +1,4 @@
+import { trustPages } from './src/trust/prerender';
 import { paraglideVitePlugin } from '@inlang/paraglide-js';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
@@ -25,9 +26,12 @@ export default defineConfig({
       },
     },
     react(),
+    trustPages(),
     paraglideVitePlugin({
       project: './project.inlang',
       outdir: './src/i18n/paraglide',
+      // The static trust renderer reads the same compiled modules outside Vite.
+      outputStructure: 'locale-modules',
       emitTsDeclarations: true,
       strategy: ['baseLocale'],
     }),

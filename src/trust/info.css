@@ -26,3 +26,10 @@
 .info-search li { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--s2); padding-block: var(--s3); border-top: 1px solid var(--line); }
 .info-search small, .info-search [role=status] { display: block; font-size: var(--fs-label); color: var(--ink-2); }
 .info-search [role=status] { margin-bottom: var(--s3); }
+
+.info-search li details { flex-basis: 100%; min-width: 0; border: none; }
+.info-search li summary { color: var(--tayum); padding-block: var(--s2); }
+.info-search dl { margin: 0 0 var(--s4); }
+.info-search dl > div { display: flex; justify-content: space-between; gap: var(--s4); padding-block: var(--s2); border-bottom: 1px solid var(--line); }
+.info-search dd { margin: 0; font-weight: 680; font-variant-numeric: tabular-nums; text-align: end; }
+.atlas-info .emergency { font-size: var(--fs-lead); font-weight: 680; padding-block: var(--s4); border-bottom: 1px solid var(--line); }
