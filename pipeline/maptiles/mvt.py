@@ -122,6 +122,55 @@ def nfc_tile(tile: bytes) -> bytes:
     return bytes(out) if changed else tile
 
 
+def terrain_tile(tile: bytes, ways: set[int]) -> bytes:
+    """Join graph cautions to the original Planetiler way ids, including clipped copies."""
+    out = bytearray()
+    for field, _, layer, raw in fields(tile):
+        if field != 3 or _ld(1, b"ways") not in layer:
+            out += raw
+            continue
+        entries = list(fields(layer))
+        if not any(n == 1 and data == b"ways" for n, _, data, _ in entries):
+            out += raw
+            continue
+        key = sum(n == 3 for n, *_ in entries)
+        yes = _ld(1, b"yes")
+        values = [v for n, _, v, _ in entries if n == 4]
+        value = values.index(yes) if yes in values else len(values)
+        pair = _put_varint(key) + _put_varint(value)
+        changed = False
+        body = bytearray()
+        for n, _, data, original in entries:
+            if n == 2:
+                # Planetiler writes the id first. Fall back to field traversal for reordered messages.
+                fid = (_varint(data, 1)[0] if data.startswith(b"\x08") else
+                       next((_varint(r, 1)[0] for k, w, _, r in fields(data) if k == 1 and w == 0), None))
+                if fid in ways:
+                    feature = bytearray()
+                    tagged = False
+                    for k, w, tags, part in fields(data):
+                        if k == 2 and w == 2 and not tagged:
+                            feature += _ld(2, tags + pair)
+                            tagged = True
+                        else:
+                            feature += part
+                    if not tagged:
+                        feature += _ld(2, pair)
+                    body += _ld(2, feature)
+                    changed = True
+                    continue
+            body += original
+        if changed:
+            body += _ld(3, b"may_be_steep")
+            if value == len(values):
+                body += _ld(4, yes)
+            out += _ld(3, bytes(body))
+        else:
+            out += raw
+    return bytes(out)
+
+
+
 def layer_names(tile: bytes) -> list[str]:
     names = []
     for num, wt, payload, _ in fields(tile):

@@ -13,6 +13,7 @@ Outputs (data/build/tiles/, gitignored; publishing publishes them under data/v{n
 """
 import argparse
 import datetime as dt
+import hashlib
 import json
 import os
 import shutil
@@ -157,7 +158,24 @@ def step_basemap(ctx: dict) -> dict:
     return {"file": out.name, "bytes": out.stat().st_size, "build": key}
 
 
+def terrain_ways(ctx: dict) -> set[int]:
+    ctx["sources"].pop("terrain", None)
+    graph = ctx.get("graph_dir")
+    if not graph or not (graph / "tiles.json").exists():
+        return set()
+    index = json.loads((graph / "tiles.json").read_text(encoding="utf-8"))
+    if "terrain" not in index:
+        return set()
+    data = json.loads((graph.parent / "terrain.json").read_text(encoding="utf-8"))
+    with ctx["pbf"].open("rb") as f:
+        if data["pbf_sha256"] != hashlib.file_digest(f, "sha256").hexdigest():
+            raise ValueError("Terrain belongs to a different extract. Rebuild the graph with this PBF.")
+    ctx["sources"]["terrain"] = index["terrain"]
+    return set(data["ways"])
+
+
 def step_pedestrian(ctx: dict) -> dict:
+    warnings = terrain_ways(ctx)
     if profile.render_profile() != profile.PROFILE.read_text(encoding="utf-8"):
         raise SystemExit("pedestrian.yml is stale: run `python -m maptiles profile` and commit it")
     work = ctx["out"] / "planetiler"
@@ -179,14 +197,34 @@ def step_pedestrian(ctx: dict) -> dict:
                    "absent_means": "unknown", "state_attributes": list(STATE_ATTRS), "baseline": BASELINE,
                    "names": "NFC", "contract": "pipeline/maptiles/props.py"},
     }
+    if "terrain" in ctx["sources"]:
+        source = ctx["sources"]["terrain"]
+        meta["landas"]["terrain"] = source
+        with mvt.Archive(raw) as archive:
+            original = archive.metadata()
+        meta["attribution"] = " ".join([original.get("attribution", ""), source["notice"], source["liability"]])
+        meta["vector_layers"] = original["vector_layers"]
+        for layer in meta["vector_layers"]:
+            if layer["id"] == "ways":
+                layer["fields"]["may_be_steep"] = "String"
+
+    nfc_tiles = 0
+
+    def transform(tile):
+        nonlocal nfc_tiles
+        normalized = mvt.nfc_tile(tile)
+        nfc_tiles += normalized != tile
+        return mvt.terrain_tile(normalized, warnings) if warnings else normalized
+
     t = time.time()
-    counts = mvt.rewrite(raw, out, transform=mvt.nfc_tile, metadata=meta)
-    log(f"NFC pass: {counts['changed']} of {counts['tiles']} tiles rewritten in {time.time() - t:.0f}s")
+    counts = mvt.rewrite(raw, out, transform=transform, metadata=meta)
+    log(f"NFC and terrain pass: {counts['changed']} of {counts['tiles']} tiles rewritten in {time.time() - t:.0f}s")
     shutil.rmtree(work, ignore_errors=True)
     ctx["sources"]["pedestrian"] = {"name": "OpenStreetMap (Geofabrik Philippines extract)",
                                     "extract_date": ctx["extract_date"], "licence": "ODbL-1.0",
                                     "profile": "pipeline/maptiles/pedestrian.yml"}
-    return {"file": out.name, "bytes": out.stat().st_size, "raw_bytes": raw_bytes, "nfc_tiles": counts["changed"],
+    return {"file": out.name, "bytes": out.stat().st_size, "raw_bytes": raw_bytes, "nfc_tiles": nfc_tiles,
+            "terrain_ways": len(warnings),
             "tiles": counts["tiles"]}
 
 

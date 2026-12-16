@@ -17,6 +17,7 @@ Raw values (profile-independent, so a style can apply any profile's limits):
   sidewalk_left, sidewalk_right   yes / no / separate / some_side (roads only)
   elevator        "yes" on elevators; wheelchair (yes/limited/no), ramp, handrail, structure, access, barrier
   inferred        comma-separated attributes whose value was inferred (graph rules I2, I4, I5): never "known"
+  may_be_steep    "yes" on ways containing a graph terrain caution (I6, joined after Planetiler). Never an incline_state.
 Three-state (`<attr>_state` = "ok" or "bad"; absent = unknown) for the eleven attributes in STATE_ATTRS, from explicit
 values only. Numeric limits use BASELINE (bp344_2024: ramps 1:20, walkways 1.50 m); a profile with other limits
 recomputes those two states from `incline` and `width` in the style.

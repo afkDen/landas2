@@ -1,4 +1,10 @@
 {
+  "terrain_title": "Hills and slopes",
+  "terrain_intro": "Where height data is available, we use it to flag possible hills. It cannot tell us how steep a sidewalk is.",
+  "terrain_licence": "Copernicus elevation data licence",
+  "terrain_notice": "produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved",
+  "terrain_liability": "The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30",
+  "terrain_reuse": "If you share this data, keep both notices and pass these terms on to others.",
   "atlas_info_aid": "LANDAS helps you find your way. It cannot call for help in an emergency.",
   "atlas_info_change": "Streets can change since the last map update.",
   "atlas_info_limits": "What does “likely fine” mean?",

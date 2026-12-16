@@ -4,6 +4,7 @@
 """
 import argparse
 import sys
+from pathlib import Path
 
 from .build import _iso, build, extract_date_of
 
@@ -28,6 +29,7 @@ def main(argv=None) -> int:
     b.add_argument("pbf")
     b.add_argument("outdir")
     b.add_argument("--date", type=int, help="extract date YYYYMMDD (default: from the file header)")
+    b.add_argument("--dem-dir", type=Path, help="AWS GLO-30 COG directory (default: copernicus beside the PBF)")
     b.add_argument("--no-coverage", action="store_true")
     o = sub.add_parser("outlines", help="rebuild only coverage-areas.json (simplified city outlines)")
     o.add_argument("pbf")
@@ -36,7 +38,7 @@ def main(argv=None) -> int:
     a = p.parse_args(argv)
     if a.cmd == "outlines":
         return outlines(a.pbf, a.outdir, a.date)
-    build(a.pbf, a.outdir, extract_date=a.date, coverage=not a.no_coverage,
+    build(a.pbf, a.outdir, extract_date=a.date, coverage=not a.no_coverage, dem_dir=a.dem_dir,
           log=lambda m: print(m, flush=True))
     return 0
 

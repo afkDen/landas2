@@ -183,6 +183,12 @@ Multipolygon pedestrian areas (relations) and `area:highway` polygons are skippe
 | I3 | a `footway=crossing` way without crossing tags takes the type of the `highway=crossing` node on it; if nodes disagree, the least protected type | high | same physical crossing, mapped twice |
 | I4 | a road with a sidewalk but no `sidewalk:*:surface` gets the road's surface class | low | sidewalks usually match the road, often not |
 | I5 | `est_width` → width | low | a mapper's estimate |
+| I6 | Unknown incline on an outdoor, ground-level edge at least 30 m long with absolute GLO-30 endpoint rise over path length above 80‰ → `incline=32766`, provenance slot 0 = 1 | low | May be steep. A surface grid can include buildings and trees. |
+
+For I6 the sentinel with low provenance means a terrain caution. The same sentinel with zero provenance remains
+an explicit `incline=yes`. Both have unknown magnitude. Never use either to clear a hard limit. A flat or missing
+sample leaves unknowns untouched. [Terrain inputs, notice and limitations](data-terrain.md) describe the optional
+`terrain` object in the graph index and the corresponding `may_be_steep=yes` pedestrian tile property.
 
 Rejected (stay unknown): sidewalks "likely" on main roads in dense areas (no ground truth; only 3.7 % of Philippine
 roads carry any sidewalk key), lighting from road class or street-lamp nodes, width or incline defaults by class.

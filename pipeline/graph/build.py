@@ -8,6 +8,7 @@ Pass B (locations + admin boundary areas): each walkable way is cut at vertices 
 Tiling: an edge belongs to the z12 tile of each endpoint; an edge crossing a tile border is stored in both tiles,
   with the far endpoint as a ghost node that carries its OSM id and home tile offset (docs/graph-format.md).
 """
+import hashlib
 import json
 import math
 import os
@@ -21,6 +22,7 @@ import osmium
 
 from . import attrs as A
 from . import fmt
+from .terrain import SOURCE, Terrain, steep
 from .text import has_combining_marks, nfc
 from .tiles import ZOOM, tile_bounds, tiles_of
 
@@ -65,8 +67,9 @@ def _seg_len_m(x1, y1, x2, y2) -> float:
     return math.hypot((x2 - x1) * c, y2 - y1) * M_PER_E7_DEG
 
 
-def read_graph(path: str, with_boundaries: bool = True, log=print) -> Graph:
+def read_graph(path: str, with_boundaries: bool = True, log=print, terrain: Terrain | None = None) -> Graph:
     g = Graph()
+    sampled = flagged = missing = 0
     t0 = time.time()
     # ---- pass A
     node_attr: dict[int, int] = {}
@@ -152,7 +155,9 @@ def read_graph(path: str, with_boundaries: bool = True, log=print) -> Graph:
         closed = dedup[0][0] == dedup[-1][0]
         mid = n // 2 if closed else -1
         on_way = [g.attrs.items[tagged[p[0]]] for p in dedup if p[0] in tagged] if kind == A.K_CROSSING else ()
-        aid = g.attrs(A.way_attrs(tags, kind, on_way))
+        attr = A.way_attrs(tags, kind, on_way)
+        aid = g.attrs(attr)
+        infer = terrain is not None and attr.incline == A.INCLINE_UNKNOWN and attr.structure == A.STRUCTURE["none"]
         name = nfc(tags.get("name"))
         nid = -1 if name is None else g.strings(name)
         wid = o.id
@@ -167,7 +172,18 @@ def read_graph(path: str, with_boundaries: bool = True, log=print) -> Graph:
                 s = dedup[start]
                 f_from(s[0]); f_fx(s[1]); f_fy(s[2])
                 f_to(ref); f_tx(x); f_ty(y)
-                f_len(int(round(acc * 10))); f_attr(aid); f_name(nid); f_way(wid); f_seq(start)
+                edge_attr = aid
+                if infer and acc >= 30:
+                    h0, h1 = terrain.height(s[1], s[2]), terrain.height(x, y)
+                    if h0 is None or h1 is None:
+                        missing += 1
+                    else:
+                        sampled += 1
+                        if steep(h0, h1, acc):
+                            flagged += 1
+                            edge_attr = g.attrs(attr._replace(
+                                incline=A.INCLINE_YES, provenance=attr.provenance | A.prov(incline=A.INFERRED_LOW)))
+                f_len(int(round(acc * 10))); f_attr(edge_attr); f_name(nid); f_way(wid); f_seq(start)
                 f_count(i - start - 1)
                 if i - start > 1:
                     inner = dedup[start + 1:i]
@@ -178,6 +194,9 @@ def read_graph(path: str, with_boundaries: bool = True, log=print) -> Graph:
     for s in g.strings.items:
         if has_combining_marks(s):
             g.stats["names_with_combining_marks"] = g.stats.get("names_with_combining_marks", 0) + 1
+    if terrain is not None:
+        g.stats["terrain"] = dict(tiles=len(terrain.tiles), sampled=sampled, missing=missing, flagged=flagged)
+        log(f"terrain: {g.stats['terrain']}")
     g.stats.update(walkable_ways=ways, ways_missing_locations=skipped, edges=len(c["from"]),
                    shape_points=len(c["sx"]), attr_records=len(g.attrs.items), strings=len(g.strings.items),
                    boundaries=len(g.boundaries))
@@ -330,6 +349,7 @@ def write_tiles(g: Graph, outdir: Path, extract_date: int, split_bytes: int = SP
     (gdir / "tiles.json").write_text(json.dumps({
         "format": "landas-graph", "format_version": fmt.VERSION, "base_zoom": ZOOM,
         "max_zoom": max((t[0] for t in index), default=ZOOM), "extract_date": _iso(extract_date),
+        **({"terrain": SOURCE} if "terrain" in g.stats else {}),
         "compression": "gzip", "columns": ["z", "x", "y", "bytes", "edges", "nodes"], "tiles": index},
         separators=(",", ":")), encoding="utf-8")
     sizes = np.array([t[3] for t in index]) if index else np.zeros(1)
@@ -369,14 +389,30 @@ def extract_date_of(path: str) -> int | None:
 
 
 def build(path: str, outdir: str | os.PathLike, extract_date: int | None = None, coverage: bool = True,
-          split_bytes: int = SPLIT_BYTES, log=print) -> dict:
+          split_bytes: int = SPLIT_BYTES, log=print, dem_dir: Path | None = None) -> dict:
     t0 = time.time()
     outdir = Path(outdir)
     outdir.mkdir(parents=True, exist_ok=True)
     date = extract_date or extract_date_of(path)
     if date is None:
         raise ValueError("no extract date in the file header; pass extract_date")
-    g = read_graph(path, with_boundaries=coverage, log=log)
+    if dem_dir is None:
+        local = Path(path).parent / "copernicus"
+        dem_dir = local if local.is_dir() else None
+    terrain = Terrain(dem_dir) if dem_dir is not None else None
+    if terrain is None:
+        log("terrain: no local copernicus directory, leaving untagged inclines unknown")
+    g = read_graph(path, with_boundaries=coverage, log=log, terrain=terrain)
+    sidecar = outdir / "terrain.json"
+    sidecar.unlink(missing_ok=True)
+    if terrain is not None:
+        with open(path, "rb") as f:
+            digest = hashlib.file_digest(f, "sha256").hexdigest()
+        flagged = np.array([a.incline == A.INCLINE_YES and A.prov_of(a.provenance, "incline") == A.INFERRED_LOW
+                            for a in g.attrs.items], dtype=bool)
+        mask = flagged[np.frombuffer(g.cols["attr"], dtype=np.uint32)]
+        ways = np.unique(np.frombuffer(g.cols["way"], dtype=np.int64)[mask])
+        sidecar.write_text(json.dumps({"pbf_sha256": digest, "ways": ways.tolist()}), encoding="utf-8")
     stats = {"extract_date": _iso(date), "graph": g.stats, "tiles": write_tiles(g, outdir, date, split_bytes, log=log)}
     if coverage:
         from .coverage import compute_coverage, write_outlines

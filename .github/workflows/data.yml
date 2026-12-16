@@ -80,9 +80,20 @@ jobs:
           bash scripts/fetch-pbf.sh "${PBF_URL}" data/raw/philippines-latest.osm.pbf 8
           ls -l data/raw
 
+      - name: Verify terrain inputs for Manila, Cebu and Baguio
+        run: |
+          set -euo pipefail
+          mkdir -p data/raw/copernicus
+          while read -r digest tile; do
+            curl --fail --silent --show-error --retry 3 --max-time 180 \
+              "https://copernicus-dem-30m.s3.amazonaws.com/${tile%.tif}/$tile" \
+              -o "data/raw/copernicus/$tile"
+            echo "$digest  data/raw/copernicus/$tile" | sha256sum --check
+          done < pipeline/terrain.sha256
+
       - name: Routing graph, coverage and city outlines
         working-directory: pipeline
-        run: .venv/bin/python -m graph build ../data/raw/philippines-latest.osm.pbf ../data/build
+        run: .venv/bin/python -m graph build ../data/raw/philippines-latest.osm.pbf ../data/build --dem-dir ../data/raw/copernicus
 
       - name: Map tiles and area packs
         env:

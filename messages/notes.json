@@ -1,4 +1,10 @@
 {
+  "terrain_title": {"note": "Terrain source disclosure. Hills and slopes"},
+  "terrain_intro": {"note": "Terrain source disclosure. Where height data is available, we use it to flag possible hills. It cannot tell us how steep a sidewalk is."},
+  "terrain_licence": {"note": "Terrain source disclosure. Copernicus elevation data licence"},
+  "terrain_notice": {"note": "Terrain source disclosure. Keep the exact licence text."},
+  "terrain_liability": {"note": "Terrain source disclosure. Keep the exact licence text."},
+  "terrain_reuse": {"note": "Terrain source disclosure. If you share this data, keep both notices and pass these terms on to others."},
   "needs_page": {"note":"Page in the source PDF for this limit.","sample":{"source":"BP 344 (2024)","page":35}},
   "needs_confirm": {"note":"Confirm removal of a locally saved profile.","sample":{"name":"Family"}},
   "needs_based": {"note":"Base profile used for a saved choice.","sample":{"profile":"Wheelchair and stroller"}},

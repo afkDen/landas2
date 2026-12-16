@@ -15,6 +15,13 @@ export function Component() {
           <a href="https://www.openstreetmap.org/copyright">{m.atlas_info_more_osm()}</a>
           <p>{m.atlas_info_more_odbl()}</p>
         </Topic>
+        <Topic title={m.terrain_title()}>
+          <p>{m.terrain_intro()}</p>
+          <a href="https://documentation.dataspace.copernicus.eu/APIs/SentinelHub/Data/DEM/resources/license/License-COPDEM-30.pdf">{m.terrain_licence()}</a>
+          <p>{m.terrain_notice()}</p>
+          <p>{m.terrain_liability()}</p>
+          <p>{m.terrain_reuse()}</p>
+        </Topic>
         <Topic title={m.atlas_info_weather()}>
           <p>{m.mode_rain_more_flood_map()}</p>
           <a href="https://huggingface.co/datasets/bettergovph/project-noah-hazard-maps">{m.app_credit_flood()}</a>
