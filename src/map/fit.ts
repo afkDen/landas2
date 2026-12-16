@@ -4,8 +4,8 @@
  * `<attr>_state` properties (pipeline/maptiles/props.py; an absent property means unknown). The profile's limits
  * reach the style through MapLibre global state, so switching profile restyles without downloading tiles again.
  *
- * The rules mirror the router's cost model (src/routing/cost.ts): only a known value can block; an inferred value
- * is unknown; a detail counts only when the profile has a limit or preference for it; a quiet unknown (no steps
+ * The rules mirror the router's cost model (src/routing/cost.ts): only a known value can violate a limit; an inferred value
+ * is unknown and may exclude a way under a cautious safety check. A quiet unknown (no steps
  * mapped on a way) is never listed on its own.
  */
 import type { ExpressionSpecification } from 'maplibre-gl';
@@ -22,11 +22,14 @@ export interface FitState {
   fitSurfaceMatters: boolean;
   fitLitMatters: boolean;
   fitWheelchair: boolean;
+  fitMaxKerb: number;
+  fitCritical: string;
+  fitCheckSteps: boolean;
 }
 
 export const DEFAULT_FIT_STATE: FitState = {
   fitStairs: true, fitMaxIncline: -1, fitInclineMatters: false, fitMinWidth: -1, fitSurfaceMatters: false,
-  fitLitMatters: false, fitWheelchair: false,
+  fitLitMatters: false, fitWheelchair: false, fitMaxKerb: -1, fitCritical: '', fitCheckSteps: false,
 };
 
 /** The style's global state for a profile (limits and the preferences that make a detail matter). */
@@ -40,6 +43,9 @@ export function fitStateFor(p: Profile): FitState {
     fitSurfaceMatters: p.prefs.roughSurface >= 0.25,
     fitLitMatters: p.prefs.night,
     fitWheelchair: p.base === 'wheelchair',
+    fitMaxKerb: l.maxKerbMm.value ?? -1,
+    fitCritical: p.missingData === 'cautious' ? p.safetyCritical.join(',') : '',
+    fitCheckSteps: p.safetyCritical.includes('steps'),
   };
 }
 
@@ -50,28 +56,47 @@ const asNumber = (k: string): ExpressionSpecification => ['to-number', get(k), N
 const isNumber = (k: string): ExpressionSpecification => ['all', ['has', k], ['!=', asNumber(k), NOT_A_NUMBER]];
 const inferred = (attr: string): ExpressionSpecification => ['in', attr, ['to-string', ['coalesce', get('inferred'), '']]];
 
-/** True when a known value breaks one of the profile's hard limits. */
+// Tile properties use the same millimetres and nominal curb types as the graph.
+const kerbMm: ExpressionSpecification = [
+  'case', isNumber('kerb_mm'), asNumber('kerb_mm'),
+  ['match', get('kerb'), 'flush', 0, 'lowered', 15, 'rolled', 40, 'raised', 150, -1],
+];
+// A marked crossing alone says nothing about the height of its curbs.
+const checkKerb: ExpressionSpecification = [
+  'any', ['has', 'kerb'], ['has', 'kerb_mm'], ['in', get('kind'), ['literal', ['kerb', 'crossing']]],
+];
+const steps: ExpressionSpecification = ['any', ['==', get('kind'), 'steps'],
+  ['all', ['==', get('steps'), 'yes'], ['!', inferred('steps')]]];
+
+const unchecked = {
+  incline: ['all', gs('fitInclineMatters'), ['any', ['!', isNumber('incline')], inferred('incline')]],
+  width: ['all', ['>=', gs('fitMinWidth'), 0], ['any', ['!', isNumber('width')], inferred('width')]],
+  kerb: ['all', ['>=', gs('fitMaxKerb'), 0], checkKerb, ['any', ['<', kerbMm, 0], inferred('kerb')]],
+  steps: ['all', gs('fitCheckSteps'), ['!', steps], ['any', ['!=', get('steps'), 'no'], inferred('steps')]],
+  surface: ['all', gs('fitSurfaceMatters'), ['any', ['!', ['has', 'surface']], inferred('surface')]],
+  lit: ['all', gs('fitLitMatters'), ['any', ['!', ['has', 'lit']], inferred('lit')],
+    ['!=', get('covered'), 'yes'], ['!=', get('structure'), 'indoor']],
+  crossing: ['all', ['==', get('kind'), 'crossing'], ['any', inferred('crossing'),
+    ['!', ['in', get('crossing'), ['literal', ['marked', 'unmarked', 'traffic_signals', 'prohibited']]]]]],
+} satisfies Record<string, ExpressionSpecification>;
+
+/** Known violations and the active profile's cautious exclusions outrank any paved hint. */
 export const BLOCKED: ExpressionSpecification = [
   'any',
-  ['all', ['!', gs('fitStairs')], ['any', ['==', get('kind'), 'steps'], ['==', get('steps'), 'yes']]],
-  ['all', ['>=', gs('fitMaxIncline'), 0], isNumber('incline'), ['>', ['abs', asNumber('incline')], gs('fitMaxIncline')]],
-  ['all', ['>=', gs('fitMinWidth'), 0], isNumber('width'), ['!', inferred('width')], ['<', asNumber('width'), gs('fitMinWidth')]],
+  ['all', ['!', gs('fitStairs')], steps],
+  ['all', ['>=', gs('fitMaxIncline'), 0], ['!', unchecked.incline], ['>', ['abs', asNumber('incline')], gs('fitMaxIncline')]],
+  ['all', ['>=', gs('fitMinWidth'), 0], ['!', unchecked.width], ['<', asNumber('width'), gs('fitMinWidth')]],
+  ['all', ['>=', gs('fitMaxKerb'), 0], checkKerb, ['!', inferred('kerb')], ['>', kerbMm, gs('fitMaxKerb')]],
   ['==', get('smoothness'), 'impassable'],
   ['all', ['!', gs('fitStairs')], ['in', ['coalesce', get('smoothness'), ''], ['literal', ['horrible', 'very_horrible']]]],
-  ['==', get('crossing'), 'prohibited'],
+  ['all', ['==', get('crossing'), 'prohibited'], ['!', inferred('crossing')]],
   ['==', get('access'), 'no'],
   ['all', gs('fitWheelchair'), ['==', get('wheelchair'), 'no']],
+  ...Object.entries(unchecked).map(([check, expr]): ExpressionSpecification =>
+    ['all', ['in', check, ['to-string', gs('fitCritical')]], expr]),
 ];
 
-/** True when a detail the profile needs is not known (or only inferred). */
-export const UNKNOWN: ExpressionSpecification = [
-  'any',
-  ['all', gs('fitInclineMatters'), ['!', isNumber('incline')]],
-  ['all', ['>=', gs('fitMinWidth'), 0], ['any', ['!', isNumber('width')], inferred('width')]],
-  ['all', gs('fitSurfaceMatters'), ['any', ['!', ['has', 'surface']], inferred('surface')]],
-  ['all', gs('fitLitMatters'), ['!', ['has', 'lit']], ['!=', get('covered'), 'yes'], ['!=', get('structure'), 'indoor']],
-  ['all', ['==', get('kind'), 'crossing'], ['!', ['has', 'crossing']]],
-];
+export const UNKNOWN: ExpressionSpecification = ['any', ...Object.values(unchecked)];
 
 // A map hint only. Inferred paving can suggest a path, never satisfy a hard limit.
 const sidewalk = (side: string): ExpressionSpecification =>

@@ -120,6 +120,11 @@ export function floodClosures(floods: ReportedFlood[]): AvoidOverride[] {
   }));
 }
 
+/** Use the same access restrictions for a quick walk and a planned trip. */
+export function routeConditions(profile: Profile, modes: ModeState, departure: Date) {
+  return { profile: applyModes(profile, modes, departure), avoid: floodClosures(modes.floods) };
+}
+
 /** A walker's switch, kept until the next automatic change. */
 export function manualNight(on: boolean, state: ModeState): ManualChoice {
   return { on, until: state.night.changesAt.getTime() };

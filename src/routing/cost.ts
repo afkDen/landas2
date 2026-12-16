@@ -7,7 +7,7 @@
  * - Only a *known* value can block a hard limit. An inferred value (provenance 1–3) is never known-ok and never
  *   known-bad: it is "unknown".
  * - Steps: only explicit steps (`highway=steps`, or `steps=yes`) are known-bad. Every other way carries the
- *   pipeline's inferred "no steps" (I1): state unknown, marked quiet (not costed or listed on its own, because OSM
+ *   pipeline's inferred "no steps" (I1): state unknown, normally marked quiet (not costed or listed on its own, because OSM
  *   maps steps as their own ways), and never counted as a fit.
  * - In cautious mode an unknown on one of the profile's `safetyCritical` checks blocks; elsewhere unknowns cost.
  * - All factors are >= 1 and all additions >= 0, so straight-line distance stays an admissible A* heuristic.
@@ -117,11 +117,13 @@ function inclineCheck(b: Builder, a: AttrRecord, p: Profile) {
   b.ok('incline');
 }
 
-function widthCheck(b: Builder, a: AttrRecord, p: Profile) {
+function widthCheck(b: Builder, a: AttrRecord, p: Profile, atBarrier = false) {
   const min = p.limits.minWidthCm.value;
   if (min === null) return;
   const inferred = provenanceOf(a.provenance, 'width') !== 0;
-  if (a.widthCm === 0 || inferred) return b.unknown('width', { lengthCost: UNKNOWN_PER_M.width, inferred });
+  if (a.widthCm === 0 || inferred) {
+    return b.unknown('width', atBarrier ? { pointCost: 25, inferred } : { lengthCost: UNKNOWN_PER_M.width, inferred });
+  }
   if (a.widthCm < min) return b.bad('width');
   b.ok('width');
 }
@@ -150,8 +152,8 @@ function stepsCheck(b: Builder, a: AttrRecord, p: Profile) {
     return b.caution('steps');
   }
   if (a.steps === Tri.no && provenanceOf(a.provenance, 'steps') === 0) return b.ok('steps');
-  // Inferred "no steps" (I1) or no value: not known-ok, but not costed or listed on its own (see header).
-  b.unknown('steps', { inferred: a.steps !== 0, quiet: true });
+  // An explicit personal restriction makes even a quiet I1 inference relevant.
+  b.unknown('steps', { inferred: a.steps !== 0, quiet: !p.safetyCritical.includes('steps') });
 }
 
 function surfaceCheck(b: Builder, a: AttrRecord, p: Profile) {
@@ -220,8 +222,12 @@ function roadCost(b: Builder, a: AttrRecord, p: Profile) {
   if (f >= 0.3 && !sidewalkKnown) b.caution('road');
 }
 
-function crossingCost(b: Builder, type: number, p: Profile, audible: number) {
+function crossingCost(b: Builder, a: AttrRecord, p: Profile) {
+  const { crossing: type, audibleSignal: audible } = a;
   const c = p.prefs.crossingPenaltyM;
+  if (provenanceOf(a.provenance, 'crossing') !== 0) {
+    return b.unknown('crossing', { pointCost: c.unknown, inferred: true });
+  }
   if (type === Crossing.prohibited) return b.bad('crossing');
   if (type === Crossing.traffic_signals) {
     b.add += c.signals + (audible === Tri.no ? c.signals : 0);
@@ -251,7 +257,8 @@ export function assessEdge(a: AttrRecord, p: Profile): Assessment {
   rainCheck(b, a, p);
   hoursCheck(b, a, p);
   roadCost(b, a, p);
-  if (a.kind === EdgeKind.crossing && a.crossing === Crossing.prohibited) b.bad('crossing');
+  if (a.kind === EdgeKind.crossing) crossingCost(b, a, p);
+  if (a.kerb !== 0 || a.kerbHeightMm !== KERB_HEIGHT_UNKNOWN) kerbCheck(b, a, p);
   if (a.wheelchair === Wheelchair.no && p.base === 'wheelchair') b.bad('wheelchair_tag');
   if (a.access === Access.restricted) b.factor += 0.2;
   if (a.access === Access.no) b.bad('access');
@@ -275,15 +282,12 @@ export function assessNode(rec: AttrRecord | null, corner: boolean, p: Profile):
       else if (barrier === Barrier.turnstile && wheels) b.bad('barrier');
       else if (barrier === Barrier.cycle_barrier && wheels) b.unknown('barrier', { pointCost: 40 });
       else b.add += 5;
-      const min = p.limits.minWidthCm.value;
-      if (min !== null && rec.widthCm > 0 && provenanceOf(rec.provenance, 'width') === 0 && rec.widthCm < min) {
-        b.bad('width');
-      }
+      widthCheck(b, rec, p, true);
     }
     const isKerb = rec.kind === NodeKind.kerb || barrier === Barrier.kerb || rec.kerb !== 0
       || rec.kerbHeightMm !== KERB_HEIGHT_UNKNOWN;
     const isCrossing = rec.kind === NodeKind.crossing || (rec.crossing !== 0 && rec.crossing !== Crossing.none);
-    if (isCrossing) crossingCost(b, rec.crossing, p, rec.audibleSignal);
+    if (isCrossing) crossingCost(b, rec, p);
     if (isKerb || (isCrossing && corner)) kerbCheck(b, isKerb ? rec : null, p);
     else if (corner) kerbCheck(b, null, p);
     if (rec.wheelchair === Wheelchair.no && p.base === 'wheelchair' && rec.kind !== NodeKind.crossing) {

@@ -27,7 +27,6 @@ const SNAP_MAX_M = 250;
 const SNAP_SLACK_M = 30;
 const MAX_TRIP_M = 25_000;
 
-const POINT_CHECKS = new Set<CheckId>(['kerb', 'crossing', 'barrier', 'access']);
 /** Order in which avoided barriers make a headline (most important first). */
 const AVOID_ORDER: CheckId[] = ['flood', 'steps', 'kerb', 'incline', 'width', 'barrier', 'wheelchair_tag', 'surface', 'access', 'crossing'];
 /**
@@ -460,7 +459,7 @@ function summarise(steps: RouteStep[], points: RoutePoint[], distance: number): 
   for (const s of steps) {
     let w = 0;
     for (const i of s.issues) {
-      if (i.state !== 'unknown' || i.quiet || POINT_CHECKS.has(i.check)) continue;
+      if (i.state !== 'unknown' || i.quiet) continue;
       w = Math.max(w, UNKNOWN_WEIGHT[i.check] ?? 1);
       const item = byCheck.get(i.check) ?? { check: i.check, places: 0, lengthM: 0, names: [], last: '' };
       const run = s.name ?? String(s.segment.way);

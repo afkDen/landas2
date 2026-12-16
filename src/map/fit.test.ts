@@ -1,12 +1,12 @@
 import { featureFilter } from '@maplibre/maplibre-gl-style-spec';
 import { describe, expect, test } from 'vitest';
-import { BASE_PROFILES } from '../routing/profiles';
-import type { BaseProfileId } from '../routing/types';
+import { BASE_PROFILES, makeProfile } from '../routing/profiles';
+import type { BaseProfileId, Profile } from '../routing/types';
 import { type Fit, fitIs, fitStateFor } from './fit';
 
 /** Evaluates the style's fit for a `ways` feature with the given properties, as MapLibre would. */
-function fitOf(profile: BaseProfileId, props: Record<string, string | number>): Fit {
-  const state = fitStateFor(BASE_PROFILES[profile]);
+function fitOf(profile: BaseProfileId | Profile, props: Record<string, string | number>): Fit {
+  const state = fitStateFor(typeof profile === 'string' ? BASE_PROFILES[profile] : profile);
   const feature = { type: 2 as const, properties: props, geometry: [] };
   for (const fit of ['blocked', 'unknown', 'likely', 'fits'] as const) {
     if (featureFilter(fitIs(fit), 'filter', state).filter({ zoom: 16 }, feature)) return fit;
@@ -76,5 +76,39 @@ describe('likely paved paths on the map', () => {
     expect(fitOf('wheelchair', { ...paved, may_be_steep: 1 })).toBe('unknown');
     expect(fitOf('ligtas_night', paved)).toBe('unknown');
     expect(fitOf('standard', { ...paved, kind: 'crossing' })).toBe('unknown');
+  });
+});
+describe('profile-specific map checks', () => {
+  const paved = { kind: 'crossing', surface: 'paved' };
+  test('a custom curb limit uses measured millimetres first, including zero', () => {
+    const p = makeProfile('standard', { limits: { maxKerbMm: 0 } });
+    expect(fitOf(p, { kerb: 'lowered' })).toBe('blocked');
+    expect(fitOf(p, { kerb: 'raised', kerb_mm: 0 })).toBe('fits');
+    expect(fitOf(p, { kerb_mm: 1, inferred: 'kerb' })).toBe('unknown');
+    expect(fitOf({ ...p, missingData: 'cautious' }, { kerb: 'unknown' })).toBe('blocked');
+    expect(fitOf(p, { kind: 'footway' })).toBe('fits');
+    const crossing = { kind: 'crossing', crossing: 'marked' };
+    expect(fitOf(p, crossing)).toBe('unknown');
+    expect(fitOf({ ...p, missingData: 'cautious' }, crossing)).toBe('blocked');
+    expect(fitOf(p, { ...crossing, kerb_mm: 0 })).toBe('fits');
+  });
+  test('custom safety checks distinguish inferred values, exact thresholds and missing steps', () => {
+    const p = makeProfile('standard', {
+      limits: { maxInclinePermille: 45, minWidthCm: 115, stairsAllowed: false }, missingData: 'cautious',
+    });
+    const way = { kind: 'footway', surface: 'paved', incline: -45, width: 115, steps: 'no' };
+    expect(fitOf(p, way)).toBe('fits');
+    for (const inferred of ['width', 'incline', 'steps']) {
+      expect(fitOf(p, { ...way, inferred })).toBe('blocked');
+    }
+    expect(fitOf(p, { incline: 0, width: 120 })).toBe('blocked');
+    expect(fitOf({ ...p, missingData: 'optimistic' }, { ...way, incline: -46 })).toBe('blocked');
+  });
+  test('a cautious exclusion outranks a paved hint', () => {
+    const p = makeProfile('cane_senior', { missingData: 'cautious' });
+    expect(fitOf(p, paved)).toBe('blocked');
+    expect(fitOf(p, { ...paved, crossing: 'marked', inferred: 'crossing' })).toBe('blocked');
+    expect(fitOf(p, { ...paved, crossing: 'marked' })).toBe('likely');
+    expect(fitOf({ ...p, safetyCritical: ['incline'] }, paved)).toBe('blocked');
   });
 });

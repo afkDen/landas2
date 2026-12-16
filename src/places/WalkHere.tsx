@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { getActiveProfile } from '../app/active-profile';
+import { routeConditions } from '../modes/modes';
+import { getModes } from '../modes/store';
 import { m } from '../i18n';
 import { formatDistance, formatWalkTime } from '../i18n/format';
 import type { Router } from '../routing/client';
@@ -47,7 +49,8 @@ export function WalkHere({ to, placeName, caution }: { to: { lon: number; lat: n
         const { createRouter } = await import('../routing/client');
         router.current = createRouter({ dataBaseUrl: folder.replace(/\/+$/, '') });
       }
-      const res = await router.current.route({ from, to, profile: getActiveProfile() }, { signal: c.signal });
+      const conditions = routeConditions(getActiveProfile(), getModes(), new Date());
+      const res = await router.current.route({ from, to, ...conditions }, { signal: c.signal });
       if (c.signal.aborted) return;
       const best = res.routes[0];
       if (best) setState({ s: 'route', route: best });

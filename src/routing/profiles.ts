@@ -164,12 +164,27 @@ export interface ProfileChanges {
 /** A named custom profile: a base profile with the walker's own limits (profiles stores these on the device). */
 export function makeProfile(base: BaseProfileId, changes: ProfileChanges = {}): Profile {
   const b = BASE_PROFILES[base];
-  const l: HardLimits = structuredClone(b.limits);
-  for (const [k, v] of Object.entries(changes.limits ?? {}) as Array<[keyof HardLimits, never]>) {
-    if (v === undefined) continue;
-    (l[k] as { value: unknown; source: SourceRef }) = { value: v, source: { standard: 'user', item: k } };
+  const profile = structuredClone(b);
+  profile.id = changes.id ?? b.id;
+  profile.missingData = changes.missingData ?? b.missingData;
+  const limits = profile.limits;
+  for (const k of Object.keys(limits) as (keyof HardLimits)[]) {
+    const value = changes.limits?.[k];
+    if (value === undefined || value === limits[k].value) continue;
+    limits[k].value = value;
+    limits[k].source = { standard: 'user', item: k };
   }
-  return { ...structuredClone(b), id: changes.id ?? b.id, limits: l, missingData: changes.missingData ?? b.missingData };
+  // A saved copy can contain every default. Only personal restrictions expand the sparse-data policy.
+  const checks = new Set(profile.safetyCritical);
+  if (limits.maxInclinePermille.value !== null && limits.maxInclinePermille.source.standard === 'user') checks.add('incline');
+  if (limits.minWidthCm.value !== null && limits.minWidthCm.source.standard === 'user') checks.add('width');
+  if (!limits.stairsAllowed.value && limits.stairsAllowed.source.standard === 'user') checks.add('steps');
+  profile.prefs.caresAboutKerbs = limits.maxKerbMm.value !== null;
+  if (profile.prefs.caresAboutKerbs) checks.add('kerb');
+  else checks.delete('kerb');
+  if (profile.prefs.night && profile.id !== b.id) checks.add('lit');
+  profile.safetyCritical = [...checks];
+  return profile;
 }
 
 /** Stable key for caching per-profile cost tables. */

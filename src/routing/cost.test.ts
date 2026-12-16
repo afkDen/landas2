@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { assessEdge, assessNode } from './cost';
-import { Crossing, EdgeKind, INCLINE_UNKNOWN, INCLINE_UP, KERB_HEIGHT_UNKNOWN, Kerb, Lit, NodeKind, PROVENANCE_SLOTS, Tri, type AttrRecord } from './graph-format';
+import { Barrier, Crossing, EdgeKind, INCLINE_UNKNOWN, INCLINE_UP, KERB_HEIGHT_UNKNOWN, Kerb, Lit, NodeKind, PROVENANCE_SLOTS, Tri, type AttrRecord } from './graph-format';
 import { BASE_PROFILES, makeProfile } from './profiles';
 import type { Issue } from './types';
 
@@ -131,4 +131,46 @@ describe('three states', () => {
     expect(assessEdge(rec({ incline: 60, provenance: 0 }), p).blocked).toBe(true);
     expect(assessEdge(rec({ incline: 60, provenance: 0 }), wheelchair).blocked).toBe(false);
   });
+});
+describe('custom limits on ways and corners', () => {
+  const careful = makeProfile('cane_senior', { limits: { maxKerbMm: 0 }, missingData: 'cautious' });
+  test('a zero curb limit adds a cautious check without losing crossings or changing the base', () => {
+    expect(assessNode(null, true, careful).blockedByUnknown).toBe(true);
+    expect(careful.safetyCritical).toContain('crossing');
+    expect(BASE_PROFILES.cane_senior.safetyCritical).toEqual(['crossing']);
+    const relaxed = makeProfile('wheelchair', { limits: { maxKerbMm: null }, missingData: 'cautious' });
+    expect(assessNode(null, true, relaxed).blocked).toBe(false);
+  });
+  test('way curb measurements override type and inferred values never pass', () => {
+    expect(assessEdge(rec({ kerb: Kerb.lowered }), careful).blocked).toBe(true);
+    expect(assessEdge(rec({ kerb: Kerb.raised, kerbHeightMm: 0 }), careful).blocked).toBe(false);
+    expect(assessEdge(rec({ kerbHeightMm: 0, provenance: prov('kerb', 1) }), careful).blockedByUnknown).toBe(true);
+    expect(assessEdge(rec(), careful).blocked).toBe(false);
+  });
+  test('crossing ways with missing or inferred type are unchecked', () => {
+    const way = rec({ kind: EdgeKind.crossing, crossing: 0 });
+    expect(assessEdge(way, careful).blockedByUnknown).toBe(true);
+    const inferred = { ...way, crossing: Crossing.marked, provenance: prov('crossing', 3) };
+    expect(assessEdge(inferred, careful).blockedByUnknown).toBe(true);
+    expect(issue(assessEdge(inferred, blind), 'crossing')).toMatchObject({ state: 'unknown', inferred: true });
+    expect(assessEdge({ ...way, crossing: Crossing.marked }, careful).blocked).toBe(false);
+  });
+});
+
+test('personal limits expand cautious checks while a copy of the defaults retains its sources', () => {
+  const limits = { minWidthCm: 95, maxInclinePermille: 0, stairsAllowed: false, speedMps: 1.2 };
+  const p = makeProfile('standard', { limits, missingData: 'cautious' });
+  expect(p.safetyCritical).toEqual(expect.arrayContaining(['steps', 'incline', 'width']));
+  expect(p.limits.speedMps.source).toEqual(BASE_PROFILES.standard.limits.speedMps.source);
+  const gate = rec({ kind: NodeKind.barrier, barrier: Barrier.gate });
+  expect(assessNode(gate, false, p).blockedByUnknown).toBe(true);
+  expect(assessNode({ ...gate, widthCm: 94 }, false, p).blockedByUnknown).toBe(false);
+  expect(assessNode({ ...gate, widthCm: 94 }, false, p).blocked).toBe(true);
+  const exact = rec({ incline: 0, widthCm: 95, provenance: 0 });
+  expect(assessEdge(exact, p).blocked).toBe(false);
+  for (const provenance of [prov('incline', 1), prov('width', 2), prov('steps', 2)]) {
+    expect(assessEdge({ ...exact, provenance }, p).blockedByUnknown).toBe(true);
+  }
+  expect(makeProfile('wheelchair', { limits: { minWidthCm: 90, stairsAllowed: false } }).safetyCritical).toEqual(['kerb']);
+  expect(makeProfile('ligtas_night', { id: 'custom:night' }).safetyCritical).toContain('lit');
 });

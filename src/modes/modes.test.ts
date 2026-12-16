@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { BASE_PROFILES } from '../routing/profiles';
-import { DEFAULT_PLACE, ageOf, applyModes, floodClosures, manualNight, manualRain, resolveModes, type ModeInputs } from './modes';
+import { DEFAULT_PLACE, ageOf, applyModes, routeConditions, floodClosures, manualNight, manualRain, resolveModes, type ModeInputs } from './modes';
 import type { WeatherReport } from './weather-types';
 
 const pht = (iso: string) => new Date(`${iso}+08:00`);
@@ -10,6 +10,17 @@ const report = (over: Partial<WeatherReport> = {}): WeatherReport => ({
 });
 const inputs = (over: Partial<ModeInputs> = {}): ModeInputs => ({
   now: pht('2026-12-14T12:05:00'), place: DEFAULT_PLACE, weather: null, manual: { night: null, rain: null }, ...over,
+});
+
+test('a dry daytime route still respects reported closures and personal limits', () => {
+  const flood = { lat: 14.58, lon: 120.98 };
+  const input = inputs({ weather: report({ floods: [flood] }) });
+  const base = BASE_PROFILES.wheelchair;
+  const { profile, avoid } = routeConditions(base, resolveModes(input), input.now);
+  expect(profile.limits).toEqual(base.limits);
+  expect(profile.prefs).toMatchObject({ rain: false, night: false, hoursAt: { minute: 720 } });
+  expect(avoid).toEqual(floodClosures([flood]));
+  expect(avoid).toHaveLength(1);
 });
 
 describe('night mode', () => {
