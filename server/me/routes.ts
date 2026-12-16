@@ -1,4 +1,3 @@
-import { del } from '@vercel/blob';
 import { and, count, eq, isNull } from 'drizzle-orm';
 import { z } from 'zod';
 import { passkeys, recoveryCodes } from '../../db/schema.js';
@@ -6,19 +5,9 @@ import { clearSessionCookie } from '../http/cookies.js';
 import { HttpError, json } from '../http/problem.js';
 import type { Route } from '../http/router.js';
 import { route } from '../http/router.js';
+import { deletePhotoBlobs } from '../photos/blobs.js';
 import { LIMITS } from '../ratelimit.js';
-import type { BlobDeleter } from './data.js';
 import { deleteAccount, exportAccount } from './data.js';
-
-/** Deletes Blob objects in both stores; skipped when no token is configured (local dev, tests). */
-const blobDeleter: BlobDeleter = async (refs) => {
-  const publicToken = process.env.BLOB_READ_WRITE_TOKEN;
-  const privateToken = process.env.BLOB_PRIVATE_TOKEN;
-  const urls = refs.filter((r) => r.startsWith('https://'));
-  const keys = refs.filter((r) => !r.startsWith('https://'));
-  if (urls.length && publicToken) await del(urls, { token: publicToken });
-  if (keys.length && privateToken) await del(keys, { token: privateToken });
-};
 
 export const meRoutes: Route[] = [
   route({
@@ -60,7 +49,7 @@ export const meRoutes: Route[] = [
     policy: { kind: 'user', fresh: true },
     body: z.object({}).strict(),
     handler: async (ctx) => {
-      const summary = await deleteAccount(ctx.db, ctx.auth!.user.id, blobDeleter);
+      const summary = await deleteAccount(ctx.db, ctx.auth!.user.id, deletePhotoBlobs);
       ctx.cookies.push(clearSessionCookie());
       return json(summary);
     },

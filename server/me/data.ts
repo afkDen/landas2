@@ -14,6 +14,10 @@ import {
 } from '../../db/schema.js';
 import { auditInsert } from '../audit.js';
 import type { Db } from '../db.js';
+import { HttpError } from '../http/problem.js';
+import { deletePhotoBlobs, type BlobDeleter } from '../photos/blobs.js';
+
+export type { BlobDeleter };
 
 export const EXPORT_FORMAT = 'landas-account-export/1';
 
@@ -98,16 +102,24 @@ export type DeletionSummary = {
   kept: { what: string; why: string }[];
 };
 
-/** Removes uploaded photo files from Blob storage. Injected so tests and dev runs need no Blob token. */
-export type BlobDeleter = (keysOrUrls: string[]) => Promise<void>;
-
 /**
  * Deletes an account (THREAT_MODEL §5.4). Credentials, sessions, shares, votes, photos, roles and unverified
  * reports are deleted; verified reports stay as infrastructure records with the reporter removed and the note
  * cleared. The user row is deleted at once: every credential is gone, so an undo window could never be used.
  * The audit log is not touched (append-only; it never holds a walker's id).
  */
-export async function deleteAccount(db: Db, userId: string, deleteBlobs: BlobDeleter): Promise<DeletionSummary> {
+export async function deleteAccount(
+  db: Db,
+  userId: string,
+  deleteBlobs: BlobDeleter = deletePhotoBlobs,
+): Promise<DeletionSummary> {
+  const [activeUser] = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(and(eq(users.id, userId), isNull(users.deletedAt)))
+    .limit(1);
+  if (!activeUser) throw new HttpError(404, 'not_found');
+
   const mine = await db.select({ id: reports.id, verifiedAt: reports.verifiedAt }).from(reports).where(eq(reports.reporterId, userId));
   const reportIds = mine.map((r) => r.id);
   const photoRows = reportIds.length
@@ -116,8 +128,8 @@ export async function deleteAccount(db: Db, userId: string, deleteBlobs: BlobDel
         .from(photos)
         .where(inArray(photos.reportId, reportIds))
     : [];
-  const blobRefs = photoRows.flatMap((p) => [p.privateKey, p.publicUrl]).filter((x): x is string => !!x);
-  if (blobRefs.length) await deleteBlobs(blobRefs);
+  const blobRefs = photoRows.flatMap((p) => [p.privateKey, p.publicUrl]).filter((x): x is string => Boolean(x));
+  if (blobRefs.length > 0) await deleteBlobs(blobRefs);
 
   const verifiedIds = mine.filter((r) => r.verifiedAt).map((r) => r.id);
   const unverifiedIds = mine.filter((r) => !r.verifiedAt).map((r) => r.id);
@@ -152,6 +164,7 @@ export async function deleteAccount(db: Db, userId: string, deleteBlobs: BlobDel
       details: { reports: mine.length, photos: photoRows.length },
     }),
   ]);
+  if (del.length !== 1) throw new HttpError(404, 'not_found');
   return {
     deleted: {
       account: del.length,

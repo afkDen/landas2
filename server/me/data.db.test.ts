@@ -1,5 +1,6 @@
+import { randomUUID } from 'node:crypto';
 import { eq, sql } from 'drizzle-orm';
-import { afterAll, describe, expect, test } from 'vitest';
+import { afterAll, afterEach, describe, expect, test, vi } from 'vitest';
 import {
   audits,
   auditTasks,
@@ -15,14 +16,26 @@ import {
 } from '../../db/schema.js';
 import { createSession } from '../auth/sessions.js';
 import { hashRecoveryCode, newHandle, newRecoveryCode, randomToken } from '../crypto.js';
+import { HttpError } from '../http/problem.js';
 import { dispatch } from '../http/router.js';
 import { routes } from '../routes.js';
 import { apiRequest, appDb, hasDb } from '../test/env.js';
 import { deleteAccount, exportAccount } from './data.js';
 
+const { blobDelMock } = vi.hoisted(() => ({
+  blobDelMock: vi.fn(async () => undefined),
+}));
+vi.mock('@vercel/blob', () => ({ del: blobDelMock }));
+
 describe.skipIf(!hasDb)('self-service export and deletion (AC25)', () => {
   const db = hasDb ? appDb() : (undefined as never);
   const cleanup: (() => Promise<unknown>)[] = [];
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+    blobDelMock.mockReset();
+    blobDelMock.mockResolvedValue(undefined);
+  });
   afterAll(async () => {
     for (const fn of cleanup.reverse()) await fn().catch(() => undefined);
   });
@@ -128,13 +141,98 @@ describe.skipIf(!hasDb)('self-service export and deletion (AC25)', () => {
     expect(summary.kept.every((k) => k.why.length > 0)).toBe(true);
   });
 
-  test('DELETE /api/me needs a fresh confirmation, then clears the cookie and the account', async () => {
-    const { user } = await seedWalker();
+  test('DELETE /api/me fails closed when a photo exists and BLOB_PRIVATE_TOKEN is missing', async () => {
+    vi.stubEnv('BLOB_PRIVATE_TOKEN', '');
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { user, open } = await seedWalker();
     const cookie = (await createSession(db, user.id, { fresh: true })).cookie.split(';')[0]!;
+
     const res = await dispatch(apiRequest('DELETE', '/api/me', { cookie }), routes, { db });
+
+    expect(res.status).toBe(500);
+    expect(res.headers.get('set-cookie')).toBeNull();
+    expect(blobDelMock).not.toHaveBeenCalled();
+    expect(await db.select().from(users).where(eq(users.id, user.id))).toHaveLength(1);
+    expect(await db.select().from(sessions).where(eq(sessions.userId, user.id))).toHaveLength(1);
+    expect(await db.select().from(photos).where(eq(photos.reportId, open.id))).toHaveLength(1);
+  });
+
+  test('deleteAccount leaves all database records intact when deleteBlobs throws', async () => {
+    const { user, open, verified, othersReport } = await seedWalker();
+    await createSession(db, user.id, { fresh: true });
+
+    await expect(
+      deleteAccount(db, user.id, async () => {
+        throw new Error('blob delete failed');
+      }),
+    ).rejects.toThrow('blob delete failed');
+
+    expect(await db.select().from(users).where(eq(users.id, user.id))).toHaveLength(1);
+    expect(await db.select().from(sessions).where(eq(sessions.userId, user.id))).toHaveLength(1);
+    expect(await db.select().from(reports).where(eq(reports.id, open.id))).toHaveLength(1);
+    expect(await db.select().from(photos).where(eq(photos.reportId, open.id))).toHaveLength(1);
+    expect(await db.select().from(reportVotes).where(eq(reportVotes.reportId, othersReport.id))).toHaveLength(1);
+    const [kept] = await db.select().from(reports).where(eq(reports.id, verified.id));
+    expect(kept?.reporterId).toBe(user.id);
+  });
+
+  test('deleteAccount throws 404 before calling deleteBlobs for nonexistent or already-deleted user', async () => {
+    const deleteBlobs = vi.fn(async () => undefined);
+
+    await expect(deleteAccount(db, randomUUID(), deleteBlobs)).rejects.toMatchObject({
+      status: 404,
+      code: 'not_found',
+    });
+
+    const [softDeleted] = await db.insert(users).values({ handle: newHandle(), deletedAt: new Date() }).returning();
+    cleanup.push(() => db.delete(users).where(eq(users.id, softDeleted!.id)));
+    const [rep] = await db
+      .insert(reports)
+      .values({ reporterId: softDeleted!.id, category: 'blocked_sidewalk', tier: 'temporary', geom: { x: 120.98, y: 14.58 } })
+      .returning();
+    cleanup.push(() => db.delete(reports).where(eq(reports.id, rep!.id)));
+    await db.insert(photos).values({ reportId: rep!.id, privateKey: 'private/soft-deleted.webp', status: 'pending' });
+
+    const err = await deleteAccount(db, softDeleted!.id, deleteBlobs).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(HttpError);
+    expect(err).toMatchObject({ status: 404, code: 'not_found' });
+    expect(deleteBlobs).not.toHaveBeenCalled();
+  });
+
+  test('DELETE /api/me works with zero photos and without Blob tokens', async () => {
+    vi.stubEnv('BLOB_READ_WRITE_TOKEN', '');
+    vi.stubEnv('BLOB_PRIVATE_TOKEN', '');
+    const [user] = await db.insert(users).values({ handle: newHandle() }).returning();
+    cleanup.push(() => db.delete(users).where(eq(users.id, user!.id)));
+    const cookie = (await createSession(db, user!.id, { fresh: true })).cookie.split(';')[0]!;
+
+    const res = await dispatch(apiRequest('DELETE', '/api/me', { cookie }), routes, { db });
+
     expect(res.status).toBe(200);
     expect(res.headers.get('set-cookie')).toContain('Max-Age=0');
+    expect(blobDelMock).not.toHaveBeenCalled();
+    expect(await db.select().from(users).where(eq(users.id, user!.id))).toHaveLength(0);
+    expect((await dispatch(apiRequest('GET', '/api/me', { cookie }), routes, { db })).status).toBe(401);
+  });
+
+  test('DELETE /api/me deletes mixed private and public photos via Blob tokens, clears cookie and removes account', async () => {
+    vi.stubEnv('BLOB_READ_WRITE_TOKEN', 'pub-test-token');
+    vi.stubEnv('BLOB_PRIVATE_TOKEN', 'priv-test-token');
+    const { user, open, verified } = await seedWalker();
+    const publicUrl = 'https://store.public.blob.vercel-storage.com/approved-123.webp';
+    await db.insert(photos).values({ reportId: verified.id, publicUrl, status: 'approved' });
+    const cookie = (await createSession(db, user.id, { fresh: true })).cookie.split(';')[0]!;
+
+    const res = await dispatch(apiRequest('DELETE', '/api/me', { cookie }), routes, { db });
+
+    expect(res.status).toBe(200);
+    expect(res.headers.get('set-cookie')).toContain('Max-Age=0');
+    expect(blobDelMock).toHaveBeenCalledTimes(2);
+    expect(blobDelMock).toHaveBeenCalledWith([publicUrl], { token: 'pub-test-token' });
+    expect(blobDelMock).toHaveBeenCalledWith(['private/abc.webp'], { token: 'priv-test-token' });
     expect(await db.select().from(users).where(eq(users.id, user.id))).toHaveLength(0);
+    expect(await db.select().from(photos).where(eq(photos.reportId, open.id))).toHaveLength(0);
+    expect(await db.select().from(photos).where(eq(photos.reportId, verified.id))).toHaveLength(0);
     expect((await dispatch(apiRequest('GET', '/api/me', { cookie }), routes, { db })).status).toBe(401);
   });
 });

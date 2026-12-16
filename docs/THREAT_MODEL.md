@@ -228,8 +228,13 @@ the pipeline built (P2); `workflow_run` only fires after CI on our own `main` (I
 
 ### 5.2 Retention per table and store
 
-The table defines retention requirements. The daily Vercel cron covers a subset and writes counts to the audit
-log after the cleanup batch. See [operations](OPERATIONS.md) for outstanding rules and verification.
+The daily Vercel cron (`server/retention.ts`) enforces all operational retention rules below (sessions, recovery
+codes, auth challenges, rate limits, expired Hatid sessions, weather overrides, stale photos with fail-closed
+Blob deletion across both stores, expired or closed temporary reports, closed report votes, permanent report
+timestamp truncation, segment checks, and mapathon audits older than 1 year) and writes counts to the audit
+log after the cleanup batch. Only the 10-minute Hatid sweep (until Hatid sharing routes ship) and 2-year
+`audit_log` pruning (due 2028; needs the migration role) remain future work. See [operations](OPERATIONS.md)
+for monitoring and verification.
 
 | Store | Kept | Then |
 |---|---|---|
@@ -238,13 +243,13 @@ log after the cleanup batch. See [operations](OPERATIONS.md) for outstanding rul
 | `sessions` | 30 days sliding (walker), 12 h (staff) | Expired rows purged daily |
 | `recovery_codes` | Until used or regenerated | Used codes purged daily |
 | `roles` | While granted | Revoked rows deleted; the history stays in `audit_log` |
-| `reports` (temporary) | Category lifespan | Deleted 30 days after expiry or clearing |
+| `reports` (temporary) | Category lifespan | Deleted 30 days after expiry or clearing (after any attached photo Blobs and rows are removed) |
 | `reports` (permanent) | As an infrastructure record | `reporter_id` set to NULL when the account is deleted; exact `created_at` truncated to the date after 30 days; unmoderated notes deleted at verification |
-| `report_votes` | Until the report closes, plus 30 days | Rows deleted, tallies kept on the report |
-| `photos` | Pending ≤ 14 days; rejected: deleted at once; approved: with the report | Blob objects deleted with the row (both stores) |
+| `report_votes` | Until the report closes, plus 30 days | Rows deleted daily 30 days after `closed_at`; report tallies arrive with the voting feature |
+| `photos` | Pending ≤ 14 days; rejected: deleted; approved: with the report | Pending > 14 days, rejected rows, and temporary-report photos 30 days after expiry or clearing have Blob objects deleted (fail-closed across both stores) before row deletion in the daily job; immediate deletion on rejection arrives with moderation |
 | `segment_checks` | No `user_id` at all (§7.3); dedup hash kept 30 days | Aggregated into segment confidence; rows deleted after 90 days |
 | `repairs` | As a civic record | `officer_id` kept (accountability, disclosed) |
-| `audits` (mapathon) | Mapathon end + 1 year | `user_id` set to NULL; answers kept |
+| `audits` (mapathon) | Mapathon end + 1 year | `auditor_id` set to NULL daily when `mapathons.ends_at` is over 1 year past; answers kept |
 | `hatid_sessions`, `hatid_push` | Active share only; hard cap 12 h | Deleted on arrival, revoke or expiry; a sweep at least every 10 min removes anything past `expires_at` |
 | `weather_overrides` | `until` + 30 days | Deleted |
 | `rate_limits` | Current windows | Rows older than 24 h deleted |
@@ -278,8 +283,11 @@ log after the cleanup batch. See [operations](OPERATIONS.md) for outstanding rul
   pending sign-ins, grants, Hatid shares, votes, photo rows and unverified reports immediately, without an undo
   period or a scheduled purge. Verified reports lose their reporter link and note. Mapathon audits lose
   `auditor_id`. Staff actions stay in the audit log for accountability. The response describes retained records.
-  Both Blob stores require separate deletion before database cleanup. Missing tokens can silently skip files,
-  and storage and database changes are not atomic. Verify both stores independently. Backup history can
+  Both Blob stores are deleted first via `deletePhotoBlobs`, failing closed if any required token
+  (`BLOB_READ_WRITE_TOKEN` or `BLOB_PRIVATE_TOKEN`) is missing or a Blob API call fails, before the
+  database batch runs (returning 500 without clearing the session cookie on failure). Because Blob storage
+  and Postgres are not cross-system atomic, a database error after Blob removal leaves rows intact for retry;
+  verify both stores independently if an error occurs mid-deletion. Backup history can
   outlive the live row until the provider's restore window expires.
 - "Clear this device" removes IndexedDB, OPFS, caches and the service worker.
 

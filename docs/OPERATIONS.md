@@ -39,6 +39,11 @@ Two checks guard the API functions. They read nothing secret and write no data.
   means the request never reached a function. It retries server errors twice. The only side effect is the
   per-address rate-limit counter. A failed smoke run leaves the new deployment live: roll back as described in
   "Rollback and recovery", then fix forward.
+- **Daily scheduled production smoke** ([Smoke workflow](../.github/workflows/smoke.yml)): runs daily at 22:30 UTC
+  (06:30 Manila) and on manual dispatch. It runs `scripts/smoke-api.mjs`, verifies the live data host via
+  `node scripts/data-check.mjs --url https://afkden.github.io/landas2/`, and runs read-only Chromium checks via
+  `node scripts/smoke-prod.mjs https://landas2.vercel.app` across Manila and Cebu map street layers, live
+  search, and station status without writes or sign-ups, failing on any 5xx, platform error, or console error.
 
 ## Connecting the database to preview and production
 
@@ -93,8 +98,10 @@ Run from the app root, once per branch (`preview`, then `production`), and again
   `DATABASE_URL_CONSOLE` and `DATABASE_URL_SNAPSHOT`. Inspect [Neon pooling guidance](https://neon.com/docs/connect/connection-pooling).
 - Verify both `BLOB_PRIVATE_TOKEN` and `BLOB_READ_WRITE_TOKEN` against their correct stores. With fresh
   passkey confirmation on preview, prove session invalidation, removal of both objects, account removal
-  and anonymization of verified reports. Missing tokens silently skip objects. Reconcile partial failures
-  across stores and SQL before closing a deletion request. There is no undo period.
+  and anonymization of verified reports. Deletion fails closed before database cleanup when either
+  required token is missing or a Blob delete fails, leaving the session cookie and database intact and
+  returning 500. Because Blob storage and Postgres are not cross-system atomic, reconcile any SQL failure
+  after Blob removal before closing a deletion request. There is no undo period.
 
 ## Delivery and data
 
@@ -131,15 +138,19 @@ Confirm the production schedule and bearer authentication in Vercel. Allow the
 [Hobby scheduling window](https://vercel.com/docs/cron-jobs/usage-and-pricing).
 By 03:15 Manila check invocation status and, with authorized read access, inspect
 `SELECT at, details FROM audit_log WHERE action = 'retention.daily' ORDER BY at DESC LIMIT 2;`.
-Compare all eleven counts with seeded boundary tests. Investigate missing, duplicate or unusual runs.
-Check routing, secret scope, timeout, grants and database availability. Cleanup commits before the separate
-audit insert. Reconcile affected rows and exclude an overlapping run before any authorized retry.
-Never infer that no data changed from a missing audit row. See [cron management](https://vercel.com/docs/cron-jobs/manage-cron-jobs).
+Compare all thirteen counts with seeded boundary tests. Investigate missing, duplicate or unusual runs.
+Check routing, secret scope, timeout, grants and database availability. Blob deletion runs fail-closed before
+the database cleanup batch commits, and cleanup commits before the separate audit insert. Reconcile affected
+rows and exclude an overlapping run before any authorized retry. Never infer that no data changed from a
+missing audit row. See [cron management](https://vercel.com/docs/cron-jobs/manage-cron-jobs).
 
-Outstanding [retention requirements](THREAT_MODEL.md) include the ten-minute Hatid sweep, photo lifecycle,
-audit pruning and the fallback scheduler. Vote cleanup currently unlinks users instead of deleting closed
-vote rows. Timestamp truncation also affects temporary reports. Validate and resolve these differences
-before sign-off. Daily cleanup cannot enforce a live sharing deadline.
+Daily retention enforces fail-closed Blob and photo cleanup (`pending` older than 14 days, `rejected` rows,
+and photos on temporary reports 30 days after expiry or clearing), deletes `report_votes` rows 30 days after
+report close (report tallies arrive when voting ships), restricts timestamp truncation to `permanent` reports,
+and unlinks `audits.auditor_id` 1 year after `mapathons.ends_at` while keeping answers. Outstanding
+[retention requirements](THREAT_MODEL.md) remain the ten-minute Hatid sweep and fallback scheduler (until
+Hatid sharing ships, since daily cleanup cannot enforce a live sharing deadline) and two-year `audit_log`
+pruning (due 2028; needs the migration role).
 
 ## Rollback and recovery
 
