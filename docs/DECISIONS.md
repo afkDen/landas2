@@ -5,6 +5,21 @@
 
 ## 2026-12-16
 
+**Detailed building outlines on street views.** The Protomaps daily build simplifies buildings at
+zoom 14, the deepest level we serve. Around Cristobal Street that left 75 shapes in a tile where
+OpenStreetMap has about 12,800 buildings, so street views looked empty and blocky. The tile build
+now runs a small Planetiler profile (`pipeline/maptiles/buildings.yml`) over the same extract. It
+then swaps only the zoom-14 `buildings` layer in each tile and keeps every other layer and zoom
+byte for byte. The old simplified shapes are removed in the same step, so no building is drawn twice.
+Measured tile against source buildings: Cristobal 13,463 / 12,760, Cebu Colon 8,479 / 7,967 and
+BGC 20,239 / 19,003. The tiles count is slightly higher because a building on a tile edge appears
+in both tiles and multipolygon buildings are included. The basemap grows from 311 MB to 446.7 MiB,
+so its cap rises to 480 MiB inside the unchanged 950 MiB site budget. Attribution stays
+OpenStreetMap (ODbL), and the extract date, digests and tile count are recorded in the archive
+metadata. Rejected: a second building source layered on top of the map, which overlaps the old
+shapes and costs another download, and raising the basemap's maximum zoom, which multiplies the
+size for every layer.
+
 **English audio fallback.** Use a tested, local device voice first. For offline fallback, ship
 [17 static clips](guidance-audio.md) rendered locally from the pinned LJ Speech voice.
 The source publisher identifies the voice as public domain. Check the published file digest

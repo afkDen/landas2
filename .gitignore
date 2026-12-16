@@ -28,6 +28,7 @@ Thumbs.db
 # pipeline inputs/outputs (large)
 data/raw/
 data/build/
+data/footprints/
 pipeline/.venv/
 __pycache__/
 

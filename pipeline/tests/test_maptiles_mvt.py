@@ -113,3 +113,39 @@ def test_build_verifies_every_archive(work):
     (work / "packs" / "bad.pmtiles").write_bytes(b"not an archive")
     with pytest.raises(SystemExit, match="packs/bad.pmtiles"):
         verify_archives(_pmtiles_cli(), work)
+
+
+def test_footprint_replacement_preserves_other_layers_zooms_and_attribution(tmp_path):
+    from maptiles import footprints
+    tile = (14, 13697, 7519)
+    other = (14, 13698, 7519)
+    overview = (13, 6848, 3759)
+    roads = make_tile("roads", ["Cristobal Street"])
+    coarse = make_tile("buildings", ["coarse"])
+    fine = make_tile("buildings", ["fine"])
+    base, detail, result = [tmp_path / n for n in ("base", "detail", "result")]
+    _write_archive(base, {tile: coarse + roads + coarse, other: coarse, overview: coarse}, {"attribution": "OSM"})
+    _write_archive(detail, {tile: fine, (14, 13000, 7400): fine}, {})
+    source = {"extract_date": "2026-12-12"}
+    footprints.replace(base, detail, result, source)
+    with mvt.Archive(result) as a:
+        assert a.decompress(a.get(*tile)) == roads + fine
+        assert a.get(14, 13000, 7400) is None
+        assert a.decompress(a.get(*other)) == coarse
+        assert a.decompress(a.get(*overview)) == coarse
+        assert a.metadata()["attribution"] == "OSM"
+        assert a.metadata()["landas:footprints"]["tiles"] == 1
+        assert a.metadata()["landas:footprints"]["extract_date"] == "2026-12-12"
+
+
+@pytest.mark.parametrize("zoom,layers", [(14, ["roads"]), (14, ["buildings", "buildings"]), (13, ["buildings"])])
+def test_footprint_invalid_layer_cannot_replace_basemap(tmp_path, zoom, layers):
+    from maptiles import footprints
+    tile = (zoom, 6800, 3700)
+    base, detail, result = [tmp_path / n for n in ("base", "detail", "result")]
+    _write_archive(base, {tile: make_tile("buildings", ["coarse"])}, {})
+    _write_archive(detail, {tile: b"".join(make_tile(name, ["wrong"]) for name in layers)}, {})
+    result.write_bytes(b"previous")
+    with pytest.raises(ValueError):
+        footprints.replace(base, detail, result, {})
+    assert result.read_bytes() == b"previous"

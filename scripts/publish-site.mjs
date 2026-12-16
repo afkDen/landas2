@@ -38,7 +38,8 @@ const pmtilesCli = opt('--pmtiles', process.env.PMTILES || '');
 
 const MB = 1024 * 1024;
 // Budgets: ARCHITECTURE section 4.1 and docs/DECISIONS.md (2026-12-14). Site total is the 950 MB line under Pages' 1 GB.
-const BUDGET = { 'basemap.pmtiles': 330 * MB, 'pedestrian.pmtiles': 170 * MB, 'flood.pmtiles': 120 * MB };
+// The national z14 footprint replacement measured 446.7 MiB. Keep the total site gate unchanged.
+const BUDGET = { 'basemap.pmtiles': 480 * MB, 'pedestrian.pmtiles': 170 * MB, 'flood.pmtiles': 120 * MB };
 const BUDGET_GRAPH = 120 * MB;
 const BUDGET_SEARCH = 60 * MB;
 // The outlines are about 0.65 MB (2026-12-15); a jump means the simplification stopped working.

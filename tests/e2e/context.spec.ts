@@ -26,7 +26,8 @@ for (const { city, center, start, end } of cities) {
 
       if (city === 'Manila' && theme === 'light') {
         await page.goto('/?theme=light&profile=wheelchair');
-        await expect(page.locator('.status-area')).toContainText('Zoom in for details');
+        await expect(page.locator('.status-area')).toContainText('Zoom in for details', { timeout: 30000 });
+        await expect(page.locator('[data-testid=map][data-idle=true]')).toBeVisible({ timeout: 30000 });
         await capture('country');
       }
       for (const [view, zoom] of [['overview', 13], ['street', 18.75]]) {

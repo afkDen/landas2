@@ -4,7 +4,7 @@
     npm run pipeline:tiles            (from the app root; same thing)
 
 Outputs (data/build/tiles/, gitignored; publishing publishes them under data/v{n}/):
-  basemap.pmtiles      Protomaps daily build cut to the Philippines, z0-14 (`pmtiles extract`, ranges only)
+  basemap.pmtiles      Protomaps daily build cut to the Philippines, z0-14 with detailed urban footprints
   pedestrian.pmtiles   our Planetiler profile (pedestrian.yml), z12-15, names NFC-normalised afterwards
   flood.pmtiles        Project NOAH 5/25/100-year flood hazard, Tier 1-2 areas only, z10-14, ODbL, attributed
   packs/{id}/*.pmtiles, packs/{id}.json, packs/index.json   per-area offline packs with sizes and SHA-256
@@ -19,13 +19,14 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import urllib.request
 from pathlib import Path
 
 from . import areas as AREAS
-from . import mvt, packs, profile, tools
+from . import footprints, mvt, packs, profile, tools
 from .props import BASELINE, STATE_ATTRS
 
 APP = tools.PIPELINE.parent
@@ -143,19 +144,30 @@ def latest_protomaps_build() -> str:
     return sorted(b["key"] for b in builds if b["key"].endswith(".pmtiles"))[-1]
 
 
+def footprint_source(ctx: dict, key: str) -> dict:
+    return {"name": "OpenStreetMap contributors", "licence": "ODbL-1.0",
+            "url": "https://www.openstreetmap.org/copyright", "extract_date": ctx["extract_date"],
+            "pbf_sha256": packs.sha256_file(ctx["pbf"]), "protomaps_build": key,
+            "profile_sha256": packs.sha256_file(footprints.PROFILE)}
+
+
 def step_basemap(ctx: dict) -> dict:
     key = ctx["protomaps_build"] or latest_protomaps_build()
     if not key.endswith(".pmtiles"):
         key += ".pmtiles"
     out = ctx["out"] / "basemap.pmtiles"
-    tmp = ctx["out"] / "basemap.pmtiles.part"
-    run([ctx["pmtiles"], "extract", PROTOMAPS_URL.format(key=key), str(tmp), "--bbox=" + ",".join(map(str, PH_BBOX)),
-         f"--maxzoom={BASEMAP_MAXZOOM}", "--download-threads=8", "--quiet"])
-    os.replace(tmp, out)
+    with tempfile.TemporaryDirectory(dir=ctx["out"]) as scratch:
+        work = Path(scratch)
+        tmp = work / "original.pmtiles"
+        run([ctx["pmtiles"], "extract", PROTOMAPS_URL.format(key=key), str(tmp), "--bbox=" + ",".join(map(str, PH_BBOX)),
+             f"--maxzoom={BASEMAP_MAXZOOM}", "--download-threads=8", "--quiet"])
+        run(footprints.planetiler_args(ctx, work), logfile=ctx["out"] / "planetiler.log")
+        info = footprints.replace(tmp, work / "buildings.pmtiles", out, footprint_source(ctx, key))
+    ctx["sources"]["footprints"] = info
     ctx["sources"]["basemap"] = {"name": "Protomaps basemap daily build", "build": key,
                                  "url": PROTOMAPS_URL.format(key=key), "licence": "ODbL-1.0 (OpenStreetMap)",
                                  "bbox": list(PH_BBOX), "maxzoom": BASEMAP_MAXZOOM}
-    return {"file": out.name, "bytes": out.stat().st_size, "build": key}
+    return {"file": out.name, "bytes": out.stat().st_size, "build": key, "footprint_tiles": info["tiles"]}
 
 
 def terrain_ways(ctx: dict) -> set[int]:
@@ -348,7 +360,7 @@ def build(argv=None) -> dict:
     ctx = {"out": out, "pbf": a.pbf.resolve(), "graph_dir": a.graph_dir.resolve() if a.graph_dir else None,
            "protomaps_build": a.protomaps_build, "java_heap": a.java_heap, "threads": a.threads,
            "pmtiles": tools.find_pmtiles(), "sources": {}}
-    if "pedestrian" in steps:
+    if "pedestrian" in steps or "basemap" in steps:
         ctx["java"], ctx["planetiler"] = tools.find_java(), tools.find_planetiler()
         if not ctx["pbf"].is_file():
             raise SystemExit(f"OSM extract not found: {ctx['pbf']}")

@@ -11,6 +11,9 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { extname, join, resolve, sep } from 'node:path';
 
 export const DATA_PREFIX = '/data/';
+// Exercise a newly built archive without replacing the current offline packs.
+// Only the local server reads this override. All other assets keep their normal roots.
+const candidate = process.env.E2E_BASEMAP;
 const ROOTS = [resolve('data/build/tiles'), resolve('data/build')];
 const TYPES: Record<string, string> = {
   '.pmtiles': 'application/octet-stream',
@@ -22,6 +25,7 @@ const TYPES: Record<string, string> = {
 export function resolveDataFile(pathname: string): string | null {
   if (!pathname.startsWith(DATA_PREFIX)) return null;
   const rest = decodeURIComponent(pathname.slice(DATA_PREFIX.length));
+  if (rest === 'basemap.pmtiles' && candidate) return resolve(candidate);
   if (!rest || rest.includes('\0')) return null;
   for (const root of ROOTS) {
     const file = resolve(join(root, rest));

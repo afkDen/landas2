@@ -121,7 +121,7 @@ for the map; see DECISIONS 2026-12-14.
 
 | File | Contents | Size (measured / budget) |
 |---|---|---|
-| `basemap.pmtiles` | Protomaps PH extract z0–14 | 311 MB measured (Pages total budget ≤ 950 MB) |
+| `basemap.pmtiles` | Protomaps PH extract z0–14 with OSM building polygons replacing generalized shapes at z14 before offline extraction | 446.7 MiB measured, cap 480 MiB within the existing 950 MiB site budget |
 | `pedestrian.pmtiles` | layers `ways`, `areas`, `points` with raw values and `<attr>_state` ok/bad (absent = unknown), z12–15; contract in `pipeline/maptiles/props.py` | 163.4 MB measured tiles (budget 170 MB, raised during review 2026-12-14) |
 | `graph/{z}/{x}/{y}.bin` + `graph/tiles.json` | routing graph tiles, z12 grid split to z13+ where dense (format in ADR-3, `docs/graph-format.md`) | 81.8 MB measured by graph (§7) |
 | `search/gazetteer.json.gz` + `search/{z}-{x}-{y}.json.gz` | gzip columnar JSON. The gazetteer is national (regions, provinces, cities and towns, Manila districts, rail stations, curated landmarks, the place-word table, spelling shortcuts, stopwords, shard list `[z,x,y,bytes,count,sha16]`). Shards are an adaptive quadtree z8–z13 of names (`name`, `name:tl`, `alt_name`), PSGC barangays and OSM places with kind, plain area label and position (search, `pipeline/search/`) | 9.71 MB measured search (gazetteer 52 KB, 209 shards, max 141 KB) / budget 60 MB |
