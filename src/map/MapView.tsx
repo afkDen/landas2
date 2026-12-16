@@ -2,11 +2,11 @@ import { AttributionControl, Map as MapLibreMap, addProtocol, setWorkerUrl } fro
 import 'maplibre-gl/dist/maplibre-gl.css';
 // MapLibre finds its worker next to its own module, which a bundler moves; give it the emitted file instead.
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
-import { Protocol } from 'pmtiles';
+import { PMTiles, Protocol } from 'pmtiles';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ResolvedTheme } from '../app/display';
 import { m } from '../i18n';
-import type { MapArchives } from './archives';
+import { type MapArchives, archiveProtocol } from './archives';
 import { type FitState } from './fit';
 import { parseMapHash, prefersReducedMotion } from './motion';
 import { readPalette } from './palette';
@@ -45,7 +45,7 @@ let protocolAdded = false;
 function ensureProtocol() {
   if (protocolAdded) return;
   setWorkerUrl(workerUrl);
-  addProtocol('pmtiles', new Protocol().tile);
+  addProtocol('pmtiles', archiveProtocol({ Protocol, PMTiles }).tile);
   protocolAdded = true;
 }
 

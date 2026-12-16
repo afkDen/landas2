@@ -3,6 +3,7 @@
 import { clientsClaim } from 'workbox-core';
 import { cleanupOutdatedCaches, createHandlerBoundToURL, precacheAndRoute } from 'workbox-precaching';
 import { NavigationRoute, registerRoute } from 'workbox-routing';
+import { partOf } from './map/archives';
 import { AREAS_CHANNEL } from './offline/db';
 import { forgetIndex, savedLatest, serveFile, serveRange } from './offline/serve';
 
@@ -62,9 +63,26 @@ async function latest(request: Request): Promise<Response> {
   }
 }
 
+/**
+ * A read of one part of a split archive (`<archive>.parts/<offset>.gz`, see src/map/archives.ts) is a read of the
+ * archive at `offset` more: saved areas keep the archive's own path and offsets, so look there.
+ */
+async function servePart(part: { archive: string; offset: number }, range: string): Promise<Response | null> {
+  const m = /^bytes=(\d+)-(\d+)$/.exec(range.trim());
+  if (!m) return null;
+  const start = Number(m[1]);
+  const end = Number(m[2]);
+  const res = await serveRange(part.archive, `bytes=${start + part.offset}-${end + part.offset}`);
+  if (!res) return null;
+  const headers = new Headers(res.headers);
+  headers.set('Content-Range', `bytes ${start}-${start + Number(headers.get('Content-Length')) - 1}/*`);
+  return new Response(res.body, { status: res.status, headers });
+}
+
 async function data(request: Request, path: string): Promise<Response> {
   const range = request.headers.get('Range');
-  const local = range ? await serveRange(path, range) : await serveFile(path, request.url);
+  const part = range ? partOf(path) : null;
+  const local = part ? await servePart(part, range!) : range ? await serveRange(path, range) : await serveFile(path, request.url);
   if (local) return local;
   return fetch(request);
 }

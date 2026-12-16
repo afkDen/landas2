@@ -5,6 +5,28 @@
 
 ## 2026-12-16
 
+**Split national map archives into 8 MiB parts on GitHub Pages, and publish stops and search with completeness checks.**
+Direct `Range` measurements against `https://afkden.github.io/landas2/` showed why street lines failed to appear within
+9 seconds on a first visit: on a cold edge cache miss, GitHub Pages downloads the entire static object before sending the
+first byte (`0.6 MB` → `0.4 s`, `83 MB` → `6.3 s`, `163 MB` → `10.4 s`, `311 MB` → `17.1 s`, and ~25 s projected for the
+`446.7 MiB` detailed-building basemap; once warm, every file answered in `0.04 s`). Because `latest.json` was also never
+publishing `places/stops.json` or `search/` in the weekly workflow, live search returned 404 and stop points were missing.
+*Decision:* `scripts/publish-site.mjs` now slices `basemap.pmtiles`, `pedestrian.pmtiles` and `flood.pmtiles` into
+byte-identical `8 MiB` chunks (`<name>.pmtiles.gz.parts/<offset>.gz`) without shipping monolithic copies, records
+`parts: { bytes, part_bytes, dir }` alongside the existing `archives` keys in `latest.json`, and requires `places/stops.json`
+plus `search/gazetteer.json.gz` and every listed shard (verified by size and SHA-256). On the client,
+`src/map/archives.ts` (`PartsSource`, `archiveRangeReader`), `src/map/MapView.tsx`, `src/routing/inset.ts` and
+`src/offline/plan.ts` translate reads across part boundaries transparently while keeping archive URLs and byte offsets
+unchanged for saved areas; `src/sw.ts` maps `.parts/<offset>.gz` reads back to saved OPFS blocks offline.
+`.github/workflows/data.yml` now downloads the pinned PSA PSGC 2Q 2026 workbook (verified by SHA-256) and runs both
+`places build` and `search build` before publishing; `scripts/data-check.mjs` checks every archive part (`206` + CORS),
+graph tile, coverage file, outline file, `places/stops.json` and search shard. Total assembled site stays ~772 MiB under
+the 950 MB publish cap and GitHub Pages' 1 GB limit, with zero new accounts or paid hosting.
+*Rejected:* (a) external object storage or CDN such as Cloudflare R2 or S3 (requires new accounts or billing);
+(b) monolithic `.pmtiles.gz` files (10–25 s cold delay blocks first-visit street rendering); (c) publishing both monolithic
+files and split parts (~1.45 GB breaches GitHub Pages' 1 GB limit); (d) dropping detailed z14 building outlines (reduces
+map legibility on street views).
+
 **The API loads on Vercel: `.js` on every relative server import, one rewrite for all API paths.** Vercel
 compiles each TypeScript file of a function separately, keeps the import paths as written and, because
 `package.json` has `"type": "module"`, runs the output as native ES modules. Node ES modules never add a missing

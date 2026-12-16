@@ -111,11 +111,11 @@ Route map (React Router, lazy): `/` map home · `/search` · `/plan` · `/go` (n
 
 ### 4.1 Static data (published by the pipeline; versioned path `data/v{n}/`)
 
-Published names: `basemap.pmtiles.gz`, `pedestrian.pmtiles.gz`, `flood.pmtiles.gz` (see ADR-2); `latest.json` has
-`path`, `manifest`, `packs_index`, `archive_suffix`, `archives`, `previous`.
-The app resolves archive URLs in `src/map/archives.ts`: `latest.json` first, then the flat local layout of the dev and e2e servers
-(`/data/basemap.pmtiles`, checked by its PMTiles header). The data root is `VITE_DATA_BASE_URL` (production and Lighthouse builds:
-`https://afkden.github.io/landas2`), else `/data`. On a first visit the home shows `MapPreview` (a country outline mask,
+Published names: `basemap.pmtiles.gz`, `pedestrian.pmtiles.gz`, `flood.pmtiles.gz` as logical archive keys (see ADR-2), stored on GitHub Pages in 8 MiB byte-identical parts (`<name>.pmtiles.gz.parts/<offset>.gz`, with `parts` metadata in `latest.json`); `latest.json` has
+`path`, `manifest`, `packs_index`, `archive_suffix`, `archives`, `parts`, `previous`.
+The app resolves archive URLs and split layouts in `src/map/archives.ts` (`PartsSource`, `archiveRangeReader`): `latest.json` first, then the flat local layout of the dev and e2e servers
+(`/data/basemap.pmtiles`, checked by its PMTiles header). Saved offline areas keep storing the logical archive path and whole-archive byte offsets in OPFS; `src/sw.ts` maps incoming `.parts/<offset>.gz` range reads back to those offsets. The data root is `VITE_DATA_BASE_URL` (production and Lighthouse builds:
+`https://afkden.github.io/landas2`), else `/data`. `scripts/publish-site.mjs` and `scripts/data-check.mjs` fail loudly if any national archive part, graph tile, coverage file, `places/stops.json`, or listed `search/` shard is missing or corrupt. On a first visit the home shows `MapPreview` (a country outline mask,
 `public/map/philippines-land.svg`, built by `scripts/build-map-preview.mjs`) and loads the map chunk only when the walker reaches
 for the map; see DECISIONS 2026-12-14.
 
@@ -131,6 +131,7 @@ for the map; see DECISIONS 2026-12-14.
 | `manifest.json` | every published file with bytes and SHA-256, `data_version` (monotonic, YYYYMMDDHHMM), sources and extract date | < 100 KB |
 | `flood.pmtiles` | NOAH 5/25/100-year flood hazard (layers `flood_5yr`, `flood_25yr`, `flood_100yr`, `Var` 1–3), Tier 1–2 city boxes, z13–14, ODbL with attribution in metadata | 83.4 MB measured tiles (budget 120 MB) |
 | `stations.json` | curated LRT-1/LRT-2/MRT-3 stations, entrances, facilities (seed; live status from API) | < 1 MB |
+| `places/stops.json` | national rest stops and transit stops (columnar JSON from `pipeline/places/`) | 1.1 MB measured / budget 5 MB |
 | `standards.json` | versioned limits with sources (bp344_2024 default) | < 50 KB |
 
 Area packs: for each named area the pipeline cuts small PMTiles archives from the national files with
@@ -274,10 +275,9 @@ Neon. *Reversal cost:* high (would make the app fragile on slow networks and cos
 
 **ADR-2 Static data on GitHub Pages of this repo** (deployed by `actions/deploy-pages`, never committed to git),
 versioned `data/v{n}/` with an immutable layout and a `latest.json` pointer. Measured: Pages serves CORS `*`, `Accept-Ranges: bytes` and 206, but compresses
-`application/octet-stream` responses (so `.pmtiles`, `.bin`) when the client accepts gzip, which corrupts range reads. The
-national archives are therefore published as `<name>.pmtiles.gz` (application/gzip, never re-encoded) and clients must read their URLs
-from `latest.json` (`archives`). Pages answers `OPTIONS` with 405: data fetches must be plain GETs with only a `Range` header. Only one
-full version (about 611 MB) fits the 1 GB site limit; each deploy replaces `data/v{n}/`, and a failed build or check never deploys. Soft bandwidth limit 100 GB/month. *If outgrown:* Cloudflare R2 (needs an owner account — reserved).
+`application/octet-stream` responses (so `.pmtiles`, `.bin`) when the client accepts gzip, which corrupts range reads, and fetches the entire static object into its edge cache on a cold miss (10.4 s for 163 MB, 17.1 s for 311 MB). Each
+national archive is therefore published as 8 MiB `.gz` parts (`<name>.pmtiles.gz.parts/<offset>.gz`, application/gzip, never re-encoded or accompanied by a monolithic copy) described by `latest.json` (`archives` + `parts`), alongside `graph/`, `search/`, `places/stops.json`, `coverage.json`, `coverage-areas.json` and `packs/` manifests. Pages answers `OPTIONS` with 405: data fetches must be plain GETs with only a `Range` header. One
+full split version (~772 MiB across ~86 parts plus graph, search, stops and coverage) fits inside the 950 MB publish cap below Pages' 1 GB site limit; each deploy replaces `data/v{n}/`, and a failed build or check never deploys. Soft bandwidth limit 100 GB/month. *If outgrown:* Cloudflare R2 (needs a new paid/external account — reserved).
 
 **ADR-3 Routing graph format.** Tiles on a z12 grid (≈ 9.7 km); a z12 tile that would exceed the size budget is
 replaced by its four z13 children, recursively (graph: 40 of 4,417 tiles, from 8 Metro Manila z12 tiles plus one each

@@ -1,16 +1,16 @@
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { Map as LibreMap, LngLatBounds, addProtocol, setWorkerUrl } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
-import { Protocol } from 'pmtiles';
+import { PMTiles, Protocol } from 'pmtiles';
 import { m } from '../i18n';
-import type { MapArchives } from '../map/archives';
+import { type MapArchives, archiveProtocol } from '../map/archives';
 import { assetBaseUrl } from '../map/data-url';
 import { readPalette, type MapTheme } from '../map/palette';
 import { buildStyle } from '../map/style';
 import type { LngLat, Route } from './types';
 
 setWorkerUrl(workerUrl);
-addProtocol('pmtiles', new Protocol().tile);
+addProtocol('pmtiles', archiveProtocol({ Protocol, PMTiles }).tile);
 
 export function drawInset(
   container: HTMLDivElement,

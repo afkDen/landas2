@@ -11,6 +11,7 @@
  * Only plain GET requests with a single Range header are made (the published host answers OPTIONS with 405, so no
  * custom headers). Graph tiles and search shards are fetched whole, never by range.
  */
+import { archiveRangeReader } from '../map/archives';
 import { outlinesUrl } from '../map/coverage';
 import { decodeJson } from '../search/data';
 import type { AreaKind } from './db';
@@ -75,6 +76,9 @@ export const grow = (b: BBox, d: number): BBox => [b[0] - d, b[1] - d, b[2] + d,
 
 /** A Range read that fails loudly on anything but the bytes asked for. */
 export function rangeReader(url: string, fetchFn: Fetch = (i, o) => fetch(i, o)) {
+  // A split archive (src/map/archives.ts) is read from its parts, at the same offsets.
+  const split = archiveRangeReader(url, fetchFn);
+  if (split) return split;
   return async (start: number, length: number, signal?: AbortSignal): Promise<Uint8Array> => {
     let res = await fetchFn(url, { headers: { Range: `bytes=${start}-${start + length - 1}` }, signal });
     if (res.status === 416 && start === 0) {

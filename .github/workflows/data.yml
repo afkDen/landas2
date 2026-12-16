@@ -1,4 +1,4 @@
-# Weekly data build and publish: routing graph + map tiles (basemap, pedestrian, flood) + area packs,
+# Weekly data build and publish: routing graph + map tiles (basemap, pedestrian, flood) + stops + search + area packs,
 # then GitHub Pages. The data is never committed to git; Pages deploys a site built in the job.
 # Last good version is safe: the deploy job needs the build job, so a failed build or failed check never deploys and
 # Pages keeps serving the previous deployment. Only one full version fits Pages' 1 GB limit, so each deploy replaces it.
@@ -31,6 +31,8 @@ env:
   PMTILES_VERSION: 1.31.2
   PMTILES_SHA256: 3ed7dbf4ec2e6dfe5e25b6f70d1ffc932729f93c86db353bf514dd71010a312f
   PBF_URL: https://download.geofabrik.de/asia/philippines-latest.osm.pbf # redirects to /asia/philippines/
+  PSGC_URL: https://web.archive.org/web/20260904120257id_/https://psa.gov.ph/system/files/scd/PSGC-2Q-2026-Publication-Datafile.xlsx
+  PSGC_SHA256: 31892bc2bdde3ea0682562d9412b5bab4d45a0be5e5a5b4f6c9d7714b94bca5d
 
 jobs:
   build:
@@ -91,9 +93,25 @@ jobs:
             echo "$digest  data/raw/copernicus/$tile" | sha256sum --check
           done < pipeline/terrain.sha256
 
+      - name: Download and verify PSGC (SHA-256 pinned)
+        run: |
+          set -euo pipefail
+          mkdir -p data/raw/psgc
+          curl --fail --silent --show-error --location --retry 5 --retry-all-errors --max-time 300 \
+            "${PSGC_URL}" -o data/raw/psgc/PSGC-2Q-2026-Publication-Datafile.xlsx
+          echo "${PSGC_SHA256}  data/raw/psgc/PSGC-2Q-2026-Publication-Datafile.xlsx" | sha256sum --check
+
       - name: Routing graph, coverage and city outlines
         working-directory: pipeline
         run: .venv/bin/python -m graph build ../data/raw/philippines-latest.osm.pbf ../data/build --dem-dir ../data/raw/copernicus
+
+      - name: Rest stops and transit stops
+        working-directory: pipeline
+        run: .venv/bin/python -m places build ../data/raw/philippines-latest.osm.pbf ../data/build/places
+
+      - name: Offline search index
+        working-directory: pipeline
+        run: .venv/bin/python -m search build ../data/raw/philippines-latest.osm.pbf ../data/raw/psgc/PSGC-2Q-2026-Publication-Datafile.xlsx ../data/build
 
       - name: Map tiles and area packs
         env:
@@ -105,7 +123,7 @@ jobs:
         run: tail -n 80 data/build/tiles/planetiler.log 2>/dev/null | cut -c1-300 || true
 
       - name: Assemble and check the Pages site (fails the job on any problem)
-        run: node scripts/publish-site.mjs --out _site --pmtiles pipeline/tools/pmtiles --published-url "https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}/"
+        run: node scripts/publish-site.mjs --places data/build/places --search data/build/search --out _site --pmtiles pipeline/tools/pmtiles --published-url "https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}/"
 
       - name: Disk after and build stats
         if: always()
@@ -120,6 +138,8 @@ jobs:
           path: |
             data/build/tiles/
             data/build/graph/
+            data/build/places/stops.json
+            data/build/search/
             data/build/coverage.json
             data/build/coverage-areas.json
             data/build/build-stats.json
