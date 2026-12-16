@@ -10,6 +10,7 @@ import { PlaceOptions, pin } from './PlaceOptions';
 import { PinMap } from './PinMap';
 import { Street, type Target, type Request } from './Street';
 import { dataFolder, loadStations, matchStation } from '../places/data';
+import { getRecentTrips, recordRecentTrip, subscribeSavedPlaces } from '../places/saved-places';
 import { SearchBox } from '../search/SearchBox';
 import { Icon } from '../ui/Icon';
 import { Turtle } from '../ui/Turtle';
@@ -22,6 +23,11 @@ import { Measures, WalkDetail } from './WalkDetail';
 const CARD_CHECK: Partial<Record<string, CheckId>> = { route_why_crossings_no_signal: 'crossing', route_why_has_steps: 'steps' };
 const onCard = (route: Route) => route.cautions.flatMap((c) => CARD_CHECK[c.key] ?? []);
 
+function syncTripPlaces(next: Places) {
+  trip.places = next;
+  delete trip.walk;
+}
+
 function Endpoint({ side, places, update }: { side: keyof Places; places: Places; update: (next: Places) => void }) {
   const field = useRef<HTMLDivElement>(null);
   const place = places[side];
@@ -30,7 +36,12 @@ function Endpoint({ side, places, update }: { side: keyof Places; places: Places
   const label = side === 'from' ? m.atlas_trip_from() : m.atlas_trip_to();
   const change = (next?: Places['from']) => {
     update({ ...trip.places, [side]: next });
-    requestAnimationFrame(() => field.current?.querySelector<HTMLElement>(next ? 'button' : 'input')?.focus());
+    requestAnimationFrame(() => {
+      const active = document.activeElement;
+      if (!active || active === document.body || field.current?.contains(active)) {
+        field.current?.querySelector<HTMLElement>(next ? 'button' : 'input')?.focus();
+      }
+    });
   };
   return (
     <div role="group" aria-label={label} ref={field} className="trip-stop">
@@ -226,6 +237,7 @@ function Choices({ from, to, profile, departure, avoids, avoid, closer }: Requir
           to="/go"
           onClick={() => {
             trip.walk = { from, to: destination, profile, route, avoid: request.avoid };
+            recordRecentTrip(from, destination);
           }}
         >
           {m.atlas_trip_open()}
@@ -240,8 +252,10 @@ export function Component() {
   return <Planner key={profile.id} profile={profile} />;
 }
 function Planner({ profile }: { profile: Profile }) {
-  const [places, setPlaces] = useState(trip.places);
+  const [places, setPlaces] = useState(() => trip.places);
   const { from, to } = places;
+  const [recentTrips, setRecentTrips] = useState(getRecentTrips);
+  useEffect(() => subscribeSavedPlaces(() => setRecentTrips(getRecentTrips())), []);
   const [departure, setDeparture] = useState(trip.departure ?? '');
   const [later, setLater] = useState(!!departure);
   const storeKey = avoidStorageKey(profile.id);
@@ -272,8 +286,7 @@ function Planner({ profile }: { profile: Profile }) {
   const valid = !later || new Date(departure + '+08:00').getTime() > now;
 
   const update = (next: Places) => {
-    trip.places = next;
-    delete trip.walk;
+    syncTripPlaces(next);
     setPlaces(next);
   };
   return (
@@ -283,6 +296,46 @@ function Planner({ profile }: { profile: Profile }) {
         <p>{m.atlas_trip_intro()}</p>
       </header>
       <div className="folio-body trip-stack">
+        {recentTrips.length > 0 &&
+          (!from && !to ? (
+            <section className="trip-recent" aria-labelledby="trip-recent-title">
+              <h2 id="trip-recent-title" className="trip-label">
+                {m.planner_recent_trips()}
+              </h2>
+              <div className="trip-recent-list">
+                {recentTrips.map((entry) => (
+                  <button
+                    key={`${entry.from.id}|${entry.to.id}`}
+                    type="button"
+                    className="trip-option"
+                    onClick={() => update({ from: entry.from, to: entry.to })}
+                  >
+                    <span className="trip-card">
+                      <strong>{entry.from.name}</strong>
+                      <span>{m.planner_recent_to({ name: entry.to.name })}</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </section>
+          ) : (
+            <details className="trip-why">
+              <summary>{m.planner_recent_trips()}</summary>
+              {recentTrips.map((entry) => (
+                <button
+                  key={`${entry.from.id}|${entry.to.id}`}
+                  type="button"
+                  className="trip-option"
+                  onClick={() => update({ from: entry.from, to: entry.to })}
+                >
+                  <span className="trip-card">
+                    <strong>{entry.from.name}</strong>
+                    <span>{m.planner_recent_to({ name: entry.to.name })}</span>
+                  </span>
+                </button>
+              ))}
+            </details>
+          ))}
         <div className="trip-stops">
           <Endpoint side="from" places={places} update={update} />
           <Endpoint side="to" places={places} update={update} />

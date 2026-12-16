@@ -125,3 +125,61 @@ body:has(.guide-sign) .app-brand img {
     padding-inline: var(--s2);
   }
 }
+.guide-pin-dialog[open] {
+  display: grid;
+  gap: var(--s4);
+  width: min(30rem, calc(100vw - 2 * var(--s4)));
+  max-width: calc(100vw - 2 * var(--s4));
+  max-height: calc(100dvh - 2 * var(--s4));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin: auto;
+  padding: var(--s5);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-2);
+}
+.guide-pin-dialog::backdrop {
+  background: var(--scrim);
+}
+.guide-pin-head h2 {
+  font-size: var(--fs-title);
+  margin-bottom: var(--s1);
+}
+.guide-pin-head p {
+  color: var(--ink-2);
+  font-size: var(--fs-label);
+}
+.guide-pin-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: var(--s2);
+}
+.guide-pin-choice {
+  justify-content: flex-start;
+  text-align: start;
+  padding: var(--s3);
+  min-height: var(--tap);
+}
+.guide-pin-choice .icon {
+  color: var(--tayum);
+}
+.guide-pin-foot {
+  display: flex;
+  justify-content: flex-end;
+}
+.guide-pin-status {
+  padding: var(--s3) var(--s4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--tayum-soft);
+  color: var(--ink);
+  font-size: var(--fs-label);
+  font-weight: 600;
+}
+.guide-pin-error {
+  color: var(--blocked);
+  font-weight: 700;
+}

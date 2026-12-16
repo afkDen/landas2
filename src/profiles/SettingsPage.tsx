@@ -272,7 +272,7 @@ export function Component() {
             ref={clearTriggerRef}
             type="button"
             className="btn btn-secondary clear-trigger"
-            disabled={inspecting || clearing}
+            disabled={inspecting}
             onClick={() => void openClearDialog()}
           >
             {m.settings_clear_button()}

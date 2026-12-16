@@ -130,6 +130,14 @@ export function Component() {
         step
       ](),
     );
+  } else {
+    facts.push(
+      {
+        yes: m.place_entrance_step_free_yes,
+        no: m.place_entrance_step_free_no,
+        unknown: m.place_entrance_unknown,
+      }[step](),
+    );
   }
   if (covered) facts.push(m.place_covered_yes());
 
@@ -148,23 +156,21 @@ export function Component() {
         </div>
       </header>
       <div className="folio-body">
-        {stopKind && (
-          <p className={`plc-state plc-state-${step}`}>
-            <Icon name={step === 'yes' ? 'state-ok' : step === 'no' ? 'state-problem' : 'state-unknown'} size={20} />
-            <span>{facts[0]}</span>
-          </p>
-        )}
-        {facts.slice(stopKind ? 1 : 0).map((f) => (
+        <p className={`plc-state plc-state-${step}`} data-testid="place-entrance-state">
+          <Icon name={step === 'yes' ? 'state-ok' : step === 'no' ? 'state-problem' : 'state-unknown'} size={20} />
+          <span>{facts[0]}</span>
+        </p>
+        {facts.slice(1).map((f) => (
           <p key={f}>{f}</p>
         ))}
-        <PlanLink place={{...place,name:title}} />
         <WalkHere to={{ lon: place.lon, lat: place.lat }} placeName={title} />
-        <p>
+        <div className="plc-links">
+          <PlanLink place={{ ...place, name: title }} />
           <Link className="plc-link" to={`/#18/${place.lat.toFixed(5)}/${place.lon.toFixed(5)}`}>
             <Icon name="place" size={20} />
             {m.place_show_on_map_link()}
           </Link>
-        </p>
+        </div>
         <Disclosure label={m.place_more_button()}>
           <p>{m.place_more_source_body()}</p>
           {extractDate && (

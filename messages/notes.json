@@ -1341,5 +1341,59 @@
   },
   "settings_clear_partial": {
     "note": "Alert message when some local device data could not be removed cleanly."
+  },
+  "guide_pin_button": {
+    "note": "Secondary button in live walking guidance to pin a problem without leaving the walk."
+  },
+  "guide_pin_saved": {
+    "note": "Status shown in live walking guidance after saving a problem on the device.",
+    "sample": {
+      "count": 2
+    }
+  },
+  "guide_finish_pins_link": {
+    "note": "Secondary link on the arrival screen when problems were pinned during the walk."
+  },
+  "planner_shortcut_home": {
+    "note": "Short label for the saved Home place button in the walk planner."
+  },
+  "planner_shortcut_work": {
+    "note": "Short label for the saved Work place button in the walk planner."
+  },
+  "planner_set_home_button": {
+    "note": "Quiet toggle button to save the selected place as Home on this device."
+  },
+  "planner_set_work_button": {
+    "note": "Quiet toggle button to save the selected place as Work on this device."
+  },
+  "planner_use_home_aria": {
+    "note": "Accessible label for the two-tap Home shortcut button in the walk planner.",
+    "sample": {
+      "name": "Quiapo Church"
+    }
+  },
+  "planner_use_work_aria": {
+    "note": "Accessible label for the two-tap Work shortcut button in the walk planner.",
+    "sample": {
+      "name": "Manila City Hall"
+    }
+  },
+  "planner_recent_trips": {
+    "note": "Heading for recent start-and-destination trips in the walk planner."
+  },
+  "planner_recent_to": {
+    "note": "Destination line inside a recent trip button in the walk planner.",
+    "sample": {
+      "name": "Quiapo Church"
+    }
+  },
+  "place_entrance_step_free_yes": {
+    "note": "Entrance status on a named place page when the entrance is step-free."
+  },
+  "place_entrance_step_free_no": {
+    "note": "Entrance status on a named place page when there are steps at the entrance."
+  },
+  "place_entrance_unknown": {
+    "note": "Entrance status on a named place page when step-free access is not known yet."
   }
 }

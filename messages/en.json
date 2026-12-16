@@ -1326,5 +1326,33 @@
   "settings_clear_working": "Clearing data from this device",
   "settings_clear_done": "Data cleared from this device. Your online account stays as it is.",
   "settings_clear_blocked": "Another tab is using data on this device. Close other tabs and try again.",
-  "settings_clear_partial": "Some data on this device could not be cleared. Try again, or clear site data in your browser."
+  "settings_clear_partial": "Some data on this device could not be cleared. Try again, or clear site data in your browser.",
+  "guide_pin_button": "Pin a problem",
+  "guide_pin_saved": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Problem saved on this device. Finish it after your walk.",
+        "countPlural=other": "{count} problems saved on this device. Finish them after your walk."
+      }
+    }
+  ],
+  "guide_finish_pins_link": "Finish pinned problems",
+  "planner_shortcut_home": "Home",
+  "planner_shortcut_work": "Work",
+  "planner_set_home_button": "Set as Home",
+  "planner_set_work_button": "Set as Work",
+  "planner_use_home_aria": "Home: {name}",
+  "planner_use_work_aria": "Work: {name}",
+  "planner_recent_trips": "Recent trips",
+  "planner_recent_to": "To {name}",
+  "place_entrance_step_free_yes": "Step-free entrance",
+  "place_entrance_step_free_no": "Steps at entrance",
+  "place_entrance_unknown": "Accessible entrance not known yet."
 }

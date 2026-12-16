@@ -1,5 +1,6 @@
 import { speakDistance } from '../i18n/format';
 import { m } from '../i18n';
+import { distE7, toE7 } from '../routing/geo';
 import { floodClosures, routeConditions } from '../modes/modes';
 import { cellAt } from '../modes/grid';
 import { getModes, onModes, setModePlace } from '../modes/store';
@@ -174,7 +175,7 @@ export function watchWalk(
     };
     render({ guide, routing, denied });
   }
-  function position(p: GeolocationPosition) {
+  function onFix(p: GeolocationPosition) {
     const now = Date.now();
     if (
       !active ||
@@ -209,6 +210,25 @@ export function watchWalk(
     }
     if (next.status === 'off-route' && next.cue?.kind === 'off-route') void reroute();
   }
+  function currentPosition(): { lon: number; lat: number } {
+    if (fix) return { lon: fix.coords.longitude, lat: fix.coords.latitude };
+    const pts = walk.route.geometry;
+    if (!pts.length) return walk.from;
+    let acc = 0;
+    let best = pts[0]!;
+    let bestDiff = Math.abs(guide.progressM);
+    for (let i = 1; i < pts.length; i++) {
+      const prev = pts[i - 1]!;
+      const cur = pts[i]!;
+      acc += distE7(toE7(prev[0]), toE7(prev[1]), toE7(cur[0]), toE7(cur[1]));
+      const diff = Math.abs(acc - guide.progressM);
+      if (diff < bestDiff) {
+        bestDiff = diff;
+        best = cur;
+      }
+    }
+    return { lon: best[0], lat: best[1] };
+  }
   function locate() {
     if (!active) return;
     if (watch !== undefined) geo.clearWatch(watch);
@@ -217,7 +237,7 @@ export function watchWalk(
     timer = window.setTimeout(lost, 15000);
     try {
       if (geo)
-        watch = geo.watchPosition(position, lost, { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 });
+        watch = geo.watchPosition(onFix, lost, { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 });
       else lost();
     } catch {
       lost();
@@ -228,6 +248,7 @@ export function watchWalk(
     stop,
     reroute,
     locate,
+    position: currentPosition,
     repeat() {
       if (!fix || Date.now() - fix.timestamp >= 15000 || guide.status !== 'tracking' || routing === 'pending')
         return;
