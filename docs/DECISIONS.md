@@ -5,6 +5,18 @@
 
 ## 2026-12-16
 
+**Release evidence.** Keep the [release checklist](RELEASE.md) tied to end-to-end outcomes. A
+screenshot of an account fixture or an intercepted upload cannot demonstrate a live service.
+The single-language launch decision still applies to profile settings. Keep English in message
+files and defer the language selector until a second language is usable.
+
+**Profile benchmarks.** Use the [NCDA text](https://ncda.gov.ph/revised-2024-rules-and-regulations-implementing-batas-pambansa-344/)
+for the Philippine values. Its Gazette scan stops before Appendix A. Record both the appendix
+page and PDF viewer page from the [combined copy](https://vizcodeph.com/wp-content/uploads/2025/01/BP-344_Accesibility-Law_2024_2025-01-09.pdf).
+The narrowest gap beside an obstruction (p. 24) differs from the general walkway width (p. 21).
+A personal limit cannot certify that a street complies. Keep the earlier study copy and
+[US comparison](https://www.ada.gov/assets/pdfs/2010-design-standards.pdf) separate.
+
 **Atlas screens and the vector pawikan.** This entry supersedes earlier choices about the rendered
 character, sprite playback, home layout and planner actions. Keep the paper atlas, serif question
 and indigo action. Use the static mark in the header and the original shaded SVG for companion poses.
