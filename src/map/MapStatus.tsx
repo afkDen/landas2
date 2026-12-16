@@ -12,7 +12,7 @@ import { Sheet, type SheetHeight } from '../ui/AtlasParts';
 import { Icon } from '../ui/Icon';
 import { Turtle } from '../ui/Turtle';
 import type { CoverageArea, CoverageIndex } from './coverage';
-import { Legend } from './Legend';
+import { LampDots, Legend } from './Legend';
 import './MapStatus.css';
 
 type MapStatusProps = {
@@ -45,6 +45,9 @@ export function MapStatus({ area, coverage, zoomedOut, profile, floodLegend, rep
     partly: m.map_checked_badge_partly,
     not: m.map_checked_badge_not,
   }[area.level]({ placeName: area.name }) : zoomedOut ? m.atlas_status_zoom() : m.atlas_status_area();
+  // Lamps are on the map at night, in Night mode and for a profile that prefers lit streets (style.ts LAMP_LAYER).
+  const lamps = resolved === 'night' || night.on || profile.prefs.night;
+  const lampNote = lamps && !zoomedOut;
   const checkIcon = area?.level === 'well' ? 'state-ok' : area?.level === 'partly' ? 'checked-partly' : 'state-unknown';
 
   return (
@@ -52,7 +55,8 @@ export function MapStatus({ area, coverage, zoomedOut, profile, floodLegend, rep
       <button type="button" className="atlas-status" data-testid="map-status" aria-haspopup="dialog"
         aria-expanded={open} onClick={() => { setHeight('half'); setOpen(true); }}>
         <span className="sr">{[m.atlas_status_title(), name, reportedLegend && m.mode_flood_chip(),
-          rain.on && rainLabel(rain), night.on && m.atlas_status_night(), badge].filter(Boolean).join(', ')}</span>
+          rain.on && rainLabel(rain), night.on && m.atlas_status_night(), badge, lampNote && m.atlas_status_lamps()]
+          .filter(Boolean).join(', ')}</span>
         <span className="status-items" aria-hidden="true">
           <span className="status-profile"><Icon name={icon} size={20} /><span>{name}</span></span>
           {reportedLegend && <span className="status-flood"><Icon name="mode-flood" size={20} />
@@ -62,6 +66,7 @@ export function MapStatus({ area, coverage, zoomedOut, profile, floodLegend, rep
           {night.on && <span className="status-night"><Icon name="mode-night" size={20} />
             <span>{m.atlas_status_dark()}</span></span>}
           <span className="status-area"><Icon name={checkIcon} size={20} /><span>{badge}</span></span>
+          {lampNote && <span className="status-lamps"><LampDots /><span>{m.atlas_status_lamps()}</span></span>}
         </span>
         <Icon name="info" size={20} />
       </button>
@@ -84,7 +89,7 @@ export function MapStatus({ area, coverage, zoomedOut, profile, floodLegend, rep
           </section>
           <Legend flood={floodLegend} reported={reportedLegend}
             likely={fit.fitInclineMatters || fit.fitMinWidth >= 0 || fit.fitSurfaceMatters}
-            lamps={resolved === 'night' || night.on || profile.prefs.night} />
+            lamps={lamps} />
         </div>}
       </Sheet>
     </>

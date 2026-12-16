@@ -11,6 +11,7 @@ import { type FitState } from './fit';
 import { parseMapHash, prefersReducedMotion } from './motion';
 import { readPalette } from './palette';
 import { type PlacePick, attachPlaceLayers } from '../places/map-layers';
+import { drawLamp } from './lamp';
 import { FIT_LAYERS, ROAD_LAYERS, STREET_ZOOM, buildStyle, type MapModes } from './style';
 
 /** Whole Philippines (the basemap extract's box), the first view when the address has no map position. */
@@ -120,6 +121,11 @@ export function MapView(props: MapViewProps) {
       // The style is checked against the spec in unit tests (style.test.ts); validating it again on every start costs
       // a phone a long main-thread pause before the first frame.
       validateStyle: false,
+    });
+    // Lamp marks are drawn from the live tokens the first time a theme needs them (lamp.ts).
+    map.setMissingStyleImageResolver((id) => {
+      const lamp = drawLamp(id);
+      if (lamp && !map.hasImage(id)) map.addImage(id, lamp.data, { pixelRatio: lamp.pixelRatio });
     });
     map.touchZoomRotate.disableRotation();
     map.keyboard.disableRotation();

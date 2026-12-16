@@ -42,6 +42,8 @@
   "planner_tap": {"note": "Walk planner. Tap the map or move it under the pin."},
   "planner_closest": {"note": "Walk planner. Closest point you can reach"},
   "planner_instead": {"note": "Walk planner. Plan to this point"},
+  "route_card_via": {"note":"Route card, under the reason. The street that sets this route apart from the other choices.","sample":{"street":"San Andres Street"}},
+  "planner_instead_street": {"note":"Walk planner, no route. Button that plans the shorter walk to the closest street.","sample":{"street":"Times Square Avenue"}},
   "planner_later": {"note": "Walk planner. Leave later"},
   "planner_time": {"note": "Walk planner. Departure in the Philippines"},
   "planner_now": {"note": "Walk planner. Leave now"},
@@ -131,7 +133,8 @@
   "atlas_trip_far": {"note":"Walking planner and overview. These places are too far apart. Try a shorter walk."},
   "atlas_trip_start": {"note":"Walking planner and overview. We can't find a walking path near the start. Try another place."},
   "atlas_trip_end": {"note":"Walking planner and overview. We can't find a walking path near the destination. Try another place."},
-  "atlas_trip_closest": {"note":"Walking planner and overview. The nearest path we found ends {distance} from your destination.","sample":{"distance":"150 m"}},
+  "atlas_trip_closest": {"note":"Walking planner, no route. Where the walker can get to, after the sentence that says why there is no route.","sample":{"distance":"60 m","place":"Ali Mall"}},
+  "atlas_trip_closest_street": {"note":"Walking planner, no route. Names the street at the closest point the walker can reach.","sample":{"street":"Times Square Avenue","distance":"60 m","place":"Ali Mall"}},
   "atlas_trip_choices": {"note":"Walking planner and overview. Choose a route"},
   "atlas_trip_why": {"note":"Walking planner and overview. Why this route?"},
   "atlas_trip_checked": {"note":"Walking planner and overview. Well checked"},
@@ -796,7 +799,10 @@
     "note": "Plain streets on the map."
   },
   "atlas_status_lit": {
-    "note": "Lamp dots along a street with mapped lights."
+    "note": "Legend row for the small round lamps along a street with mapped lights."
+  },
+  "atlas_status_lamps": {
+    "note": "Short line on the map status bar while Night is on. Explains the small round lamp marks on the map."
   },
   "atlas_status_fits": {
     "note": "A match to the chosen profile, without promising an on-site inspection."

@@ -15,6 +15,7 @@ import type { MapArchives } from './archives';
 import { DEFAULT_FIT_STATE, fitIs } from './fit';
 import type { MapPalette } from './palette';
 import { placeLayers } from '../places/map-style';
+import { lampImageId } from './lamp';
 
 export interface StyleOptions {
   palette: MapPalette;
@@ -53,6 +54,8 @@ export const FIT_LAYERS = [
 ];
 export const ROAD_LAYERS = ['road-path', 'road-minor', 'road-major', 'road-highway'];
 export const FLOOD_LAYER = 'flood-hatch';
+/** The lit-street lamps (night, and Ligtas by day). */
+export const LAMP_LAYER = 'ped-lamp';
 
 /** Pedestrian lines appear from this zoom (DESIGN §10: 14–15 single lines, ≥ 16 full patterns). */
 export const STREET_ZOOM = 14;
@@ -80,7 +83,6 @@ export function buildStyle(o: StyleOptions): StyleSpecification {
   const hc = o.highContrast;
   const tokens = typeof document === 'undefined' ? null : getComputedStyle(document.documentElement);
   const likely = tokens?.getPropertyValue('--likely').trim() || p.fits;
-  const lamp = tokens?.getPropertyValue('--lamp').trim() || p.luyang;
   const night = p.theme === 'night';
   // High contrast: the basemap drops to two greys, state lines gain an ink casing and 1.5× width (DESIGN §10).
   const land = hc ? p.surface : p.land;
@@ -207,10 +209,6 @@ export function buildStyle(o: StyleOptions): StyleSpecification {
       layout: { visibility: hc ? fitVis : 'none', 'line-join': 'round', 'line-cap': 'round' },
       paint: { 'line-color': p.ink, 'line-width': W(1, 2) },
     }),
-    ped('ped-lamp', and(['==', ['get', 'lit'], 'yes'], night ? isLine : ['global-state', 'fitLitMatters']), {
-      layout: { visibility: fitVis, 'line-cap': 'round' },
-      paint: { 'line-color': lamp, 'line-width': W(1.9), 'line-dasharray': ['literal', [0, 5]] },
-    }),
     ped('ped-likely', and(fitIs('likely')), {
       paint: { 'line-color': likely, 'line-width': zoomInterp([[14, 1], [16, 1.8], [18, 3.2], [20, 5]], k) },
     }),
@@ -234,6 +232,24 @@ export function buildStyle(o: StyleOptions): StyleSpecification {
       layout: { visibility: fitVis, 'line-cap': 'round', 'line-join': 'round' },
       paint: { 'line-color': p.fits, 'line-width': zoomInterp([[14, 2], [16, 3.4], [18, 6.5], [20, 10.5]], k) },
     }),
+    // Lit streets: small round lamps placed along the street (lamp.ts draws them from the tokens). A symbol layer,
+    // not a dashed line, so a lamp stays round on curves. The gap between lamps grows with zoom, so a fully lit
+    // district reads as a few quiet points of light, not a dotted grid.
+    {
+      id: LAMP_LAYER, type: 'symbol', source: 'pedestrian', 'source-layer': 'ways', minzoom: 15,
+      filter: and(['==', ['get', 'lit'], 'yes'], night ? isLine : ['global-state', 'fitLitMatters']),
+      layout: {
+        visibility: fitVis,
+        'symbol-placement': 'line',
+        'symbol-spacing': zoomInterp([[15, 64], [17, 80], [19, 100], [20, 124]]),
+        'icon-image': lampImageId(p.theme, hc),
+        'icon-size': zoomInterp([[15, 0.75], [17, 0.9], [19, 1.1], [20, 1.25]]),
+        'icon-rotation-alignment': 'viewport',
+        // Always drawn (street names stay on top and are never pushed away); the spacing alone keeps them calm.
+        'icon-allow-overlap': true,
+        'icon-ignore-placement': true,
+      },
+    },
     // Reported floods (closed for every profile): an achuete-ringed area about the closure's 40 m, plus the sign.
     {
       id: 'flood-report-area', type: 'circle', source: 'reported-floods', minzoom: 12,

@@ -43,6 +43,15 @@
 }
 .status-items > span + span { border-left: 1px solid var(--line); }
 .status-night, .status-night .icon { color: var(--lit-ink); }
+/* The lamp note sits on its own quiet line under the status items. */
+.status-items > .status-lamps {
+  flex-basis: 100%;
+  border-left: 0;
+  border-top: 1px solid var(--line);
+  color: var(--ink-2);
+  font-weight: 500;
+}
+.status-lamps .sw-lamps { width: 2.5rem; height: 0.875rem; }
 .status-flood { color: var(--blocked); }
 .status-content > section, .status-needs { padding-block: var(--s3); }
 .status-content > section { border-top: 1px solid var(--line); }
@@ -76,6 +85,21 @@
 .status-key .sw-blocked-bars { stroke: var(--blocked); stroke-width: 9; stroke-dasharray: 2.5 5; }
 .status-key .sw-unknown { stroke: var(--map-casing); stroke-width: 7; }
 .status-key .sw-unknown-core { stroke: var(--map-road); stroke-width: 4; }
-.status-key .sw-lamp { stroke: var(--lamp); stroke-width: 5; stroke-linecap: round; stroke-dasharray: 0 10; }
+/* Lamps (lamp.ts draws the map version): a bulb with a paper ring by day, a glow at night, an ink ring in high contrast. */
+.sw-lamps { flex: none; overflow: visible; }
+.sw-lamp-street { stroke: var(--map-casing); stroke-width: 4; stroke-linecap: round; }
+.sw-lamp-glow { fill: var(--lamp); opacity: 0; }
+.sw-lamp { fill: var(--lamp); stroke: var(--surface); stroke-width: 1.4; paint-order: stroke; }
+.sw-lamp-core { fill: var(--lamp-soft); opacity: .45; }
+:root:is([data-theme="dark"], [data-theme="night"]) .sw-lamp-glow { opacity: .28; }
+:root:is([data-theme="dark"], [data-theme="night"]) .sw-lamp { stroke: none; }
+:root:is([data-theme="dark"], [data-theme="night"]) .sw-lamp-core { fill: var(--ink); opacity: .55; }
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="auto"] .sw-lamp-glow { opacity: .28; }
+  :root[data-theme="auto"] .sw-lamp { stroke: none; }
+  :root[data-theme="auto"] .sw-lamp-core { fill: var(--ink); opacity: .55; }
+}
+:root[data-contrast="high"] .sw-lamp-glow, :root[data-contrast="high"] .sw-lamp-core { opacity: 0; }
+:root[data-contrast="high"] .sw-lamp { stroke: var(--ink); stroke-width: 2; paint-order: normal; }
 .status-key .sw-flood { stroke: var(--ink-2); stroke-width: 1.5; fill: none; }
 .status-key .sw-reported-flood { stroke: var(--blocked); stroke-width: 2; fill: var(--blocked-soft); }

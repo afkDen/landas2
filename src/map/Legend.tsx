@@ -1,5 +1,21 @@
 import { m } from '../i18n';
 
+/** The lamp mark as the map draws it (lamp.ts): round lamps spaced along a street, ringed in high contrast. */
+export function LampDots({ street = false }: { street?: boolean }) {
+  return (
+    <svg className={street ? 'swatch sw-lamps' : 'sw-lamps'} viewBox="0 0 40 14" aria-hidden="true" focusable="false">
+      {street && <line className="sw-lamp-street" x1="1" y1="7" x2="39" y2="7" />}
+      {[7, 20, 33].map((cx) => (
+        <g key={cx}>
+          <circle className="sw-lamp-glow" cx={cx} cy="7" r="6" />
+          <circle className="sw-lamp" cx={cx} cy="7" r="3.4" />
+          <circle className="sw-lamp-core" cx={cx} cy="7" r="1.6" />
+        </g>
+      ))}
+    </svg>
+  );
+}
+
 export function Legend({ flood, reported, likely, lamps }: {
   flood: boolean;
   reported: boolean;
@@ -40,9 +56,7 @@ export function Legend({ flood, reported, likely, lamps }: {
         </li>
         {lamps && (
           <li>
-            <svg className="swatch" viewBox="0 0 40 14" aria-hidden="true">
-              <line className="sw-lamp" x1="4" y1="7" x2="38" y2="7" />
-            </svg>
+            <LampDots street />
             <span>{m.atlas_status_lit()}</span>
           </li>
         )}
