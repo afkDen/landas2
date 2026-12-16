@@ -36,7 +36,7 @@
 .home-brand small { display: none; font: 500 var(--fs-cap)/1.3 var(--font-ui); color: var(--ink-2); letter-spacing: normal; }
 .home-you { padding: 0 var(--s4); background: var(--surface-2); color: var(--ink); }
 .home-ask { display: grid; gap: var(--s2); }
-.home-ask h1 > span, .search-entry span:last-of-type, .search-entry kbd, .home-shortcuts, .home-shore, .map-zoom { display: none; }
+.home .home-plan, .home-ask h1 > span, .search-entry span:last-of-type, .search-entry kbd, .home-shortcuts, .home-shore, .map-zoom { display: none; }
 .home .search-entry { min-height: var(--tap-ask); width: 100%; justify-content: start; padding: var(--s2) var(--s4); gap: var(--s3); letter-spacing: normal; text-align: start; }
 .search-entry span:first-of-type { font: var(--wt-title) clamp(1.25rem,6.5vw,var(--fs-ask))/var(--lh-tight) var(--font-title); letter-spacing: var(--tr-title); }
 .home-recent { display: flex; gap: var(--s2); overflow-x: auto; padding: var(--s1); }
@@ -68,6 +68,11 @@
   .home-brand a { min-height: var(--tap); }
   .home-brand img { width: 36px; height: 36px; }
   .home-ask { position: relative; z-index: 1; padding: var(--s3) var(--s4) calc(var(--s3) + env(safe-area-inset-bottom)); box-shadow: var(--shadow-2); }
+  .home-ask { grid-template-columns: minmax(0, 1fr) minmax(0, 0.65fr); }
+  .home-recent { grid-column: 1 / -1; }
+  .home .home-plan { display: flex; color: var(--tayum); background: var(--tayum-soft); }
+  .home .home-plan, .home .search-entry { padding-inline: var(--s2); gap: var(--s2); white-space: normal; }
+  .home .search-entry span:first-of-type { font-size: var(--fs-lead); }
   .home .layers-card { position: absolute; z-index: 5; top: calc(72px + env(safe-area-inset-top)); right: var(--s3); bottom: auto; width: min(22rem,100% - var(--s6)); }
 }
 @media (min-width: 1024px) {

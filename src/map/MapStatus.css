@@ -23,8 +23,8 @@
   display: flex;
   align-items: center;
   min-height: var(--tap);
-  overflow: clip;
-  white-space: nowrap;
+  flex-wrap: wrap;
+  text-align: start;
 
 }
 .status-items > span, .status-content h3, .status-needs {
@@ -33,22 +33,13 @@
   gap: var(--s2);
 }
 .status-items > span { padding: var(--s1) var(--s3); min-width: 0; }
-.status-items > span > span { overflow: hidden; text-overflow: ellipsis; }
+.status-items > span > span { overflow-wrap: anywhere; }
 .status-items .icon { flex: none; }
 .status-items > .status-profile { flex-shrink: 1; }
 .status-items > .status-area { flex-shrink: 3; }
 .status-items > .status-flood { flex-shrink: 0; }
 @media (max-width: 760px), (min-width: 1024px) and (max-width: 1199px) {
-  .status-items:has(.status-rain, .status-night, .status-flood) .status-area { display: none; }
   .status-items > span { padding-inline: var(--s2); gap: var(--s1); }
-  .status-items > .status-profile { flex-shrink: 1; max-width: 42vw; }
-  .status-items:has(.status-flood) :is(.status-night, .status-rain) > span { display: none; }
-}
-@media (max-width: 30rem) {
-  .status-items:has(.status-flood, .status-rain + .status-night) .status-profile > span { display: none; }
-}
-@media (max-width: 22rem) {
-  .status-items:has(.status-flood) :is(.status-rain, .status-night) { display: none; }
 }
 .status-items > span + span { border-left: 1px solid var(--line); }
 .status-night, .status-night .icon { color: var(--lit-ink); }

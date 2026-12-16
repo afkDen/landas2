@@ -38,9 +38,12 @@ export function drawInset(
   const line = css.getPropertyValue('--route').trim();
   const casing = css.getPropertyValue('--route-casing').trim();
   style.sources.walk = { type: 'geojson', data: { type: 'LineString', coordinates: geometry } };
+  // Keep the street names visible beside the walk, above its casing.
+  const labels = style.layers.filter((layer) => layer.type === 'symbol');
+  style.layers = style.layers.filter((layer) => layer.type !== 'symbol');
   for (const [id, color, width] of [
-    ['border', casing, 10],
-    ['path', line, 5],
+    ['border', casing, highContrast ? 9 : 7],
+    ['path', line, highContrast ? 5 : 4],
   ] as const) {
     style.layers.push({
       id,
@@ -50,6 +53,13 @@ export function drawInset(
       paint: { 'line-color': color, 'line-width': width },
     });
   }
+  // Leave room for short path names beside the line and clear of the endpoint circles.
+  for (const label of labels) {
+    if (label.id === 'label-path') {
+      label.layout = { ...label.layout, 'text-size': 12, 'text-offset': [0, -1.4] };
+    }
+  }
+  style.layers.push(...labels);
   for (const [id, point, color, stroke] of [
     ['from', geometry[0]!, casing, line],
     ['to', geometry.at(-1)!, line, casing],
@@ -65,12 +75,12 @@ export function drawInset(
 
   const bounds = new LngLatBounds();
   for (const point of geometry) bounds.extend(point);
-  const padding = 32;
+  const padding = 56;
   const map = new LibreMap({
     container,
     style,
     bounds,
-    fitBoundsOptions: { padding, maxZoom: 18 },
+    fitBoundsOptions: { padding, maxZoom: 18.75 },
     interactive: !!inspect,
     keyboard: false,
     scrollZoom: false,
@@ -85,7 +95,7 @@ export function drawInset(
   }
   const resize = new ResizeObserver(() => {
     map.resize();
-    map.fitBounds(bounds, { padding, maxZoom: 18, animate: false });
+    map.fitBounds(bounds, { padding, maxZoom: 18.75, animate: false });
   });
   resize.observe(container);
   map.on('idle', () => {

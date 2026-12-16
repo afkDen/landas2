@@ -51,7 +51,7 @@ export const FIT_LAYERS = [
   'ped-unknown-casing', 'ped-unknown-core', 'ped-likely', 'ped-blocked-line', 'ped-blocked-core',
   'ped-blocked-bars', 'ped-fits',
 ];
-export const ROAD_LAYERS = ['road-minor', 'road-major', 'road-highway'];
+export const ROAD_LAYERS = ['road-path', 'road-minor', 'road-major', 'road-highway'];
 export const FLOOD_LAYER = 'flood-hatch';
 
 /** Pedestrian lines appear from this zoom (DESIGN §10: 14–15 single lines, ≥ 16 full patterns). */
@@ -86,10 +86,10 @@ export function buildStyle(o: StyleOptions): StyleSpecification {
   const land = hc ? p.surface : p.land;
   const water = hc ? p.sunk : p.water;
   const park = hc ? p.surface : p.park;
-  const bldg = hc ? p.surface : p.bldg;
+  const bldg = hc ? p.sunk : p.bldg;
   const road = hc ? p.sunk : p.road;
-  const casing = p.casing;
-  const label = hc ? p.ink : p.label;
+  const casing = hc ? p.ink2 : p.ink3;
+  const label = hc ? p.ink : p.ink2;
   const k = hc ? 1.5 : 1;
   const W = (mult = 1, add = 0) => zoomInterp([[14, 2], [15, 2.5], [16, 3], [18, 6], [20, 10]], k * mult, add);
   const fitVis = o.layers.fit ? 'visible' : 'none';
@@ -125,6 +125,29 @@ export function buildStyle(o: StyleOptions): StyleSpecification {
     {
       id: 'buildings', type: 'fill', source: 'basemap', 'source-layer': 'buildings', minzoom: 15,
       paint: { 'fill-color': bldg },
+    },
+    {
+      id: 'building-shade', type: 'fill', source: 'basemap', 'source-layer': 'buildings', minzoom: 15,
+      paint: { 'fill-color': p.ink3, 'fill-opacity': hc ? 0.16 : 0.13 },
+    },
+    {
+      id: 'building-outline', type: 'line', source: 'basemap', 'source-layer': 'buildings', minzoom: 15,
+      paint: {
+        'line-color': hc ? p.ink2 : p.ink3,
+        'line-width': zoomInterp([[15, 0.45], [17, 1], [19, 1.5]]),
+        'line-opacity': hc ? 0.95 : 0.75,
+      },
+    },
+    // Named pedestrian streets and footways are roads in the tiles. Keep their actual
+    // geometry, even with Fit off. Only the pedestrian overlay can indicate suitability.
+    {
+      id: 'road-path', type: 'line', source: 'basemap', 'source-layer': 'roads', minzoom: 14,
+      filter: ['==', ['get', 'kind'], 'path'],
+      layout: { 'line-join': 'round' },
+      paint: {
+        'line-color': casing, 'line-width': zoomInterp([[14, 1], [16, 2], [18, 3.5], [20, 5]]),
+        'line-dasharray': ['literal', [2, 1]],
+      },
     },
     // Roads: one colour, hierarchy by width only (no orange or yellow; yellow belongs to reports).
     {
@@ -165,7 +188,7 @@ export function buildStyle(o: StyleOptions): StyleSpecification {
     // ---- pedestrian layer (≤ 12 layers) ----
     // Unchecked paths use the same quiet ink as the base roads.
     ped('ped-unknown-casing', and(fitIs('unknown')), {
-      paint: { 'line-color': casing, 'line-width': W(1, 1.5) },
+      paint: { 'line-color': casing, 'line-width': W(1, 2.5) },
     }),
     ped('ped-unknown-core', and(fitIs('unknown')), {
       paint: { 'line-color': road, 'line-width': W() },
@@ -235,8 +258,20 @@ export function buildStyle(o: StyleOptions): StyleSpecification {
       id: 'label-road', type: 'symbol', source: 'basemap', 'source-layer': 'roads', minzoom: 14,
       filter: ['all', ['has', 'name'], ['in', ['get', 'kind'], ['literal', ['highway', 'major_road', 'minor_road']]]],
       layout: {
-        'symbol-placement': 'line', 'text-field': ['get', 'name'], 'text-font': [FONT_REGULAR],
+        'symbol-placement': 'line', 'text-field': ['get', 'name'], 'text-font': [FONT_SEMIBOLD],
         'text-size': zoomInterp([[14, 12], [18, 15]]), 'text-max-angle': 30,
+        'text-offset': [0, -0.85], 'symbol-spacing': 210,
+      },
+      paint: { 'text-color': label, ...halo },
+    },
+    {
+      id: 'label-path', type: 'symbol', source: 'basemap', 'source-layer': 'roads', minzoom: 15,
+      filter: ['all', ['has', 'name'], ['==', ['get', 'kind'], 'path']],
+      layout: {
+        // A repeating line label can skip short connecting streets entirely.
+        'symbol-placement': 'line-center', 'text-field': ['get', 'name'], 'text-font': [FONT_SEMIBOLD],
+        'text-size': zoomInterp([[15, 12], [18, 13], [20, 15]]), 'text-offset': [0, -1],
+        'text-max-angle': 35,
       },
       paint: { 'text-color': label, ...halo },
     },
@@ -244,13 +279,13 @@ export function buildStyle(o: StyleOptions): StyleSpecification {
       id: 'label-poi', type: 'symbol', source: 'basemap', 'source-layer': 'pois', minzoom: 17,
       filter: ['in', ['get', 'kind'], ['literal', [
         'train_station', 'station', 'bus_stop', 'bus_station', 'hospital', 'clinic', 'doctors', 'pharmacy', 'marketplace',
-        'mall', 'supermarket', 'toilets', 'townhall', 'government', 'school', 'university', 'college', 'place_of_worship',
+        'mall', 'convenience', 'supermarket', 'toilets', 'townhall', 'government', 'school', 'university', 'college', 'place_of_worship',
       ]]],
       layout: { 'text-field': ['get', 'name'], 'text-font': [FONT_SEMIBOLD], 'text-size': 12.5, 'text-max-width': 8 },
       paint: { 'text-color': label, ...halo },
     },
     {
-      id: 'label-place', type: 'symbol', source: 'basemap', 'source-layer': 'places',
+      id: 'label-place', type: 'symbol', maxzoom: 16, source: 'basemap', 'source-layer': 'places',
       filter: ['all', ['in', ['get', 'kind'], ['literal', ['locality', 'neighbourhood', 'macrohood', 'region']]],
         ['<=', ['coalesce', ['get', 'min_zoom'], 0], ['+', ['zoom'], 0.5]]],
       layout: {

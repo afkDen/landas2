@@ -91,6 +91,7 @@ export function HomePanel() {
             <kbd aria-hidden="true">/</kbd>
           </Link>
         </h1>
+        <Link className="btn home-plan" to="/plan"><Icon name="navigate" />{m.route_plan()}</Link>
         {recent.length > 0 && (
           <nav className="home-recent" aria-label={m.search_recent_aria()}>
             {recent.slice(0, 3).map(place => (
