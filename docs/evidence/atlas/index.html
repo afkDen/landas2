@@ -56,7 +56,7 @@ footer{padding:1rem 0 4rem;border-top:2px solid}
 <g fill="var(--paper)" stroke-width="4"><circle cx="45" cy="172" r="7"/><rect x="195" y="21" width="14" height="14"/></g>
 </g></svg>
 </header>
-<nav aria-label="Atlas sections"><a href="README.md">Review notes</a></nav>
+<nav aria-label="Atlas sections"><a href="README.md">Review notes</a><a href="../../walkthroughs/m4/README.md">M4 walkthroughs</a><a href="../m4-perf/report.md">M4 throttled perf</a></nav>
 <div class="controls" hidden><div class="bar">
 <div class="group" role="group" aria-label="Screen size"><button>Phone</button><button>Desktop</button></div>
 <div class="group" role="group" aria-label="Appearance"><button>Light</button><button>Dark</button><button>Night</button></div>
@@ -103,7 +103,43 @@ const chapters = [
  ['trust/about-data','Data and licences','Sources and credits.'],
  ['trust/privacy','Privacy','What happens to information you provide.'],
  ['trust/safety','Safety','Limits of walking support.'],
- ['controls/docs-evidence-atlas-parts-html','Component sample','An isolated sheet example with sample places.']]]
+ ['controls/docs-evidence-atlas-parts-html','Component sample','An isolated sheet example with sample places.']]],
+ ['m4-plan','M4: Planner & terrain',[
+ [{phone:'../m4-plan/plan-phone-half.png',desktop:'../m4-plan/plan-desktop.png'},'Sheet & two-pane planner','Phone opens routes in a draggable bottom sheet over the map; desktop uses a two-pane layout.'],
+ [{phone:'../m4-plan/plan-phone-peek.png'},'Map peek sheet','Shrinking the phone sheet leaves most of the screen to the route map.'],
+ [{phone:'../m4-plan/plan-habi-scrub-phone.png',desktop:'../m4-plan/plan-habi-scrub-desktop.png'},'Slope & surface strip','Sliding along the route strip moves the focus pin on the map and shows missing details as hollow marks.'],
+ [{pair:'../m4-walk/live-pin'},'Mid-walk problem pin','Pinning a blocked sidewalk saves a local draft on the device without pausing live directions.'],
+ [{pair:'../m4-walk/saved-places'},'Home, Work & recent trips','Saved shortcuts and recent trips appear in two taps and clear on device reset.'],
+ [{pair:'../m4-walk/place-hollow'},'Hollow unknown entrance','Unconfirmed accessible entrances use a dashed hollow state instead of guessing.'],
+ [{pair:'../m4-walk/station-clean'},'Station page actions','One primary Walk here action sits above secondary planning links.']]],
+ ['m4-a11y','M4: Accessibility & map twin',[
+ [{pair:'../m4-a11y/twin'},'Around this map','The non-visual twin announces area checks, nearby stops and step-free status.'],
+ [{phone:'../m4-a11y/high-contrast-phone.png'},'High-contrast mode','High contrast increases borders, labels and badge legibility across the map and twin.'],
+ [{phone:'../m4-a11y/text-200-phone.png'},'200% text scaling','Twice-as-large text wraps inside phone controls without horizontal scrolling.']]],
+ ['m4-filipino','M4: Filipino interface',[
+ [{phone:'../m4-filipino/settings-fil-phone.png'},'Language switch','Switching Wika to Filipino updates menus, headings and document language.'],
+ [{phone:'../m4-filipino/home-fil-phone.png'},'Filipino map home','Saan ka pupunta and Map status render in Filipino across the home map.'],
+ [{phone:'../m4-filipino/profiles-fil-phone.png'},'Filipino needs','Mobility profile choices render in plain Filipino.'],
+ [{desktop:'../m4-filipino/plan-fil-desktop.png'},'Filipino trip planner','Route options, cautions and Why disclosures translate for Filipino walkers.'],
+ [{phone:'../m4-filipino/guide-fil-fallback-phone.png'},'Honest Filipino fallback','When no local Filipino voice is installed, directions fall back to text, tones and vibration without English clips.']]],
+ ['m4-offline','M4: Offline walks & low data',[
+ [{pair:'../m4-offline/01-walking-with-signal-pateros'},'Pateros: start with signal','Directions start normally over a downloaded Metro Manila area.'],
+ [{pair:'../m4-offline/02-walking-no-signal-pateros'},'Pateros: walking offline','Distance left keeps updating after cutting network access.'],
+ [{pair:'../m4-offline/03-new-way-no-signal-pateros'},'Pateros: off-route offline','Stepping off the route recalculates a new path entirely from saved files.'],
+ [{pair:'../m4-offline/04-arrived-no-signal-pateros'},'Pateros: arrived offline','Arrival completes with zero network requests.'],
+ [{pair:'../m4-offline/05-reload-home-no-signal-pateros'},'Home reload without signal','Reloading the map home offline draws street lines, stops and streetlight dots from saved tiles.'],
+ [{pair:'../m4-offline/06-low-data-offline-pateros'},'Low-data mode offline','Low-data mode keeps the text-first Philippines preview until requested.'],
+ [{pair:'../m4-offline/01-walking-with-signal-mandaue'},'Mandaue: start with signal','Directions begin over a downloaded Cebu area.'],
+ [{pair:'../m4-offline/02-walking-no-signal-mandaue'},'Mandaue: walking offline','Crossing alerts and distance left continue offline in Cebu.'],
+ [{pair:'../m4-offline/03-new-way-no-signal-mandaue'},'Mandaue: off-route offline','Off-route recovery continues offline along Mandaue streets.'],
+ [{pair:'../m4-offline/04-arrived-no-signal-mandaue'},'Mandaue: arrived offline','Completion confirms arrival without signal.']]],
+ ['m4-walkthroughs','M4: Manila & Cebu walkthroughs',[
+ [{phone:'../../walkthroughs/m4/01-wheelchair-phone-manila-habi.png',desktop:'../../walkthroughs/m4/02-wheelchair-desktop-cebu-pin.png'},'Wheelchair & stroller','Manila slope strip scrub (phone) and Cebu City mid-walk barrier pin (desktop).'],
+ [{phone:'../../walkthroughs/m4/03-blind-phone-manila-hc-twin.png',desktop:'../../walkthroughs/m4/04-blind-desktop-cebu-hc-steps.png'},'Blind & low vision','High-contrast Around this map callouts in Manila (phone) and Cebu City step list (desktop).'],
+ [{phone:'../../walkthroughs/m4/05-senior-phone-manila-200pct.png',desktop:'../../walkthroughs/m4/06-senior-desktop-cebu-200pct.png'},'Cane & senior','200% text with Home shortcut in Manila (phone) and gentle-slope Cebu route (desktop).'],
+ [{phone:'../../walkthroughs/m4/07-night-phone-manila-lamps.png',desktop:'../../walkthroughs/m4/08-night-desktop-cebu-lamps.png'},'Ligtas night walking','Night theme streetlight dots and "Dots show streets with lights" note in Manila (phone) and Cebu City (desktop).'],
+ [{phone:'../../walkthroughs/m4/09-filipino-phone-manila-go.png',desktop:'../../walkthroughs/m4/10-filipino-desktop-cebu-plan.png'},'Filipino walker','Honest Filipino voice fallback on /go in Manila (phone) and Cebu City planner (desktop).'],
+ [{phone:'../../walkthroughs/m4/11-offline-phone-cebu-reroute.png',desktop:'../../walkthroughs/m4/12-offline-desktop-manila-lowdata.png'},'Offline walker','Cebu City offline new route found (phone) and downloaded areas with low-data mode (desktop).']]]
 ]
 const root=document.documentElement
 const groups=document.querySelectorAll('.group')
@@ -113,6 +149,12 @@ function element(parent,tag,text=''){
  el.textContent=text
  parent.append(el)
  return el
+}
+function resolveCapture(spec,view,theme,single){
+ if(typeof spec==='string') return {src:spec+'-'+view+(single?'':'-'+theme)+'.png',actualView:view}
+ if(spec.pair) return {src:spec.pair+'-'+view+'.png',actualView:view}
+ const actualView=spec[view]?view:(spec.phone?'phone':'desktop')
+ return {src:spec[actualView],actualView}
 }
 chapters.forEach(([id,title,items],i)=>{
  const nav=document.querySelector('nav')
@@ -126,28 +168,29 @@ chapters.forEach(([id,title,items],i)=>{
  heading.append(title)
  const grid=element(section,'div')
  grid.className='grid'
- for(const [path,label,note,single] of items){
+ for(const [spec,label,note,single] of items){
   const article=element(grid,'article')
   const link=element(article,'a')
   link.target='_blank'
   link.rel='noopener'
   element(link,'h3',label)
-  element(link,'span','Full size')
+  const badge=element(link,'span','Full size')
   const img=element(link,'img')
   img.alt=''
 
   img.loading='lazy'
   element(article,'p',note)
-  links.push({path,link,img,single})
+  links.push({spec,link,badge,img,single})
  }
 })
 function render(){
  const {view,theme}=root.dataset
  groups.forEach((group,i)=>{for(const button of group.children)
  button.setAttribute('aria-pressed',button.textContent.toLowerCase()===(i?theme:view))})
- for(const {path,link,img,single} of links){
- const src=path+'-'+view+(single?'':'-'+theme)+'.png'
- img.style.aspectRatio=view==='phone'?'390/844':'1440/900'
+ for(const {spec,link,badge,img,single} of links){
+ const {src,actualView}=resolveCapture(spec,view,theme,single)
+ badge.textContent=actualView===view?'Full size':'Full size ('+actualView+')'
+ img.style.aspectRatio=actualView==='phone'?'390/844':'1440/900'
  link.href=src
  img.src=src
  }

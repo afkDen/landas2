@@ -1,0 +1,559 @@
+{
+  "measuredAt": "2026-12-17T03:39:18.622Z",
+  "baseUrl": "http://127.0.0.1:4175",
+  "results": [
+    {
+      "persona": "wheelchair",
+      "size": "phone",
+      "manilaCard": "Easiest Avoids stairs Via MacArthur Bridge 1 crossing has no traffic light recorded. 25 min 1.5 km",
+      "cebuCard": "Easiest Avoids gates and barriers Via P. Burgos Street 9 min 550 m",
+      "habiReadouts": {
+        "initialReadout": "20 m on Padre Burgos Avenue. Slope and surface not checked yet.",
+        "afterKeyReadout": "100 m on Padre Burgos Avenue. Slope and surface not checked yet.",
+        "afterDragReadout": "1.0 km on MacArthur Bridge. Slope and surface not checked yet.",
+        "focusAttr": "14.598206,120.980678",
+        "cebuFocus": "10.293523,123.902036"
+      },
+      "places": {
+        "manilaEntrance": "Accessible entrance not known yet.",
+        "cebuEntrance": "Accessible entrance not known yet."
+      },
+      "pinNotice": "Problem saved on this device. Finish it after your walk.",
+      "outboxCount": 1,
+      "checks": [
+        {
+          "label": "wheelchair-phone-manila-plan",
+          "url": "http://127.0.0.1:4175/plan",
+          "overflow": false,
+          "primaryCount": 1,
+          "banned": [],
+          "axeViolations": []
+        },
+        {
+          "label": "wheelchair-phone-manila-place",
+          "url": "http://127.0.0.1:4175/place/w27086772",
+          "overflow": false,
+          "primaryCount": 1,
+          "banned": [],
+          "axeViolations": [
+            {
+              "id": "color-contrast",
+              "impact": "serious",
+              "targets": [
+                ".plc-sub"
+              ]
+            }
+          ]
+        },
+        {
+          "label": "wheelchair-phone-cebu-place",
+          "url": "http://127.0.0.1:4175/place/w226499154",
+          "overflow": false,
+          "primaryCount": 1,
+          "banned": [],
+          "axeViolations": [
+            {
+              "id": "color-contrast",
+              "impact": "serious",
+              "targets": [
+                ".plc-sub"
+              ]
+            }
+          ]
+        },
+        {
+          "label": "wheelchair-phone-cebu-plan",
+          "url": "http://127.0.0.1:4175/plan",
+          "overflow": false,
+          "primaryCount": 1,
+          "banned": [],
+          "axeViolations": []
+        },
+        {
+          "label": "wheelchair-phone-cebu-go-pin",
+          "url": "http://127.0.0.1:4175/go",
+          "overflow": false,
+          "primaryCount": 0,
+          "banned": [],
+          "axeViolations": []
+        }
+      ],
+      "shots": [
+        "01-wheelchair-phone-manila-habi.png"
+      ]
+    },
+    {
+      "persona": "blind",
+      "size": "phone",
+      "panText": "Moved east. Manila · Partly checked",
+      "zoomText": "Zoomed in to street view.",
+      "manilaSummary": "Manila. Partly checked. 12 stops nearby.",
+      "aroundCallout": "Manila City Hall, 10 m north. Bus stop, 40 m north. Manila City Hall, 60 m south. Bus stop, 60 m south. Manila City Hall, 80 m south.",
+      "cebuPan": "Moved south. Cebu City · Not checked yet",
+      "cebuSummary": "Cebu City. Not checked yet. 12 stops nearby.",
+      "cebuStopsCount": 12,
+      "stepCount": 6,
+      "checks": [
+        {
+          "label": "blind-phone-manila-hc-twin",
+          "url": "http://127.0.0.1:4175/#17/14.59/120.983073",
+          "overflow": false,
+          "primaryCount": 1,
+          "banned": [],
+          "axeViolations": []
+        },
+        {
+          "label": "blind-phone-cebu-hc-twin",
+          "url": "http://127.0.0.1:4175/#16/10.293944/123.902",
+          "overflow": false,
+          "primaryCount": 1,
+          "banned": [],
+          "axeViolations": []
+        },
+        {
+          "label": "blind-phone-cebu-hc-go-steps",
+          "url": "http://127.0.0.1:4175/go",
+          "overflow": false,
+          "primaryCount": 1,
+          "banned": [],
+          "axeViolations": []
+        }
+      ],
+      "shots": [
+        "03-blind-phone-manila-hc-twin.png"
+      ]
+    },
+    {
+      "persona": "senior",
+      "size": "phone",
+      "htmlFont": "32px",
+      "motionAttr": "off",
+      "manilaRoute": "Easiest Parts are not checked yet Via Padre Burgos Avenue 1 crossing has no traffic light recorded. 1 set of steps on the way. 25 min 1.4 km",
+      "cebuRoute": "Easiest Avoids gates and barriers Via P. Burgos Street 10 min 500 m",
+      "habiText": "20 m on Path. Slope and surface not checked yet.",
+      "checks": [
+        {
+          "label": "senior-phone-settings-200pct",
+          "url": "http://127.0.0.1:4175/settings",
+          "overflow": false,
+          "primaryCount": 0,
+          "banned": [],
+          "axeViolations": []
+        },
+        {
+          "label": "senior-phone-manila-200pct-plan",
+          "url": "http://127.0.0.1:4175/plan",
+          "overflow": false,
+          "primaryCount": 1,
+          "banned": [],
+          "axeViolations": []
+        },
+        {
+          "label": "senior-phone-cebu-200pct-plan",
+          "url": "http://127.0.0.1:4175/plan",
+          "overflow": false,
+          "primaryCount": 1,
+          "banned": [],
+          "axeViolations": []
+        }
+      ],
+      "shots": [
+        "05-senior-phone-manila-200pct.png"
+      ]
+    },
+    {
+      "persona": "night",
+      "size": "phone",
+      "theme": "night",
+      "manilaLampsText": "Dots show streets with lights",
+      "cebuLampsText": "Dots show streets with lights",
+      "legendLit": true,
+      "checks": [
+        {
+          "label": "night-phone-manila-lamps",
+          "url": "http://127.0.0.1:4175/#16/14.5895/120.9819",
+          "overflow": false,
+          "primaryCount": 1,
+          "banned": [],
+          "axeViolations": []
+        },
+        {
+          "label": "night-phone-cebu-lamps",
+          "url": "http://127.0.0.1:4175/#16/10.295/123.9025",
+          "overflow": false,
+          "primaryCount": 1,
+          "banned": [],
+          "axeViolations": []
+        }
+      ],
+      "shots": [
+        "07-night-phone-manila-lamps.png"
+      ]
+    },
+    {
+      "persona": "filipino",
+      "size": "phone",
+      "fallbackText": "Walang boses na Filipino dito. Teksto, tunog, at panginginig ang gamit.",
+      "mp3RequestsCount": 0,
+      "cebuFilCard": "Pinakamadali Umiiwas sa mga gate at harang Sa Dionisio Jakosalem Street 7 min 500 m",
+      "resetStatus": "Data cleared from this device. Your online account stays as it is.",
+      "checks": [
+        {
+          "label": "filipino-phone-settings",
+          "url": "http://127.0.0.1:4175/settings",
+          "overflow": false,
+          "primaryCount": 0,
+          "banned": [],
+          "axeViolations": []
+        },
+        {
+          "label": "filipino-phone-manila-go",
+          "url": "http://127.0.0.1:4175/go",
+          "overflow": false,
+          "primaryCount": 1,
+          "banned": [],
+          "axeViolations": []
+        },
+        {
+          "label": "filipino-phone-cebu-plan",
+          "url": "http://127.0.0.1:4175/plan?profile=standard",
+          "overflow": false,
+          "primaryCount": 1,
+          "banned": [],
+          "axeViolations": []
+        }
+      ],
+      "shots": [
+        "09-filipino-phone-manila-go.png"
+      ]
+    },
+    {
+      "persona": "offline",
+      "size": "phone",
+      "sawNewWay": true,
+      "lowDataNote": "Low-data mode: text first, fewer pictures.",
+      "checks": [
+        {
+          "label": "offline-phone-list",
+          "url": "http://127.0.0.1:4175/offline",
+          "overflow": false,
+          "primaryCount": 1,
+          "banned": [],
+          "axeViolations": []
+        },
+        {
+          "label": "offline-phone-cebu-reroute",
+          "url": "http://127.0.0.1:4175/go",
+          "overflow": false,
+          "primaryCount": 0,
+          "banned": [],
+          "axeViolations": []
+        },
+        {
+          "label": "offline-phone-areas-lowdata",
+          "url": "http://127.0.0.1:4175/offline",
+          "overflow": false,
+          "primaryCount": 1,
+          "banned": [],
+          "axeViolations": [
+            {
+              "id": "color-contrast",
+              "impact": "serious",
+              "targets": [
+                ".folio-heading > p"
+              ]
+            }
+          ]
+        },
+        {
+          "label": "offline-phone-home-lowdata",
+          "url": "http://127.0.0.1:4175/",
+          "overflow": false,
+          "primaryCount": 1,
+          "banned": [],
+          "axeViolations": []
+        }
+      ],
+      "shots": [
+        "11-offline-phone-cebu-reroute.png"
+      ]
+    },
+    {
+      "persona": "wheelchair",
+      "size": "desktop",
+      "manilaCard": "Easiest Avoids stairs Via MacArthur Bridge 1 crossing has no traffic light recorded. 25 min 1.5 km",
+      "cebuCard": "Easiest Avoids gates and barriers Via P. Burgos Street 9 min 550 m",
+      "habiReadouts": {
+        "initialReadout": "20 m on Padre Burgos Avenue. Slope and surface not checked yet.",
+        "afterKeyReadout": "100 m on Padre Burgos Avenue. Slope and surface not checked yet.",
+        "afterDragReadout": "1.0 km on MacArthur Bridge. Slope and surface not checked yet.",
+        "focusAttr": "14.598206,120.980678",
+        "cebuFocus": "10.293523,123.902036"
+      },
+      "places": {
+        "manilaEntrance": "Accessible entrance not known yet.",
+        "cebuEntrance": "Accessible entrance not known yet."
+      },
+      "pinNotice": "Problem saved on this device. Finish it after your walk.",
+      "outboxCount": 1,
+      "checks": [
+        {
+          "label": "wheelchair-desktop-manila-plan",
+          "url": "http://127.0.0.1:4175/plan",
+          "overflow": false,
+          "primaryCount": 1,
+          "banned": [],
+          "axeViolations": []
+        },
+        {
+          "label": "wheelchair-desktop-manila-place",
+          "url": "http://127.0.0.1:4175/place/w27086772",
+          "overflow": false,
+          "primaryCount": 1,
+          "banned": [],
+          "axeViolations": [
+            {
+              "id": "color-contrast",
+              "impact": "serious",
+              "targets": [
+                ".plc-sub"
+              ]
+            }
+          ]
+        },
+        {
+          "label": "wheelchair-desktop-cebu-place",
+          "url": "http://127.0.0.1:4175/place/w226499154",
+          "overflow": false,
+          "primaryCount": 1,
+          "banned": [],
+          "axeViolations": [
+            {
+              "id": "color-contrast",
+              "impact": "serious",
+              "targets": [
+                ".btn-quiet > span",
+                ".plc-sub"
+              ]
+            }
+          ]
+        },
+        {
+          "label": "wheelchair-desktop-cebu-plan",
+          "url": "http://127.0.0.1:4175/plan",
+          "overflow": false,
+          "primaryCount": 1,
+          "banned": [],
+          "axeViolations": []
+        },
+        {
+          "label": "wheelchair-desktop-cebu-go-pin",
+          "url": "http://127.0.0.1:4175/go",
+          "overflow": false,
+          "primaryCount": 0,
+          "banned": [],
+          "axeViolations": []
+        }
+      ],
+      "shots": [
+        "02-wheelchair-desktop-cebu-pin.png"
+      ]
+    },
+    {
+      "persona": "blind",
+      "size": "desktop",
+      "panText": "Moved east. Manila · Partly checked",
+      "zoomText": "Zoomed in to street view.",
+      "manilaSummary": "Manila. Partly checked. 12 stops nearby.",
+      "aroundCallout": "Manila City Hall, 10 m north. Bus stop, 40 m north. Manila City Hall, 60 m south. Bus stop, 60 m south. Manila City Hall, 80 m south.",
+      "cebuPan": "Moved south. Cebu City · Not checked yet",
+      "cebuSummary": "Cebu City. Not checked yet. 12 stops nearby.",
+      "cebuStopsCount": 12,
+      "stepCount": 6,
+      "checks": [
+        {
+          "label": "blind-desktop-manila-hc-twin",
+          "url": "http://127.0.0.1:4175/#17/14.59/120.983073",
+          "overflow": false,
+          "primaryCount": 1,
+          "banned": [],
+          "axeViolations": []
+        },
+        {
+          "label": "blind-desktop-cebu-hc-twin",
+          "url": "http://127.0.0.1:4175/#16/10.293944/123.902",
+          "overflow": false,
+          "primaryCount": 1,
+          "banned": [],
+          "axeViolations": []
+        },
+        {
+          "label": "blind-desktop-cebu-hc-go-steps",
+          "url": "http://127.0.0.1:4175/go",
+          "overflow": false,
+          "primaryCount": 1,
+          "banned": [],
+          "axeViolations": []
+        }
+      ],
+      "shots": [
+        "04-blind-desktop-cebu-hc-steps.png"
+      ]
+    },
+    {
+      "persona": "senior",
+      "size": "desktop",
+      "htmlFont": "32px",
+      "motionAttr": "off",
+      "manilaRoute": "Easiest Parts are not checked yet Via Padre Burgos Avenue 1 crossing has no traffic light recorded. 1 set of steps on the way. 25 min 1.4 km",
+      "cebuRoute": "Easiest Avoids gates and barriers Via P. Burgos Street 10 min 500 m",
+      "habiText": "20 m on Path. Slope and surface not checked yet.",
+      "checks": [
+        {
+          "label": "senior-desktop-settings-200pct",
+          "url": "http://127.0.0.1:4175/settings",
+          "overflow": false,
+          "primaryCount": 0,
+          "banned": [],
+          "axeViolations": []
+        },
+        {
+          "label": "senior-desktop-manila-200pct-plan",
+          "url": "http://127.0.0.1:4175/plan",
+          "overflow": false,
+          "primaryCount": 1,
+          "banned": [],
+          "axeViolations": []
+        },
+        {
+          "label": "senior-desktop-cebu-200pct-plan",
+          "url": "http://127.0.0.1:4175/plan",
+          "overflow": false,
+          "primaryCount": 1,
+          "banned": [],
+          "axeViolations": []
+        }
+      ],
+      "shots": [
+        "06-senior-desktop-cebu-200pct.png"
+      ]
+    },
+    {
+      "persona": "night",
+      "size": "desktop",
+      "theme": "night",
+      "manilaLampsText": "Dots show streets with lights",
+      "cebuLampsText": "Dots show streets with lights",
+      "legendLit": true,
+      "checks": [
+        {
+          "label": "night-desktop-manila-lamps",
+          "url": "http://127.0.0.1:4175/#16/14.5895/120.9819",
+          "overflow": false,
+          "primaryCount": 1,
+          "banned": [],
+          "axeViolations": []
+        },
+        {
+          "label": "night-desktop-cebu-lamps",
+          "url": "http://127.0.0.1:4175/#16/10.295/123.9025",
+          "overflow": false,
+          "primaryCount": 1,
+          "banned": [],
+          "axeViolations": []
+        }
+      ],
+      "shots": [
+        "08-night-desktop-cebu-lamps.png"
+      ]
+    },
+    {
+      "persona": "filipino",
+      "size": "desktop",
+      "fallbackText": "Walang boses na Filipino dito. Teksto, tunog, at panginginig ang gamit.",
+      "mp3RequestsCount": 0,
+      "cebuFilCard": "Pinakamadali Umiiwas sa mga gate at harang Sa Dionisio Jakosalem Street 7 min 500 m",
+      "resetStatus": "Data cleared from this device. Your online account stays as it is.",
+      "checks": [
+        {
+          "label": "filipino-desktop-settings",
+          "url": "http://127.0.0.1:4175/settings",
+          "overflow": false,
+          "primaryCount": 0,
+          "banned": [],
+          "axeViolations": []
+        },
+        {
+          "label": "filipino-desktop-manila-go",
+          "url": "http://127.0.0.1:4175/go",
+          "overflow": false,
+          "primaryCount": 1,
+          "banned": [],
+          "axeViolations": []
+        },
+        {
+          "label": "filipino-desktop-cebu-plan",
+          "url": "http://127.0.0.1:4175/plan?profile=standard",
+          "overflow": false,
+          "primaryCount": 1,
+          "banned": [],
+          "axeViolations": []
+        }
+      ],
+      "shots": [
+        "10-filipino-desktop-cebu-plan.png"
+      ]
+    },
+    {
+      "persona": "offline",
+      "size": "desktop",
+      "sawNewWay": true,
+      "lowDataNote": "Low-data mode: text first, fewer pictures.",
+      "checks": [
+        {
+          "label": "offline-desktop-list",
+          "url": "http://127.0.0.1:4175/offline",
+          "overflow": false,
+          "primaryCount": 1,
+          "banned": [],
+          "axeViolations": []
+        },
+        {
+          "label": "offline-desktop-cebu-reroute",
+          "url": "http://127.0.0.1:4175/go",
+          "overflow": false,
+          "primaryCount": 0,
+          "banned": [],
+          "axeViolations": []
+        },
+        {
+          "label": "offline-desktop-areas-lowdata",
+          "url": "http://127.0.0.1:4175/offline",
+          "overflow": false,
+          "primaryCount": 1,
+          "banned": [],
+          "axeViolations": [
+            {
+              "id": "color-contrast",
+              "impact": "serious",
+              "targets": [
+                ".folio-heading > p"
+              ]
+            }
+          ]
+        },
+        {
+          "label": "offline-desktop-home-lowdata",
+          "url": "http://127.0.0.1:4175/",
+          "overflow": false,
+          "primaryCount": 1,
+          "banned": [],
+          "axeViolations": []
+        }
+      ],
+      "shots": [
+        "12-offline-desktop-manila-lowdata.png"
+      ]
+    }
+  ]
+}

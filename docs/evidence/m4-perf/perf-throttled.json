@@ -1,0 +1,2624 @@
+{
+  "measuredAt": "2026-12-17T03:39:40.061Z",
+  "profile": {
+    "viewport": "390x844",
+    "deviceScaleFactor": 2,
+    "network": {
+      "downloadBps": 209715,
+      "uploadBps": 96000,
+      "latencyMs": 150
+    },
+    "cpuThrottlingRate": 4
+  },
+  "targetsSpecMs": {
+    "cold": 5000,
+    "repeat": 2000
+  },
+  "results": {
+    "local": {
+      "label": "Local production build",
+      "baseUrl": "http://127.0.0.1:4175",
+      "landing": {
+        "trials": [
+          {
+            "trial": 1,
+            "cold": {
+              "fcpMs": 3548,
+              "lcpMs": 4296,
+              "lcpElement": "span.",
+              "cls": 0,
+              "domContentLoadedMs": 3508.4,
+              "loadMs": 4135.5,
+              "swControlled": false,
+              "webglRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+              "usableHomeMs": 4440.9,
+              "swReadyAtMs": 33529.3,
+              "wakeToMapIdleMs": 3527.9,
+              "pageRequests": 21,
+              "bgNetworkRequests": 3,
+              "fromServiceWorkerCount": 0,
+              "fromDiskCacheCount": 0,
+              "pageNetworkBytes": 732351,
+              "swNetworkBytes": 36887,
+              "totalTransferBytes": 769238,
+              "byKindBytes": {
+                "other": 54835,
+                "appBundle": 676190,
+                "fontsSprites": 34978,
+                "dataJson": 3235
+              },
+              "topRequests": [
+                {
+                  "url": "http://127.0.0.1:4175/assets/index-D5l2Njdn.js",
+                  "target": "page",
+                  "bytes": 557576,
+                  "status": 200,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "appBundle"
+                },
+                {
+                  "url": "http://127.0.0.1:4175/fonts/atkinson-hyperlegible-next-latin.woff2",
+                  "target": "page",
+                  "bytes": 34978,
+                  "status": 200,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "fontsSprites"
+                },
+                {
+                  "url": "http://127.0.0.1:4175/assets/HomePage-DtEEuvUR.js",
+                  "target": "page",
+                  "bytes": 32879,
+                  "status": 200,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "appBundle"
+                },
+                {
+                  "url": "http://127.0.0.1:4175/assets/HomePage-OSuC6FKo.css",
+                  "target": "page",
+                  "bytes": 21927,
+                  "status": 200,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "appBundle"
+                },
+                {
+                  "url": "http://127.0.0.1:4175/assets/index-QwBPXfGw.css",
+                  "target": "page",
+                  "bytes": 19988,
+                  "status": 200,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "appBundle"
+                },
+                {
+                  "url": "http://127.0.0.1:4175/privacy.html",
+                  "target": "service_worker",
+                  "bytes": 18008,
+                  "status": 200,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "other"
+                },
+                {
+                  "url": "http://127.0.0.1:4175/safety.html",
+                  "target": "service_worker",
+                  "bytes": 17168,
+                  "status": 200,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "other"
+                },
+                {
+                  "url": "http://127.0.0.1:4175/",
+                  "target": "page",
+                  "bytes": 11761,
+                  "status": 200,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "other"
+                }
+              ]
+            },
+            "repeat": {
+              "fcpMs": 148,
+              "lcpMs": 224,
+              "lcpElement": "span.",
+              "cls": 0,
+              "domContentLoadedMs": 72.4,
+              "loadMs": 132.6,
+              "swControlled": true,
+              "webglRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+              "usableHomeMs": 256.4,
+              "mapReadyMs": 2619.9,
+              "pageRequests": 37,
+              "bgNetworkRequests": 5,
+              "fromServiceWorkerCount": 36,
+              "fromDiskCacheCount": 0,
+              "pageNetworkBytes": 0,
+              "swNetworkBytes": 56037,
+              "totalTransferBytes": 56037,
+              "byKindBytes": {
+                "other": 0,
+                "dataJson": 959,
+                "pmtiles": 55078
+              },
+              "topRequests": [
+                {
+                  "url": "http://127.0.0.1:4175/data/basemap.pmtiles",
+                  "target": "service_worker",
+                  "bytes": 25649,
+                  "status": 206,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "pmtiles"
+                },
+                {
+                  "url": "http://127.0.0.1:4175/data/basemap.pmtiles",
+                  "target": "service_worker",
+                  "bytes": 17480,
+                  "status": 206,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "pmtiles"
+                },
+                {
+                  "url": "http://127.0.0.1:4175/data/basemap.pmtiles",
+                  "target": "service_worker",
+                  "bytes": 10854,
+                  "status": 206,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "pmtiles"
+                },
+                {
+                  "url": "http://127.0.0.1:4175/data/basemap.pmtiles",
+                  "target": "service_worker",
+                  "bytes": 1095,
+                  "status": 206,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "pmtiles"
+                },
+                {
+                  "url": "http://127.0.0.1:4175/data/latest.json",
+                  "target": "service_worker",
+                  "bytes": 959,
+                  "status": 404,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "dataJson"
+                }
+              ]
+            }
+          },
+          {
+            "trial": 2,
+            "cold": {
+              "fcpMs": 3516,
+              "lcpMs": 4248,
+              "lcpElement": "span.",
+              "cls": 0,
+              "domContentLoadedMs": 3480.3,
+              "loadMs": 4114.3,
+              "swControlled": false,
+              "webglRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+              "usableHomeMs": 4396.5,
+              "swReadyAtMs": 33546.2,
+              "wakeToMapIdleMs": 3527.9,
+              "pageRequests": 21,
+              "bgNetworkRequests": 3,
+              "fromServiceWorkerCount": 0,
+              "fromDiskCacheCount": 0,
+              "pageNetworkBytes": 732351,
+              "swNetworkBytes": 36887,
+              "totalTransferBytes": 769238,
+              "byKindBytes": {
+                "other": 54835,
+                "appBundle": 676190,
+                "fontsSprites": 34978,
+                "dataJson": 3235
+              },
+              "topRequests": [
+                {
+                  "url": "http://127.0.0.1:4175/assets/index-D5l2Njdn.js",
+                  "target": "page",
+                  "bytes": 557576,
+                  "status": 200,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "appBundle"
+                },
+                {
+                  "url": "http://127.0.0.1:4175/fonts/atkinson-hyperlegible-next-latin.woff2",
+                  "target": "page",
+                  "bytes": 34978,
+                  "status": 200,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "fontsSprites"
+                },
+                {
+                  "url": "http://127.0.0.1:4175/assets/HomePage-DtEEuvUR.js",
+                  "target": "page",
+                  "bytes": 32879,
+                  "status": 200,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "appBundle"
+                },
+                {
+                  "url": "http://127.0.0.1:4175/assets/HomePage-OSuC6FKo.css",
+                  "target": "page",
+                  "bytes": 21927,
+                  "status": 200,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "appBundle"
+                },
+                {
+                  "url": "http://127.0.0.1:4175/assets/index-QwBPXfGw.css",
+                  "target": "page",
+                  "bytes": 19988,
+                  "status": 200,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "appBundle"
+                },
+                {
+                  "url": "http://127.0.0.1:4175/privacy.html",
+                  "target": "service_worker",
+                  "bytes": 18008,
+                  "status": 200,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "other"
+                },
+                {
+                  "url": "http://127.0.0.1:4175/safety.html",
+                  "target": "service_worker",
+                  "bytes": 17168,
+                  "status": 200,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "other"
+                },
+                {
+                  "url": "http://127.0.0.1:4175/",
+                  "target": "page",
+                  "bytes": 11761,
+                  "status": 200,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "other"
+                }
+              ]
+            },
+            "repeat": {
+              "fcpMs": 156,
+              "lcpMs": 236,
+              "lcpElement": "span.",
+              "cls": 0,
+              "domContentLoadedMs": 79.9,
+              "loadMs": 141.8,
+              "swControlled": true,
+              "webglRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+              "usableHomeMs": 266.5,
+              "mapReadyMs": 2626.1,
+              "pageRequests": 37,
+              "bgNetworkRequests": 5,
+              "fromServiceWorkerCount": 36,
+              "fromDiskCacheCount": 0,
+              "pageNetworkBytes": 0,
+              "swNetworkBytes": 56037,
+              "totalTransferBytes": 56037,
+              "byKindBytes": {
+                "other": 0,
+                "dataJson": 959,
+                "pmtiles": 55078
+              },
+              "topRequests": [
+                {
+                  "url": "http://127.0.0.1:4175/data/basemap.pmtiles",
+                  "target": "service_worker",
+                  "bytes": 25649,
+                  "status": 206,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "pmtiles"
+                },
+                {
+                  "url": "http://127.0.0.1:4175/data/basemap.pmtiles",
+                  "target": "service_worker",
+                  "bytes": 17480,
+                  "status": 206,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "pmtiles"
+                },
+                {
+                  "url": "http://127.0.0.1:4175/data/basemap.pmtiles",
+                  "target": "service_worker",
+                  "bytes": 10854,
+                  "status": 206,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "pmtiles"
+                },
+                {
+                  "url": "http://127.0.0.1:4175/data/basemap.pmtiles",
+                  "target": "service_worker",
+                  "bytes": 1095,
+                  "status": 206,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "pmtiles"
+                },
+                {
+                  "url": "http://127.0.0.1:4175/data/latest.json",
+                  "target": "service_worker",
+                  "bytes": 959,
+                  "status": 404,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "dataJson"
+                }
+              ]
+            }
+          },
+          {
+            "trial": 3,
+            "cold": {
+              "fcpMs": 3552,
+              "lcpMs": 4280,
+              "lcpElement": "span.",
+              "cls": 0,
+              "domContentLoadedMs": 3513.2,
+              "loadMs": 4143.4,
+              "swControlled": false,
+              "webglRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+              "usableHomeMs": 4436.9,
+              "swReadyAtMs": 33563.2,
+              "wakeToMapIdleMs": 3483.9,
+              "pageRequests": 21,
+              "bgNetworkRequests": 3,
+              "fromServiceWorkerCount": 0,
+              "fromDiskCacheCount": 0,
+              "pageNetworkBytes": 732351,
+              "swNetworkBytes": 36887,
+              "totalTransferBytes": 769238,
+              "byKindBytes": {
+                "other": 54835,
+                "appBundle": 676190,
+                "fontsSprites": 34978,
+                "dataJson": 3235
+              },
+              "topRequests": [
+                {
+                  "url": "http://127.0.0.1:4175/assets/index-D5l2Njdn.js",
+                  "target": "page",
+                  "bytes": 557576,
+                  "status": 200,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "appBundle"
+                },
+                {
+                  "url": "http://127.0.0.1:4175/fonts/atkinson-hyperlegible-next-latin.woff2",
+                  "target": "page",
+                  "bytes": 34978,
+                  "status": 200,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "fontsSprites"
+                },
+                {
+                  "url": "http://127.0.0.1:4175/assets/HomePage-DtEEuvUR.js",
+                  "target": "page",
+                  "bytes": 32879,
+                  "status": 200,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "appBundle"
+                },
+                {
+                  "url": "http://127.0.0.1:4175/assets/HomePage-OSuC6FKo.css",
+                  "target": "page",
+                  "bytes": 21927,
+                  "status": 200,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "appBundle"
+                },
+                {
+                  "url": "http://127.0.0.1:4175/assets/index-QwBPXfGw.css",
+                  "target": "page",
+                  "bytes": 19988,
+                  "status": 200,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "appBundle"
+                },
+                {
+                  "url": "http://127.0.0.1:4175/privacy.html",
+                  "target": "service_worker",
+                  "bytes": 18008,
+                  "status": 200,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "other"
+                },
+                {
+                  "url": "http://127.0.0.1:4175/safety.html",
+                  "target": "service_worker",
+                  "bytes": 17168,
+                  "status": 200,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "other"
+                },
+                {
+                  "url": "http://127.0.0.1:4175/",
+                  "target": "page",
+                  "bytes": 11761,
+                  "status": 200,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "other"
+                }
+              ]
+            },
+            "repeat": {
+              "fcpMs": 140,
+              "lcpMs": 220,
+              "lcpElement": "span.",
+              "cls": 0,
+              "domContentLoadedMs": 71,
+              "loadMs": 128,
+              "swControlled": true,
+              "webglRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+              "usableHomeMs": 250.3,
+              "mapReadyMs": 2609.7,
+              "pageRequests": 37,
+              "bgNetworkRequests": 5,
+              "fromServiceWorkerCount": 36,
+              "fromDiskCacheCount": 0,
+              "pageNetworkBytes": 0,
+              "swNetworkBytes": 56037,
+              "totalTransferBytes": 56037,
+              "byKindBytes": {
+                "other": 0,
+                "dataJson": 959,
+                "pmtiles": 55078
+              },
+              "topRequests": [
+                {
+                  "url": "http://127.0.0.1:4175/data/basemap.pmtiles",
+                  "target": "service_worker",
+                  "bytes": 25649,
+                  "status": 206,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "pmtiles"
+                },
+                {
+                  "url": "http://127.0.0.1:4175/data/basemap.pmtiles",
+                  "target": "service_worker",
+                  "bytes": 17480,
+                  "status": 206,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "pmtiles"
+                },
+                {
+                  "url": "http://127.0.0.1:4175/data/basemap.pmtiles",
+                  "target": "service_worker",
+                  "bytes": 10854,
+                  "status": 206,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "pmtiles"
+                },
+                {
+                  "url": "http://127.0.0.1:4175/data/basemap.pmtiles",
+                  "target": "service_worker",
+                  "bytes": 1095,
+                  "status": 206,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "pmtiles"
+                },
+                {
+                  "url": "http://127.0.0.1:4175/data/latest.json",
+                  "target": "service_worker",
+                  "bytes": 959,
+                  "status": 404,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "dataJson"
+                }
+              ]
+            }
+          }
+        ],
+        "summary": {
+          "cold": {
+            "fcpMs": {
+              "median": 3548,
+              "min": 3516,
+              "max": 3552
+            },
+            "lcpMs": {
+              "median": 4280,
+              "min": 4248,
+              "max": 4296
+            },
+            "domContentLoadedMs": {
+              "median": 3508.4,
+              "min": 3480.3,
+              "max": 3513.2
+            },
+            "loadMs": {
+              "median": 4135.5,
+              "min": 4114.3,
+              "max": 4143.4
+            },
+            "usableHomeMs": {
+              "median": 4436.9,
+              "min": 4396.5,
+              "max": 4440.9
+            },
+            "swReadyAtMs": {
+              "median": 33546.2,
+              "min": 33529.3,
+              "max": 33563.2
+            },
+            "wakeToMapIdleMs": {
+              "median": 3527.9,
+              "min": 3483.9,
+              "max": 3527.9
+            },
+            "mapReadyMs": null,
+            "totalTransferBytes": {
+              "median": 769238,
+              "min": 769238,
+              "max": 769238
+            },
+            "pageNetworkBytes": {
+              "median": 732351,
+              "min": 732351,
+              "max": 732351
+            },
+            "swNetworkBytes": {
+              "median": 36887,
+              "min": 36887,
+              "max": 36887
+            }
+          },
+          "repeat": {
+            "fcpMs": {
+              "median": 148,
+              "min": 140,
+              "max": 156
+            },
+            "lcpMs": {
+              "median": 224,
+              "min": 220,
+              "max": 236
+            },
+            "domContentLoadedMs": {
+              "median": 72.4,
+              "min": 71,
+              "max": 79.9
+            },
+            "loadMs": {
+              "median": 132.6,
+              "min": 128,
+              "max": 141.8
+            },
+            "usableHomeMs": {
+              "median": 256.4,
+              "min": 250.3,
+              "max": 266.5
+            },
+            "swReadyAtMs": null,
+            "wakeToMapIdleMs": null,
+            "mapReadyMs": {
+              "median": 2619.9,
+              "min": 2609.7,
+              "max": 2626.1
+            },
+            "totalTransferBytes": {
+              "median": 56037,
+              "min": 56037,
+              "max": 56037
+            },
+            "pageNetworkBytes": {
+              "median": 0,
+              "min": 0,
+              "max": 0
+            },
+            "swNetworkBytes": {
+              "median": 56037,
+              "min": 56037,
+              "max": 56037
+            }
+          }
+        }
+      },
+      "manilaStreetMap": {
+        "trials": [
+          {
+            "trial": 1,
+            "cold": {
+              "fcpMs": 3540,
+              "lcpMs": 4288,
+              "lcpElement": "span.",
+              "cls": 0.0062,
+              "domContentLoadedMs": 3500.1,
+              "loadMs": 4125.6,
+              "swControlled": false,
+              "webglRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+              "usableHomeMs": 4415.5,
+              "mapReadyMs": 23289.1,
+              "swReadyAtMs": 25720.4,
+              "pageRequests": 50,
+              "bgNetworkRequests": 106,
+              "fromServiceWorkerCount": 0,
+              "fromDiskCacheCount": 23,
+              "pageNetworkBytes": 3625403,
+              "swNetworkBytes": 934890,
+              "totalTransferBytes": 4560293,
+              "byKindBytes": {
+                "other": 191582,
+                "appBundle": 1093778,
+                "fontsSprites": 344645,
+                "dataJson": 622138,
+                "mapBundle": 1170954,
+                "pmtiles": 860295,
+                "api": 1187,
+                "voiceClips": 275714
+              },
+              "topRequests": [
+                {
+                  "url": "http://127.0.0.1:4175/assets/style-CZZbNJLR.js",
+                  "target": "page",
+                  "bytes": 1091541,
+                  "status": 200,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "mapBundle"
+                },
+                {
+                  "url": "http://127.0.0.1:4175/data/coverage.json",
+                  "target": "page",
+                  "bytes": 616985,
+                  "status": 200,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "dataJson"
+                },
+                {
+                  "url": "http://127.0.0.1:4175/assets/index-D5l2Njdn.js",
+                  "target": "page",
+                  "bytes": 557576,
+                  "status": 200,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "appBundle"
+                },
+                {
+                  "url": "http://127.0.0.1:4175/data/basemap.pmtiles",
+                  "target": "page",
+                  "bytes": 186090,
+                  "status": 206,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "pmtiles"
+                },
+                {
+                  "url": "http://127.0.0.1:4175/data/basemap.pmtiles",
+                  "target": "page",
+                  "bytes": 186090,
+                  "status": 206,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "pmtiles"
+                },
+                {
+                  "url": "http://127.0.0.1:4175/data/basemap.pmtiles",
+                  "target": "page",
+                  "bytes": 178719,
+                  "status": 206,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "pmtiles"
+                },
+                {
+                  "url": "http://127.0.0.1:4175/data/basemap.pmtiles",
+                  "target": "page",
+                  "bytes": 178719,
+                  "status": 206,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "pmtiles"
+                },
+                {
+                  "url": "http://127.0.0.1:4175/glyphs/Atkinson%20Hyperlegible%20Next%20SemiBold/0-255.pbf",
+                  "target": "page",
+                  "bytes": 83557,
+                  "status": 200,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "fontsSprites"
+                }
+              ]
+            },
+            "repeat": {
+              "fcpMs": 144,
+              "lcpMs": 224,
+              "lcpElement": "span.",
+              "cls": 0.0062,
+              "domContentLoadedMs": 71,
+              "loadMs": 130.7,
+              "swControlled": true,
+              "webglRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+              "usableHomeMs": 254.5,
+              "mapReadyMs": 9292.6,
+              "pageRequests": 49,
+              "bgNetworkRequests": 19,
+              "fromServiceWorkerCount": 48,
+              "fromDiskCacheCount": 0,
+              "pageNetworkBytes": 0,
+              "swNetworkBytes": 1566504,
+              "totalTransferBytes": 1566504,
+              "byKindBytes": {
+                "other": 0,
+                "dataJson": 618903,
+                "pmtiles": 860295,
+                "fontsSprites": 87306
+              },
+              "topRequests": [
+                {
+                  "url": "http://127.0.0.1:4175/data/coverage.json",
+                  "target": "service_worker",
+                  "bytes": 616985,
+                  "status": 200,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "dataJson"
+                },
+                {
+                  "url": "http://127.0.0.1:4175/data/basemap.pmtiles",
+                  "target": "service_worker",
+                  "bytes": 186090,
+                  "status": 206,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "pmtiles"
+                },
+                {
+                  "url": "http://127.0.0.1:4175/data/basemap.pmtiles",
+                  "target": "service_worker",
+                  "bytes": 186090,
+                  "status": 206,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "pmtiles"
+                },
+                {
+                  "url": "http://127.0.0.1:4175/data/basemap.pmtiles",
+                  "target": "service_worker",
+                  "bytes": 178719,
+                  "status": 206,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "pmtiles"
+                },
+                {
+                  "url": "http://127.0.0.1:4175/data/basemap.pmtiles",
+                  "target": "service_worker",
+                  "bytes": 178719,
+                  "status": 206,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "pmtiles"
+                },
+                {
+                  "url": "http://127.0.0.1:4175/glyphs/Atkinson%20Hyperlegible%20Next%20SemiBold/0-255.pbf",
+                  "target": "service_worker",
+                  "bytes": 83557,
+                  "status": 200,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "fontsSprites"
+                },
+                {
+                  "url": "http://127.0.0.1:4175/data/pedestrian.pmtiles",
+                  "target": "service_worker",
+                  "bytes": 24191,
+                  "status": 206,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "pmtiles"
+                },
+                {
+                  "url": "http://127.0.0.1:4175/data/pedestrian.pmtiles",
+                  "target": "service_worker",
+                  "bytes": 24191,
+                  "status": 206,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "pmtiles"
+                }
+              ]
+            }
+          },
+          {
+            "trial": 2,
+            "cold": {
+              "fcpMs": 3540,
+              "lcpMs": 4272,
+              "lcpElement": "span.",
+              "cls": 0.0062,
+              "domContentLoadedMs": 3503,
+              "loadMs": 4130.9,
+              "swControlled": false,
+              "webglRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+              "usableHomeMs": 4406.7,
+              "mapReadyMs": 23149.8,
+              "swReadyAtMs": 26327.9,
+              "pageRequests": 50,
+              "bgNetworkRequests": 102,
+              "fromServiceWorkerCount": 0,
+              "fromDiskCacheCount": 23,
+              "pageNetworkBytes": 3625403,
+              "swNetworkBytes": 924645,
+              "totalTransferBytes": 4550048,
+              "byKindBytes": {
+                "other": 191582,
+                "appBundle": 1083533,
+                "fontsSprites": 344645,
+                "dataJson": 622138,
+                "mapBundle": 1170954,
+                "pmtiles": 860295,
+                "api": 1187,
+                "voiceClips": 275714
+              },
+              "topRequests": [
+                {
+                  "url": "http://127.0.0.1:4175/assets/style-CZZbNJLR.js",
+                  "target": "page",
+                  "bytes": 1091541,
+                  "status": 200,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "mapBundle"
+                },
+                {
+                  "url": "http://127.0.0.1:4175/data/coverage.json",
+                  "target": "page",
+                  "bytes": 616985,
+                  "status": 200,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "dataJson"
+                },
+                {
+                  "url": "http://127.0.0.1:4175/assets/index-D5l2Njdn.js",
+                  "target": "page",
+                  "bytes": 557576,
+                  "status": 200,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "appBundle"
+                },
+                {
+                  "url": "http://127.0.0.1:4175/data/basemap.pmtiles",
+                  "target": "page",
+                  "bytes": 186090,
+                  "status": 206,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "pmtiles"
+                },
+                {
+                  "url": "http://127.0.0.1:4175/data/basemap.pmtiles",
+                  "target": "page",
+                  "bytes": 186090,
+                  "status": 206,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "pmtiles"
+                },
+                {
+                  "url": "http://127.0.0.1:4175/data/basemap.pmtiles",
+                  "target": "page",
+                  "bytes": 178719,
+                  "status": 206,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "pmtiles"
+                },
+                {
+                  "url": "http://127.0.0.1:4175/data/basemap.pmtiles",
+                  "target": "page",
+                  "bytes": 178719,
+                  "status": 206,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "pmtiles"
+                },
+                {
+                  "url": "http://127.0.0.1:4175/glyphs/Atkinson%20Hyperlegible%20Next%20SemiBold/0-255.pbf",
+                  "target": "page",
+                  "bytes": 83557,
+                  "status": 200,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "fontsSprites"
+                }
+              ]
+            },
+            "repeat": {
+              "fcpMs": 148,
+              "lcpMs": 228,
+              "lcpElement": "span.",
+              "cls": 0.0062,
+              "domContentLoadedMs": 76.2,
+              "loadMs": 134.4,
+              "swControlled": true,
+              "webglRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+              "usableHomeMs": 259.1,
+              "mapReadyMs": 8916.3,
+              "pageRequests": 49,
+              "bgNetworkRequests": 19,
+              "fromServiceWorkerCount": 48,
+              "fromDiskCacheCount": 0,
+              "pageNetworkBytes": 0,
+              "swNetworkBytes": 1566504,
+              "totalTransferBytes": 1566504,
+              "byKindBytes": {
+                "other": 0,
+                "dataJson": 618903,
+                "pmtiles": 860295,
+                "fontsSprites": 87306
+              },
+              "topRequests": [
+                {
+                  "url": "http://127.0.0.1:4175/data/coverage.json",
+                  "target": "service_worker",
+                  "bytes": 616985,
+                  "status": 200,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "dataJson"
+                },
+                {
+                  "url": "http://127.0.0.1:4175/data/basemap.pmtiles",
+                  "target": "service_worker",
+                  "bytes": 186090,
+                  "status": 206,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "pmtiles"
+                },
+                {
+                  "url": "http://127.0.0.1:4175/data/basemap.pmtiles",
+                  "target": "service_worker",
+                  "bytes": 186090,
+                  "status": 206,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "pmtiles"
+                },
+                {
+                  "url": "http://127.0.0.1:4175/data/basemap.pmtiles",
+                  "target": "service_worker",
+                  "bytes": 178719,
+                  "status": 206,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "pmtiles"
+                },
+                {
+                  "url": "http://127.0.0.1:4175/data/basemap.pmtiles",
+                  "target": "service_worker",
+                  "bytes": 178719,
+                  "status": 206,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "pmtiles"
+                },
+                {
+                  "url": "http://127.0.0.1:4175/glyphs/Atkinson%20Hyperlegible%20Next%20SemiBold/0-255.pbf",
+                  "target": "service_worker",
+                  "bytes": 83557,
+                  "status": 200,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "fontsSprites"
+                },
+                {
+                  "url": "http://127.0.0.1:4175/data/pedestrian.pmtiles",
+                  "target": "service_worker",
+                  "bytes": 24191,
+                  "status": 206,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "pmtiles"
+                },
+                {
+                  "url": "http://127.0.0.1:4175/data/pedestrian.pmtiles",
+                  "target": "service_worker",
+                  "bytes": 24191,
+                  "status": 206,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "pmtiles"
+                }
+              ]
+            }
+          },
+          {
+            "trial": 3,
+            "cold": {
+              "fcpMs": 3524,
+              "lcpMs": 4296,
+              "lcpElement": "span.",
+              "cls": 0.0062,
+              "domContentLoadedMs": 3488.3,
+              "loadMs": 4123.7,
+              "swControlled": false,
+              "webglRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+              "usableHomeMs": 4395.9,
+              "mapReadyMs": 23172.5,
+              "swReadyAtMs": 26363.8,
+              "pageRequests": 50,
+              "bgNetworkRequests": 102,
+              "fromServiceWorkerCount": 0,
+              "fromDiskCacheCount": 23,
+              "pageNetworkBytes": 3625403,
+              "swNetworkBytes": 924645,
+              "totalTransferBytes": 4550048,
+              "byKindBytes": {
+                "other": 191582,
+                "appBundle": 1083533,
+                "fontsSprites": 344645,
+                "dataJson": 622138,
+                "mapBundle": 1170954,
+                "pmtiles": 860295,
+                "api": 1187,
+                "voiceClips": 275714
+              },
+              "topRequests": [
+                {
+                  "url": "http://127.0.0.1:4175/assets/style-CZZbNJLR.js",
+                  "target": "page",
+                  "bytes": 1091541,
+                  "status": 200,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "mapBundle"
+                },
+                {
+                  "url": "http://127.0.0.1:4175/data/coverage.json",
+                  "target": "page",
+                  "bytes": 616985,
+                  "status": 200,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "dataJson"
+                },
+                {
+                  "url": "http://127.0.0.1:4175/assets/index-D5l2Njdn.js",
+                  "target": "page",
+                  "bytes": 557576,
+                  "status": 200,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "appBundle"
+                },
+                {
+                  "url": "http://127.0.0.1:4175/data/basemap.pmtiles",
+                  "target": "page",
+                  "bytes": 186090,
+                  "status": 206,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "pmtiles"
+                },
+                {
+                  "url": "http://127.0.0.1:4175/data/basemap.pmtiles",
+                  "target": "page",
+                  "bytes": 186090,
+                  "status": 206,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "pmtiles"
+                },
+                {
+                  "url": "http://127.0.0.1:4175/data/basemap.pmtiles",
+                  "target": "page",
+                  "bytes": 178719,
+                  "status": 206,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "pmtiles"
+                },
+                {
+                  "url": "http://127.0.0.1:4175/data/basemap.pmtiles",
+                  "target": "page",
+                  "bytes": 178719,
+                  "status": 206,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "pmtiles"
+                },
+                {
+                  "url": "http://127.0.0.1:4175/glyphs/Atkinson%20Hyperlegible%20Next%20SemiBold/0-255.pbf",
+                  "target": "page",
+                  "bytes": 83557,
+                  "status": 200,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "fontsSprites"
+                }
+              ]
+            },
+            "repeat": {
+              "fcpMs": 164,
+              "lcpMs": 260,
+              "lcpElement": "span.",
+              "cls": 0.0062,
+              "domContentLoadedMs": 83.4,
+              "loadMs": 146.8,
+              "swControlled": true,
+              "webglRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+              "usableHomeMs": 292.2,
+              "mapReadyMs": 8944.7,
+              "pageRequests": 49,
+              "bgNetworkRequests": 19,
+              "fromServiceWorkerCount": 48,
+              "fromDiskCacheCount": 0,
+              "pageNetworkBytes": 0,
+              "swNetworkBytes": 1566504,
+              "totalTransferBytes": 1566504,
+              "byKindBytes": {
+                "other": 0,
+                "dataJson": 618903,
+                "pmtiles": 860295,
+                "fontsSprites": 87306
+              },
+              "topRequests": [
+                {
+                  "url": "http://127.0.0.1:4175/data/coverage.json",
+                  "target": "service_worker",
+                  "bytes": 616985,
+                  "status": 200,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "dataJson"
+                },
+                {
+                  "url": "http://127.0.0.1:4175/data/basemap.pmtiles",
+                  "target": "service_worker",
+                  "bytes": 186090,
+                  "status": 206,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "pmtiles"
+                },
+                {
+                  "url": "http://127.0.0.1:4175/data/basemap.pmtiles",
+                  "target": "service_worker",
+                  "bytes": 186090,
+                  "status": 206,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "pmtiles"
+                },
+                {
+                  "url": "http://127.0.0.1:4175/data/basemap.pmtiles",
+                  "target": "service_worker",
+                  "bytes": 178719,
+                  "status": 206,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "pmtiles"
+                },
+                {
+                  "url": "http://127.0.0.1:4175/data/basemap.pmtiles",
+                  "target": "service_worker",
+                  "bytes": 178719,
+                  "status": 206,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "pmtiles"
+                },
+                {
+                  "url": "http://127.0.0.1:4175/glyphs/Atkinson%20Hyperlegible%20Next%20SemiBold/0-255.pbf",
+                  "target": "service_worker",
+                  "bytes": 83557,
+                  "status": 200,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "fontsSprites"
+                },
+                {
+                  "url": "http://127.0.0.1:4175/data/pedestrian.pmtiles",
+                  "target": "service_worker",
+                  "bytes": 24191,
+                  "status": 206,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "pmtiles"
+                },
+                {
+                  "url": "http://127.0.0.1:4175/data/pedestrian.pmtiles",
+                  "target": "service_worker",
+                  "bytes": 24191,
+                  "status": 206,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "pmtiles"
+                }
+              ]
+            }
+          }
+        ],
+        "summary": {
+          "cold": {
+            "fcpMs": {
+              "median": 3540,
+              "min": 3524,
+              "max": 3540
+            },
+            "lcpMs": {
+              "median": 4288,
+              "min": 4272,
+              "max": 4296
+            },
+            "domContentLoadedMs": {
+              "median": 3500.1,
+              "min": 3488.3,
+              "max": 3503
+            },
+            "loadMs": {
+              "median": 4125.6,
+              "min": 4123.7,
+              "max": 4130.9
+            },
+            "usableHomeMs": {
+              "median": 4406.7,
+              "min": 4395.9,
+              "max": 4415.5
+            },
+            "mapReadyMs": {
+              "median": 23172.5,
+              "min": 23149.8,
+              "max": 23289.1
+            },
+            "swReadyAtMs": {
+              "median": 26327.9,
+              "min": 25720.4,
+              "max": 26363.8
+            },
+            "totalTransferBytes": {
+              "median": 4550048,
+              "min": 4550048,
+              "max": 4560293
+            },
+            "pageNetworkBytes": {
+              "median": 3625403,
+              "min": 3625403,
+              "max": 3625403
+            },
+            "swNetworkBytes": {
+              "median": 924645,
+              "min": 924645,
+              "max": 934890
+            }
+          },
+          "repeat": {
+            "fcpMs": {
+              "median": 148,
+              "min": 144,
+              "max": 164
+            },
+            "lcpMs": {
+              "median": 228,
+              "min": 224,
+              "max": 260
+            },
+            "domContentLoadedMs": {
+              "median": 76.2,
+              "min": 71,
+              "max": 83.4
+            },
+            "loadMs": {
+              "median": 134.4,
+              "min": 130.7,
+              "max": 146.8
+            },
+            "usableHomeMs": {
+              "median": 259.1,
+              "min": 254.5,
+              "max": 292.2
+            },
+            "mapReadyMs": {
+              "median": 8944.7,
+              "min": 8916.3,
+              "max": 9292.6
+            },
+            "swReadyAtMs": null,
+            "totalTransferBytes": {
+              "median": 1566504,
+              "min": 1566504,
+              "max": 1566504
+            },
+            "pageNetworkBytes": {
+              "median": 0,
+              "min": 0,
+              "max": 0
+            },
+            "swNetworkBytes": {
+              "median": 1566504,
+              "min": 1566504,
+              "max": 1566504
+            }
+          }
+        }
+      }
+    },
+    "live": {
+      "label": "Live production",
+      "baseUrl": "https://landas2.vercel.app",
+      "landing": {
+        "trials": [
+          {
+            "trial": 1,
+            "cold": {
+              "fcpMs": 1692,
+              "lcpMs": 2084,
+              "lcpElement": "span.",
+              "cls": 0,
+              "domContentLoadedMs": 1626.2,
+              "loadMs": 1947,
+              "swControlled": false,
+              "webglRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+              "usableHomeMs": 2106.9,
+              "swReadyAtMs": 23665.8,
+              "wakeToMapIdleMs": 2948.1,
+              "pageRequests": 24,
+              "bgNetworkRequests": 4,
+              "fromServiceWorkerCount": 0,
+              "fromDiskCacheCount": 0,
+              "pageNetworkBytes": 301321,
+              "swNetworkBytes": 28198,
+              "totalTransferBytes": 329519,
+              "byKindBytes": {
+                "other": 53157,
+                "appBundle": 204215,
+                "fontsSprites": 70854,
+                "dataJson": 1293
+              },
+              "topRequests": [
+                {
+                  "url": "https://landas2.vercel.app/assets/index-wBlKcdoe.js",
+                  "target": "page",
+                  "bytes": 164812,
+                  "status": 200,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "appBundle"
+                },
+                {
+                  "url": "https://landas2.vercel.app/fonts/fraunces-latin-wght.woff2",
+                  "target": "page",
+                  "bytes": 36644,
+                  "status": 200,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "fontsSprites"
+                },
+                {
+                  "url": "https://landas2.vercel.app/fonts/atkinson-hyperlegible-next-latin.woff2",
+                  "target": "page",
+                  "bytes": 34210,
+                  "status": 200,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "fontsSprites"
+                },
+                {
+                  "url": "https://landas2.vercel.app/assets/HomePage-ZpavNEPY.js",
+                  "target": "page",
+                  "bytes": 11154,
+                  "status": 200,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "appBundle"
+                },
+                {
+                  "url": "https://landas2.vercel.app/map/philippines-land.svg",
+                  "target": "page",
+                  "bytes": 10604,
+                  "status": 200,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "other"
+                },
+                {
+                  "url": "https://landas2.vercel.app/privacy.html",
+                  "target": "service_worker",
+                  "bytes": 9844,
+                  "status": 200,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "other"
+                },
+                {
+                  "url": "https://landas2.vercel.app/safety.html",
+                  "target": "service_worker",
+                  "bytes": 9713,
+                  "status": 200,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "other"
+                },
+                {
+                  "url": "https://landas2.vercel.app/",
+                  "target": "page",
+                  "bytes": 8074,
+                  "status": 200,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "other"
+                }
+              ]
+            },
+            "repeat": {
+              "fcpMs": 144,
+              "lcpMs": 220,
+              "lcpElement": "span.",
+              "cls": 0,
+              "domContentLoadedMs": 70.4,
+              "loadMs": 127,
+              "swControlled": true,
+              "webglRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+              "usableHomeMs": 248.5,
+              "mapReadyMs": 2106,
+              "pageRequests": 36,
+              "bgNetworkRequests": 4,
+              "fromServiceWorkerCount": 35,
+              "fromDiskCacheCount": 3,
+              "pageNetworkBytes": 0,
+              "swNetworkBytes": 104,
+              "totalTransferBytes": 104,
+              "byKindBytes": {
+                "other": 0,
+                "dataJson": 104
+              },
+              "topRequests": [
+                {
+                  "url": "https://afkden.github.io/landas2/latest.json",
+                  "target": "service_worker",
+                  "bytes": 104,
+                  "status": 200,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "dataJson"
+                }
+              ]
+            }
+          },
+          {
+            "trial": 2,
+            "cold": {
+              "fcpMs": 1656,
+              "lcpMs": 2052,
+              "lcpElement": "span.",
+              "cls": 0,
+              "domContentLoadedMs": 1589.3,
+              "loadMs": 1907.5,
+              "swControlled": false,
+              "webglRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+              "usableHomeMs": 2075.4,
+              "swReadyAtMs": 30756.2,
+              "wakeToMapIdleMs": 2458.4,
+              "pageRequests": 24,
+              "bgNetworkRequests": 4,
+              "fromServiceWorkerCount": 0,
+              "fromDiskCacheCount": 0,
+              "pageNetworkBytes": 301287,
+              "swNetworkBytes": 28453,
+              "totalTransferBytes": 329740,
+              "byKindBytes": {
+                "other": 53408,
+                "appBundle": 204066,
+                "fontsSprites": 70803,
+                "dataJson": 1463
+              },
+              "topRequests": [
+                {
+                  "url": "https://landas2.vercel.app/assets/index-wBlKcdoe.js",
+                  "target": "page",
+                  "bytes": 164785,
+                  "status": 200,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "appBundle"
+                },
+                {
+                  "url": "https://landas2.vercel.app/fonts/fraunces-latin-wght.woff2",
+                  "target": "page",
+                  "bytes": 36621,
+                  "status": 200,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "fontsSprites"
+                },
+                {
+                  "url": "https://landas2.vercel.app/fonts/atkinson-hyperlegible-next-latin.woff2",
+                  "target": "page",
+                  "bytes": 34182,
+                  "status": 200,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "fontsSprites"
+                },
+                {
+                  "url": "https://landas2.vercel.app/assets/HomePage-ZpavNEPY.js",
+                  "target": "page",
+                  "bytes": 11195,
+                  "status": 200,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "appBundle"
+                },
+                {
+                  "url": "https://landas2.vercel.app/map/philippines-land.svg",
+                  "target": "page",
+                  "bytes": 10604,
+                  "status": 200,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "other"
+                },
+                {
+                  "url": "https://landas2.vercel.app/safety.html",
+                  "target": "service_worker",
+                  "bytes": 9943,
+                  "status": 200,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "other"
+                },
+                {
+                  "url": "https://landas2.vercel.app/privacy.html",
+                  "target": "service_worker",
+                  "bytes": 9641,
+                  "status": 200,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "other"
+                },
+                {
+                  "url": "https://landas2.vercel.app/",
+                  "target": "page",
+                  "bytes": 8074,
+                  "status": 200,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "other"
+                }
+              ]
+            },
+            "repeat": {
+              "fcpMs": 140,
+              "lcpMs": 220,
+              "lcpElement": "span.",
+              "cls": 0,
+              "domContentLoadedMs": 69,
+              "loadMs": 126.5,
+              "swControlled": true,
+              "webglRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+              "usableHomeMs": 249.8,
+              "mapReadyMs": 2125.2,
+              "pageRequests": 36,
+              "bgNetworkRequests": 4,
+              "fromServiceWorkerCount": 35,
+              "fromDiskCacheCount": 3,
+              "pageNetworkBytes": 0,
+              "swNetworkBytes": 103,
+              "totalTransferBytes": 103,
+              "byKindBytes": {
+                "other": 0,
+                "dataJson": 103
+              },
+              "topRequests": [
+                {
+                  "url": "https://afkden.github.io/landas2/latest.json",
+                  "target": "service_worker",
+                  "bytes": 103,
+                  "status": 200,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "dataJson"
+                }
+              ]
+            }
+          },
+          {
+            "trial": 3,
+            "cold": {
+              "fcpMs": 1648,
+              "lcpMs": 2056,
+              "lcpElement": "span.",
+              "cls": 0,
+              "domContentLoadedMs": 1581,
+              "loadMs": 1906.2,
+              "swControlled": false,
+              "webglRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+              "usableHomeMs": 2492.2,
+              "swReadyAtMs": 23664.8,
+              "wakeToMapIdleMs": 2398.2,
+              "pageRequests": 24,
+              "bgNetworkRequests": 7,
+              "fromServiceWorkerCount": 0,
+              "fromDiskCacheCount": 0,
+              "pageNetworkBytes": 302156,
+              "swNetworkBytes": 29626,
+              "totalTransferBytes": 331782,
+              "byKindBytes": {
+                "other": 54437,
+                "appBundle": 205269,
+                "fontsSprites": 70831,
+                "dataJson": 1245
+              },
+              "topRequests": [
+                {
+                  "url": "https://landas2.vercel.app/assets/index-wBlKcdoe.js",
+                  "target": "page",
+                  "bytes": 164786,
+                  "status": 200,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "appBundle"
+                },
+                {
+                  "url": "https://landas2.vercel.app/fonts/fraunces-latin-wght.woff2",
+                  "target": "page",
+                  "bytes": 36621,
+                  "status": 200,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "fontsSprites"
+                },
+                {
+                  "url": "https://landas2.vercel.app/fonts/atkinson-hyperlegible-next-latin.woff2",
+                  "target": "page",
+                  "bytes": 34210,
+                  "status": 200,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "fontsSprites"
+                },
+                {
+                  "url": "https://landas2.vercel.app/assets/HomePage-ZpavNEPY.js",
+                  "target": "page",
+                  "bytes": 11149,
+                  "status": 200,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "appBundle"
+                },
+                {
+                  "url": "https://landas2.vercel.app/map/philippines-land.svg",
+                  "target": "page",
+                  "bytes": 10604,
+                  "status": 200,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "other"
+                },
+                {
+                  "url": "https://landas2.vercel.app/privacy.html",
+                  "target": "service_worker",
+                  "bytes": 9625,
+                  "status": 200,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "other"
+                },
+                {
+                  "url": "https://landas2.vercel.app/safety.html",
+                  "target": "service_worker",
+                  "bytes": 9500,
+                  "status": 200,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "other"
+                },
+                {
+                  "url": "https://landas2.vercel.app/",
+                  "target": "page",
+                  "bytes": 8072,
+                  "status": 200,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "other"
+                }
+              ]
+            },
+            "repeat": {
+              "fcpMs": 144,
+              "lcpMs": 244,
+              "lcpElement": "span.",
+              "cls": 0,
+              "domContentLoadedMs": 71.8,
+              "loadMs": 129.1,
+              "swControlled": true,
+              "webglRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+              "usableHomeMs": 241.4,
+              "mapReadyMs": 2107.6,
+              "pageRequests": 36,
+              "bgNetworkRequests": 4,
+              "fromServiceWorkerCount": 35,
+              "fromDiskCacheCount": 3,
+              "pageNetworkBytes": 0,
+              "swNetworkBytes": 102,
+              "totalTransferBytes": 102,
+              "byKindBytes": {
+                "other": 0,
+                "dataJson": 102
+              },
+              "topRequests": [
+                {
+                  "url": "https://afkden.github.io/landas2/latest.json",
+                  "target": "service_worker",
+                  "bytes": 102,
+                  "status": 200,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "dataJson"
+                }
+              ]
+            }
+          }
+        ],
+        "summary": {
+          "cold": {
+            "fcpMs": {
+              "median": 1656,
+              "min": 1648,
+              "max": 1692
+            },
+            "lcpMs": {
+              "median": 2056,
+              "min": 2052,
+              "max": 2084
+            },
+            "domContentLoadedMs": {
+              "median": 1589.3,
+              "min": 1581,
+              "max": 1626.2
+            },
+            "loadMs": {
+              "median": 1907.5,
+              "min": 1906.2,
+              "max": 1947
+            },
+            "usableHomeMs": {
+              "median": 2106.9,
+              "min": 2075.4,
+              "max": 2492.2
+            },
+            "swReadyAtMs": {
+              "median": 23665.8,
+              "min": 23664.8,
+              "max": 30756.2
+            },
+            "wakeToMapIdleMs": {
+              "median": 2458.4,
+              "min": 2398.2,
+              "max": 2948.1
+            },
+            "mapReadyMs": null,
+            "totalTransferBytes": {
+              "median": 329740,
+              "min": 329519,
+              "max": 331782
+            },
+            "pageNetworkBytes": {
+              "median": 301321,
+              "min": 301287,
+              "max": 302156
+            },
+            "swNetworkBytes": {
+              "median": 28453,
+              "min": 28198,
+              "max": 29626
+            }
+          },
+          "repeat": {
+            "fcpMs": {
+              "median": 144,
+              "min": 140,
+              "max": 144
+            },
+            "lcpMs": {
+              "median": 220,
+              "min": 220,
+              "max": 244
+            },
+            "domContentLoadedMs": {
+              "median": 70.4,
+              "min": 69,
+              "max": 71.8
+            },
+            "loadMs": {
+              "median": 127,
+              "min": 126.5,
+              "max": 129.1
+            },
+            "usableHomeMs": {
+              "median": 248.5,
+              "min": 241.4,
+              "max": 249.8
+            },
+            "swReadyAtMs": null,
+            "wakeToMapIdleMs": null,
+            "mapReadyMs": {
+              "median": 2107.6,
+              "min": 2106,
+              "max": 2125.2
+            },
+            "totalTransferBytes": {
+              "median": 103,
+              "min": 102,
+              "max": 104
+            },
+            "pageNetworkBytes": {
+              "median": 0,
+              "min": 0,
+              "max": 0
+            },
+            "swNetworkBytes": {
+              "median": 103,
+              "min": 102,
+              "max": 104
+            }
+          }
+        }
+      },
+      "manilaStreetMap": {
+        "trials": [
+          {
+            "trial": 1,
+            "cold": {
+              "fcpMs": 1680,
+              "lcpMs": 2068,
+              "lcpElement": "span.",
+              "cls": 0.0062,
+              "domContentLoadedMs": 1602.9,
+              "loadMs": 1913.3,
+              "swControlled": false,
+              "webglRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+              "usableHomeMs": 2083.2,
+              "mapReadyMs": 12872.1,
+              "swReadyAtMs": 20553.1,
+              "pageRequests": 48,
+              "bgNetworkRequests": 73,
+              "fromServiceWorkerCount": 0,
+              "fromDiskCacheCount": 21,
+              "pageNetworkBytes": 1657534,
+              "swNetworkBytes": 556870,
+              "totalTransferBytes": 2214404,
+              "byKindBytes": {
+                "other": 73804,
+                "appBundle": 299746,
+                "fontsSprites": 245488,
+                "dataJson": 167636,
+                "mapBundle": 321309,
+                "pmtiles": 843142,
+                "api": 270,
+                "voiceClips": 263009
+              },
+              "topRequests": [
+                {
+                  "url": "https://landas2.vercel.app/assets/style-CZZbNJLR.js",
+                  "target": "page",
+                  "bytes": 308099,
+                  "status": 200,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "mapBundle"
+                },
+                {
+                  "url": "https://afkden.github.io/landas2/data/v202612161313/basemap.pmtiles.gz.parts/260046848.gz",
+                  "target": "page",
+                  "bytes": 184217,
+                  "status": 206,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "pmtiles"
+                },
+                {
+                  "url": "https://afkden.github.io/landas2/data/v202612161313/basemap.pmtiles.gz.parts/260046848.gz",
+                  "target": "page",
+                  "bytes": 184071,
+                  "status": 206,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "pmtiles"
+                },
+                {
+                  "url": "https://afkden.github.io/landas2/data/v202612161313/basemap.pmtiles.gz.parts/260046848.gz",
+                  "target": "page",
+                  "bytes": 176716,
+                  "status": 206,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "pmtiles"
+                },
+                {
+                  "url": "https://afkden.github.io/landas2/data/v202612161313/basemap.pmtiles.gz.parts/260046848.gz",
+                  "target": "page",
+                  "bytes": 176601,
+                  "status": 206,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "pmtiles"
+                },
+                {
+                  "url": "https://afkden.github.io/landas2/data/v202612161313/coverage.json",
+                  "target": "page",
+                  "bytes": 165402,
+                  "status": 200,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "dataJson"
+                },
+                {
+                  "url": "https://landas2.vercel.app/assets/index-wBlKcdoe.js",
+                  "target": "page",
+                  "bytes": 164812,
+                  "status": 200,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "appBundle"
+                },
+                {
+                  "url": "https://landas2.vercel.app/fonts/fraunces-latin-wght.woff2",
+                  "target": "service_worker",
+                  "bytes": 36858,
+                  "status": 200,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "fontsSprites"
+                }
+              ]
+            },
+            "repeat": {
+              "fcpMs": 144,
+              "lcpMs": 224,
+              "lcpElement": "span.",
+              "cls": 0,
+              "domContentLoadedMs": 71,
+              "loadMs": 130.6,
+              "swControlled": true,
+              "webglRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+              "usableHomeMs": 256,
+              "mapReadyMs": 7489.8,
+              "pageRequests": 48,
+              "bgNetworkRequests": 18,
+              "fromServiceWorkerCount": 47,
+              "fromDiskCacheCount": 6,
+              "pageNetworkBytes": 0,
+              "swNetworkBytes": 793174,
+              "totalTransferBytes": 793174,
+              "byKindBytes": {
+                "other": 0,
+                "dataJson": 253,
+                "fontsSprites": 208,
+                "pmtiles": 792713
+              },
+              "topRequests": [
+                {
+                  "url": "https://afkden.github.io/landas2/data/v202612161313/basemap.pmtiles.gz.parts/260046848.gz",
+                  "target": "service_worker",
+                  "bytes": 184344,
+                  "status": 206,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "pmtiles"
+                },
+                {
+                  "url": "https://afkden.github.io/landas2/data/v202612161313/basemap.pmtiles.gz.parts/260046848.gz",
+                  "target": "service_worker",
+                  "bytes": 184344,
+                  "status": 206,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "pmtiles"
+                },
+                {
+                  "url": "https://afkden.github.io/landas2/data/v202612161313/basemap.pmtiles.gz.parts/260046848.gz",
+                  "target": "service_worker",
+                  "bytes": 176863,
+                  "status": 206,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "pmtiles"
+                },
+                {
+                  "url": "https://afkden.github.io/landas2/data/v202612161313/basemap.pmtiles.gz.parts/260046848.gz",
+                  "target": "service_worker",
+                  "bytes": 176578,
+                  "status": 206,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "pmtiles"
+                },
+                {
+                  "url": "https://afkden.github.io/landas2/data/v202612161313/pedestrian.pmtiles.gz.parts/100663296.gz",
+                  "target": "service_worker",
+                  "bytes": 23412,
+                  "status": 206,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "pmtiles"
+                },
+                {
+                  "url": "https://afkden.github.io/landas2/data/v202612161313/pedestrian.pmtiles.gz.parts/100663296.gz",
+                  "target": "service_worker",
+                  "bytes": 23322,
+                  "status": 206,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "pmtiles"
+                },
+                {
+                  "url": "https://afkden.github.io/landas2/data/v202612161313/pedestrian.pmtiles.gz.parts/100663296.gz",
+                  "target": "service_worker",
+                  "bytes": 11985,
+                  "status": 206,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "pmtiles"
+                },
+                {
+                  "url": "https://afkden.github.io/landas2/data/v202612161313/pedestrian.pmtiles.gz.parts/100663296.gz",
+                  "target": "service_worker",
+                  "bytes": 11865,
+                  "status": 206,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "pmtiles"
+                }
+              ]
+            }
+          },
+          {
+            "trial": 2,
+            "cold": {
+              "fcpMs": 1644,
+              "lcpMs": 2036,
+              "lcpElement": "span.",
+              "cls": 0.0062,
+              "domContentLoadedMs": 1577.6,
+              "loadMs": 1885.3,
+              "swControlled": false,
+              "webglRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+              "usableHomeMs": 2054.6,
+              "mapReadyMs": 11858.9,
+              "swReadyAtMs": 20545.5,
+              "pageRequests": 48,
+              "bgNetworkRequests": 68,
+              "fromServiceWorkerCount": 0,
+              "fromDiskCacheCount": 21,
+              "pageNetworkBytes": 1657635,
+              "swNetworkBytes": 542815,
+              "totalTransferBytes": 2200450,
+              "byKindBytes": {
+                "other": 73780,
+                "appBundle": 285105,
+                "fontsSprites": 245957,
+                "dataJson": 167671,
+                "mapBundle": 321329,
+                "api": 267,
+                "pmtiles": 843306,
+                "voiceClips": 263035
+              },
+              "topRequests": [
+                {
+                  "url": "https://landas2.vercel.app/assets/style-CZZbNJLR.js",
+                  "target": "page",
+                  "bytes": 307435,
+                  "status": 200,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "mapBundle"
+                },
+                {
+                  "url": "https://afkden.github.io/landas2/data/v202612161313/basemap.pmtiles.gz.parts/260046848.gz",
+                  "target": "page",
+                  "bytes": 184305,
+                  "status": 206,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "pmtiles"
+                },
+                {
+                  "url": "https://afkden.github.io/landas2/data/v202612161313/basemap.pmtiles.gz.parts/260046848.gz",
+                  "target": "page",
+                  "bytes": 184061,
+                  "status": 206,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "pmtiles"
+                },
+                {
+                  "url": "https://afkden.github.io/landas2/data/v202612161313/basemap.pmtiles.gz.parts/260046848.gz",
+                  "target": "page",
+                  "bytes": 176803,
+                  "status": 206,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "pmtiles"
+                },
+                {
+                  "url": "https://afkden.github.io/landas2/data/v202612161313/basemap.pmtiles.gz.parts/260046848.gz",
+                  "target": "page",
+                  "bytes": 176639,
+                  "status": 206,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "pmtiles"
+                },
+                {
+                  "url": "https://afkden.github.io/landas2/data/v202612161313/coverage.json",
+                  "target": "page",
+                  "bytes": 165387,
+                  "status": 200,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "dataJson"
+                },
+                {
+                  "url": "https://landas2.vercel.app/assets/index-wBlKcdoe.js",
+                  "target": "page",
+                  "bytes": 164812,
+                  "status": 200,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "appBundle"
+                },
+                {
+                  "url": "https://landas2.vercel.app/fonts/fraunces-latin-wght.woff2",
+                  "target": "service_worker",
+                  "bytes": 36672,
+                  "status": 200,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "fontsSprites"
+                }
+              ]
+            },
+            "repeat": {
+              "fcpMs": 144,
+              "lcpMs": 220,
+              "lcpElement": "span.",
+              "cls": 0,
+              "domContentLoadedMs": 70.9,
+              "loadMs": 129.6,
+              "swControlled": true,
+              "webglRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+              "usableHomeMs": 253.7,
+              "mapReadyMs": 7572,
+              "pageRequests": 48,
+              "bgNetworkRequests": 18,
+              "fromServiceWorkerCount": 47,
+              "fromDiskCacheCount": 6,
+              "pageNetworkBytes": 0,
+              "swNetworkBytes": 792929,
+              "totalTransferBytes": 792929,
+              "byKindBytes": {
+                "other": 0,
+                "dataJson": 253,
+                "fontsSprites": 208,
+                "pmtiles": 792468
+              },
+              "topRequests": [
+                {
+                  "url": "https://afkden.github.io/landas2/data/v202612161313/basemap.pmtiles.gz.parts/260046848.gz",
+                  "target": "service_worker",
+                  "bytes": 184324,
+                  "status": 206,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "pmtiles"
+                },
+                {
+                  "url": "https://afkden.github.io/landas2/data/v202612161313/basemap.pmtiles.gz.parts/260046848.gz",
+                  "target": "service_worker",
+                  "bytes": 184107,
+                  "status": 206,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "pmtiles"
+                },
+                {
+                  "url": "https://afkden.github.io/landas2/data/v202612161313/basemap.pmtiles.gz.parts/260046848.gz",
+                  "target": "service_worker",
+                  "bytes": 176830,
+                  "status": 206,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "pmtiles"
+                },
+                {
+                  "url": "https://afkden.github.io/landas2/data/v202612161313/basemap.pmtiles.gz.parts/260046848.gz",
+                  "target": "service_worker",
+                  "bytes": 176578,
+                  "status": 206,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "pmtiles"
+                },
+                {
+                  "url": "https://afkden.github.io/landas2/data/v202612161313/pedestrian.pmtiles.gz.parts/100663296.gz",
+                  "target": "service_worker",
+                  "bytes": 23409,
+                  "status": 206,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "pmtiles"
+                },
+                {
+                  "url": "https://afkden.github.io/landas2/data/v202612161313/pedestrian.pmtiles.gz.parts/100663296.gz",
+                  "target": "service_worker",
+                  "bytes": 23337,
+                  "status": 206,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "pmtiles"
+                },
+                {
+                  "url": "https://afkden.github.io/landas2/data/v202612161313/pedestrian.pmtiles.gz.parts/100663296.gz",
+                  "target": "service_worker",
+                  "bytes": 11975,
+                  "status": 206,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "pmtiles"
+                },
+                {
+                  "url": "https://afkden.github.io/landas2/data/v202612161313/pedestrian.pmtiles.gz.parts/100663296.gz",
+                  "target": "service_worker",
+                  "bytes": 11908,
+                  "status": 206,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "pmtiles"
+                }
+              ]
+            }
+          },
+          {
+            "trial": 3,
+            "cold": {
+              "fcpMs": 1708,
+              "lcpMs": 2084,
+              "lcpElement": "span.",
+              "cls": 0.0062,
+              "domContentLoadedMs": 1639,
+              "loadMs": 1935.3,
+              "swControlled": false,
+              "webglRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+              "usableHomeMs": 2104.8,
+              "mapReadyMs": 12237.6,
+              "swReadyAtMs": 20599.6,
+              "pageRequests": 48,
+              "bgNetworkRequests": 69,
+              "fromServiceWorkerCount": 0,
+              "fromDiskCacheCount": 21,
+              "pageNetworkBytes": 1657736,
+              "swNetworkBytes": 543080,
+              "totalTransferBytes": 2200816,
+              "byKindBytes": {
+                "other": 73363,
+                "appBundle": 286640,
+                "fontsSprites": 245504,
+                "dataJson": 167641,
+                "mapBundle": 321280,
+                "api": 267,
+                "pmtiles": 843348,
+                "voiceClips": 262773
+              },
+              "topRequests": [
+                {
+                  "url": "https://landas2.vercel.app/assets/style-CZZbNJLR.js",
+                  "target": "page",
+                  "bytes": 307638,
+                  "status": 200,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "mapBundle"
+                },
+                {
+                  "url": "https://afkden.github.io/landas2/data/v202612161313/basemap.pmtiles.gz.parts/260046848.gz",
+                  "target": "page",
+                  "bytes": 184308,
+                  "status": 206,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "pmtiles"
+                },
+                {
+                  "url": "https://afkden.github.io/landas2/data/v202612161313/basemap.pmtiles.gz.parts/260046848.gz",
+                  "target": "page",
+                  "bytes": 184071,
+                  "status": 206,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "pmtiles"
+                },
+                {
+                  "url": "https://afkden.github.io/landas2/data/v202612161313/basemap.pmtiles.gz.parts/260046848.gz",
+                  "target": "page",
+                  "bytes": 176828,
+                  "status": 206,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "pmtiles"
+                },
+                {
+                  "url": "https://afkden.github.io/landas2/data/v202612161313/basemap.pmtiles.gz.parts/260046848.gz",
+                  "target": "page",
+                  "bytes": 176594,
+                  "status": 206,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "pmtiles"
+                },
+                {
+                  "url": "https://afkden.github.io/landas2/data/v202612161313/coverage.json",
+                  "target": "page",
+                  "bytes": 165402,
+                  "status": 200,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "dataJson"
+                },
+                {
+                  "url": "https://landas2.vercel.app/assets/index-wBlKcdoe.js",
+                  "target": "page",
+                  "bytes": 164858,
+                  "status": 200,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "appBundle"
+                },
+                {
+                  "url": "https://landas2.vercel.app/fonts/fraunces-latin-wght.woff2",
+                  "target": "service_worker",
+                  "bytes": 36875,
+                  "status": 200,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "fontsSprites"
+                }
+              ]
+            },
+            "repeat": {
+              "fcpMs": 144,
+              "lcpMs": 220,
+              "lcpElement": "span.",
+              "cls": 0,
+              "domContentLoadedMs": 70.5,
+              "loadMs": 130.1,
+              "swControlled": true,
+              "webglRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+              "usableHomeMs": 252.5,
+              "mapReadyMs": 7115.4,
+              "pageRequests": 48,
+              "bgNetworkRequests": 18,
+              "fromServiceWorkerCount": 47,
+              "fromDiskCacheCount": 6,
+              "pageNetworkBytes": 0,
+              "swNetworkBytes": 793060,
+              "totalTransferBytes": 793060,
+              "byKindBytes": {
+                "other": 0,
+                "dataJson": 244,
+                "fontsSprites": 209,
+                "pmtiles": 792607
+              },
+              "topRequests": [
+                {
+                  "url": "https://afkden.github.io/landas2/data/v202612161313/basemap.pmtiles.gz.parts/260046848.gz",
+                  "target": "service_worker",
+                  "bytes": 184219,
+                  "status": 206,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "pmtiles"
+                },
+                {
+                  "url": "https://afkden.github.io/landas2/data/v202612161313/basemap.pmtiles.gz.parts/260046848.gz",
+                  "target": "service_worker",
+                  "bytes": 184210,
+                  "status": 206,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "pmtiles"
+                },
+                {
+                  "url": "https://afkden.github.io/landas2/data/v202612161313/basemap.pmtiles.gz.parts/260046848.gz",
+                  "target": "service_worker",
+                  "bytes": 176739,
+                  "status": 206,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "pmtiles"
+                },
+                {
+                  "url": "https://afkden.github.io/landas2/data/v202612161313/basemap.pmtiles.gz.parts/260046848.gz",
+                  "target": "service_worker",
+                  "bytes": 176596,
+                  "status": 206,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "pmtiles"
+                },
+                {
+                  "url": "https://afkden.github.io/landas2/data/v202612161313/pedestrian.pmtiles.gz.parts/100663296.gz",
+                  "target": "service_worker",
+                  "bytes": 23546,
+                  "status": 206,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "pmtiles"
+                },
+                {
+                  "url": "https://afkden.github.io/landas2/data/v202612161313/pedestrian.pmtiles.gz.parts/100663296.gz",
+                  "target": "service_worker",
+                  "bytes": 23330,
+                  "status": 206,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "pmtiles"
+                },
+                {
+                  "url": "https://afkden.github.io/landas2/data/v202612161313/pedestrian.pmtiles.gz.parts/100663296.gz",
+                  "target": "service_worker",
+                  "bytes": 12102,
+                  "status": 206,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "pmtiles"
+                },
+                {
+                  "url": "https://afkden.github.io/landas2/data/v202612161313/pedestrian.pmtiles.gz.parts/100663296.gz",
+                  "target": "service_worker",
+                  "bytes": 11865,
+                  "status": 206,
+                  "fromServiceWorker": false,
+                  "fromDiskCache": false,
+                  "kind": "pmtiles"
+                }
+              ]
+            }
+          }
+        ],
+        "summary": {
+          "cold": {
+            "fcpMs": {
+              "median": 1680,
+              "min": 1644,
+              "max": 1708
+            },
+            "lcpMs": {
+              "median": 2068,
+              "min": 2036,
+              "max": 2084
+            },
+            "domContentLoadedMs": {
+              "median": 1602.9,
+              "min": 1577.6,
+              "max": 1639
+            },
+            "loadMs": {
+              "median": 1913.3,
+              "min": 1885.3,
+              "max": 1935.3
+            },
+            "usableHomeMs": {
+              "median": 2083.2,
+              "min": 2054.6,
+              "max": 2104.8
+            },
+            "mapReadyMs": {
+              "median": 12237.6,
+              "min": 11858.9,
+              "max": 12872.1
+            },
+            "swReadyAtMs": {
+              "median": 20553.1,
+              "min": 20545.5,
+              "max": 20599.6
+            },
+            "totalTransferBytes": {
+              "median": 2200816,
+              "min": 2200450,
+              "max": 2214404
+            },
+            "pageNetworkBytes": {
+              "median": 1657635,
+              "min": 1657534,
+              "max": 1657736
+            },
+            "swNetworkBytes": {
+              "median": 543080,
+              "min": 542815,
+              "max": 556870
+            }
+          },
+          "repeat": {
+            "fcpMs": {
+              "median": 144,
+              "min": 144,
+              "max": 144
+            },
+            "lcpMs": {
+              "median": 220,
+              "min": 220,
+              "max": 224
+            },
+            "domContentLoadedMs": {
+              "median": 70.9,
+              "min": 70.5,
+              "max": 71
+            },
+            "loadMs": {
+              "median": 130.1,
+              "min": 129.6,
+              "max": 130.6
+            },
+            "usableHomeMs": {
+              "median": 253.7,
+              "min": 252.5,
+              "max": 256
+            },
+            "mapReadyMs": {
+              "median": 7489.8,
+              "min": 7115.4,
+              "max": 7572
+            },
+            "swReadyAtMs": null,
+            "totalTransferBytes": {
+              "median": 793060,
+              "min": 792929,
+              "max": 793174
+            },
+            "pageNetworkBytes": {
+              "median": 0,
+              "min": 0,
+              "max": 0
+            },
+            "swNetworkBytes": {
+              "median": 793060,
+              "min": 792929,
+              "max": 793174
+            }
+          }
+        }
+      }
+    }
+  }
+}
