@@ -13,7 +13,7 @@
     "build": "npm run i18n:compile && tsc --noEmit && vite build",
     "preview": "vite preview",
     "start": "vite preview",
-    "i18n:compile": "paraglide-js compile --project ./project.inlang --outdir ./src/i18n/paraglide --emit-ts-declarations",
+    "i18n:compile": "paraglide-js compile --project ./project.inlang --outdir ./src/i18n/paraglide --output-structure locale-modules --strategy localStorage globalVariable baseLocale --emit-ts-declarations",
     "lint": "eslint .",
     "pretypecheck": "npm run i18n:compile",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.sw.json",
@@ -24,6 +24,7 @@
     "pipeline:tiles": "node pipeline/maptiles/run.mjs",
     "data:publish": "node scripts/publish-site.mjs",
     "data:check": "node scripts/data-check.mjs",
+    "android:check": "node scripts/android-check.mjs",
     "verify": "npm run lint && npm run typecheck && npm run test:unit",
     "evidence": "node scripts/evidence.mjs",
     "lhci": "lhci autorun --config=lighthouserc.json",
@@ -34,6 +35,8 @@
     "serve:local": "tsx server/dev/serve.ts"
   },
   "dependencies": {
+    "@capacitor/android": "8.7.1",
+    "@capacitor/core": "8.7.1",
     "@neondatabase/serverless": "1.2.2",
     "@simplewebauthn/browser": "14.2.0",
     "@simplewebauthn/server": "14.2.0",
@@ -55,6 +58,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
+    "@capacitor/cli": "8.7.1",
     "@eslint/js": "10.0.1",
     "@fontsource-variable/bricolage-grotesque": "5.3.2",
     "@fontsource-variable/figtree": "5.3.1",
@@ -72,6 +76,7 @@
     "eslint-plugin-i18next": "6.1.5",
     "eslint-plugin-react-hooks": "7.1.1",
     "globals": "17.15.0",
+    "neonctl": "9.16.2",
     "prettier": "3.10.2",
     "sharp": "0.35.6",
     "tsx": "4.23.16",

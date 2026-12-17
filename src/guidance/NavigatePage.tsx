@@ -7,10 +7,28 @@ import { Link } from 'react-router';
 import { savedName, useActiveProfile } from '../app/active-profile';
 import { m } from '../i18n';
 import { formatDistance } from '../i18n/format';
+import { isNativeAndroid } from '../platform';
 import { Measures, WalkDetail } from '../routing/WalkDetail';
 import { message, trip } from '../routing/trip';
 import type { Route } from '../routing/types';
 import { Turtle } from '../ui/Turtle';
+
+function AndroidNotice() {
+  if (isNativeAndroid()) return null;
+  return (
+    <div className="card" role="note">
+      <p>{m.guide_android_note()}</p>
+      <a
+        className="btn btn-quiet"
+        href="https://github.com/afkDen/landas2/releases"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        {m.guide_android_link()}
+      </a>
+    </div>
+  );
+}
 
 function Streets({ route }: { route: Route }) {
   const streets: { name: string; meters: number }[] = [];
@@ -73,6 +91,7 @@ export function Component() {
           <Link className="btn btn-primary" to="/plan">
             {m.atlas_trip_title()}
           </Link>
+          {!done && <AndroidNotice />}
         </div>
       </section>
     );
@@ -152,6 +171,7 @@ export function Component() {
         >
           {m.guide_start()}
         </button>
+        <AndroidNotice />
         {audio && (
           <details>
             <summary>{m.guide_options()}</summary>

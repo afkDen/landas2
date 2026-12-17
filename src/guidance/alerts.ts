@@ -1,4 +1,11 @@
 import { getAppLocale, m } from '../i18n';
+import {
+  isNativeAndroid,
+  speakNative,
+  stopNativeSpeech,
+  stopNativeVibration,
+  vibrateNative,
+} from '../platform';
 import { pattern, type Prompt } from './prompts';
 
 function voices() {
@@ -35,6 +42,7 @@ export class Alerts {
   private candidate?: SpeechSynthesisVoice;
   private confirmed?: SpeechSynthesisVoice;
   private nodes: OscillatorNode[] = [];
+  private playSeq = 0;
   volume = 1;
   rate = 1;
   constructor(
@@ -75,8 +83,13 @@ export class Alerts {
     voices();
   }
   cancel(stopBuzz = true) {
+    this.playSeq++;
     this.retry = false;
     clearTimeout(this.timer);
+    if (isNativeAndroid()) {
+      void stopNativeSpeech();
+      if (stopBuzz && this.buzz) void stopNativeVibration();
+    }
     if (this.speech) {
       this.speech.onerror = this.speech.onend = this.speech.onstart = null;
       this.speech = undefined;
@@ -89,7 +102,7 @@ export class Alerts {
     }
     this.nodes.forEach((node) => node.stop());
     this.nodes = [];
-    if (stopBuzz && this.buzz) navigator.vibrate?.(0);
+    if (stopBuzz && this.buzz && !isNativeAndroid()) navigator.vibrate?.(0);
   }
 
   close() {
@@ -102,6 +115,13 @@ export class Alerts {
   test(recorded = false) {
     this.enabled = true;
     this.unlock();
+    if (isNativeAndroid() && !recorded) {
+      this.confirmed = this.candidate = undefined;
+      this.feedback('');
+      this.play({ id: 'test', text: m.settings_sample() });
+      this.retry = false;
+      return;
+    }
     this.confirmed = undefined;
     this.candidate = recorded ? undefined : localVoice();
     this.feedback(this.candidate ? '' : missingVoiceMessage());
@@ -115,8 +135,12 @@ export class Alerts {
 
   play({ id, text }: Prompt) {
     this.cancel();
+    const seq = this.playSeq;
     const [notes, duration, buzz] = pattern(id);
-    if (this.buzz) navigator.vibrate?.(buzz);
+    if (this.buzz) {
+      if (isNativeAndroid()) void vibrateNative(buzz);
+      else navigator.vibrate?.(buzz);
+    }
     if (!this.enabled) return;
 
     const tone = () => {
@@ -166,6 +190,18 @@ export class Alerts {
         failed();
       }
     };
+    if (isNativeAndroid()) {
+      const lang = getAppLocale() === 'fil' ? 'fil-PH' : 'en-PH';
+      void speakNative({ text, lang, rate: this.rate, volume: this.volume }).then((spoken) => {
+        if (this.playSeq !== seq) return;
+        if (spoken) {
+          if (id === 'test') this.feedback(m.guide_confirmed());
+          return;
+        }
+        recording();
+      });
+      return;
+    }
     const voice = id === 'test' ? this.candidate : this.confirmed;
     if (!voice?.localService || !voices().includes(voice) || !window.SpeechSynthesisUtterance) return recording();
     try {

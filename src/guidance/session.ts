@@ -1,5 +1,6 @@
 import { speakDistance } from '../i18n/format';
 import { m } from '../i18n';
+import { addNativeLocationListener, isNativeAndroid, startWalkGuidance, stopWalkGuidance } from '../platform';
 import { distE7, toE7 } from '../routing/geo';
 import { floodClosures, routeConditions } from '../modes/modes';
 import { cellAt } from '../modes/grid';
@@ -50,6 +51,8 @@ export function watchWalk(
   let active = true;
   let lock: WakeLockSentinel | undefined;
   let watch: number | undefined;
+  let nativeRemove: (() => Promise<void>) | undefined;
+  let locateGeneration = 0;
   let timer: number | undefined;
   let pending = false;
   let denied = false;
@@ -86,7 +89,7 @@ export function watchWalk(
   }
   function visible() {
     if (document.hidden) {
-      alerts.cancel();
+      if (!isNativeAndroid()) alerts.cancel();
       return;
     }
     if (fix && Date.now() - fix.timestamp >= 15000) lost();
@@ -111,6 +114,7 @@ export function watchWalk(
   });
   function stop() {
     active = false;
+    locateGeneration++;
     unsubscribe();
     clearTimeout(timer);
     document.removeEventListener('visibilitychange', visible);
@@ -119,6 +123,10 @@ export function watchWalk(
     router = undefined;
     if (watch !== undefined) geo.clearWatch(watch);
     watch = undefined;
+    const remove = nativeRemove;
+    nativeRemove = undefined;
+    if (remove) void remove();
+    if (isNativeAndroid()) void stopWalkGuidance();
     void lock?.release().catch(() => {});
     lock = undefined;
     fix = undefined;
@@ -164,7 +172,7 @@ export function watchWalk(
     losses++;
     if (routing !== 'pending') routing = undefined;
     clearTimeout(timer);
-    denied = !geo || error?.code === 1;
+    denied = (!isNativeAndroid() && !geo) || error?.code === 1;
     alerts.cancel();
     guide = {
       ...guide,
@@ -231,10 +239,53 @@ export function watchWalk(
   }
   function locate() {
     if (!active) return;
+    const gen = ++locateGeneration;
     if (watch !== undefined) geo.clearWatch(watch);
     watch = undefined;
+    const prevRemove = nativeRemove;
+    nativeRemove = undefined;
+    if (prevRemove) void prevRemove();
     clearTimeout(timer);
     timer = window.setTimeout(lost, 15000);
+    if (isNativeAndroid()) {
+      void (async () => {
+        let remove: (() => Promise<void>) | undefined;
+        try {
+          remove = await addNativeLocationListener(onFix, (code) => {
+            if (active && gen === locateGeneration) {
+              lost({ code } as GeolocationPositionError);
+            }
+          });
+          if (!active || gen !== locateGeneration) {
+            await remove();
+            return;
+          }
+          nativeRemove = remove;
+          const started = await startWalkGuidance({
+            title: m.guide_android_fg_title(),
+            body: m.guide_android_fg_body(),
+          });
+          if (!active || gen !== locateGeneration) {
+            if (nativeRemove === remove) nativeRemove = undefined;
+            await remove();
+            await stopWalkGuidance();
+            return;
+          }
+          if (!started) {
+            if (nativeRemove === remove) nativeRemove = undefined;
+            await remove();
+            lost({ code: 1 } as GeolocationPositionError);
+          }
+        } catch {
+          if (remove) await remove().catch(() => {});
+          if (nativeRemove === remove) nativeRemove = undefined;
+          if (active && gen === locateGeneration) {
+            lost({ code: 1 } as GeolocationPositionError);
+          }
+        }
+      })();
+      return;
+    }
     try {
       if (geo)
         watch = geo.watchPosition(onFix, lost, { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 });

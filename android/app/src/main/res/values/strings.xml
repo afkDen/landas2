@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">LANDAS</string>
+    <string name="title_activity_main">LANDAS</string>
+    <string name="package_name">ph.landas.app</string>
+    <string name="custom_url_scheme">ph.landas.app</string>
+</resources>

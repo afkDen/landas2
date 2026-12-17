@@ -1,5 +1,37 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { m, resetAppLocale, setAppLocale } from '../i18n';
+
+const nativeMock = vi.hoisted(() => ({
+  android: false,
+  speakResult: true,
+  spokenCalls: [] as Array<{ text: string; lang: string; rate?: number; volume?: number }>,
+  vibrateCalls: [] as number[][],
+  stopSpeechCalls: 0,
+  stopVibrationCalls: 0,
+}));
+
+vi.mock('../platform', async (importOriginal) => {
+  const actual = await importOriginal<Record<string, unknown>>();
+  return {
+    ...actual,
+    isNativeAndroid: () => nativeMock.android,
+    speakNative: vi.fn(async (opts: { text: string; lang: string; rate?: number; volume?: number }) => {
+      nativeMock.spokenCalls.push(opts);
+      return nativeMock.speakResult;
+    }),
+    stopNativeSpeech: vi.fn(async () => {
+      nativeMock.stopSpeechCalls++;
+    }),
+    vibrateNative: vi.fn(async (timings: number[]) => {
+      nativeMock.vibrateCalls.push(timings);
+      return true;
+    }),
+    stopNativeVibration: vi.fn(async () => {
+      nativeMock.stopVibrationCalls++;
+    }),
+  };
+});
+
 import { Alerts, localVoice } from './alerts';
 
 interface MockVoice {
@@ -136,6 +168,12 @@ describe('guidance alerts localization and honest fallback', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     resetAppLocale();
+    nativeMock.android = false;
+    nativeMock.speakResult = true;
+    nativeMock.spokenCalls = [];
+    nativeMock.vibrateCalls = [];
+    nativeMock.stopSpeechCalls = 0;
+    nativeMock.stopVibrationCalls = 0;
   });
 
   test('localVoice picks en-PH in English and prefers fil-PH then tl-PH in Filipino', () => {
@@ -243,5 +281,41 @@ describe('guidance alerts localization and honest fallback', () => {
     expect(env.audioRequests).toEqual(['/guidance/test.mp3']);
     expect(feedback).toContain(m.guide_clips());
     alerts.close();
+  });
+
+  test('routes TTS and vibration through native Android bridge when running in Android wrapper', async () => {
+    installGuidanceEnv({ voices: [] });
+    nativeMock.android = true;
+    nativeMock.speakResult = true;
+    setAppLocale('en');
+    const feedback: string[] = [];
+    const alerts = new Alerts(true, true, (msg) => feedback.push(msg));
+    alerts.rate = 1.1;
+    alerts.volume = 0.8;
+
+    alerts.test();
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(nativeMock.vibrateCalls).toContainEqual([60]);
+    expect(nativeMock.spokenCalls).toEqual([
+      { text: m.settings_sample(), lang: 'en-PH', rate: 1.1, volume: 0.8 },
+    ]);
+    expect(feedback.at(-1)).toBe(m.guide_confirmed());
+
+    setAppLocale('fil');
+    alerts.play({ id: 'left', text: m.guide_left() });
+    await Promise.resolve();
+    expect(nativeMock.vibrateCalls).toContainEqual([400, 120, 100]);
+    expect(nativeMock.spokenCalls.at(-1)).toEqual({
+      text: m.guide_left(),
+      lang: 'fil-PH',
+      rate: 1.1,
+      volume: 0.8,
+    });
+
+    alerts.close();
+    expect(nativeMock.stopSpeechCalls).toBeGreaterThan(0);
+    expect(nativeMock.stopVibrationCalls).toBeGreaterThan(0);
   });
 });
