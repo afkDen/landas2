@@ -90,7 +90,7 @@ jobs:
             export ANDROID_KEYSTORE_PATH="$KEYSTORE_FILE"
           fi
           chmod +x android/gradlew
-          (cd android && ./gradlew assembleRelease assembleDebug assembleDebugAndroidTest --no-daemon)
+          (cd android && ./gradlew :app:assembleRelease :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon)
           mkdir -p android-artifacts
           cp android/app/build/outputs/apk/debug/app-debug.apk android-artifacts/app-debug.apk
           cp android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk android-artifacts/app-debug-androidTest.apk
