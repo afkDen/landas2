@@ -117,3 +117,97 @@ describe('messages/en.json meets docs/VOICE.md §3', () => {
     expect(hits).toEqual([]);
   });
 });
+
+describe('messages/fil.json parity and voice rules', () => {
+  const filMessages = JSON.parse(readFileSync('messages/fil.json', 'utf8')) as Record<string, unknown>;
+  const filKeys = Object.keys(filMessages).filter((k) => !k.startsWith('$'));
+  const filWalkerKeys = filKeys.filter((k) => scopesOf(k).length === 0);
+  const filRendered = (key: string) => patternsOf(filMessages[key]).map((p) => render(p, noteOf(key)?.sample ?? {}));
+  const SPOKEN_GUIDE_KEYS = new Set([
+    'guide_marked',
+    'guide_unmarked',
+    'guide_unknown',
+    'guide_traffic',
+    'guide_pedestrian',
+    'guide_audible',
+    'guide_none',
+    'guide_signal_unknown',
+    'guide_prepare_left',
+    'guide_prepare_right',
+    'guide_prepare_turn',
+    'guide_left',
+    'guide_right',
+    'guide_turn',
+    'guide_steps',
+    'guide_elevator',
+    'guide_kerb',
+    'guide_ramp',
+    'guide_barrier',
+    'guide_hazard',
+    'guide_arrived',
+    'guide_off',
+    'guide_reassurance',
+    'guide_fil_no_voice',
+    'settings_sample',
+  ]);
+
+  test('has 100% key parity with messages/en.json and no empty or TBD translations', () => {
+    expect(filKeys.toSorted()).toEqual(keys.toSorted());
+
+    const emptyOrTbd: string[] = [];
+    for (const k of filKeys) {
+      const patterns = patternsOf(filMessages[k]);
+      if (patterns.length === 0) emptyOrTbd.push(k);
+      for (const p of patterns) {
+        if (!p.trim() || /\bTBD\b/i.test(p)) emptyOrTbd.push(k);
+      }
+    }
+    expect(emptyOrTbd).toEqual([]);
+  });
+
+  test('preserves every {placeholder} token from messages/en.json', () => {
+    const mismatches: string[] = [];
+    for (const k of keys) {
+      const expected = placeholdersOf(messages[k]).toSorted();
+      const actual = placeholdersOf(filMessages[k]).toSorted();
+      if (JSON.stringify(expected) !== JSON.stringify(actual)) {
+        mismatches.push(`${k}: expected [${expected.join(', ')}], got [${actual.join(', ')}]`);
+      }
+    }
+    expect(mismatches).toEqual([]);
+  });
+
+  test('walker strings contain no exclamation marks or leaked English tech/banned patterns', () => {
+    const bangs: string[] = [];
+    for (const k of filWalkerKeys) {
+      for (const r of filRendered(k)) {
+        if (r.text.includes('!')) bangs.push(`${k}: "${r.text}"`);
+      }
+    }
+    expect(bangs).toEqual([]);
+
+    const patternHits: string[] = [];
+    for (const k of filKeys) {
+      for (const r of filRendered(k)) {
+        for (const name of bannedHits(r.text, scopesOf(k), rules)) {
+          patternHits.push(`${k}: "${r.text}" uses ${name}`);
+        }
+      }
+    }
+    expect(patternHits).toEqual([]);
+  });
+
+  test('Filipino voice cues (<= 12 words) and walker buttons (<= 5 words) stay concise', () => {
+    const tooLong: string[] = [];
+    for (const k of filKeys) {
+      const isSpoken = SPOKEN_GUIDE_KEYS.has(k) || k.startsWith('voice_') || Boolean(noteOf(k)?.spoken);
+      const isWalkerButton = scopesOf(k).length === 0 && k.split('_').at(-1) === 'button';
+      for (const r of filRendered(k)) {
+        const count = countWords(r.text);
+        if (isSpoken && count > 12) tooLong.push(`spoken ${k}: ${count} words ("${r.text}")`);
+        if (isWalkerButton && count > 5) tooLong.push(`button ${k}: ${count} words ("${r.text}")`);
+      }
+    }
+    expect(tooLong).toEqual([]);
+  });
+});

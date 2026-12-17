@@ -1,9 +1,10 @@
 ﻿import { Link, Outlet, useLocation } from 'react-router';
-import { m } from '../i18n/paraglide/messages.js';
+import { m, useLocale } from '../i18n';
 import { Icon } from '../ui/Icon';
 import { OfflineStatus } from './offline/OfflineStatus';
 
 export function Layout() {
+  useLocale();
   const { pathname } = useLocation();
   const home = pathname === '/';
   const wide =

@@ -8,13 +8,18 @@ import {
   type LocalDataSummary,
 } from '../app/clear-device';
 import { setDisplay, useDisplay } from '../app/display';
-import { m } from '../i18n/paraglide/messages.js';
+import { m, setAppLocale, useLocale, type AppLocale } from '../i18n';
 import { Icon } from '../ui/Icon';
 import { Turtle } from '../ui/Turtle';
 import './needs.css';
 
 export function Component() {
+  const locale = useLocale();
   const display = useDisplay();
+  const languages: ReadonlyArray<readonly [AppLocale, string]> = [
+    ['en', m.settings_language_en()],
+    ['fil', m.settings_language_fil()],
+  ];
   const themes = [
     ['auto', m.settings_theme_auto()],
     ['light', m.settings_theme_light()],
@@ -200,6 +205,28 @@ export function Component() {
                 </label>
               ))}
             </div>
+          </fieldset>
+          <fieldset aria-describedby="language-note">
+            <legend>{m.settings_language_label()}</legend>
+            <div className="theme-options">
+              {languages.map(([value, label]) => (
+                <label key={value}>
+                  <input
+                    type="radio"
+                    name="language"
+                    value={value}
+                    checked={locale === value}
+                    onChange={() => {
+                      cleanup.current();
+                      setFeedback('');
+                      setAppLocale(value);
+                    }}
+                  />
+                  {label}
+                </label>
+              ))}
+            </div>
+            <p id="language-note">{m.settings_language_hint()}</p>
           </fieldset>
           {switches.map(([key, label, hint]) => (
             <label className="display-option" key={key}>

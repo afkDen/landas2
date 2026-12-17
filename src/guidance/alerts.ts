@@ -1,16 +1,29 @@
-import { m } from '../i18n';
+import { getAppLocale, m } from '../i18n';
 import { pattern, type Prompt } from './prompts';
 
 function voices() {
+  const fil = getAppLocale() === 'fil';
+  const langPattern = fil ? /^(fil|tl)(-|$)/i : /^en(-|$)/i;
   try {
-    return window.speechSynthesis?.getVoices().filter((v) => v.localService && /^en(-|$)/i.test(v.lang)) ?? [];
+    return window.speechSynthesis?.getVoices().filter((v) => v.localService && langPattern.test(v.lang)) ?? [];
   } catch {
     return [];
   }
 }
 export function localVoice() {
   const available = voices();
+  if (getAppLocale() === 'fil') {
+    return (
+      available.find((v) => v.lang.toLowerCase() === 'fil-ph') ??
+      available.find((v) => v.lang.toLowerCase() === 'tl-ph') ??
+      available[0]
+    );
+  }
   return available.find((v) => v.lang.toLowerCase() === 'en-ph') ?? available[0];
+}
+
+function missingVoiceMessage(): string {
+  return getAppLocale() === 'fil' ? m.guide_fil_no_voice() : m.guide_clips();
 }
 
 // Owned by one page. Never store a voice choice or a prompt across walks.
@@ -54,7 +67,7 @@ export class Alerts {
     if (selected && !voices().includes(selected)) {
       this.cancel(false);
       this.candidate = this.confirmed = undefined;
-      this.feedback(m.guide_clips());
+      this.feedback(missingVoiceMessage());
     }
   };
   listen() {
@@ -91,13 +104,13 @@ export class Alerts {
     this.unlock();
     this.confirmed = undefined;
     this.candidate = recorded ? undefined : localVoice();
-    this.feedback(this.candidate ? '' : m.guide_clips());
+    this.feedback(this.candidate ? '' : missingVoiceMessage());
     this.play({ id: 'test', text: m.settings_sample() });
     this.retry = !recorded && !this.candidate;
   }
   confirm() {
     this.confirmed = this.candidate && voices().includes(this.candidate) ? this.candidate : undefined;
-    this.feedback(this.confirmed ? m.guide_confirmed() : m.guide_clips());
+    this.feedback(this.confirmed ? m.guide_confirmed() : missingVoiceMessage());
   }
 
   play({ id, text }: Prompt) {
@@ -125,6 +138,12 @@ export class Alerts {
     };
     const recording = () => {
       this.candidate = this.confirmed = undefined;
+      // Never play English MP3 recordings when Filipino is active; fall back straight to earcons + vibration.
+      if (getAppLocale() === 'fil') {
+        this.feedback(m.guide_fil_no_voice());
+        tone();
+        return;
+      }
       this.feedback(m.guide_clips());
       let clip: HTMLAudioElement | undefined;
       const failed = () => {

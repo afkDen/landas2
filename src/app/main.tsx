@@ -5,6 +5,7 @@ import { RouterProvider } from 'react-router/dom';
 import '../styles/fonts.css';
 import '../styles/tokens.css';
 import '../styles/base.css';
+import { applyLocale } from '../i18n';
 import { onModes } from '../modes/store';
 import { applyDisplay, setAutoNight } from './display';
 import { appRoutes } from './routes';
@@ -13,6 +14,7 @@ import './shell.css';
 // Theme before the first paint, so a dark or low-glare screen never flashes light. "Automatic" turns to Low glare
 // between sunset and sunrise (night mode).
 onModes((s) => setAutoNight(s.night.on));
+applyLocale();
 applyDisplay();
 
 const router = createBrowserRouter(appRoutes);

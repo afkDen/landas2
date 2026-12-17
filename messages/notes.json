@@ -1544,5 +1544,33 @@
   },
   "map_twin_keyboard_hint": {
     "note": "Screen-reader hint attached to the map explaining arrow and zoom keys."
+  },
+  "settings_language_label": {
+    "note": "Settings label for choosing the app language."
+  },
+  "settings_language_hint": {
+    "note": "Plain description under the language selector."
+  },
+  "settings_language_en": {
+    "note": "English language radio option."
+  },
+  "settings_language_fil": {
+    "note": "Filipino language radio option."
+  },
+  "guide_fil_no_voice": {
+    "note": "Shown during walk setup or live walk when Filipino is selected and the phone has no local Filipino voice.",
+    "spoken": true
+  },
+  "guide_android_note": {
+    "note": "Shown on walk setup in a web browser explaining that screen-off guidance needs the Android app."
+  },
+  "guide_android_link": {
+    "note": "External link text pointing to the Android APK release page."
+  },
+  "guide_android_fg_title": {
+    "note": "Android foreground notification title while live walking guidance runs."
+  },
+  "guide_android_fg_body": {
+    "note": "Android foreground notification body while live walking guidance runs."
   }
 }

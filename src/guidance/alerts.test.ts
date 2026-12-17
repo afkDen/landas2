@@ -1,0 +1,247 @@
+import { afterEach, describe, expect, test, vi } from 'vitest';
+import { m, resetAppLocale, setAppLocale } from '../i18n';
+import { Alerts, localVoice } from './alerts';
+
+interface MockVoice {
+  lang: string;
+  localService: boolean;
+  name?: string;
+}
+
+interface MockUtterance {
+  text: string;
+  lang: string;
+  voice: SpeechSynthesisVoice | null;
+  volume: number;
+  rate: number;
+  onstart: ((ev: Event) => void) | null;
+  onerror: ((ev: Event) => void) | null;
+  onend: ((ev: Event) => void) | null;
+}
+
+function installGuidanceEnv(options: {
+  voices: MockVoice[];
+  speakBehavior?: 'start-and-end' | 'error';
+}) {
+  const spoken: Array<{ text: string; lang: string }> = [];
+  const audioRequests: string[] = [];
+  const vibrations: Array<number | number[]> = [];
+  let oscillatorsStarted = 0;
+
+  class MockSpeechSynthesisUtterance implements MockUtterance {
+    text: string;
+    lang = '';
+    voice: SpeechSynthesisVoice | null = null;
+    volume = 1;
+    rate = 1;
+    onstart: ((ev: Event) => void) | null = null;
+    onerror: ((ev: Event) => void) | null = null;
+    onend: ((ev: Event) => void) | null = null;
+    constructor(text: string) {
+      this.text = text;
+    }
+  }
+
+  class MockAudio {
+    src: string;
+    volume = 1;
+    playbackRate = 1;
+    onplaying: (() => void) | null = null;
+    onerror: (() => void) | null = null;
+    constructor(src: string) {
+      this.src = src;
+      audioRequests.push(src);
+    }
+    play() {
+      return Promise.resolve();
+    }
+    pause() {}
+  }
+
+  class MockAudioContext {
+    currentTime = 0;
+    destination = {};
+    resume() {
+      return Promise.resolve();
+    }
+    close() {
+      return Promise.resolve();
+    }
+    createOscillator() {
+      return {
+        frequency: { value: 0 },
+        connect() {
+          return this;
+        },
+        start() {
+          oscillatorsStarted++;
+        },
+        stop() {},
+      };
+    }
+    createGain() {
+      return {
+        gain: {
+          setValueAtTime() {},
+          linearRampToValueAtTime() {},
+        },
+        connect() {
+          return this;
+        },
+      };
+    }
+  }
+
+  const speechSynthesis = {
+    getVoices: () => options.voices as unknown as SpeechSynthesisVoice[],
+    speak: (utterance: MockUtterance) => {
+      spoken.push({ text: utterance.text, lang: utterance.lang });
+      if (options.speakBehavior === 'error') {
+        utterance.onerror?.(new Event('error'));
+        return;
+      }
+      utterance.onstart?.(new Event('start'));
+      utterance.onend?.(new Event('end'));
+    },
+    cancel: vi.fn(),
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  };
+
+  vi.stubGlobal('window', {
+    speechSynthesis,
+    SpeechSynthesisUtterance: MockSpeechSynthesisUtterance,
+    setTimeout: globalThis.setTimeout.bind(globalThis),
+    clearTimeout: globalThis.clearTimeout.bind(globalThis),
+  });
+  vi.stubGlobal('navigator', {
+    vibrate: (pattern: number | number[]) => {
+      vibrations.push(pattern);
+      return true;
+    },
+  });
+  vi.stubGlobal('SpeechSynthesisUtterance', MockSpeechSynthesisUtterance);
+  vi.stubGlobal('Audio', MockAudio);
+  vi.stubGlobal('AudioContext', MockAudioContext);
+
+  return {
+    spoken,
+    audioRequests,
+    vibrations,
+    getOscillatorCount: () => oscillatorsStarted,
+  };
+}
+
+describe('guidance alerts localization and honest fallback', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    resetAppLocale();
+  });
+
+  test('localVoice picks en-PH in English and prefers fil-PH then tl-PH in Filipino', () => {
+    installGuidanceEnv({
+      voices: [
+        { lang: 'en-GB', localService: false },
+        { lang: 'en-US', localService: true },
+        { lang: 'en-PH', localService: true },
+        { lang: 'tl-PH', localService: true },
+        { lang: 'fil-PH', localService: true },
+      ],
+    });
+
+    setAppLocale('en');
+    expect(localVoice()?.lang).toBe('en-PH');
+
+    setAppLocale('fil');
+    expect(localVoice()?.lang).toBe('fil-PH');
+
+    installGuidanceEnv({
+      voices: [
+        { lang: 'fil-PH', localService: false },
+        { lang: 'tl-PH', localService: true },
+        { lang: 'en-PH', localService: true },
+      ],
+    });
+    expect(localVoice()?.lang).toBe('tl-PH');
+  });
+
+  test('speaks Filipino sample and turn cues when a local fil-PH voice is present', () => {
+    const env = installGuidanceEnv({
+      voices: [
+        { lang: 'en-PH', localService: true },
+        { lang: 'fil-PH', localService: true },
+      ],
+    });
+    setAppLocale('fil');
+    const feedback: string[] = [];
+    const alerts = new Alerts(true, true, (msg) => feedback.push(msg));
+
+    alerts.test();
+    expect(env.spoken).toEqual([{ text: m.settings_sample(), lang: 'fil-PH' }]);
+    expect(feedback.at(-1)).toBe(m.guide_question());
+
+    alerts.confirm();
+    expect(feedback.at(-1)).toBe(m.guide_confirmed());
+
+    alerts.play({ id: 'left', text: m.guide_left() });
+    expect(env.spoken.at(-1)).toEqual({ text: m.guide_left(), lang: 'fil-PH' });
+    expect(env.audioRequests).toEqual([]);
+    alerts.close();
+  });
+
+  test('uses earcons, vibration, and honest notice with zero English MP3 requests when Filipino voice is missing', () => {
+    const env = installGuidanceEnv({
+      voices: [
+        { lang: 'en-PH', localService: true },
+        { lang: 'fil-PH', localService: false },
+      ],
+    });
+    setAppLocale('fil');
+    const feedback: string[] = [];
+    const alerts = new Alerts(true, true, (msg) => feedback.push(msg));
+
+    alerts.test();
+    expect(env.audioRequests).toEqual([]);
+    expect(env.spoken).toEqual([]);
+    expect(env.vibrations).toContainEqual([60]);
+    expect(env.getOscillatorCount()).toBeGreaterThan(0);
+    expect(feedback.at(-1)).toBe(m.guide_fil_no_voice());
+
+    alerts.play({ id: 'left', text: m.guide_left() });
+    expect(env.audioRequests).toEqual([]);
+    expect(env.vibrations).toContainEqual([400, 120, 100]);
+    expect(feedback.at(-1)).toBe(m.guide_fil_no_voice());
+    alerts.close();
+  });
+
+  test('falls back honestly to tones without English MP3 if Filipino speech synthesis errors', () => {
+    const env = installGuidanceEnv({
+      voices: [{ lang: 'fil-PH', localService: true }],
+      speakBehavior: 'error',
+    });
+    setAppLocale('fil');
+    const feedback: string[] = [];
+    const alerts = new Alerts(true, true, (msg) => feedback.push(msg));
+
+    alerts.test();
+    expect(env.spoken).toHaveLength(1);
+    expect(env.audioRequests).toEqual([]);
+    expect(env.getOscillatorCount()).toBeGreaterThan(0);
+    expect(feedback.at(-1)).toBe(m.guide_fil_no_voice());
+    alerts.close();
+  });
+
+  test('preserves English recorded clip fallback when English has no local voice', () => {
+    const env = installGuidanceEnv({
+      voices: [{ lang: 'fil-PH', localService: true }],
+    });
+    setAppLocale('en');
+    const feedback: string[] = [];
+    const alerts = new Alerts(true, true, (msg) => feedback.push(msg));
+
+    alerts.test();
+    expect(env.audioRequests).toEqual(['/guidance/test.mp3']);
+    expect(feedback).toContain(m.guide_clips());
+    alerts.close();
+  });
+});

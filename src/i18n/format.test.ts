@@ -1,8 +1,9 @@
-import { describe, expect, test } from 'vitest';
+import { afterEach, describe, expect, test } from 'vitest';
 import {
   formatArrival, formatClock, formatDistance, formatFreshness, formatLongDate, formatWalkTime, freshnessStep,
   speakDistance, speakWalkTime,
 } from './format';
+import { resetAppLocale, setAppLocale } from './locale';
 
 describe('walking time (VOICE §6.1)', () => {
   test.each([
@@ -81,5 +82,38 @@ describe('freshness ladder (VOICE §6.3)', () => {
   });
   test('reports use the same ladder', () => {
     expect(formatFreshness(ago(3), 'reported', now)).toBe('Reported this week');
+  });
+});
+
+describe('Filipino formatting', () => {
+  afterEach(() => {
+    resetAppLocale();
+  });
+
+  test('walking time and distances use Filipino labels and units', () => {
+    setAppLocale('fil');
+    expect(formatWalkTime(0.4)).toBe('Wala pang 1 min');
+    expect(formatWalkTime(4.4)).toBe('4 min');
+    expect(formatWalkTime(23)).toBe('25 min');
+    expect(formatWalkTime(60)).toBe('1 oras');
+    expect(formatWalkTime(80)).toBe('1 oras 20 min');
+
+    expect(formatDistance(47)).toBe('50 m');
+    expect(formatDistance(1234)).toBe('1.2 km');
+    expect(speakDistance(47)).toBe('mga 50 metro');
+    expect(speakDistance(1234)).toBe('mga 1.2 kilometro');
+  });
+
+  test('freshness phrases and long dates format in fil-PH', () => {
+    setAppLocale('fil');
+    const now = new Date('2026-12-14T12:00:00Z');
+    const ago = (days: number) => new Date(now.getTime() - days * 86_400_000);
+
+    expect(formatFreshness(ago(0.2), 'checked', now)).toBe('Nasuri ngayon');
+    expect(formatFreshness(ago(1.2), 'checked', now)).toBe('Nasuri kahapon');
+    expect(formatFreshness(ago(3), 'checked', now)).toBe('Nasuri ngayong linggo');
+    expect(formatFreshness(ago(3), 'reported', now)).toBe('Naiulat ngayong linggo');
+    expect(formatFreshness(null)).toBe('Hindi namin alam kung kailan ito huling nasuri.');
+    expect(formatLongDate(new Date('2026-12-12T00:00:00Z'))).toBe('Disyembre 12, 2026');
   });
 });

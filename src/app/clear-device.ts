@@ -2,6 +2,7 @@
  * Local device data inspection and removal (settings, profiles, saved places, offline maps, outbox, and caches).
  * Never calls account or sign-out endpoints: online accounts stay untouched.
  */
+import { resetAppLocale } from '../i18n';
 import { resetModes } from '../modes/store';
 import {
   announce,
@@ -57,6 +58,7 @@ export async function inspectLocalData(): Promise<LocalDataSummary> {
 }
 
 export function resetInMemoryState(): void {
+  resetAppLocale();
   resetModes();
   resetDisplay();
   resetActiveProfile();

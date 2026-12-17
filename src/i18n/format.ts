@@ -3,6 +3,7 @@
  * Every unit and phrase comes from messages/en.json (`fmt_*`), so other languages translate the units too.
  * Values are formatted here before they reach a message placeholder (§13.4).
  */
+import { getAppLocale } from './locale';
 import { m } from './paraglide/messages.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -63,9 +64,10 @@ export function formatArrival(date: Date, timeZone?: string): string {
   return m.fmt_arrive({ time: formatClock(date, timeZone) });
 }
 
-/** A full date for More info: "12 December 2026". */
+/** A full date for More info: "12 December 2026" or "Disyembre 12, 2026". */
 export function formatLongDate(date: Date, timeZone = 'Asia/Manila'): string {
-  return new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone }).format(date);
+  const tag = getAppLocale() === 'fil' ? 'fil-PH' : 'en-GB';
+  return new Intl.DateTimeFormat(tag, { day: 'numeric', month: 'long', year: 'numeric', timeZone }).format(date);
 }
 
 export type FreshnessStep = 'today' | 'yesterday' | 'this_week' | 'last_week' | 'few_weeks' | 'few_months' | 'over_year' | 'unknown';

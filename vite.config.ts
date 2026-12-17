@@ -33,7 +33,7 @@ export default defineConfig({
       // The static trust renderer reads the same compiled modules outside Vite.
       outputStructure: 'locale-modules',
       emitTsDeclarations: true,
-      strategy: ['baseLocale'],
+      strategy: ['localStorage', 'globalVariable', 'baseLocale'],
     }),
     VitePWA({
       strategies: 'injectManifest',

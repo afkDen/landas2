@@ -178,7 +178,7 @@
   "needs_welcome": "Choose how you get around. You can set your own limits too.",
   "settings_guidance": "Walking alerts",
   "settings_voice": "Voice directions",
-  "settings_voice_hint": "Hear directions in English.",
+  "settings_voice_hint": "Hear directions out loud.",
   "settings_haptic": "Vibration",
   "settings_haptic_hint": "Feel a buzz on phones that support it.",
   "settings_preview": "Try my alerts",
@@ -1395,5 +1395,14 @@
   "map_dir_southwest": "south-west",
   "map_dir_west": "west",
   "map_dir_northwest": "north-west",
-  "map_twin_keyboard_hint": "Use arrow keys to move the map, plus or minus to zoom."
+  "map_twin_keyboard_hint": "Use arrow keys to move the map, plus or minus to zoom.",
+  "settings_language_label": "Language",
+  "settings_language_hint": "Changes menus, routes, and spoken directions.",
+  "settings_language_en": "English",
+  "settings_language_fil": "Filipino",
+  "guide_fil_no_voice": "No Filipino voice on this phone. Using text, tones, and vibration.",
+  "guide_android_note": "Keep your screen on in the browser. For screen-off walking, use the Android app.",
+  "guide_android_link": "Get Android app",
+  "guide_android_fg_title": "Walking guidance active",
+  "guide_android_fg_body": "Guiding your walk while the screen is off."
 }
