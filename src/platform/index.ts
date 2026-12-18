@@ -1,5 +1,6 @@
 export {
   addNativeLocationListener,
+  hasNativeVoice,
   isNativeAndroid,
   mapLocationErrorCode,
   speakNative,

@@ -10,6 +10,7 @@ const state = {
 const pluginMock = {
   startGuidance: vi.fn(async () => ({ started: true })),
   stopGuidance: vi.fn(async () => {}),
+  hasVoice: vi.fn(async () => ({ available: true })),
   speak: vi.fn(async () => ({ spoken: true })),
   stopSpeech: vi.fn(async () => {}),
   vibrate: vi.fn(async () => ({ vibrated: true })),
@@ -39,6 +40,7 @@ vi.mock('@capacitor/core', () => ({
 }));
 
 const platform = await import('./index');
+const { m, resetAppLocale, setAppLocale } = await import('../i18n');
 
 function emit(eventName: string, payload: unknown) {
   for (const fn of state.listeners.get(eventName) ?? []) {
@@ -69,6 +71,7 @@ describe('platform native guidance bridge', () => {
     const onError = vi.fn();
     expect(await platform.startWalkGuidance({ title: 'Walking', body: 'Active' })).toBe(false);
     await platform.stopWalkGuidance();
+    expect(await platform.hasNativeVoice('fil-PH')).toBeNull();
     const remove = await platform.addNativeLocationListener(onFix, onError);
     await remove();
     expect(await platform.speakNative({ text: 'Turn left.', lang: 'en-US' })).toBe(false);
@@ -78,6 +81,7 @@ describe('platform native guidance bridge', () => {
 
     expect(pluginMock.startGuidance).not.toHaveBeenCalled();
     expect(pluginMock.stopGuidance).not.toHaveBeenCalled();
+    expect(pluginMock.hasVoice).not.toHaveBeenCalled();
     expect(pluginMock.addListener).not.toHaveBeenCalled();
     expect(pluginMock.speak).not.toHaveBeenCalled();
     expect(pluginMock.stopSpeech).not.toHaveBeenCalled();
@@ -95,10 +99,69 @@ describe('platform native guidance bridge', () => {
     expect(pluginMock.startGuidance).toHaveBeenCalledWith({
       title: 'Walking guidance active',
       body: 'Guiding walk',
+      stopLabel: m.guide_stop(),
     });
 
     await platform.stopWalkGuidance();
     expect(pluginMock.stopGuidance).toHaveBeenCalledTimes(1);
+  });
+
+  test('passes optional localized stopLabel on startWalkGuidance', async () => {
+    state.native = true;
+    state.platform = 'android';
+
+    await expect(
+      platform.startWalkGuidance({
+        title: 'Aktibo ang gabay sa paglakad',
+        body: 'Ginagabayan ang lakad mo kahit patay ang screen.',
+        stopLabel: 'Itigil ang gabay',
+      }),
+    ).resolves.toBe(true);
+    expect(pluginMock.startGuidance).toHaveBeenCalledWith({
+      title: 'Aktibo ang gabay sa paglakad',
+      body: 'Ginagabayan ang lakad mo kahit patay ang screen.',
+      stopLabel: 'Itigil ang gabay',
+    });
+
+    await platform.startWalkGuidance({ title: 'Walking', body: 'Active', stopLabel: '   ' });
+    expect(pluginMock.startGuidance).toHaveBeenLastCalledWith({
+      title: 'Walking',
+      body: 'Active',
+      stopLabel: m.guide_stop(),
+    });
+
+    // Without a label the stop button follows the app language.
+    setAppLocale('fil');
+    try {
+      await platform.startWalkGuidance({ title: 'Gabay', body: 'Aktibo' });
+      expect(pluginMock.startGuidance).toHaveBeenLastCalledWith({
+        title: 'Gabay',
+        body: 'Aktibo',
+        stopLabel: m.guide_stop({}, { locale: 'fil' }),
+      });
+      expect(m.guide_stop({}, { locale: 'fil' })).not.toBe(m.guide_stop({}, { locale: 'en' }));
+    } finally {
+      resetAppLocale();
+    }
+  });
+
+  test('probes native voice availability on Android and handles plugin errors', async () => {
+    state.native = true;
+    state.platform = 'android';
+
+    pluginMock.hasVoice.mockResolvedValueOnce({ available: false });
+    await expect(platform.hasNativeVoice('fil-PH')).resolves.toBe(false);
+    expect(pluginMock.hasVoice).toHaveBeenCalledWith({ lang: 'fil-PH' });
+
+    pluginMock.hasVoice.mockResolvedValueOnce({ available: true });
+    await expect(platform.hasNativeVoice()).resolves.toBe(true);
+    expect(pluginMock.hasVoice).toHaveBeenLastCalledWith({ lang: 'en-PH' });
+
+    pluginMock.hasVoice.mockRejectedValueOnce(Object.assign(new Error('missing'), { code: 'UNIMPLEMENTED' }));
+    await expect(platform.hasNativeVoice('fil-PH')).resolves.toBeNull();
+
+    pluginMock.hasVoice.mockRejectedValueOnce(Object.assign(new Error('unavailable'), { code: 'UNAVAILABLE' }));
+    await expect(platform.hasNativeVoice('fil-PH')).resolves.toBeNull();
   });
 
   test('handles permission denied and unavailable error codes on startGuidance', async () => {

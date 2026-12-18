@@ -1,4 +1,5 @@
 import { Capacitor, registerPlugin, type Plugin, type PluginListenerHandle } from '@capacitor/core';
+import { m } from '../i18n';
 
 export interface NativeLocationPayload {
   lat: number;
@@ -14,8 +15,9 @@ export interface NativeErrorPayload {
 }
 
 export interface LandasGuidancePlugin extends Plugin {
-  startGuidance(options: { title: string; body: string }): Promise<{ started: boolean }>;
+  startGuidance(options: { title: string; body: string; stopLabel?: string }): Promise<{ started: boolean }>;
   stopGuidance(): Promise<void>;
+  hasVoice(options?: { lang?: string }): Promise<{ available: boolean }>;
   speak(options: { text: string; lang: string; rate?: number; volume?: number }): Promise<{ spoken: boolean }>;
   stopSpeech(): Promise<void>;
   vibrate(options: { timings: number[] }): Promise<{ vibrated: boolean }>;
@@ -90,10 +92,19 @@ function toGeolocationPosition(payload: NativeLocationPayload): GeolocationPosit
   };
 }
 
-export async function startWalkGuidance(options: { title: string; body: string }): Promise<boolean> {
+export async function startWalkGuidance(options: {
+  title: string;
+  body: string;
+  stopLabel?: string;
+}): Promise<boolean> {
   if (!isNativeAndroid()) return false;
   try {
-    const result = await LandasGuidance.startGuidance(options);
+    // The notification's stop button is in the app language, never the English default of the service.
+    const result = await LandasGuidance.startGuidance({
+      title: options.title,
+      body: options.body,
+      stopLabel: options.stopLabel?.trim() || m.guide_stop(),
+    });
     return Boolean(result?.started);
   } catch (err) {
     const code = errorCodeOf(err);
@@ -101,6 +112,18 @@ export async function startWalkGuidance(options: { title: string; body: string }
       return false;
     }
     return false;
+  }
+}
+
+export async function hasNativeVoice(lang = 'en-PH'): Promise<boolean | null> {
+  if (!isNativeAndroid()) return null;
+  const normalized = lang.trim() || 'en-PH';
+  try {
+    const result = await LandasGuidance.hasVoice({ lang: normalized });
+    return typeof result?.available === 'boolean' ? result.available : null;
+  } catch {
+    // UNIMPLEMENTED (older shell) or UNAVAILABLE: unknown, so the caller keeps its own fallback.
+    return null;
   }
 }
 

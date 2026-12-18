@@ -4,6 +4,8 @@ import { m, resetAppLocale, setAppLocale } from '../i18n';
 const nativeMock = vi.hoisted(() => ({
   android: false,
   speakResult: true,
+  hasVoiceResult: true as boolean | null,
+  hasVoiceCalls: [] as string[],
   spokenCalls: [] as Array<{ text: string; lang: string; rate?: number; volume?: number }>,
   vibrateCalls: [] as number[][],
   stopSpeechCalls: 0,
@@ -15,6 +17,10 @@ vi.mock('../platform', async (importOriginal) => {
   return {
     ...actual,
     isNativeAndroid: () => nativeMock.android,
+    hasNativeVoice: vi.fn(async (lang: string) => {
+      nativeMock.hasVoiceCalls.push(lang);
+      return nativeMock.hasVoiceResult;
+    }),
     speakNative: vi.fn(async (opts: { text: string; lang: string; rate?: number; volume?: number }) => {
       nativeMock.spokenCalls.push(opts);
       return nativeMock.speakResult;
@@ -170,6 +176,8 @@ describe('guidance alerts localization and honest fallback', () => {
     resetAppLocale();
     nativeMock.android = false;
     nativeMock.speakResult = true;
+    nativeMock.hasVoiceResult = true;
+    nativeMock.hasVoiceCalls = [];
     nativeMock.spokenCalls = [];
     nativeMock.vibrateCalls = [];
     nativeMock.stopSpeechCalls = 0;
@@ -317,5 +325,135 @@ describe('guidance alerts localization and honest fallback', () => {
     alerts.close();
     expect(nativeMock.stopSpeechCalls).toBeGreaterThan(0);
     expect(nativeMock.stopVibrationCalls).toBeGreaterThan(0);
+  });
+
+  test('pre-flight Filipino voice probe notifies immediately on native Android when fil-PH is missing', async () => {
+    installGuidanceEnv({ voices: [] });
+    nativeMock.android = true;
+    nativeMock.hasVoiceResult = false;
+    setAppLocale('fil');
+
+    const feedback: string[] = [];
+    const alerts = new Alerts(true, true, (msg) => feedback.push(msg));
+    alerts.listen();
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(nativeMock.hasVoiceCalls).toEqual(['fil-PH']);
+    expect(feedback).toContain(m.guide_fil_no_voice());
+    alerts.close();
+  });
+
+  test('pre-flight Filipino voice probe stays silent when fil-PH is available or on web/English', async () => {
+    installGuidanceEnv({ voices: [] });
+    nativeMock.android = true;
+    nativeMock.hasVoiceResult = true;
+    setAppLocale('fil');
+
+    const feedback: string[] = [];
+    const alerts = new Alerts(true, true, (msg) => feedback.push(msg));
+    alerts.listen();
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(nativeMock.hasVoiceCalls).toEqual(['fil-PH']);
+    expect(feedback).toEqual([]);
+    alerts.close();
+
+    nativeMock.hasVoiceCalls = [];
+    setAppLocale('en');
+    const enAlerts = new Alerts(true, true, (msg) => feedback.push(msg));
+    enAlerts.listen();
+    await Promise.resolve();
+    expect(nativeMock.hasVoiceCalls).toEqual([]);
+    enAlerts.close();
+
+    nativeMock.android = false;
+    setAppLocale('fil');
+    const webAlerts = new Alerts(true, true, (msg) => feedback.push(msg));
+    webAlerts.listen();
+    await Promise.resolve();
+    expect(nativeMock.hasVoiceCalls).toEqual([]);
+    webAlerts.close();
+  });
+
+  test('falls back to tones, vibration, and honest Filipino notice when speakNative returns false', async () => {
+    const env = installGuidanceEnv({ voices: [] });
+    nativeMock.android = true;
+    nativeMock.speakResult = false;
+    setAppLocale('fil');
+
+    const feedback: string[] = [];
+    const alerts = new Alerts(true, true, (msg) => feedback.push(msg));
+    alerts.unlock();
+    alerts.play({ id: 'left', text: m.guide_left() });
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(nativeMock.spokenCalls).toHaveLength(1);
+    expect(nativeMock.spokenCalls[0]?.lang).toBe('fil-PH');
+    expect(nativeMock.vibrateCalls).toContainEqual([400, 120, 100]);
+    expect(env.audioRequests).toEqual([]);
+    expect(env.getOscillatorCount()).toBeGreaterThan(0);
+    expect(feedback.at(-1)).toBe(m.guide_fil_no_voice());
+    alerts.close();
+  });
+
+  test('skips native speech for Filipino prompts once the phone reports no Filipino voice', async () => {
+    const env = installGuidanceEnv({ voices: [] });
+    nativeMock.android = true;
+    nativeMock.hasVoiceResult = false;
+    setAppLocale('fil');
+
+    const feedback: string[] = [];
+    const alerts = new Alerts(true, true, (msg) => feedback.push(msg));
+    expect(alerts.filipinoVoice).toBeNull();
+    await alerts.probeVoice();
+    expect(alerts.filipinoVoice).toBe(false);
+    alerts.unlock();
+
+    alerts.play({ id: 'left', text: m.guide_left() });
+    expect(nativeMock.spokenCalls).toEqual([]);
+    expect(nativeMock.vibrateCalls).toContainEqual([400, 120, 100]);
+    expect(env.getOscillatorCount()).toBeGreaterThan(0);
+    expect(env.audioRequests).toEqual([]);
+    expect(feedback.at(-1)).toBe(m.guide_fil_no_voice());
+
+    // The sample still asks the phone, so a voice installed later is found.
+    nativeMock.speakResult = true;
+    alerts.test();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(nativeMock.spokenCalls.map((call) => call.lang)).toEqual(['fil-PH']);
+    expect(alerts.filipinoVoice).toBe(true);
+    expect(feedback.at(-1)).toBe(m.guide_confirmed());
+    alerts.close();
+  });
+
+  test('Filipino voice state stays unknown in English and on the web', async () => {
+    installGuidanceEnv({ voices: [] });
+    nativeMock.android = true;
+    setAppLocale('en');
+    const alerts = new Alerts(true, true, () => {});
+    await expect(alerts.probeVoice()).resolves.toBeNull();
+    expect(alerts.filipinoVoice).toBeNull();
+    alerts.play({ id: 'left', text: m.guide_left() });
+    expect(nativeMock.spokenCalls.map((call) => call.lang)).toEqual(['en-PH']);
+    alerts.close();
+  });
+
+  test('ignores resolved pre-flight probe after Alerts.close()', async () => {
+    installGuidanceEnv({ voices: [] });
+    nativeMock.android = true;
+    nativeMock.hasVoiceResult = false;
+    setAppLocale('fil');
+
+    const feedback: string[] = [];
+    const alerts = new Alerts(true, true, (msg) => feedback.push(msg));
+    const pending = alerts.probeVoice();
+    alerts.close();
+    await pending;
+
+    expect(feedback).toEqual([]);
   });
 });

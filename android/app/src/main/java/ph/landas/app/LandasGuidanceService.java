@@ -14,6 +14,8 @@ import android.location.Location;
 import android.location.LocationListener;
 import android.location.LocationManager;
 import android.media.AudioAttributes;
+import android.media.AudioFocusRequest;
+import android.media.AudioManager;
 import android.os.Binder;
 import android.os.Build;
 import android.os.Bundle;
@@ -32,6 +34,7 @@ import androidx.annotation.Nullable;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.ServiceCompat;
 import androidx.core.content.ContextCompat;
+import java.util.LinkedHashSet;
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -45,6 +48,10 @@ public class LandasGuidanceService extends Service implements TextToSpeech.OnIni
     public static final int NOTIFICATION_ID = 4107;
     public static final String EXTRA_TITLE = "title";
     public static final String EXTRA_BODY = "body";
+    public static final String EXTRA_STOP_LABEL = "stop_label";
+    public static final String DEFAULT_TITLE = "Walking guidance active";
+    public static final String DEFAULT_BODY = "Guiding your walk while the screen is off.";
+    public static final String DEFAULT_STOP_LABEL = "Stop guidance";
     public static final String ACTION_STOP = "ph.landas.app.ACTION_STOP_GUIDANCE";
 
     private static final long WAKE_LOCK_TIMEOUT_MS = 6L * 60L * 60L * 1000L;
@@ -91,13 +98,20 @@ public class LandasGuidanceService extends Service implements TextToSpeech.OnIni
     private final Object ttsLock = new Object();
     private final AtomicLong utteranceSeq = new AtomicLong(0);
     private final AtomicReference<PendingSpeech> pendingSpeech = new AtomicReference<>();
+    private final AtomicReference<String> activeUtteranceId = new AtomicReference<>();
 
     private PowerManager powerManager;
     private PowerManager.WakeLock wakeLock;
     private LocationManager locationManager;
     private Vibrator vibrator;
+    private NavigationAudioFocus navigationAudioFocus;
     private TextToSpeech tts;
+    @Nullable
+    private volatile VoiceEngine voiceEngineOverride;
     private boolean locationUpdatesRegistered = false;
+    private volatile String notificationTitle = DEFAULT_TITLE;
+    private volatile String notificationBody = DEFAULT_BODY;
+    private volatile String notificationStopLabel = DEFAULT_STOP_LABEL;
 
     private final LocationListener locationListener = new LocationListener() {
         @Override
@@ -177,6 +191,7 @@ public class LandasGuidanceService extends Service implements TextToSpeech.OnIni
         powerManager = (PowerManager) getSystemService(Context.POWER_SERVICE);
         locationManager = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
         vibrator = resolveVibrator(this);
+        navigationAudioFocus = new NavigationAudioFocus(this, this::stopSpeech);
         TTS_READY.set(false);
         tts = new TextToSpeech(getApplicationContext(), this);
     }
@@ -190,15 +205,15 @@ public class LandasGuidanceService extends Service implements TextToSpeech.OnIni
 
         String title = intent != null ? intent.getStringExtra(EXTRA_TITLE) : null;
         String body = intent != null ? intent.getStringExtra(EXTRA_BODY) : null;
-        if (title == null || title.trim().isEmpty()) {
-            title = "Walking guidance active";
-        }
-        if (body == null || body.trim().isEmpty()) {
-            body = "Guiding your walk while the screen is off.";
-        }
+        String stopLabel = intent != null ? intent.getStringExtra(EXTRA_STOP_LABEL) : null;
+        notificationTitle = (title != null && !title.trim().isEmpty()) ? title.trim() : DEFAULT_TITLE;
+        notificationBody = (body != null && !body.trim().isEmpty()) ? body.trim() : DEFAULT_BODY;
+        notificationStopLabel = (stopLabel != null && !stopLabel.trim().isEmpty())
+            ? stopLabel.trim()
+            : DEFAULT_STOP_LABEL;
 
         createNotificationChannel();
-        Notification notification = buildNotification(title.trim(), body.trim());
+        Notification notification = buildNotification(notificationTitle, notificationBody, notificationStopLabel);
         try {
             ServiceCompat.startForeground(
                 this,
@@ -220,7 +235,7 @@ public class LandasGuidanceService extends Service implements TextToSpeech.OnIni
         acquireWakeLock();
         startLocationUpdates();
         RUNNING.set(true);
-        return START_STICKY;
+        return START_NOT_STICKY;
     }
 
     @Nullable
@@ -242,6 +257,9 @@ public class LandasGuidanceService extends Service implements TextToSpeech.OnIni
             }
             TTS_READY.set(false);
         }
+        if (navigationAudioFocus != null) {
+            navigationAudioFocus.abandon();
+        }
         pendingSpeech.set(null);
         releaseWakeLock();
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE);
@@ -257,6 +275,7 @@ public class LandasGuidanceService extends Service implements TextToSpeech.OnIni
                 TTS_READY.set(false);
                 return;
             }
+            tts.setAudioAttributes(navigationAudioAttributes());
             configureLocale("en-PH");
             tts.setOnUtteranceProgressListener(
                 new UtteranceProgressListener() {
@@ -267,18 +286,25 @@ public class LandasGuidanceService extends Service implements TextToSpeech.OnIni
 
                     @Override
                     public void onDone(String utteranceId) {
-                        // Utterance finished.
+                        releaseFocusForUtterance(utteranceId);
                     }
 
                     @Override
                     @SuppressWarnings("deprecation")
                     public void onError(String utteranceId) {
                         Log.w(TAG, "TextToSpeech utterance error for " + utteranceId);
+                        releaseFocusForUtterance(utteranceId);
                     }
 
                     @Override
                     public void onError(String utteranceId, int errorCode) {
                         Log.w(TAG, "TextToSpeech utterance error " + errorCode + " for " + utteranceId);
+                        releaseFocusForUtterance(utteranceId);
+                    }
+
+                    @Override
+                    public void onStop(String utteranceId, boolean interrupted) {
+                        releaseFocusForUtterance(utteranceId);
                     }
                 }
             );
@@ -328,15 +354,24 @@ public class LandasGuidanceService extends Service implements TextToSpeech.OnIni
                 return false;
             }
 
-            configureLocale(lang);
+            if (!configureLocale(lang)) {
+                return false;
+            }
             tts.setSpeechRate(clampedRate);
             Bundle params = new Bundle();
             params.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, clampedVolume);
             String utteranceId = "landas-" + utteranceSeq.incrementAndGet();
+            activeUtteranceId.set(utteranceId);
+            if (navigationAudioFocus != null) {
+                navigationAudioFocus.request();
+            }
             int result = tts.speak(trimmed, TextToSpeech.QUEUE_FLUSH, params, utteranceId);
             if (result == TextToSpeech.SUCCESS) {
                 TTS_SPOKEN_COUNT.incrementAndGet();
                 return true;
+            }
+            if (activeUtteranceId.compareAndSet(utteranceId, null) && navigationAudioFocus != null) {
+                navigationAudioFocus.abandon();
             }
             return false;
         }
@@ -344,10 +379,14 @@ public class LandasGuidanceService extends Service implements TextToSpeech.OnIni
 
     public void stopSpeech() {
         pendingSpeech.set(null);
+        activeUtteranceId.set(null);
         synchronized (ttsLock) {
             if (tts != null) {
                 tts.stop();
             }
+        }
+        if (navigationAudioFocus != null) {
+            navigationAudioFocus.abandon();
         }
     }
 
@@ -458,28 +497,239 @@ public class LandasGuidanceService extends Service implements TextToSpeech.OnIni
         }
     }
 
-    private void configureLocale(@Nullable String langTag) {
-        if (tts == null) {
-            return;
+    public static boolean isFilipinoLanguageTag(@Nullable String langTag) {
+        if (langTag == null) {
+            return false;
         }
-        Locale requested = langTag != null && !langTag.trim().isEmpty()
-            ? Locale.forLanguageTag(langTag.trim())
-            : Locale.US;
-        Locale[] candidates = new Locale[] {
-            requested,
-            Locale.forLanguageTag("en-PH"),
-            Locale.US,
-            Locale.ENGLISH,
-            Locale.getDefault(),
+        String normalized = langTag.trim().replace('_', '-').toLowerCase(Locale.ROOT);
+        return normalized.equals("fil")
+            || normalized.startsWith("fil-")
+            || normalized.equals("tl")
+            || normalized.startsWith("tl-");
+    }
+
+    public static Locale[] localeCandidates(@Nullable String langTag) {
+        String trimmed = langTag != null ? langTag.trim().replace('_', '-') : "";
+        if (isFilipinoLanguageTag(trimmed)) {
+            Locale requested = Locale.forLanguageTag(trimmed);
+            LinkedHashSet<Locale> candidates = new LinkedHashSet<>();
+            if (!requested.getLanguage().isEmpty()) {
+                candidates.add(requested);
+            }
+            candidates.add(Locale.forLanguageTag("fil-PH"));
+            candidates.add(Locale.forLanguageTag("fil"));
+            candidates.add(Locale.forLanguageTag("tl-PH"));
+            candidates.add(Locale.forLanguageTag("tl"));
+            return candidates.toArray(new Locale[0]);
+        }
+        Locale requested = !trimmed.isEmpty() ? Locale.forLanguageTag(trimmed) : Locale.US;
+        if (requested.getLanguage().isEmpty()) {
+            requested = Locale.US;
+        }
+        LinkedHashSet<Locale> candidates = new LinkedHashSet<>();
+        candidates.add(requested);
+        candidates.add(Locale.forLanguageTag("en-PH"));
+        candidates.add(Locale.US);
+        candidates.add(Locale.ENGLISH);
+        candidates.add(Locale.getDefault());
+        return candidates.toArray(new Locale[0]);
+    }
+
+    /**
+     * The two TextToSpeech calls that decide which voice speaks. A seam so the instrumented test can
+     * stand in for a phone with no Filipino voice, whatever voices the emulator image ships.
+     */
+    interface VoiceEngine {
+        int isLanguageAvailable(Locale locale);
+
+        int setLanguage(Locale locale);
+    }
+
+    @Nullable
+    static VoiceEngine voiceEngineOf(@Nullable TextToSpeech engine) {
+        if (engine == null) {
+            return null;
+        }
+        return new VoiceEngine() {
+            @Override
+            public int isLanguageAvailable(Locale locale) {
+                return engine.isLanguageAvailable(locale);
+            }
+
+            @Override
+            public int setLanguage(Locale locale) {
+                return engine.setLanguage(locale);
+            }
         };
-        for (Locale candidate : candidates) {
+    }
+
+    /** True only when a voice for the requested language family is installed (never English for Filipino). */
+    static boolean isLanguageSupportedOn(@Nullable VoiceEngine engine, @Nullable String langTag) {
+        if (engine == null) {
+            return false;
+        }
+        for (Locale candidate : localeCandidates(langTag)) {
+            if (candidate != null && engine.isLanguageAvailable(candidate) >= TextToSpeech.LANG_AVAILABLE) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Selects the first installed candidate voice; returns false, leaving the engine untouched, when none fits. */
+    static boolean configureLocaleOn(@Nullable VoiceEngine engine, @Nullable String langTag) {
+        if (engine == null) {
+            return false;
+        }
+        for (Locale candidate : localeCandidates(langTag)) {
             if (candidate == null) {
                 continue;
             }
-            int availability = tts.isLanguageAvailable(candidate);
-            if (availability >= TextToSpeech.LANG_AVAILABLE) {
-                tts.setLanguage(candidate);
+            if (engine.isLanguageAvailable(candidate) >= TextToSpeech.LANG_AVAILABLE) {
+                if (engine.setLanguage(candidate) >= TextToSpeech.LANG_AVAILABLE) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    public static AudioAttributes navigationAudioAttributes() {
+        return new AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+            .build();
+    }
+
+    public boolean isLanguageSupported(@Nullable String langTag) {
+        synchronized (ttsLock) {
+            if (!TTS_READY.get() || tts == null) {
+                return false;
+            }
+            return isLanguageSupportedOn(currentVoiceEngine(), langTag);
+        }
+    }
+
+    /** Test-only: replace the installed-voice lookup. Pass null to use the real engine again. */
+    void setVoiceEngineForTest(@Nullable VoiceEngine engine) {
+        voiceEngineOverride = engine;
+    }
+
+    @Nullable
+    private VoiceEngine currentVoiceEngine() {
+        VoiceEngine override = voiceEngineOverride;
+        return override != null ? override : voiceEngineOf(tts);
+    }
+
+    private boolean configureLocale(@Nullable String langTag) {
+        return configureLocaleOn(currentVoiceEngine(), langTag);
+    }
+
+    private void releaseFocusForUtterance(@Nullable String utteranceId) {
+        if (utteranceId != null && activeUtteranceId.compareAndSet(utteranceId, null)) {
+            if (navigationAudioFocus != null) {
+                navigationAudioFocus.abandon();
+            }
+        }
+    }
+
+    boolean isAudioFocusHeld() {
+        return navigationAudioFocus != null && navigationAudioFocus.isHeld();
+    }
+
+    String getNotificationTitle() {
+        return notificationTitle;
+    }
+
+    String getNotificationBody() {
+        return notificationBody;
+    }
+
+    String getNotificationStopLabel() {
+        return notificationStopLabel;
+    }
+
+    static final class NavigationAudioFocus {
+        private final Object lock = new Object();
+
+        @Nullable
+        private final AudioManager audioManager;
+
+        private final AudioManager.OnAudioFocusChangeListener listener;
+
+        @Nullable
+        private AudioFocusRequest focusRequest;
+
+        private boolean hasFocus = false;
+
+        NavigationAudioFocus(@Nullable Context context, Runnable onFocusLost) {
+            this.audioManager = context != null
+                ? (AudioManager) context.getSystemService(Context.AUDIO_SERVICE)
+                : null;
+            this.listener = focusChange -> {
+                if (
+                    focusChange == AudioManager.AUDIOFOCUS_LOSS ||
+                    focusChange == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT
+                ) {
+                    synchronized (lock) {
+                        hasFocus = false;
+                    }
+                    onFocusLost.run();
+                }
+            };
+        }
+
+        @SuppressWarnings("deprecation")
+        void request() {
+            if (audioManager == null) {
                 return;
+            }
+            synchronized (lock) {
+                int result;
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    if (focusRequest == null) {
+                        focusRequest = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+                            .setAudioAttributes(navigationAudioAttributes())
+                            .setAcceptsDelayedFocusGain(false)
+                            .setWillPauseWhenDucked(false)
+                            .setOnAudioFocusChangeListener(listener)
+                            .build();
+                    }
+                    result = audioManager.requestAudioFocus(focusRequest);
+                } else {
+                    result = audioManager.requestAudioFocus(
+                        listener,
+                        AudioManager.STREAM_MUSIC,
+                        AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK
+                    );
+                }
+                hasFocus = (result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED);
+            }
+        }
+
+        boolean isHeld() {
+            synchronized (lock) {
+                return hasFocus;
+            }
+        }
+
+        @SuppressWarnings("deprecation")
+        void abandon() {
+            if (audioManager == null) {
+                return;
+            }
+            synchronized (lock) {
+                if (!hasFocus) {
+                    return;
+                }
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    if (focusRequest != null) {
+                        audioManager.abandonAudioFocusRequest(focusRequest);
+                    }
+                } else {
+                    audioManager.abandonAudioFocus(listener);
+                }
+                hasFocus = false;
             }
         }
     }
@@ -500,7 +750,7 @@ public class LandasGuidanceService extends Service implements TextToSpeech.OnIni
         }
     }
 
-    private Notification buildNotification(String title, String body) {
+    Notification buildNotification(String title, String body, @Nullable String stopLabel) {
         Intent launchIntent = new Intent(this, MainActivity.class);
         launchIntent.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         PendingIntent contentIntent = PendingIntent.getActivity(
@@ -509,6 +759,19 @@ public class LandasGuidanceService extends Service implements TextToSpeech.OnIni
             launchIntent,
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
         );
+
+        Intent stopIntent = new Intent(this, LandasGuidanceService.class);
+        stopIntent.setAction(ACTION_STOP);
+        PendingIntent stopPendingIntent = PendingIntent.getService(
+            this,
+            1,
+            stopIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+        );
+
+        String effectiveStopLabel = (stopLabel != null && !stopLabel.trim().isEmpty())
+            ? stopLabel.trim()
+            : DEFAULT_STOP_LABEL;
 
         int iconRes = getApplicationInfo().icon;
         if (iconRes == 0) {
@@ -520,6 +783,7 @@ public class LandasGuidanceService extends Service implements TextToSpeech.OnIni
             .setContentText(body)
             .setSmallIcon(iconRes)
             .setContentIntent(contentIntent)
+            .addAction(0, effectiveStopLabel, stopPendingIntent)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setCategory(NotificationCompat.CATEGORY_NAVIGATION)
@@ -618,6 +882,8 @@ public class LandasGuidanceService extends Service implements TextToSpeech.OnIni
     private void stopGuidanceAndSelf() {
         RUNNING.set(false);
         stopLocationUpdates();
+        stopSpeech();
+        stopVibration();
         releaseWakeLock();
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE);
         stopSelf();

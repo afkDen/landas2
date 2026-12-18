@@ -5,7 +5,7 @@ import './guide.css';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { savedName, useActiveProfile } from '../app/active-profile';
-import { m } from '../i18n';
+import { m, useLocale } from '../i18n';
 import { formatDistance } from '../i18n/format';
 import { isNativeAndroid } from '../platform';
 import { Measures, WalkDetail } from '../routing/WalkDetail';
@@ -59,6 +59,7 @@ function Streets({ route }: { route: Route }) {
 }
 
 export function Component() {
+  const locale = useLocale();
   const profile = useActiveProfile();
   const [done, setDone] = useState(false);
   const walk = trip.walk;
@@ -72,6 +73,10 @@ export function Component() {
     alerts.listen();
     return () => alerts.close();
   }, [alerts]);
+  useEffect(() => {
+    // Ask again when the language changes, so the Filipino notice shows before directions start.
+    if (audio) void alerts.probeVoice();
+  }, [alerts, audio, locale]);
   function finish() {
     alerts.close();
     delete trip.walk;
@@ -164,7 +169,15 @@ export function Component() {
           onClick={() => {
             alerts.cancel();
             alerts.unlock();
-            if (audio && feedback !== m.guide_confirmed()) feedbackTo(m.guide_clips());
+            if (audio && feedback !== m.guide_confirmed()) {
+              // Android speaks with the phone's voice and says so only when the Filipino voice is missing.
+              // The web has recorded clips in English and none in Filipino.
+              if (isNativeAndroid()) {
+                if (locale === 'fil' && alerts.filipinoVoice === false) feedbackTo(m.guide_fil_no_voice());
+              } else {
+                feedbackTo(locale === 'fil' ? m.guide_fil_no_voice() : m.guide_clips());
+              }
+            }
             start(true);
             window.scrollTo(0, 0);
           }}

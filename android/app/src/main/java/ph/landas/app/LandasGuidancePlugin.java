@@ -6,8 +6,11 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.Vibrator;
 import android.speech.tts.TextToSpeech;
+import android.speech.tts.UtteranceProgressListener;
 import androidx.annotation.Nullable;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
@@ -18,9 +21,11 @@ import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.Permission;
-import java.util.Locale;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.AtomicReference;
 import org.json.JSONException;
 
 @CapacitorPlugin(
@@ -43,11 +48,77 @@ import org.json.JSONException;
 )
 public class LandasGuidancePlugin extends Plugin {
 
+    private static final long VOICE_PROBE_TIMEOUT_MS = 2000L;
+
+    private enum TtsState {
+        UNINITIALIZED,
+        INITIALIZING,
+        READY,
+        FAILED,
+    }
+
+    private static final class VoiceWaiter {
+        final PluginCall call;
+        final String lang;
+        final AtomicBoolean resolved = new AtomicBoolean(false);
+        Runnable timeoutTask;
+
+        VoiceWaiter(PluginCall call, String lang) {
+            this.call = call;
+            this.lang = lang;
+        }
+
+        void resolve(boolean available) {
+            if (resolved.compareAndSet(false, true)) {
+                resolveHasVoice(call, available);
+            }
+        }
+    }
+
+    private final Object fallbackTtsLock = new Object();
+    private final List<VoiceWaiter> pendingVoiceWaiters = new ArrayList<>();
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final AtomicBoolean notificationsPrompted = new AtomicBoolean(false);
     private final AtomicBoolean fallbackTtsReady = new AtomicBoolean(false);
     private final AtomicLong fallbackUtteranceSeq = new AtomicLong(0);
+    private final AtomicReference<String> activeFallbackUtteranceId = new AtomicReference<>();
+    private TtsState fallbackTtsState = TtsState.UNINITIALIZED;
+    private LandasGuidanceService.NavigationAudioFocus fallbackAudioFocus;
     private TextToSpeech fallbackTts;
     private Vibrator fallbackVibrator;
+    @Nullable
+    private Context testContext;
+    @Nullable
+    private volatile LandasGuidanceService.VoiceEngine voiceEngineOverride;
+
+    @Override
+    public void load() {
+        super.load();
+        Context context = resolveContext();
+        if (context != null) {
+            ensureFallbackTts(context);
+        }
+    }
+
+    void setTestContext(@Nullable Context context) {
+        this.testContext = context;
+    }
+
+    /** Test-only: replace the installed-voice lookup of the preview engine. Pass null to use the real engine. */
+    void setVoiceEngineForTest(@Nullable LandasGuidanceService.VoiceEngine engine) {
+        this.voiceEngineOverride = engine;
+    }
+
+    @Nullable
+    private LandasGuidanceService.VoiceEngine fallbackVoiceEngine(@Nullable TextToSpeech engine) {
+        LandasGuidanceService.VoiceEngine override = voiceEngineOverride;
+        return override != null ? override : LandasGuidanceService.voiceEngineOf(engine);
+    }
+
+    @Nullable
+    private Context resolveContext() {
+        return testContext != null ? testContext : getContext();
+    }
 
     @PluginMethod
     public void startGuidance(PluginCall call) {
@@ -93,6 +164,49 @@ public class LandasGuidancePlugin extends Plugin {
     }
 
     @PluginMethod
+    public void hasVoice(PluginCall call) {
+        String lang = call.getString("lang", "en-PH");
+        LandasGuidanceService service = LandasGuidanceService.getInstance();
+        if (service != null && LandasGuidanceService.isTtsReady()) {
+            resolveHasVoice(call, service.isLanguageSupported(lang));
+            return;
+        }
+        Context context = resolveContext();
+        if (context == null) {
+            resolveHasVoice(call, false);
+            return;
+        }
+        ensureFallbackTts(context);
+        boolean resolvedImmediately = false;
+        boolean immediateAvailable = false;
+        VoiceWaiter waiter = null;
+        synchronized (fallbackTtsLock) {
+            if (fallbackTtsState == TtsState.READY && fallbackTtsReady.get() && fallbackTts != null) {
+                resolvedImmediately = true;
+                immediateAvailable = LandasGuidanceService.isLanguageSupportedOn(fallbackVoiceEngine(fallbackTts), lang);
+            } else if (fallbackTtsState == TtsState.FAILED) {
+                resolvedImmediately = true;
+                immediateAvailable = false;
+            } else {
+                waiter = new VoiceWaiter(call, lang);
+                final VoiceWaiter scheduled = waiter;
+                scheduled.timeoutTask = () -> {
+                    synchronized (fallbackTtsLock) {
+                        pendingVoiceWaiters.remove(scheduled);
+                    }
+                    scheduled.resolve(false);
+                };
+                pendingVoiceWaiters.add(scheduled);
+            }
+        }
+        if (resolvedImmediately) {
+            resolveHasVoice(call, immediateAvailable);
+            return;
+        }
+        mainHandler.postDelayed(waiter.timeoutTask, VOICE_PROBE_TIMEOUT_MS);
+    }
+
+    @PluginMethod
     public void speak(PluginCall call) {
         String text = call.getString("text");
         if (text == null || text.trim().isEmpty()) {
@@ -125,9 +239,7 @@ public class LandasGuidancePlugin extends Plugin {
         if (service != null) {
             service.stopSpeech();
         }
-        if (fallbackTts != null) {
-            fallbackTts.stop();
-        }
+        stopFallbackSpeech();
         call.resolve();
     }
 
@@ -165,11 +277,28 @@ public class LandasGuidancePlugin extends Plugin {
     @Override
     protected void handleOnDestroy() {
         LandasGuidanceService.setListener(null);
-        if (fallbackTts != null) {
-            fallbackTts.shutdown();
-            fallbackTts = null;
+        List<VoiceWaiter> waiters;
+        synchronized (fallbackTtsLock) {
+            waiters = new ArrayList<>(pendingVoiceWaiters);
+            pendingVoiceWaiters.clear();
+            activeFallbackUtteranceId.set(null);
+            if (fallbackTts != null) {
+                fallbackTts.stop();
+                fallbackTts.shutdown();
+                fallbackTts = null;
+            }
+            fallbackTtsReady.set(false);
+            fallbackTtsState = TtsState.UNINITIALIZED;
         }
-        fallbackTtsReady.set(false);
+        for (VoiceWaiter waiter : waiters) {
+            if (waiter.timeoutTask != null) {
+                mainHandler.removeCallbacks(waiter.timeoutTask);
+            }
+            waiter.resolve(false);
+        }
+        if (fallbackAudioFocus != null) {
+            fallbackAudioFocus.abandon();
+        }
         super.handleOnDestroy();
     }
 
@@ -191,8 +320,9 @@ public class LandasGuidancePlugin extends Plugin {
 
     private void launchForegroundService(PluginCall call) {
         Context context = getContext();
-        String title = call.getString("title", "Walking guidance active");
-        String body = call.getString("body", "Guiding your walk while the screen is off.");
+        String title = call.getString("title", LandasGuidanceService.DEFAULT_TITLE);
+        String body = call.getString("body", LandasGuidanceService.DEFAULT_BODY);
+        String stopLabel = call.getString("stopLabel", LandasGuidanceService.DEFAULT_STOP_LABEL);
 
         LandasGuidanceService.setListener(
             new LandasGuidanceService.Listener() {
@@ -228,6 +358,7 @@ public class LandasGuidancePlugin extends Plugin {
         Intent serviceIntent = new Intent(context, LandasGuidanceService.class);
         serviceIntent.putExtra(LandasGuidanceService.EXTRA_TITLE, title);
         serviceIntent.putExtra(LandasGuidanceService.EXTRA_BODY, body);
+        serviceIntent.putExtra(LandasGuidanceService.EXTRA_STOP_LABEL, stopLabel);
         try {
             ContextCompat.startForegroundService(context, serviceIntent);
             JSObject result = new JSObject();
@@ -242,29 +373,141 @@ public class LandasGuidancePlugin extends Plugin {
         }
     }
 
-    private boolean speakWithFallbackTts(String text, @Nullable String lang, float rate, float volume) {
-        if (fallbackTts == null) {
+    private static void resolveHasVoice(PluginCall call, boolean available) {
+        JSObject result = new JSObject();
+        result.put("available", available);
+        call.resolve(result);
+    }
+
+    private void ensureFallbackTts(@Nullable Context context) {
+        if (context == null) {
+            return;
+        }
+        Context appContext = context.getApplicationContext();
+        synchronized (fallbackTtsLock) {
+            if (fallbackAudioFocus == null) {
+                fallbackAudioFocus = new LandasGuidanceService.NavigationAudioFocus(
+                    appContext,
+                    this::stopFallbackSpeech
+                );
+            }
+            if (fallbackTts != null && fallbackTtsState != TtsState.UNINITIALIZED) {
+                return;
+            }
             fallbackTtsReady.set(false);
-            fallbackTts = new TextToSpeech(
-                getContext().getApplicationContext(),
-                status -> fallbackTtsReady.set(status == TextToSpeech.SUCCESS)
-            );
+            fallbackTtsState = TtsState.INITIALIZING;
+            fallbackTts = new TextToSpeech(appContext, this::onFallbackTtsInit);
+        }
+    }
+
+    private void onFallbackTtsInit(int status) {
+        List<VoiceWaiter> waiters;
+        TextToSpeech engine;
+        boolean ready;
+        synchronized (fallbackTtsLock) {
+            engine = fallbackTts;
+            ready = (status == TextToSpeech.SUCCESS && engine != null);
+            if (ready) {
+                engine.setAudioAttributes(LandasGuidanceService.navigationAudioAttributes());
+                engine.setOnUtteranceProgressListener(
+                    new UtteranceProgressListener() {
+                        @Override
+                        public void onStart(String utteranceId) {
+                            // Utterance started.
+                        }
+
+                        @Override
+                        public void onDone(String utteranceId) {
+                            releaseFallbackFocusForUtterance(utteranceId);
+                        }
+
+                        @Override
+                        @SuppressWarnings("deprecation")
+                        public void onError(String utteranceId) {
+                            releaseFallbackFocusForUtterance(utteranceId);
+                        }
+
+                        @Override
+                        public void onError(String utteranceId, int errorCode) {
+                            releaseFallbackFocusForUtterance(utteranceId);
+                        }
+
+                        @Override
+                        public void onStop(String utteranceId, boolean interrupted) {
+                            releaseFallbackFocusForUtterance(utteranceId);
+                        }
+                    }
+                );
+                fallbackTtsState = TtsState.READY;
+                fallbackTtsReady.set(true);
+            } else {
+                fallbackTtsState = TtsState.FAILED;
+                fallbackTtsReady.set(false);
+            }
+            waiters = new ArrayList<>(pendingVoiceWaiters);
+            pendingVoiceWaiters.clear();
+        }
+        for (VoiceWaiter waiter : waiters) {
+            if (waiter.timeoutTask != null) {
+                mainHandler.removeCallbacks(waiter.timeoutTask);
+            }
+            boolean available = ready && LandasGuidanceService.isLanguageSupportedOn(fallbackVoiceEngine(engine), waiter.lang);
+            waiter.resolve(available);
+        }
+    }
+
+    private void releaseFallbackFocusForUtterance(@Nullable String utteranceId) {
+        if (utteranceId != null && activeFallbackUtteranceId.compareAndSet(utteranceId, null)) {
+            if (fallbackAudioFocus != null) {
+                fallbackAudioFocus.abandon();
+            }
+        }
+    }
+
+    private void stopFallbackSpeech() {
+        activeFallbackUtteranceId.set(null);
+        synchronized (fallbackTtsLock) {
+            if (fallbackTts != null && fallbackTtsReady.get()) {
+                fallbackTts.stop();
+            }
+        }
+        if (fallbackAudioFocus != null) {
+            fallbackAudioFocus.abandon();
+        }
+    }
+
+    private boolean speakWithFallbackTts(String text, @Nullable String lang, float rate, float volume) {
+        Context context = resolveContext();
+        if (fallbackTts == null && context != null) {
+            ensureFallbackTts(context);
             return false;
         }
-        if (!fallbackTtsReady.get()) {
+        float clampedRate = Float.isFinite(rate) ? Math.max(0.1f, Math.min(2.0f, rate)) : 1.0f;
+        float clampedVolume = Float.isFinite(volume) ? Math.max(0.0f, Math.min(1.0f, volume)) : 1.0f;
+        synchronized (fallbackTtsLock) {
+            if (fallbackTtsState != TtsState.READY || !fallbackTtsReady.get() || fallbackTts == null) {
+                return false;
+            }
+            if (!LandasGuidanceService.configureLocaleOn(fallbackVoiceEngine(fallbackTts), lang)) {
+                return false;
+            }
+            fallbackTts.setSpeechRate(clampedRate);
+            Bundle params = new Bundle();
+            params.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, clampedVolume);
+            String id = "landas-preview-" + fallbackUtteranceSeq.incrementAndGet();
+            activeFallbackUtteranceId.set(id);
+            if (fallbackAudioFocus != null) {
+                fallbackAudioFocus.request();
+            }
+            int result = fallbackTts.speak(text, TextToSpeech.QUEUE_FLUSH, params, id);
+            if (result == TextToSpeech.SUCCESS) {
+                return true;
+            }
+            if (activeFallbackUtteranceId.compareAndSet(id, null) && fallbackAudioFocus != null) {
+                fallbackAudioFocus.abandon();
+            }
             return false;
         }
-        Locale locale = lang != null && !lang.trim().isEmpty() ? Locale.forLanguageTag(lang.trim()) : Locale.US;
-        if (fallbackTts.isLanguageAvailable(locale) >= TextToSpeech.LANG_AVAILABLE) {
-            fallbackTts.setLanguage(locale);
-        } else if (fallbackTts.isLanguageAvailable(Locale.US) >= TextToSpeech.LANG_AVAILABLE) {
-            fallbackTts.setLanguage(Locale.US);
-        }
-        fallbackTts.setSpeechRate(Math.max(0.1f, Math.min(2.0f, rate)));
-        Bundle params = new Bundle();
-        params.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, Math.max(0.0f, Math.min(1.0f, volume)));
-        String id = "landas-preview-" + fallbackUtteranceSeq.incrementAndGet();
-        return fallbackTts.speak(text, TextToSpeech.QUEUE_FLUSH, params, id) == TextToSpeech.SUCCESS;
     }
 
     private static long[] parseTimings(@Nullable JSArray array) {

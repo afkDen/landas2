@@ -1,5 +1,6 @@
 import { getAppLocale, m } from '../i18n';
 import {
+  hasNativeVoice,
   isNativeAndroid,
   speakNative,
   stopNativeSpeech,
@@ -43,6 +44,10 @@ export class Alerts {
   private confirmed?: SpeechSynthesisVoice;
   private nodes: OscillatorNode[] = [];
   private playSeq = 0;
+  private probeSeq = 0;
+  private closed = false;
+  private nativeVoiceAvailable: boolean | null = null;
+  private inFlightProbe?: Promise<boolean | null>;
   volume = 1;
   rate = 1;
   constructor(
@@ -78,9 +83,46 @@ export class Alerts {
       this.feedback(missingVoiceMessage());
     }
   };
+  /**
+   * Whether the Android phone has a Filipino voice: true or false once known, null on the web,
+   * in English, or before the check answers. Never filled in from an English voice.
+   */
+  get filipinoVoice(): boolean | null {
+    return this.nativeVoiceAvailable;
+  }
+
   listen() {
+    this.closed = false;
     window.speechSynthesis?.addEventListener?.('voiceschanged', this.changed);
     voices();
+    void this.probeVoice();
+  }
+
+  async probeVoice(): Promise<boolean | null> {
+    if (!isNativeAndroid() || getAppLocale() !== 'fil') {
+      this.nativeVoiceAvailable = null;
+      return null;
+    }
+    if (this.inFlightProbe) return this.inFlightProbe;
+    const seq = ++this.probeSeq;
+    const probe = hasNativeVoice('fil-PH')
+      .then((available) => {
+        if (this.closed || seq !== this.probeSeq || getAppLocale() !== 'fil') {
+          return available;
+        }
+        this.nativeVoiceAvailable = available;
+        if (available === false && this.enabled) {
+          this.feedback(m.guide_fil_no_voice());
+        }
+        return available;
+      })
+      .finally(() => {
+        if (this.inFlightProbe === probe) {
+          this.inFlightProbe = undefined;
+        }
+      });
+    this.inFlightProbe = probe;
+    return probe;
   }
   cancel(stopBuzz = true) {
     this.playSeq++;
@@ -106,6 +148,9 @@ export class Alerts {
   }
 
   close() {
+    this.closed = true;
+    this.probeSeq++;
+    this.inFlightProbe = undefined;
     window.speechSynthesis?.removeEventListener?.('voiceschanged', this.changed);
     this.cancel();
     void this.audio?.close().catch(() => {});
@@ -116,6 +161,7 @@ export class Alerts {
     this.enabled = true;
     this.unlock();
     if (isNativeAndroid() && !recorded) {
+      this.probeSeq++;
       this.confirmed = this.candidate = undefined;
       this.feedback('');
       this.play({ id: 'test', text: m.settings_sample() });
@@ -192,12 +238,20 @@ export class Alerts {
     };
     if (isNativeAndroid()) {
       const lang = getAppLocale() === 'fil' ? 'fil-PH' : 'en-PH';
+      // Known missing Filipino voice: go straight to tones and text instead of a round trip per prompt.
+      // The sample ('test') always asks again, so a voice installed mid-walk is picked up.
+      if (lang === 'fil-PH' && id !== 'test' && this.nativeVoiceAvailable === false) {
+        recording();
+        return;
+      }
       void speakNative({ text, lang, rate: this.rate, volume: this.volume }).then((spoken) => {
         if (this.playSeq !== seq) return;
         if (spoken) {
+          if (lang === 'fil-PH') this.nativeVoiceAvailable = true;
           if (id === 'test') this.feedback(m.guide_confirmed());
           return;
         }
+        if (lang === 'fil-PH') this.nativeVoiceAvailable = false;
         recording();
       });
       return;
