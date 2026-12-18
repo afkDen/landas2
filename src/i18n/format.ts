@@ -70,6 +70,31 @@ export function formatLongDate(date: Date, timeZone = 'Asia/Manila'): string {
   return new Intl.DateTimeFormat(tag, { day: 'numeric', month: 'long', year: 'numeric', timeZone }).format(date);
 }
 
+/** The BCP 47 tag dates and numbers are formatted in for the active app language. */
+export function formatTag(): 'fil-PH' | 'en-PH' {
+  return getAppLocale() === 'fil' ? 'fil-PH' : 'en-PH';
+}
+
+/** "20 December" / "20 Disyembre" in Manila time (walker screens carry no year or clock). */
+export function formatDayMonth(date: Date, timeZone = 'Asia/Manila'): string {
+  return new Intl.DateTimeFormat(formatTag(), { day: 'numeric', month: 'long', timeZone }).format(date);
+}
+
+/** "December 2026" / "Disyembre 2026". */
+export function formatMonthYear(date: Date, timeZone = 'Asia/Manila'): string {
+  return new Intl.DateTimeFormat(formatTag(), { month: 'long', year: 'numeric', timeZone }).format(date);
+}
+
+/** A short date and time for the reports queue. */
+export function formatDateTime(date: Date | number): string {
+  return new Intl.DateTimeFormat(formatTag(), { dateStyle: 'medium', timeStyle: 'short' }).format(date);
+}
+
+/** A share from 0 to 1 as a whole percent: "42%". */
+export function formatPercent(share: number): string {
+  return new Intl.NumberFormat(formatTag(), { style: 'percent' }).format(share);
+}
+
 export type FreshnessStep = 'today' | 'yesterday' | 'this_week' | 'last_week' | 'few_weeks' | 'few_months' | 'over_year' | 'unknown';
 
 /** The step of the freshness ladder (VOICE §6.3) for something checked at `then`, seen at `now`. */

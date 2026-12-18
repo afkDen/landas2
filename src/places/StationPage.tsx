@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router';
 import { ApiError, api } from '../account/api';
 import { Disclosure } from '../account/Disclosure';
 import { m } from '../i18n';
-import { formatClock, formatLongDate } from '../i18n/format';
+import { formatClock, formatDayMonth, formatLongDate, formatMonthYear } from '../i18n/format';
 import { Icon } from '../ui/Icon';
 import { loadStations } from './data';
 import { StaffPanel, facilityLabel } from './StaffPanel';
@@ -20,18 +20,13 @@ export interface StatusResponse {
 }
 
 /** "20 December" in Manila time (dates on walker screens carry no year or clock). */
-export const dayMonth = (d: Date) =>
-  new Intl.DateTimeFormat('en-PH', { day: 'numeric', month: 'long', timeZone: 'Asia/Manila' }).format(d);
+export const dayMonth = (d: Date) => formatDayMonth(d);
 const when = (iso: string) => {
   const d = new Date(iso);
   return `${formatLongDate(d)}, ${formatClock(d)}`;
 };
 const sourceDate = (iso: string | null) =>
-  iso
-    ? new Intl.DateTimeFormat('en-PH', { month: 'long', year: 'numeric', timeZone: 'Asia/Manila' }).format(
-        new Date(`${iso}T00:00:00+08:00`),
-      )
-    : null;
+  iso ? formatMonthYear(new Date(`${iso}T00:00:00+08:00`)) : null;
 
 export const facilityName = (f: StationFacility) => facilityLabel(f.kind);
 

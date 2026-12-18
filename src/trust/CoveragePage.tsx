@@ -1,5 +1,6 @@
 ﻿import { useEffect, useState } from 'react';
 import { m } from '../i18n';
+import { formatPercent } from '../i18n/format';
 import { flatArchives, resolveArchives } from '../map/archives';
 import { parseCoverage } from '../map/coverage';
 import { dataBaseUrl } from '../map/data-url';
@@ -19,7 +20,6 @@ async function readAreas(signal: AbortSignal) {
   const { columns, rows } = raw.cities;
   const index = (name: string) => columns.indexOf(name);
   const byId = new Map(rows.map((row) => [String(row[index('id')]), row]));
-  const percent = new Intl.NumberFormat('en-PH', { style: 'percent' });
   return {
     extractDate,
     areas: areas
@@ -29,7 +29,7 @@ async function readAreas(signal: AbortSignal) {
         const value = (name: string) => row?.[index(name)];
         const share = (name: string) => {
           const n = value(name);
-          return typeof n === 'number' && n >= 0 && n <= 1 ? percent.format(n) : m.trust_coverage_more_unknown();
+          return typeof n === 'number' && n >= 0 && n <= 1 ? formatPercent(n) : m.trust_coverage_more_unknown();
         };
         return {
           ...a,

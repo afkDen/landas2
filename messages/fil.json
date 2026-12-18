@@ -1309,14 +1309,14 @@
     {
       "declarations": [
         "input count",
-        "local countPlural = count: plural"
+        "local countExact = count"
       ],
       "selectors": [
-        "countPlural"
+        "countExact"
       ],
       "match": {
-        "countPlural=one": "May {count} hindi pa naipapadalang ulat sa device na ito. Ipadala muna ito o mawawala ito.",
-        "countPlural=other": "May {count} hindi pa naipapadalang ulat sa device na ito. Ipadala muna ito o mawawala ang mga ito."
+        "countExact=1": "May {count} hindi pa naipapadalang ulat sa device na ito. Ipadala muna ito o mawawala ito.",
+        "countExact=*": "May {count} hindi pa naipapadalang ulat sa device na ito. Ipadala muna ito o mawawala ang mga ito."
       }
     }
   ],

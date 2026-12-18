@@ -4,6 +4,7 @@ import { m } from '../i18n';
 import { formatDistance, formatWalkTime } from '../i18n/format';
 import { resolveArchives } from '../map/archives';
 import { dataBaseUrl } from '../map/data-url';
+import { useLowData } from '../offline/low-data';
 import { RouteSketch } from '../places/WalkHere';
 import '../places/places.css';
 import { Icon } from '../ui/Icon';
@@ -272,7 +273,11 @@ function RouteInset({
 }) {
   const host = useRef<HTMLDivElement>(null);
   const { resolved, highContrast } = useDisplay();
+  // Low-data mode keeps the drawn sketch and never fetches map tiles on its own.
+  const lowData = useLowData();
+  const live = !lowData;
   useEffect(() => {
+    if (!live) return;
     const ctrl = new AbortController();
     let dispose: (() => void) | undefined;
     async function load() {
@@ -288,10 +293,10 @@ function RouteInset({
       ctrl.abort();
       dispose?.();
     };
-  }, [geometry, resolved, highContrast, inspect]);
+  }, [geometry, resolved, highContrast, inspect, live]);
   return (
     <div>
-      {inspect && <p className="trip-map-help">{m.planner_inspect()}</p>}
+      {inspect && live && <p className="trip-map-help">{m.planner_inspect()}</p>}
       <div className="trip-inset" role="img" aria-label={label}>
         <RouteSketch geometry={geometry} label={label} />
         <div ref={host} aria-hidden="true" className="trip-map" data-interactive={!!inspect} />

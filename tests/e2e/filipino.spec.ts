@@ -320,4 +320,27 @@ test.describe('@filipino Filipino voice guidance and honest fallback', () => {
     expect(mp3Requests).toEqual([]);
     await page.getByRole('button', { name: 'Ihinto ang gabay' }).click();
   });
+
+  test('@filipino a language change in another tab updates the open page body, not only the header', async ({
+    page,
+    context,
+  }) => {
+    await page.goto('/plan');
+    await expect(page.getByRole('heading', { level: 1, name: 'Plan a walk' })).toBeVisible();
+    await page.getByRole('group', { name: 'To', exact: true }).getByRole('combobox').fill('Quiapo');
+
+    const other = await context.newPage();
+    await other.goto('/settings');
+    await other.getByRole('radio', { name: 'Filipino' }).check();
+    await expect(other.locator('html')).toHaveAttribute('lang', 'fil');
+
+    await expect(page.locator('html')).toHaveAttribute('lang', 'fil');
+    await expect(page.getByRole('heading', { level: 1, name: 'Magplano ng lakad' })).toBeVisible();
+    // The page renders again in place: what the walker typed stays.
+    await expect(page.getByRole('combobox').nth(1)).toHaveValue('Quiapo');
+
+    await other.getByRole('radio', { name: 'English' }).check();
+    await expect(page.getByRole('heading', { level: 1, name: 'Plan a walk' })).toBeVisible();
+    await other.close();
+  });
 });

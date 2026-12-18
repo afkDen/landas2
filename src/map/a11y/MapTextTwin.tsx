@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
-import { m } from '../../i18n';
+import { getAppLocale, m } from '../../i18n';
 import { formatDistance, speakDistance } from '../../i18n/format';
+import { findLocalVoice } from '../../i18n/voice';
 import { loadStations, loadStops, type StopKind, type StopsIndex } from '../../places/data';
 import type { Known, StationsData } from '../../places/stations-types';
 import { kindIcon, kindLabel } from '../../search/kinds';
@@ -90,9 +91,14 @@ function speakCallout(text: string) {
   try {
     if (typeof window === 'undefined' || !('speechSynthesis' in window) || !window.speechSynthesis) return;
     if (typeof SpeechSynthesisUtterance === 'undefined') return;
+    const locale = getAppLocale();
+    const voices = window.speechSynthesis.getVoices?.() ?? [];
+    const matched = findLocalVoice(locale, voices);
+    if (locale === 'fil' && !matched) return;
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = 'en-PH';
+    if (matched) utterance.voice = matched;
+    utterance.lang = matched?.lang ?? (locale === 'fil' ? 'fil-PH' : 'en-PH');
     window.speechSynthesis.speak(utterance);
   } catch {
     /* speech synthesis unavailable */

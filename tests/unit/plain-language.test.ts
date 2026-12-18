@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
-import { describe, expect, test } from 'vitest';
+import { afterEach, describe, expect, test } from 'vitest';
+import { m, resetAppLocale, setAppLocale } from '../../src/i18n';
 import {
   bannedHits, bannedRules, countWords, fleschKincaid, patternsOf, placeholdersOf, render, scopesOf, sentenceCount,
   syllables, words,
@@ -209,5 +210,23 @@ describe('messages/fil.json parity and voice rules', () => {
       }
     }
     expect(tooLong).toEqual([]);
+  });
+
+  describe('Filipino exact count selection', () => {
+    afterEach(() => {
+      resetAppLocale();
+    });
+
+    test('settings_clear_unsent uses singular for 1 and plural for 2, 3, 4, 5, 7, 8, 10', () => {
+      setAppLocale('fil');
+      const one = m.settings_clear_unsent({ count: 1 });
+      expect(one).toContain('mawawala ito.');
+      expect(one).not.toContain('mawawala ang mga ito');
+      for (const count of [2, 3, 4, 5, 7, 8, 10]) {
+        const msg = m.settings_clear_unsent({ count });
+        expect(msg, `count=${count}`).toContain('mawawala ang mga ito.');
+        expect(msg, `count=${count}`).toContain(`May ${count} `);
+      }
+    });
   });
 });

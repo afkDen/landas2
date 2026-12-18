@@ -65,6 +65,26 @@
   font-size: var(--fs-label);
   font-weight: 600;
 }
+.plan-map-rest {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--s3);
+  padding: var(--s6);
+  text-align: center;
+}
+.plan-map-rest .plan-map-hint {
+  position: static;
+  max-width: 24rem;
+}
+.plan-map-hint-sub {
+  display: block;
+  margin-top: var(--s1);
+  font-weight: 400;
+  color: var(--ink-2);
+}
 .plan-map-pane .trip-credit,
 .plan-map-pane .plan-idle-credit {
   position: absolute;
@@ -121,7 +141,8 @@
   background: var(--surface);
 }
 .plan-grip {
-  flex: 1 1 3rem;
+  flex: 1 1 var(--s10);
+  min-width: var(--s4);
   min-height: var(--tap);
   display: grid;
   place-items: center;
@@ -130,13 +151,15 @@
 }
 .plan-grip::before {
   content: '';
-  inline-size: var(--s10);
+  inline-size: min(var(--s10), 100%);
   block-size: var(--s1);
   border-radius: var(--r-pill);
   background: var(--line-strong);
 }
+/* The labels shrink and wrap before they clip, so "Show more" stays whole at 200% text and in Filipino. */
 .plan-resize {
-  flex: none;
+  flex: 0 1 auto;
+  text-align: start;
   min-height: var(--tap);
   min-width: var(--tap);
   padding: 0 var(--s2);
@@ -144,6 +167,9 @@
   text-decoration: none;
   color: var(--tayum);
   gap: var(--s1);
+}
+.plan-resize .icon {
+  flex: none;
 }
 .plan-resize[aria-disabled='true'] {
   opacity: 0.38;
@@ -400,8 +426,10 @@
   box-shadow: inset var(--s1) 0 var(--tayum);
   background: var(--tayum-soft);
 }
-.trip-option:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .trip-option:hover strong {
+    text-decoration: underline;
+  }
 }
 .trip-measures {
   display: flex;

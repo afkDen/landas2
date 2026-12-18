@@ -2,12 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { useOnline } from '../app/offline/online';
 import { m } from '../i18n';
+import { formatDateTime } from '../i18n/format';
 import { announce, db, OUTBOX_CHANNEL, type QueuedReport } from '../offline/db';
 import { listOutbox, publishOutbox } from '../offline/outbox';
 import { Icon } from '../ui/Icon';
 import './queue.css';
 
-const pinTime = new Intl.DateTimeFormat('en-PH', { dateStyle: 'medium', timeStyle: 'short' });
 const labels = new Map([
   ['blocked_sidewalk', m.app_icon_hazard_blocked_sidewalk_aria],
   ['broken_surface', m.app_icon_hazard_broken_surface_aria],
@@ -165,7 +165,7 @@ function SavedPins({ id }: Props) {
                 <p>{expired ? m.queue_expired() : pin.publisher ? m.queue_approved() : m.queue_draft()}</p>
                 <details data-disclosure="">
                   <summary>{m.queue_more()}</summary>
-                  <p>{pinTime.format(pin.createdAt)}</p>
+                  <p>{formatDateTime(pin.createdAt)}</p>
                   <p>{m.queue_time()}</p>
                 </details>
                 {issue === 'remove' && <p role="alert">{m.queue_error()}</p>}

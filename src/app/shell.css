@@ -26,6 +26,9 @@ html[data-motion='off'] .btn:active { transform: none; }
 @media (max-width: 30em) {
   .app-header a[href='/settings'] { justify-content: center; min-width: var(--tap); }
   .app-header a[href='/settings'] span { position: absolute; clip-path: inset(50%); width: 1px; overflow: hidden; }
+  /* 200% text: keep the brand, Map and Settings on one row. */
+  html[data-text='double'] .app-header nav { column-gap: var(--s2); padding-inline: var(--s3); }
+  html[data-text='double'] .app-header .app-brand { font-size: var(--fs-body); }
 }
 .app-main { padding: var(--s4); max-width: 64ch; margin-inline: auto; }
 .app-main:focus { outline: none; }
@@ -34,7 +37,7 @@ html[data-motion='off'] .btn:active { transform: none; }
 .route-state { display: grid; justify-items: center; gap: var(--s4); text-align: center; padding: var(--s16) var(--s4); }
 
 .folio { display: grid; gap: var(--s6); grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; }
-.folio-heading h1 { font-size: var(--fs-page); }
+.folio-heading h1 { font-size: var(--fs-page); overflow-wrap: break-word; hyphens: auto; }
 .folio-heading p { margin-top: var(--s3); color: var(--ink-2); }
 .folio-body { min-width: 0; }
 .folio-note { display: flex; gap: var(--s4); align-items: center; color: var(--ink-2); font-size: var(--fs-label); }
@@ -53,7 +56,8 @@ html[data-motion='off'] .btn:active { transform: none; }
     grid-template-columns: minmax(0, 300px) minmax(0, 680px); grid-template-rows: auto 1fr;
     justify-content: center; column-gap: calc(var(--s16) + var(--s2)); align-items: start;
   }
-  .folio-heading h1 { font-size: var(--fs-page-lg); letter-spacing: var(--tr-title-lg); }
+  /* 3rem keeps a ten-letter word such as "Downloaded" whole in the 300 px column; it still doubles with 200% text. */
+  .folio-heading h1 { font-size: min(var(--fs-page-lg), 3rem); letter-spacing: var(--tr-title-lg); }
   .folio-heading p { font-size: var(--fs-lead); margin-top: var(--s5); }
   .folio-body { grid-column: 2; grid-row: 1 / 3; }
   .folio-note { grid-column: 1; flex-direction: column; align-items: start; position: sticky; top: var(--s6); }
@@ -61,7 +65,8 @@ html[data-motion='off'] .btn:active { transform: none; }
 @media (prefers-reduced-motion: no-preference) {
   html:not([data-motion='off']) .folio-heading { animation: folio-open var(--t-panel) var(--ease-out); }
 }
-@keyframes folio-open { from { opacity: 0; transform: translateY(var(--s2)); } }
+/* Movement only: the heading keeps full contrast from the first frame. */
+@keyframes folio-open { from { transform: translateY(var(--s2)); } }
 
 .display-settings h2 { font-size: var(--fs-head); padding-bottom: var(--s4); border-bottom: 2px solid var(--ink); }
 .display-settings fieldset { border: 0; padding: 0 0 var(--s5); min-width: 0; margin: var(--s5) 0 0; }

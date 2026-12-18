@@ -2,12 +2,14 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { Link } from 'react-router';
 import { savedName, useActiveProfile } from '../app/active-profile';
 import { useDisplay } from '../app/display';
+import { useOnline } from '../app/offline/online';
 import { m } from '../i18n';
 import { formatDistance } from '../i18n/format';
 import { resolveArchives, type MapArchives } from '../map/archives';
 import { dataBaseUrl } from '../map/data-url';
 import { routeConditions } from '../modes/modes';
 import { getModes, useModes } from '../modes/store';
+import { useLowData } from '../offline/low-data';
 import { dataFolder, loadStations, matchStation } from '../places/data';
 import { getRecentTrips, recordRecentTrip, subscribeSavedPlaces } from '../places/saved-places';
 import { RouteSketch } from '../places/WalkHere';
@@ -144,6 +146,11 @@ function PlanMap({
   const { resolved, highContrast } = useDisplay();
   const [archives, setArchives] = useState<MapArchives | null | undefined>(undefined);
   const selectedRoute = routes[selectedIndex];
+  const lowData = useLowData();
+  const online = useOnline();
+  // Low-data mode never loads map tiles here: the route sketch stands in. With no signal and nothing to draw yet, the
+  // idle map would read streets outside the saved area, so it waits until there is a route.
+  const liveMap = !lowData && (online || routes.length > 0);
 
   const latest = useRef({
     routes,
@@ -169,6 +176,7 @@ function PlanMap({
   });
 
   useEffect(() => {
+    if (!liveMap) return;
     const ctrl = new AbortController();
     resolveArchives(dataBaseUrl(), undefined, ctrl.signal)
       .then((found) => {
@@ -178,10 +186,10 @@ function PlanMap({
         if (!ctrl.signal.aborted) setArchives(null);
       });
     return () => ctrl.abort();
-  }, []);
+  }, [liveMap]);
 
   useEffect(() => {
-    if (!archives || !host.current) return;
+    if (!liveMap || !archives || !host.current) return;
     const ctrl = new AbortController();
     let mountedHandle: RouteMapHandle | null = null;
     async function mount() {
@@ -209,7 +217,7 @@ function PlanMap({
       handleRef.current = null;
       mountedHandle?.dispose();
     };
-  }, [archives]);
+  }, [archives, liveMap]);
 
   useEffect(() => {
     handleRef.current?.update({ routes, selectedIndex, idlePoint });
@@ -236,13 +244,23 @@ function PlanMap({
         aria-label={label}
       >
         {selectedRoute && <RouteSketch geometry={selectedRoute.geometry} label={label} />}
-        <div ref={host} aria-hidden="true" className="trip-map" data-interactive="true" />
-        {routes.length === 0 && (
+        {liveMap && <div ref={host} aria-hidden="true" className="trip-map" data-interactive="true" />}
+      </div>
+      {routes.length === 0 &&
+        (liveMap ? (
           <p className="plan-map-hint" role="note">
             {m.planner_map_idle_hint()}
           </p>
-        )}
-      </div>
+        ) : (
+          // No live map to sit on: the turtle and the hint fill the pane instead of a blank field.
+          <div className="plan-map-rest">
+            <Turtle state="explaining" moving={false} />
+            <p className="plan-map-hint" role="note">
+              {m.planner_map_idle_hint()}
+              {lowData && <span className="plan-map-hint-sub">{m.offline_lowdata_on_note()}</span>}
+            </p>
+          </div>
+        ))}
       {routes.length > 0 ? (
         <a
           className="trip-credit"
@@ -253,11 +271,13 @@ function PlanMap({
           {m.app_credit_osm()}
         </a>
       ) : (
-        <div className="maplibregl-ctrl-attrib plan-idle-credit">
-          <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">
-            {m.app_credit_osm()}
-          </a>
-        </div>
+        liveMap && (
+          <div className="maplibregl-ctrl-attrib plan-idle-credit">
+            <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">
+              {m.app_credit_osm()}
+            </a>
+          </div>
+        )
       )}
     </div>
   );

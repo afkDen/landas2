@@ -340,4 +340,70 @@ test.describe('@a11y gate and non-visual map twin', () => {
       'Location is off. Showing stops near the map center.',
     );
   });
+  test('@a11y headings keep full contrast on the first frame and 200% text keeps the sheet handle whole', async ({
+    page,
+  }, info: TestInfo) => {
+    test.setTimeout(90_000);
+    await page.addInitScript(() => {
+      if (!sessionStorage.getItem('display-set')) {
+        localStorage.setItem('landas.display.v1', JSON.stringify({ theme: 'light' }));
+        sessionStorage.setItem('display-set', '1');
+      }
+    });
+
+    // Axe runs the moment the title shows, inside the heading's arrival motion: secondary text must already pass.
+    for (const [path, name] of [
+      ['/offline', 'Downloaded areas'],
+      ['/station/lrt1-fernando-poe-jr', /Fernando Poe/],
+      ['/place/n7841782562', 'Mabini & Padre Faura'],
+    ] as const) {
+      await page.goto(path);
+      await page.reload();
+      await expect(page.getByRole('heading', { level: 1, name })).toBeVisible({ timeout: 20_000 });
+      const axe = await new AxeBuilder({ page }).withRules(['color-contrast']).analyze();
+      expect(axe.violations.map((v) => `${path} ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
+    }
+
+    // No word in the /offline title breaks across lines.
+    await page.goto('/offline');
+    const brokenWords = await page.getByRole('heading', { level: 1 }).evaluate((h1) => {
+      const text = h1.firstChild as Text;
+      const top = (i: number) => {
+        const r = document.createRange();
+        r.setStart(text, i);
+        r.setEnd(text, i + 1);
+        return Math.round(r.getBoundingClientRect().top);
+      };
+      const s = text.data;
+      const broken: string[] = [];
+      for (let i = 0; i < s.length - 1; i++)
+        if (/\p{L}/u.test(s[i]!) && /\p{L}/u.test(s[i + 1]!) && top(i) !== top(i + 1)) broken.push(s.slice(0, i + 1));
+      return broken;
+    });
+    expect(brokenWords).toEqual([]);
+
+    // 200% text: both sheet labels show whole, the header stays on one row, and axe passes.
+    await page.evaluate(() => localStorage.setItem('landas.display.v1', JSON.stringify({ theme: 'light', doubleText: true })));
+    await page.goto('/plan');
+    await expect(page.locator('html')).toHaveCSS('font-size', '32px');
+    await expect(page.getByRole('heading', { level: 1, name: 'Plan a walk' })).toBeVisible();
+    // The sheet handle exists on phone and tablet widths; desktop shows the two panes side by side.
+    for (const label of info.project.name === 'phone' ? ['Show map', 'Show more'] : []) {
+      const box = page.locator('.plan-resize', { hasText: label });
+      await expect(box).toBeVisible();
+      const clipped = await box.evaluate((el) => {
+        const outer = el.closest('.plan-sheet-tools')!.getBoundingClientRect();
+        const r = el.getBoundingClientRect();
+        return el.scrollWidth > el.clientWidth + 1 || r.right > outer.right + 1 || r.left < outer.left - 1;
+      });
+      expect(clipped, `${label} fits`).toBe(false);
+    }
+    if (info.project.name === 'phone') {
+      const rows = await page.locator('.app-header nav > a').evaluateAll(
+        (links) => new Set(links.map((a) => Math.round((a.getBoundingClientRect().top + a.getBoundingClientRect().bottom) / 32))).size,
+      );
+      expect(rows, 'header links share one row').toBe(1);
+    }
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  });
 });
