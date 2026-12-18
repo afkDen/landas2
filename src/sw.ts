@@ -5,6 +5,7 @@ import { cleanupOutdatedCaches, createHandlerBoundToURL, precacheAndRoute } from
 import { NavigationRoute, registerRoute } from 'workbox-routing';
 import { partOf } from './map/archives';
 import { AREAS_CHANNEL, CLEAR_DEVICE_CHANNEL, closeDb } from './offline/db';
+import { RANGE_CACHE, rangeRead } from './offline/range-cache';
 import { forgetIndex, savedLatest, serveFile, serveRange } from './offline/serve';
 
 declare const self: ServiceWorkerGlobalScope & {
@@ -16,6 +17,8 @@ declare const self: ServiceWorkerGlobalScope & {
  * 1. App shell: every built file is precached, so a repeat visit (and an installed app) opens without signal.
  * 2. Map glyphs and sprites: kept after first use (cache first), so labels still draw offline.
  * 3. Map data: downloaded areas are answered from the phone (src/offline/serve.ts), the rest from the network.
+ *    Archive Range reads made with signal are kept in a small bounded store (src/offline/range-cache.ts) and used
+ *    only when the network cannot answer, so the map already seen still draws without signal.
  *    `latest.json` is network first; without signal it is the copy saved with the newest downloaded area.
  * Nothing under /api is touched: reports made offline wait in the app's own outbox (src/offline/outbox.ts).
  */
@@ -79,11 +82,15 @@ async function servePart(part: { archive: string; offset: number }, range: strin
   return new Response(res.body, { status: res.status, headers });
 }
 
+/** No Cache API (some private windows): reads go to the network and nothing is kept. */
+const noStore = { match: async () => undefined, put: async () => {}, keys: async () => [], delete: async () => false };
+
 async function data(request: Request, path: string): Promise<Response> {
   const range = request.headers.get('Range');
   const part = range ? partOf(path) : null;
   const local = part ? await servePart(part, range!) : range ? await serveRange(path, range) : await serveFile(path, request.url);
   if (local) return local;
+  if (range) return rangeRead(request, await caches.open(RANGE_CACHE).catch(() => noStore));
   return fetch(request);
 }
 

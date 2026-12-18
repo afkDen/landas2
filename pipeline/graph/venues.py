@@ -306,23 +306,44 @@ def apply_venues(
                     if new_aid != old_aid:
                         ea[e] = new_aid
                         edges_hours += 1
-            # Share propagated venue hours across sibling segments of the same bridge way_id.
+            # Share venue hours along sibling segments of the same skywalk way, but only through junctions that
+            # stay off the street: a stair or footway down to street level ends the venue's reach, and a way that
+            # links venues with different schedules keeps its untagged spans unknown.
             eway = g.np("way")
-            way_hours: dict[int, str] = {}
+            b_arr = np.asarray(bridge_indices, dtype=np.int64)
+            b_nodes = np.unique(np.concatenate([fid[b_arr], tid[b_arr]]))
+            touching = np.flatnonzero(np.isin(fid, b_nodes) | np.isin(tid, b_nodes))
+            exits: set[int] = set()
+            for e in touching:
+                a = g.attrs.items[ea[int(e)]]
+                elevated = a.kind == A.K_CORRIDOR or a.structure in (A.STRUCTURE["bridge"], A.STRUCTURE["indoor"])
+                if not elevated:
+                    exits.add(int(fid[e]))
+                    exits.add(int(tid[e]))
+            by_way: dict[int, list[int]] = {}
             for e in bridge_indices:
-                oh = g.attrs.items[ea[e]].opening_hours
-                if oh is not None:
-                    way_hours.setdefault(int(eway[e]), oh)
-            if way_hours:
-                for e in bridge_indices:
+                by_way.setdefault(int(eway[e]), []).append(e)
+            for segs in by_way.values():
+                schedules = {g.attrs.items[ea[e]].opening_hours for e in segs} - {None}
+                if len(schedules) != 1:
+                    continue
+                v_oh = next(iter(schedules))
+                reached = {e for e in segs if g.attrs.items[ea[e]].opening_hours is not None}
+                frontier = list(reached)
+                while frontier:
+                    cur = frontier.pop()
+                    ends = {int(fid[cur]), int(tid[cur])} - exits
+                    for nxt in segs:
+                        if nxt not in reached and ends & {int(fid[nxt]), int(tid[nxt])}:
+                            reached.add(nxt)
+                            frontier.append(nxt)
+                for e in reached:
                     old_aid = ea[e]
                     if g.attrs.items[old_aid].opening_hours is None:
-                        v_oh = way_hours.get(int(eway[e]))
-                        if v_oh is not None:
-                            new_aid = update_attr(old_aid, v_oh, False)
-                            if new_aid != old_aid:
-                                ea[e] = new_aid
-                                edges_hours += 1
+                        new_aid = update_attr(old_aid, v_oh, False)
+                        if new_aid != old_aid:
+                            ea[e] = new_aid
+                            edges_hours += 1
 
     return {
         "venues": len(venues),

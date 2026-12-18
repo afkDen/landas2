@@ -9,7 +9,7 @@ import { dataFolder } from '../places/data';
 import { createRouter, type Router } from '../routing/client';
 import type { trip } from '../routing/trip';
 import type { Alerts } from './alerts';
-import { createGuidance, updateClosures, updateGuidance, type Guidance } from './engine';
+import { createGuidance, joinFromPosition, updateClosures, updateGuidance, type Guidance } from './engine';
 import { prompt } from './prompts';
 
 export type Walk = NonNullable<typeof trip.walk>;
@@ -149,11 +149,19 @@ export function watchWalk(
       const route = result.routes[0];
       if (!route) throw new Error();
       if (generation !== losses || !fix || Date.now() - fix.timestamp >= 15000) throw new Error();
-      const candidate = initial({ ...walk, route, avoid: conditions.avoid });
-      const checked = updateClosures(candidate, closures());
-      if (checked.closure) throw new Error();
-      const matched = updateGuidance(checked, fix, Date.now());
-      if (matched.status !== 'tracking') throw new Error();
+      const at = fix;
+      const follow = (r: typeof route | null) => {
+        if (!r) return null;
+        const checked = updateClosures(initial({ ...walk, route: r, avoid: conditions.avoid }), closures());
+        if (checked.closure) return null;
+        const matched = updateGuidance(checked, at, Date.now());
+        return matched.status === 'tracking' ? matched : null;
+      };
+      // Standing off any mapped path (a plaza, a car park): the new route starts on the nearest street, so walk
+      // them to it in a straight line instead of reporting that no way was found.
+      const matched =
+        follow(route) ?? follow(joinFromPosition(route, at.coords.longitude, at.coords.latitude));
+      if (!matched) throw new Error();
       routing = 'changed';
       publish(matched);
     } catch {

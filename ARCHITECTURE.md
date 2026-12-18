@@ -223,6 +223,9 @@ reachable point and `hopefulWouldWork`. All walker text is a message key from `m
   `landas-offline.areas` (`db.ts`). `removeArea(id)` deletes blocks and the files no other area lists.
 - The service worker answers archive Range reads from saved blocks (206), whole data files from OPFS, and `latest.json`
   without signal with the newest saved area's copy (`serve.ts`); map, router and search read the same URLs as online.
+- Other archive Range reads go to the network first; an exact 206 is kept (as a 200 keyed by URL and range, at most
+  600 reads of up to 1 MiB, oldest out first) and answered only when the network fails (`range-cache.ts`). Glyph `.pbf`
+  ranges and the sprite JSON and PNG are in the build precache, so labels and icons draw on a first visit made offline.
 - Reports made without signal wait in the IndexedDB outbox (`outbox.ts`, `client_id` per report) and are sent by the page on
   start, on `online` and after each pin (`src/app/offline/OfflineStatus.tsx`); low-data mode is `low-data.ts`.
 - Screens: `/offline` (saved areas, remove, "Test without signal", low-data switch), `/offline/new` (city, barangay or a box

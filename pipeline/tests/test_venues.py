@@ -231,14 +231,18 @@ def test_skywalk_own_hours_vs_connected_mall_hours_keeps_bridge_and_covered():
     """Elevated skywalks keep structure=bridge and covered=yes; connected mall hours stay INFERRED_HIGH."""
     _, _, tiles = _build_opl("skywalk", SKYWALK_OPL)
 
-    # Skywalk attached to mall corridor without its own hours inherits mall hours across all segments.
-    connected = _way_attrs(tiles, 11)
+    # Skywalk attached to the mall corridor inherits mall hours up to the stair down to the street (n12); the span
+    # beyond that stair is reachable without entering the mall, so it keeps no hours.
+    connected = [attr for _, attr in sorted(
+        {e[6]: t.attrs[e[3]] for t in tiles.values() for e in t.edges if e[5] == 11}.items())]
     assert len(connected) == 2
     for attr in connected:
         assert attr.structure == A.STRUCTURE["bridge"]
         assert attr.covered == A.COVERED["yes"]
-        assert attr.opening_hours == "Mo-Su 10:00-21:00"
-        assert A.prov_of(attr.provenance, "opening_hours") == A.INFERRED_HIGH
+    entering, beyond_stair = connected
+    assert entering.opening_hours == "Mo-Su 10:00-21:00"
+    assert A.prov_of(entering.provenance, "opening_hours") == A.INFERRED_HIGH
+    assert beyond_stair.opening_hours is None
 
     # Skywalk with its own explicit opening_hours overrides connected mall hours with EXPLICIT (0).
     own = _way_attrs(tiles, 12)[0]
@@ -470,3 +474,49 @@ def test_hospital_public_building_and_emergency_corridor_restrictions():
 
     emerg_way = _way_attrs(tiles, 12)[0]
     assert emerg_way.access == A.ACCESS["no"]
+
+
+CONFLICTING_SKYWALK_OPL = """
+n1 v1 x121.0600 y14.5700
+n2 v1 x121.0610 y14.5700
+n3 v1 x121.0610 y14.5720
+n4 v1 x121.0600 y14.5720
+n5 v1 x121.0640 y14.5700
+n6 v1 x121.0650 y14.5700
+n7 v1 x121.0650 y14.5720
+n8 v1 x121.0640 y14.5720
+n10 v1 x121.0605 y14.5710
+n11 v1 x121.0610 y14.5710
+n12 v1 x121.0620 y14.5710
+n13 v1 x121.0630 y14.5710
+n14 v1 x121.0640 y14.5710
+n15 v1 x121.0645 y14.5710
+n20 v1 x121.0620 y14.5705
+n21 v1 x121.0630 y14.5705
+w1 v1 Tshop=mall,name=West%20%Mall,opening_hours=Mo-Su%20%10:00-21:00 Nn1,n2,n3,n4,n1
+w2 v1 Tshop=mall,name=East%20%Mall,opening_hours=Mo-Su%20%06:00-23:00 Nn5,n6,n7,n8,n5
+w10 v1 Thighway=corridor,indoor=yes Nn10,n11
+w11 v1 Thighway=footway,bridge=yes,layer=1,covered=yes,name=Link%20%Skywalk Nn11,n12,n13,n14
+w12 v1 Thighway=corridor,indoor=yes Nn14,n15
+w13 v1 Thighway=steps Nn12,n20
+w14 v1 Thighway=steps Nn13,n21
+"""
+
+
+def test_skywalk_linking_two_venues_with_different_hours_keeps_span_unknown():
+    """A skywalk way linking two venues with different opening_hours does not overwrite untagged middle spans."""
+    _, _, tiles = _build_opl("conflicting_skywalk", CONFLICTING_SKYWALK_OPL)
+
+    spans = []
+    for t in tiles.values():
+        for e in t.edges:
+            if e[5] == 11:
+                spans.append((e[6], t.attrs[e[3]]))
+    spans.sort(key=lambda item: item[0])
+    assert len(spans) == 3
+
+    # Spans entering each mall keep that mall's schedule.
+    assert spans[0][1].opening_hours == "Mo-Su 10:00-21:00"
+    assert spans[2][1].opening_hours == "Mo-Su 06:00-23:00"
+    # The middle span, between two stairs to the street, takes neither mall's hours.
+    assert spans[1][1].opening_hours is None

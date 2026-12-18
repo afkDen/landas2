@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { assessEdge, assessNode } from './cost';
-import { Barrier, Crossing, EdgeKind, INCLINE_UNKNOWN, INCLINE_UP, KERB_HEIGHT_UNKNOWN, Kerb, Lit, NodeKind, PROVENANCE_SLOTS, Tri, type AttrRecord } from './graph-format';
+import { assessEdge, assessNode, groundFacts } from './cost';
+import { Barrier, Crossing, EdgeKind, INCLINE_UNKNOWN, INCLINE_UP, INCLINE_YES, KERB_HEIGHT_UNKNOWN, Kerb, Lit, NodeKind, PROVENANCE_SLOTS, Provenance, Structure, Tri, type AttrRecord } from './graph-format';
 import { BASE_PROFILES, makeProfile } from './profiles';
 import type { Issue } from './types';
 
@@ -173,4 +173,102 @@ test('personal limits expand cautious checks while a copy of the defaults retain
   }
   expect(makeProfile('wheelchair', { limits: { minWidthCm: 90, stairsAllowed: false } }).safetyCritical).toEqual(['kerb']);
   expect(makeProfile('ligtas_night', { id: 'custom:night' }).safetyCritical).toContain('lit');
+});
+
+describe('venue-inherited opening_hours and passage nodes', () => {
+  const passageAt = (hour: number): typeof wheelchair => ({
+    ...wheelchair,
+    prefs: {
+      ...wheelchair.prefs,
+      hoursAt: { day: 0, minute: hour * 60 },
+      passage: { closedWays: [] },
+    },
+  });
+
+  test('INFERRED_HIGH venue hours evaluate open vs closed with prefs.passage', () => {
+    const mallCorridor = rec({
+      kind: EdgeKind.corridor,
+      structure: Structure.indoor,
+      openingHours: 'Mo-Su 10:00-21:00',
+      provenance: prov('openingHours', Provenance.inferredHigh),
+    });
+
+    const open = assessEdge(mallCorridor, passageAt(14));
+    expect(open.blocked).toBe(false);
+    expect(open.blockedByUnknown).toBe(false);
+    expect(issue(open, 'hours')?.state).toBe('ok');
+
+    const closed = assessEdge(mallCorridor, passageAt(22));
+    expect(closed.blocked).toBe(true);
+    expect(closed.blockedByUnknown).toBe(false);
+    expect(issue(closed, 'hours')?.state).toBe('bad');
+  });
+
+  test('low and medium provenance hours remain untrusted and block-unknown under prefs.passage', () => {
+    for (const code of [Provenance.inferredLow, Provenance.inferredMedium]) {
+      const lowTrust = rec({
+        kind: EdgeKind.corridor,
+        structure: Structure.indoor,
+        openingHours: 'Mo-Su 10:00-21:00',
+        provenance: prov('openingHours', code),
+      });
+      const res = assessEdge(lowTrust, passageAt(14));
+      expect(res.blocked).toBe(true);
+      expect(res.blockedByUnknown).toBe(true);
+      expect(issue(res, 'hours')?.state).toBe('unknown');
+    }
+  });
+
+  test('corridors and indoor ways with missing or unparseable hours stay blocked-unknown under prefs.passage', () => {
+    const missing = rec({ kind: EdgeKind.corridor, structure: Structure.indoor, openingHours: null, provenance: 0 });
+    const resMissing = assessEdge(missing, passageAt(14));
+    expect(resMissing.blocked).toBe(true);
+    expect(resMissing.blockedByUnknown).toBe(true);
+    expect(issue(resMissing, 'hours')?.state).toBe('unknown');
+
+    const unparseable = rec({
+      kind: EdgeKind.corridor,
+      structure: Structure.indoor,
+      openingHours: 'Jul-Feb closed; Mar-Jun Mo-Su',
+      provenance: prov('openingHours', Provenance.inferredHigh),
+    });
+    const resOdd = assessEdge(unparseable, passageAt(14));
+    expect(resOdd.blocked).toBe(true);
+    expect(resOdd.blockedByUnknown).toBe(true);
+    expect(issue(resOdd, 'hours')?.state).toBe('unknown');
+  });
+
+  test('assessNode enforces venue hours on entrance and elevator nodes', () => {
+    const entrance = rec({
+      kind: NodeKind.barrier,
+      openingHours: 'Mo-Su 10:00-21:00',
+      provenance: prov('openingHours', Provenance.inferredHigh),
+    });
+    const openNode = assessNode(entrance, false, passageAt(14));
+    expect(openNode.blocked).toBe(false);
+    expect(issue(openNode, 'hours')?.state).toBe('ok');
+    const closedNode = assessNode(entrance, false, passageAt(22));
+    expect(closedNode.blocked).toBe(true);
+    expect(issue(closedNode, 'hours')?.state).toBe('bad');
+
+    const plainElevator = rec({
+      kind: NodeKind.elevator,
+      structure: Structure.none,
+      openingHours: null,
+      provenance: 0,
+    });
+    const outdoor = assessNode(plainElevator, false, passageAt(14));
+    expect(outdoor.blocked).toBe(false);
+    expect(issue(outdoor, 'hours')).toBeUndefined();
+  });
+});
+
+test('ground facts read explicit slope and surface only, whatever the profile', () => {
+  expect(groundFacts(rec({ incline: 20, surface: 1 }))).toEqual({ incline: 'flat', surface: 'smooth' });
+  expect(groundFacts(rec({ incline: -80, surface: 4 }))).toEqual({ incline: 'steep', surface: 'rough' });
+  expect(groundFacts(rec({ incline: 0, surface: 1, smoothness: 5 })).surface).toBe('rough');
+  for (const incline of [INCLINE_UNKNOWN, INCLINE_UP, INCLINE_YES]) expect(groundFacts(rec({ incline })).incline).toBe('unknown');
+  const inferred = rec({ incline: 0, surface: 1, provenance: prov('incline', 1) | prov('surface', 2) });
+  expect(groundFacts(inferred)).toEqual({ incline: 'unknown', surface: 'unknown' });
+  expect(groundFacts(rec({ surface: 0 })).surface).toBe('unknown');
 });

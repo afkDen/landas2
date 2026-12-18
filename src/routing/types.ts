@@ -148,6 +148,14 @@ export interface RouteStep {
   startIndex: number;
   /** Issues on this part of the street (only those relevant to the profile). */
   issues: Issue[];
+  /** Slope and ground as mapped, whatever the profile checks (the habi strip reads these when issues are silent). */
+  ground?: GroundFacts;
+}
+
+/** Explicitly mapped slope and surface of one part of a street; inferred values stay "unknown". */
+export interface GroundFacts {
+  incline: 'flat' | 'steep' | 'unknown';
+  surface: 'smooth' | 'rough' | 'unknown';
 }
 
 /** Something at a point the route passes: a crossing, a curb, a gate. */

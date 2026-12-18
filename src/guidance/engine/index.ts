@@ -53,6 +53,33 @@ export interface Guidance {
   };
 }
 
+/** Longest straight lead-in from the walker to a new route's first street (a plaza, a car park, a market yard). */
+export const LEAD_IN_MAX_M = 80;
+
+/**
+ * A new route starts where the router put the walker on a street, which can be tens of metres away when they stand
+ * in an open space with no mapped path. Joining their position to that start lets guidance follow them from where
+ * they are. Returns null when the start is farther than LEAD_IN_MAX_M: that route does not begin near them.
+ */
+export function joinFromPosition<T extends Walk>(route: T, longitude: number, latitude: number): T | null {
+  const first = route.geometry[0];
+  if (!first) return null;
+  const x = toE7(longitude),
+    y = toE7(latitude);
+  const lead = distE7(x, y, toE7(first[0]), toE7(first[1]));
+  if (lead > LEAD_IN_MAX_M) return null;
+  if (lead < 1) return route;
+  const speed = route.durationS > 0 ? route.distanceM / route.durationS : 1;
+  return {
+    ...route,
+    geometry: [[longitude, latitude], ...route.geometry],
+    distanceM: route.distanceM + lead,
+    durationS: route.durationS + lead / (speed > 0 ? speed : 1),
+    steps: route.steps.map((s) => ({ ...s, startIndex: s.startIndex + 1 })),
+    points: route.points.map((p) => ({ ...p, index: p.index + 1 })),
+  };
+}
+
 export function createGuidance(route: Walk, options: Options = {}): Guidance {
   const path = plan(route, options);
   const speed = options.speedMps ?? route.distanceM / route.durationS;

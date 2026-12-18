@@ -65,17 +65,25 @@ function interpolateAlongGeometry(geometry: Route['geometry'], fraction: number)
   return { lon: last[0], lat: last[1] };
 }
 
+/**
+ * The profile's own check wins (it knows the walker's limits); when the profile does not check slope or ground at
+ * all, the mapped facts on the step speak instead, so a checked street never reads "not checked yet".
+ */
 function stepSteepness(step: RouteStep): HabiSteepness {
   if (step.kind === 'steps') return 'steps';
   if (step.issues.some((i) => i.check === 'steps' && (i.state === 'bad' || i.caution === true))) return 'steps';
-  if (step.issues.some((i) => i.check === 'incline' && (i.state === 'bad' || i.caution === true))) return 'steep';
-  if (step.issues.some((i) => i.check === 'incline' && i.state === 'ok' && !i.caution && !i.inferred)) return 'flat';
+  const incline = step.issues.filter((i) => i.check === 'incline');
+  if (incline.some((i) => i.state === 'bad' || i.caution === true)) return 'steep';
+  if (incline.some((i) => i.state === 'ok' && !i.caution && !i.inferred)) return 'flat';
+  if (incline.length === 0 && step.ground) return step.ground.incline;
   return 'unknown';
 }
 
 function stepSurface(step: RouteStep): HabiSurface {
-  if (step.issues.some((i) => i.check === 'surface' && (i.state === 'bad' || i.caution === true))) return 'rough';
-  if (step.issues.some((i) => i.check === 'surface' && i.state === 'ok' && !i.caution && !i.inferred)) return 'smooth';
+  const surface = step.issues.filter((i) => i.check === 'surface');
+  if (surface.some((i) => i.state === 'bad' || i.caution === true)) return 'rough';
+  if (surface.some((i) => i.state === 'ok' && !i.caution && !i.inferred)) return 'smooth';
+  if (surface.length === 0 && step.ground) return step.ground.surface;
   return 'unknown';
 }
 

@@ -11,7 +11,7 @@ import { roundWalkMinutes } from '../i18n/format';
 import { crossingFacts } from './crossing-facts';
 import { openForPassage } from './passage';
 import { distE7, cutPolyline, projectOnPolyline, reversePolyline, toE7 } from './geo';
-import { edgeKindName, nodeKindName, type Assessment } from './cost';
+import { edgeKindName, groundFacts, nodeKindName, type Assessment } from './cost';
 import { astar, globalNode, nodeXY, segKey, Cancelled, type CostMode, type PathEdge, type SearchContext, type SearchResult, type Snap } from './search';
 import { AVOIDED, BLOCKED_UNKNOWN, CLOSED, tablesFor } from './tables';
 import { NODE_STRIDE, type LoadedTile, type TileStore } from './tiles';
@@ -90,18 +90,18 @@ export class RoutingEngine {
     let current = req;
     // One initial search and at most two detours. Never return an unchecked passage.
     for (let round = 0; round < 3; round++) {
-      const result = await this.searchPassages(current, opts);
+      const result = await this.searchPassages(current, opts, round < 2);
       if ('routes' in result) return result;
       const prefs = current.profile.prefs;
       const previous = prefs.passage?.closedWays ?? [];
       const closedWays = [...new Set([...previous, ...result.closedWays])];
       if (closedWays.length <= previous.length) break;
-      current = { ...req, profile: { ...req.profile, prefs: { ...prefs, passage: {closedWays} } } };
+      current = { ...req, profile: { ...req.profile, prefs: { ...prefs, passage: { closedWays } } } };
     }
-    return {routes:[],error:'passage_unverified'};
+    return { routes: [], error: 'passage_unverified' };
   }
 
-  private async searchPassages(req: RouteRequest, opts: RouteOptions): Promise<RouteResult | {closedWays:number[]}> {
+  private async searchPassages(req: RouteRequest, opts: RouteOptions, allowPassageRetry: boolean): Promise<RouteResult | { closedWays: number[] }> {
     const avoid = req.avoid ?? [];
     const ctx: SearchContext = { store: this.store, profile: req.profile, avoid, isCancelled: opts.isCancelled };
     try {
@@ -139,11 +139,21 @@ export class RoutingEngine {
       // Baseline for "Avoids stairs": the plain shortest way, ignoring every limit (what the walker would otherwise face).
       const baseline = await astar(ctx, start, end, 'free');
       const baselineBad = baseline.found ? (await this.build(ctx, start, end, baseline.found)).badChecks : new Set<CheckId>();
-      const usableCandidates = candidates.filter((c) => !c.closedWays.length);
-      if (!usableCandidates.length && req.profile.prefs.passage) {
-        return {closedWays: candidates.flatMap(c => c.closedWays)};
+      const allClosed = [...new Set(candidates.flatMap((c) => c.closedWays))];
+      if (req.profile.prefs.passage && allClosed.length > 0 && allowPassageRetry) {
+        const knownClosed = new Set(req.profile.prefs.passage.closedWays);
+        if (allClosed.some((w) => !knownClosed.has(w))) {
+          return { closedWays: allClosed };
+        }
       }
-      return { routes: this.choose(usableCandidates, req.profile, baselineBad) };
+      const usableCandidates = candidates.filter((c) => !c.closedWays.length);
+      if (usableCandidates.length > 0) {
+        return { routes: this.choose(usableCandidates, req.profile, baselineBad) };
+      }
+      if (req.profile.prefs.passage) {
+        return { closedWays: allClosed };
+      }
+      return { routes: this.choose(candidates, req.profile, baselineBad) };
     } finally {
       this.store.unpinAll();
     }
@@ -234,7 +244,7 @@ export class RoutingEngine {
       const attr = g.attrs[g.edgeAttr[e]!]!;
       const kind = edgeKindName(attr.kind);
       const crossing = kind === 'crossing' ? crossingFacts(attr) : undefined;
-      steps.push({ segment: { way, seq }, name, kind, lengthM: meters, startIndex, issues, ...(crossing && { crossing }) });
+      steps.push({ segment: { way, seq }, name, kind, lengthM: meters, startIndex, issues, ground: groundFacts(attr), ...(crossing && { crossing }) });
       const k = segKey(way, seq);
       segs.set(k, (segs.get(k) ?? 0) + meters);
       distance += meters;

@@ -9,9 +9,14 @@ import { describe, expect, test, vi } from 'vitest';
 import messages from '../../messages/en.json';
 import { roundWalkMinutes } from '../i18n/format';
 import { RoutingEngine } from './engine';
+import {
+  Crossing, EdgeKind, INCLINE_UNKNOWN, KERB_HEIGHT_UNKNOWN, NodeKind, PROVENANCE_SLOTS, Provenance, Structure,
+  Surface, Tri, type AttrRecord, type GraphTile,
+} from './graph-format';
+import { buildHabiStrip } from './habi';
 import { BASE_PROFILES, makeProfile } from './profiles';
 import { FileTileSource } from './testing/file-source';
-import { TileStore } from './tiles';
+import { TileStore, buildLoadedTile, tileOf } from './tiles';
 import type { AvoidOverride, LngLat, Profile, Route, RouteResult } from './types';
 
 vi.setConfig({ testTimeout: 60_000 });
@@ -419,5 +424,246 @@ describe('personal avoid overrides (AC8)', () => {
     const r = await run(CASES.malateLong, wheelchair, [{ type: 'point', x: p.x, y: p.y }]);
     expect(r.routes.length).toBeGreaterThan(0);
     for (const x of r.routes) expect(x.points.some((q) => q.x === p.x && q.y === p.y)).toBe(false);
+  });
+});
+
+function attrRec(over: Partial<AttrRecord> = {}): AttrRecord {
+  return {
+    kind: EdgeKind.footway, surface: Surface.paved, smoothness: 0, kerb: 0, incline: 0, widthCm: 200,
+    kerbHeightMm: KERB_HEIGHT_UNKNOWN, steps: Tri.no, stepCount: 0, rampWheelchair: 0, handrail: 0,
+    crossing: Crossing.none, crossingIsland: 0, tactile: 0, lit: 0, covered: 0, structure: Structure.none,
+    sidewalkLeft: 0, sidewalkRight: 0, elevator: 0, wheelchair: 0, conveying: 0, access: 0, barrier: 0,
+    audibleSignal: 0, openingHours: null, provenance: 0, ...over,
+  };
+}
+
+function syntheticEngine(opts: {
+  nodes: Array<{ lon: number; lat: number; attrIdx?: number }>;
+  edges: Array<{ from: number; to: number; way: number; lengthM: number; attrIdx: number; nameIdx?: number }>;
+  attrs: AttrRecord[];
+  strings?: string[];
+}): RoutingEngine {
+  const z = 12;
+  const [x, y] = tileOf(opts.nodes[0]!.lon, opts.nodes[0]!.lat, z);
+  const key = `${z}/${x}/${y}`;
+  const n = opts.nodes.length;
+  const m = opts.edges.length;
+  const nodeX = new Int32Array(n);
+  const nodeY = new Int32Array(n);
+  const nodeAttr = new Int32Array(n).fill(-1);
+  opts.nodes.forEach((nd, i) => {
+    nodeX[i] = Math.round(nd.lon * 1e7);
+    nodeY[i] = Math.round(nd.lat * 1e7);
+    if (nd.attrIdx !== undefined) nodeAttr[i] = nd.attrIdx;
+  });
+  const edgeFrom = new Uint32Array(m);
+  const edgeTo = new Uint32Array(m);
+  const edgeLengthDm = new Uint32Array(m);
+  const edgeAttr = new Uint32Array(m);
+  const edgeName = new Int32Array(m).fill(-1);
+  const edgeWay = new Float64Array(m);
+  const edgeSeq = new Uint32Array(m);
+  const edgeShapeStart = new Uint32Array(m + 1);
+  opts.edges.forEach((ed, i) => {
+    edgeFrom[i] = ed.from;
+    edgeTo[i] = ed.to;
+    edgeLengthDm[i] = Math.round(ed.lengthM * 10);
+    edgeAttr[i] = ed.attrIdx;
+    if (ed.nameIdx !== undefined) edgeName[i] = ed.nameIdx;
+    edgeWay[i] = ed.way;
+  });
+  const g: GraphTile = {
+    x, y, z, extractDate: 20261212, strings: opts.strings ?? [], attrs: opts.attrs, internalCount: n,
+    nodeX, nodeY, nodeAttr, neighbours: [], idNode: new Uint32Array(0), idOsm: new Float64Array(0),
+    idHome: new Uint32Array(0), edgeFrom, edgeTo, edgeLengthDm, edgeAttr, edgeName, edgeWay, edgeSeq,
+    edgeShapeStart, shapeX: new Int32Array(0), shapeY: new Int32Array(0),
+  };
+  const loaded = buildLoadedTile(key, 0, g);
+  const store = {
+    tileKeyAt: async (lon: number, lat: number) => {
+      const [tx, ty] = tileOf(lon, lat, z);
+      return tx === x && ty === y ? key : null;
+    },
+    get: async () => loaded,
+    has: async (k: string) => k === key,
+    bySlotId: () => loaded,
+    unpinAll: () => {},
+  } as unknown as TileStore;
+  return new RoutingEngine(store);
+}
+
+describe('venue-inherited opening_hours routing', () => {
+  const provOhHigh = Provenance.inferredHigh << (2 * PROVENANCE_SLOTS.indexOf('openingHours'));
+  const passageProfile = (minute: number): Profile => ({
+    ...BASE_PROFILES.wheelchair,
+    prefs: { ...BASE_PROFILES.wheelchair.prefs, hoursAt: { day: 0, minute }, passage: { closedWays: [] } },
+  });
+
+  test('open INFERRED_HIGH mall corridor is usable while closed entrance node blocks that path', async () => {
+    const attrs = [
+      attrRec(), // 0: plain open footway
+      attrRec({
+        kind: EdgeKind.corridor,
+        structure: Structure.indoor,
+        openingHours: 'Mo-Su 10:00-21:00',
+        provenance: provOhHigh,
+      }), // 1: mall corridor
+      attrRec({
+        kind: NodeKind.barrier,
+        openingHours: 'Mo-Su 10:00-21:00',
+        provenance: provOhHigh,
+      }), // 2: mall entrance node
+      attrRec({ kind: EdgeKind.footway, incline: INCLINE_UNKNOWN, provenance: 0 }), // 3: outdoor detour
+    ];
+    const eng = syntheticEngine({
+      strings: ['Mall Corridor', 'Outdoor Street'],
+      attrs,
+      nodes: [
+        { lon: 120.9800, lat: 14.5800 }, // 0: start
+        { lon: 120.9802, lat: 14.5800 }, // 1: junction
+        { lon: 120.9818, lat: 14.5800, attrIdx: 2 }, // 2: mall entrance node
+        { lon: 120.9838, lat: 14.5800 }, // 3: end junction
+        { lon: 120.9840, lat: 14.5800 }, // 4: end
+        { lon: 120.9820, lat: 14.5786 }, // 5: outdoor detour mid
+      ],
+      edges: [
+        { from: 0, to: 1, way: 10, lengthM: 21, attrIdx: 0 },
+        { from: 1, to: 2, way: 11, lengthM: 170, attrIdx: 1, nameIdx: 0 },
+        { from: 2, to: 3, way: 12, lengthM: 215, attrIdx: 1, nameIdx: 0 },
+        { from: 3, to: 4, way: 13, lengthM: 21, attrIdx: 0 },
+        { from: 1, to: 5, way: 20, lengthM: 320, attrIdx: 3, nameIdx: 1 },
+        { from: 5, to: 3, way: 21, lengthM: 320, attrIdx: 3, nameIdx: 1 },
+      ],
+    });
+    const from = { lon: 120.9801, lat: 14.5800 };
+    const to = { lon: 120.9839, lat: 14.5800 };
+
+    const openRes = await eng.route({ from, to, profile: passageProfile(14 * 60) });
+    expect(openRes.routes.length).toBeGreaterThan(0);
+    expect(openRes.routes[0]!.steps.some((s) => s.name === 'Mall Corridor')).toBe(true);
+
+    // At 22:00 the mall corridor & entrance node are closed: route detours outdoors instead of crossing entrance node 2.
+    const closedRes = await eng.route({ from, to, profile: passageProfile(22 * 60) });
+    expect(closedRes.routes.length).toBeGreaterThan(0);
+    for (const r of closedRes.routes) {
+      expect(r.steps.some((s) => s.name === 'Mall Corridor')).toBe(false);
+    }
+
+    // Closed entrance node alone (on an otherwise untagged footway) also blocks routing through it.
+    const gateOnly = syntheticEngine({
+      strings: ['Locked Gate Way', 'Bypass Way'],
+      attrs: [
+        attrRec(), // 0: footway
+        attrRec({ kind: NodeKind.barrier, openingHours: 'Mo-Su 10:00-21:00', provenance: provOhHigh }), // 1: entrance node
+      ],
+      nodes: [
+        { lon: 120.9800, lat: 14.5800 }, // 0
+        { lon: 120.9802, lat: 14.5800 }, // 1
+        { lon: 120.9818, lat: 14.5800, attrIdx: 1 }, // 2: closed entrance
+        { lon: 120.9838, lat: 14.5800 }, // 3
+        { lon: 120.9840, lat: 14.5800 }, // 4
+        { lon: 120.9820, lat: 14.5790 }, // 5: bypass
+      ],
+      edges: [
+        { from: 0, to: 1, way: 1, lengthM: 21, attrIdx: 0 },
+        { from: 1, to: 2, way: 2, lengthM: 170, attrIdx: 0, nameIdx: 0 },
+        { from: 2, to: 3, way: 3, lengthM: 215, attrIdx: 0, nameIdx: 0 },
+        { from: 3, to: 4, way: 4, lengthM: 21, attrIdx: 0 },
+        { from: 1, to: 5, way: 5, lengthM: 260, attrIdx: 0, nameIdx: 1 },
+        { from: 5, to: 3, way: 6, lengthM: 260, attrIdx: 0, nameIdx: 1 },
+      ],
+    });
+    const gateClosed = await gateOnly.route({ from, to, profile: passageProfile(22 * 60) });
+    expect(gateClosed.routes.length).toBeGreaterThan(0);
+    expect(gateClosed.routes[0]!.steps.some((s) => s.name === 'Locked Gate Way')).toBe(false);
+    expect(gateClosed.routes[0]!.steps.some((s) => s.name === 'Bypass Way')).toBe(true);
+  });
+
+  test('closing passage retries full candidate set and preserves alternative routes', async () => {
+    const attrs = [
+      attrRec(), // 0: start/end stubs & pleasant outdoor sidewalk
+      attrRec({
+        kind: EdgeKind.corridor,
+        structure: Structure.indoor,
+        openingHours: 'Mo-Su 10:00-21:00',
+        provenance: provOhHigh,
+      }), // 1: closing mall passages
+      attrRec({ kind: EdgeKind.secondary }), // 2: shorter busy road (higher fitCost than pleasant sidewalk)
+    ];
+    const eng = syntheticEngine({
+      strings: ['Closing Mall', 'Busy Shortcut', 'Pleasant Sidewalk'],
+      attrs,
+      nodes: [
+        { lon: 120.9800, lat: 14.5800 }, // 0: start
+        { lon: 120.9802, lat: 14.5800 }, // 1: hub start
+        { lon: 120.9838, lat: 14.5800 }, // 2: hub end
+        { lon: 120.9840, lat: 14.5800 }, // 3: end
+        { lon: 120.9820, lat: 14.5802 }, // 4..8: five parallel closing mall paths
+        { lon: 120.9820, lat: 14.5803 },
+        { lon: 120.9820, lat: 14.5804 },
+        { lon: 120.9820, lat: 14.5805 },
+        { lon: 120.9820, lat: 14.5806 },
+        { lon: 120.9820, lat: 14.5784 }, // 9: pleasant outdoor sidewalk mid
+      ],
+      edges: [
+        { from: 0, to: 1, way: 1, lengthM: 21, attrIdx: 0 },
+        { from: 2, to: 3, way: 2, lengthM: 21, attrIdx: 0 },
+        // 5 parallel mall passages closing at 21:00 (380..420 m total between hubs, fitCost 380..420)
+        { from: 1, to: 4, way: 100, lengthM: 200, attrIdx: 1, nameIdx: 0 },
+        { from: 4, to: 2, way: 100, lengthM: 200, attrIdx: 1, nameIdx: 0 },
+        { from: 1, to: 5, way: 101, lengthM: 205, attrIdx: 1, nameIdx: 0 },
+        { from: 5, to: 2, way: 101, lengthM: 205, attrIdx: 1, nameIdx: 0 },
+        { from: 1, to: 6, way: 102, lengthM: 210, attrIdx: 1, nameIdx: 0 },
+        { from: 6, to: 2, way: 102, lengthM: 210, attrIdx: 1, nameIdx: 0 },
+        { from: 1, to: 7, way: 103, lengthM: 215, attrIdx: 1, nameIdx: 0 },
+        { from: 7, to: 2, way: 103, lengthM: 215, attrIdx: 1, nameIdx: 0 },
+        { from: 1, to: 8, way: 104, lengthM: 220, attrIdx: 1, nameIdx: 0 },
+        { from: 8, to: 2, way: 104, lengthM: 220, attrIdx: 1, nameIdx: 0 },
+        // Shortest road between hubs (390 m, secondary road factor 1.35 -> fitCost ~526.5)
+        { from: 1, to: 2, way: 200, lengthM: 390, attrIdx: 2, nameIdx: 1 },
+        // Pleasant outdoor sidewalk (480 m, fitCost = 480)
+        { from: 1, to: 9, way: 300, lengthM: 240, attrIdx: 0, nameIdx: 2 },
+        { from: 9, to: 2, way: 300, lengthM: 240, attrIdx: 0, nameIdx: 2 },
+      ],
+    });
+
+    // Depart at 20:54: open at departure, but closes at 21:00 before crossing + 5 min buffer finishes.
+    const res = await eng.route({
+      from: { lon: 120.9801, lat: 14.5800 },
+      to: { lon: 120.9839, lat: 14.5800 },
+      profile: passageProfile(20 * 60 + 54),
+    });
+    expect(res.error).toBeUndefined();
+    expect(res.routes.length).toBe(2);
+    expect(res.routes[0]!.steps.some((s) => s.name === 'Pleasant Sidewalk')).toBe(true);
+    expect(res.routes[1]!.steps.some((s) => s.name === 'Busy Shortcut')).toBe(true);
+    for (const r of res.routes) {
+      expect(r.steps.some((s) => s.name === 'Closing Mall')).toBe(false);
+    }
+  });
+});
+
+describe('habi strip facts on every profile', () => {
+  test('explicitly flat, paved streets read as level and smooth on all five profiles', async () => {
+    const eng = syntheticEngine({
+      strings: ['Carlos Palanca Street'],
+      attrs: [attrRec({ kind: EdgeKind.sidewalk, incline: 10, surface: Surface.paved, lit: 2 })],
+      nodes: [
+        { lon: 120.9800, lat: 14.5800 },
+        { lon: 120.9820, lat: 14.5800 },
+        { lon: 120.9840, lat: 14.5800 },
+      ],
+      edges: [
+        { from: 0, to: 1, way: 1, lengthM: 215, attrIdx: 0, nameIdx: 0 },
+        { from: 1, to: 2, way: 1, lengthM: 215, attrIdx: 0, nameIdx: 0 },
+      ],
+    });
+    for (const profile of Object.values(BASE_PROFILES)) {
+      const res = await eng.route({ from: { lon: 120.9801, lat: 14.5800 }, to: { lon: 120.9839, lat: 14.5800 }, profile });
+      expect(res.routes.length, profile.id).toBeGreaterThan(0);
+      const cells = buildHabiStrip(res.routes[0]!);
+      expect(cells.length).toBeGreaterThan(0);
+      for (const c of cells) expect([profile.id, c.steepness, c.surface]).toEqual([profile.id, 'flat', 'smooth']);
+    }
   });
 });

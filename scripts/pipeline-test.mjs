@@ -1,7 +1,7 @@
 // Runs pytest for the data pipeline inside pipeline/.venv, creating it and installing requirements.txt when needed.
 import { spawnSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { existsSync, mkdirSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 
 const pipeline = resolve('pipeline');
 const venv = join(pipeline, '.venv');
@@ -36,4 +36,8 @@ if (!ready) {
   run(venvPython, ['-m', 'pip', 'install', '--disable-pip-version-check', '-r', join(pipeline, 'requirements.txt')]);
 }
 
-run(venvPython, ['-m', 'pytest', join('pipeline', 'tests')]);
+// pytest's default temp folder (<system temp>/pytest-of-<user>) can be unreadable on locked-down Windows accounts
+// ([WinError 5] in os.scandir). Keep test temp files in the ignored build folder instead, fresh on every run.
+const basetemp = resolve('data', 'build', 'pytest-tmp');
+mkdirSync(dirname(basetemp), { recursive: true });
+run(venvPython, ['-m', 'pytest', join('pipeline', 'tests'), '--basetemp', basetemp, '-p', 'no:cacheprovider', ...process.argv.slice(2)]);

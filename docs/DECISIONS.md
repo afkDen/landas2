@@ -3,6 +3,40 @@
 > Design decisions, why, with sources, and what was rejected. Newest first.
 > Architecture decisions are summarised here and detailed in `ARCHITECTURE.md` / `docs/adr/`.
 
+## 2026-12-18
+
+**Indoor passages follow their opening hours; closing ones trigger a second search.** A mall corridor or skywalk
+that inherits trusted hours (mapped, or inferred with high confidence) is open or closed by those hours, so an open
+corridor at 14:00 routes and the same corridor at 22:00 does not. Missing, unreadable or low-trust hours still block
+when the passage check is on. When any candidate route crosses a passage that closes before the walker would reach
+it, the planner searches again with those passages closed and keeps the other routes. Skywalk hours spread along the
+way only until the first stair or footway down to the street, and never across a way that joins venues with
+different hours. *Rejected:* blocking every indoor node with no hours (too strict; many lobbies are always open) and
+spreading hours along the whole way (closed a public street stair with a mall's hours).
+
+**A slope over 5% reads as steep in the route strip.** Each step now carries its mapped slope and ground, using only
+values someone tagged. 5% is the ADA running-slope limit for an accessible route without ramp features
+(ADA Standards §403.3, 1:20) and the ramp limit in BP 344 (Annex A.1, "not steeper than 1:20"). When a profile has its own slope or
+surface check, that check still decides. *Rejected:* guessing slope from terrain data on the strip (30 m terrain is too
+coarse for one sidewalk).
+
+**A reroute may lead in straight for up to 80 m.** A walker up to 80 m off the mapped network (inside a plaza, a
+parking area, a mall lobby) now gets a straight lead-in to the new route instead of "Can't find another way". 80 m is
+about one city block in Cebu and Manila and stays inside the off-route alert distance, so a walker who is truly lost
+still gets a fresh route. *Rejected:* no lead-in (the M4 walkthrough failure) and an unlimited one (could draw a line
+through a river or a fenced compound).
+
+**Map reads outside saved areas: network first, a small cache only as a fallback.** Exact `206` answers of up to
+1 MiB are kept, at most 600 of them, oldest out, and used only when the network fails. Full-file `200` answers and
+ranges that do not match are never kept. The cache key carries the byte range as a query parameter because the Cache
+API ignores `#` fragments. The icons and lettering the map needs (12 glyph files and the sprite sheets, about
+0.45 MiB) are now precached. "Clear this device" already deletes every cache. *Rejected:* caching first (stale tiles
+after the weekly data update) and keeping whole files (one archive part is 8 MiB).
+
+**In Low-data mode, and offline with no route to draw, maps are not loaded.** The planner map and the route inset on
+the walk page skip MapLibre and every tile read in Low-data mode and draw the route sketch instead. With no route and
+no signal, the planner pane shows the turtle and a short hint, so it is never blank.
+
 ## 2026-12-16
 
 **Split national map archives into 8 MiB parts on GitHub Pages, and publish stops and search with completeness checks.**

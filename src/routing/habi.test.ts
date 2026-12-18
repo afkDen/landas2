@@ -109,6 +109,40 @@ describe('buildHabiStrip', () => {
     expect(cells[3]!.street).toBeNull();
   });
 
+  it('reads mapped ground facts when the profile does not check slope or surface', () => {
+    const cells = buildHabiStrip(
+      makeRoute({
+        distanceM: 300,
+        steps: [
+          step({ lengthM: 100, issues: [], ground: { incline: 'flat', surface: 'smooth' } }),
+          step({ lengthM: 100, issues: [], ground: { incline: 'steep', surface: 'rough' } }),
+          step({ lengthM: 100, issues: [], ground: { incline: 'unknown', surface: 'unknown' } }),
+        ],
+      }),
+    );
+    expect(cells[0]).toMatchObject({ steepness: 'flat', surface: 'smooth', known: true });
+    expect(cells[2]).toMatchObject({ steepness: 'steep', surface: 'rough', known: true });
+    expect(cells[4]).toMatchObject({ steepness: 'unknown', surface: 'unknown', known: false });
+  });
+
+  it("lets the profile's own check outrank the mapped facts", () => {
+    const [cell] = buildHabiStrip(
+      makeRoute({
+        steps: [
+          step({
+            lengthM: 300,
+            issues: [
+              { check: 'incline', state: 'ok', caution: true },
+              { check: 'surface', state: 'unknown', inferred: true },
+            ],
+            ground: { incline: 'flat', surface: 'smooth' },
+          }),
+        ],
+      }),
+    );
+    expect(cell).toMatchObject({ steepness: 'steep', surface: 'unknown' });
+  });
+
   it('detects steep slopes, rough surfaces, and steps from kind or issues', () => {
     const cells = buildHabiStrip(
       makeRoute({

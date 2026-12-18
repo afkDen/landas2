@@ -14,11 +14,11 @@
  */
 import {
   Access, Barrier, Crossing, EdgeKind, INCLINE_DOWN, INCLINE_UNKNOWN, INCLINE_UP, INCLINE_YES, KERB_HEIGHT_UNKNOWN,
-  Kerb, Lit, NodeKind, Sidewalk, Smoothness, Surface, Tri, Wheelchair, provenanceOf, type AttrRecord,
+  Kerb, Lit, NodeKind, Provenance, Sidewalk, Smoothness, Surface, Tri, Wheelchair, provenanceOf, type AttrRecord,
   Covered, Structure,
 } from './graph-format';
 import { isOpenAt } from '../modes/opening-hours';
-import type { CheckId, Issue, Profile } from './types';
+import type { CheckId, GroundFacts, Issue, Profile } from './types';
 
 export interface Assessment {
   blocked: boolean;
@@ -203,15 +203,17 @@ function rainCheck(b: Builder, a: AttrRecord, p: Profile) {
 function hoursCheck(b: Builder, a: AttrRecord, p: Profile) {
   const at = p.prefs.hoursAt;
   if (!at) return;
+  const prov = provenanceOf(a.provenance, 'openingHours');
+  const hoursTrusted = prov === Provenance.explicit || prov === Provenance.inferredHigh;
   if (p.prefs.passage && (a.kind === EdgeKind.corridor || a.structure === Structure.indoor || a.openingHours !== null)
-    && (provenanceOf(a.provenance, 'openingHours') !== 0 || isOpenAt(a.openingHours, at) === null)) {
+    && (!hoursTrusted || isOpenAt(a.openingHours, at) === null)) {
     b.unknown('hours');
     b.blocked = true;
     b.blockedByUnknown = true;
     return;
   }
   if (a.openingHours === null) return;
-  const open = provenanceOf(a.provenance, 'openingHours') !== 0 ? null : isOpenAt(a.openingHours, at);
+  const open = !hoursTrusted ? null : isOpenAt(a.openingHours, at);
   if (open === true) return b.ok('hours');
   if (open === false) return b.bad('hours');
   b.unknown('hours', { lengthCost: p.prefs.night ? 0.1 : 0, quiet: true });
@@ -252,6 +254,26 @@ function crossingCost(b: Builder, a: AttrRecord, p: Profile) {
   b.unknown('crossing', { pointCost: c.unknown });
 }
 
+/** A slope steeper than 5 % (50 per mille) reads as "steep" on the habi strip, as it does for the gentle-slope profiles. */
+export const GROUND_STEEP_PERMILLE = 50;
+
+/**
+ * Slope and ground as mapped, independent of the profile (the habi strip shows them on every profile). Only explicit
+ * values count, the same rule as the checks above: an inferred or vague value stays "unknown".
+ */
+export function groundFacts(a: AttrRecord): GroundFacts {
+  const v = a.incline;
+  const inclineKnown = provenanceOf(a.provenance, 'incline') === 0
+    && v !== INCLINE_UNKNOWN && v !== INCLINE_UP && v !== INCLINE_DOWN && v !== INCLINE_YES;
+  const incline = !inclineKnown ? 'unknown' : Math.abs(v) > GROUND_STEEP_PERMILLE ? 'steep' : 'flat';
+  let surface: GroundFacts['surface'] = 'unknown';
+  if (a.smoothness >= Smoothness.bad) surface = 'rough';
+  else if (a.surface !== 0 && provenanceOf(a.provenance, 'surface') === 0) {
+    surface = a.surface === Surface.unpaved || a.surface === Surface.paved_rough ? 'rough' : 'smooth';
+  }
+  return { incline, surface };
+}
+
 /** Assess one edge attribute record (length-independent). */
 export function assessEdge(a: AttrRecord, p: Profile): Assessment {
   const b = new Builder(p);
@@ -283,6 +305,7 @@ export function assessNode(rec: AttrRecord | null, corner: boolean, p: Profile):
   const b = new Builder(p);
   if (rec) {
     if (rec.access === Access.no) b.bad('access');
+    if (rec.openingHours !== null) hoursCheck(b, rec, p);
     const barrier = rec.barrier;
     if (barrier >= Barrier.gate && barrier !== Barrier.kerb) {
       const wheels = p.base === 'wheelchair';

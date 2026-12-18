@@ -60,7 +60,12 @@ export default defineConfig({
           { src: '/icons/icon-monochrome-512.png', sizes: '512x512', type: 'image/png', purpose: 'monochrome' },
         ],
       },
-      injectManifest: { globPatterns: ['**/*.{js,mjs,css,html,svg,png,ico,webmanifest,woff2,mp3}'], globIgnores: ['icons/icon-*.png'] },
+      // Map glyph ranges (.pbf) and sprite sheets (JSON + PNG) are precached so labels and icons draw offline even
+      // when the first visit went straight to /offline and the map never ran with signal.
+      injectManifest: {
+        globPatterns: ['**/*.{js,mjs,css,html,svg,png,ico,webmanifest,woff2,mp3,pbf}', 'sprites/*.json'],
+        globIgnores: ['icons/icon-*.png'],
+      },
       devOptions: { enabled: false },
     }),
   ],
