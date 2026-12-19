@@ -1695,5 +1695,244 @@
   "hatid_more_button": {"note": "Opens More info on the Hatid screens."},
   "hatid_start_note_title": {"note": "Side note title. Brand name."},
   "hatid_start_note_body": {"note": "Side note. Brand name meaning."},
-  "hatid_viewer_more_private": {"note": "Viewer More info."}
+  "hatid_viewer_more_private": {"note": "Viewer More info."},
+  "settings_backup_copy_name": {"note": "backup. The name of a saved set of needs kept as a second version when two phones changed it at once. Keep (copy) short.", "sample": {"name": "Daily walk"}},
+  "console_intro": {"note": "Officer console. Line under the page title."},
+  "console_area_label": {"note": "Officer console. Label of the area picker."},
+  "console_area_demo_option": {"note": "Officer console. A demo area used for testing, never a real office.", "sample": {"name": "Demo City"}},
+  "console_demo_note": {"note": "Officer console. Badge when the area is a demo area."},
+  "console_nav_label": {"note": "Officer console. Name of the section navigation."},
+  "console_nav_overview": {"note": "Officer console. Navigation item."},
+  "console_nav_barriers": {"note": "Officer console. Navigation item."},
+  "console_nav_exports": {"note": "Officer console. Navigation item."},
+  "console_nav_review": {"note": "Officer console. Link to the moderator queue."},
+  "console_nav_admin": {"note": "Officer console. Navigation item, admins only."},
+  "console_no_area": {"note": "Officer console. Officer role without any area."},
+  "console_load_failed": {"note": "Officer console. Load error."},
+  "console_save_failed": {"note": "Officer console. Save error."},
+  "console_retry_button": {"note": "Officer console. Retry button."},
+  "console_more_button": {"note": "Officer console. Opens the More info panel."},
+  "console_cancel_button": {"note": "Officer console. Closes a form without saving."},
+  "console_public_reviewer": {"note": "Public console page for a moderator without an officer role."},
+  "console_public_staff_only": {"note": "Public console page for a signed-in walker."},
+  "console_tally_title": {"note": "Officer console overview. Heading over the four numbers.", "sample": {"area": "Demo City"}},
+  "console_tally_open": {"note": "Officer console. Explains the number beside it."},
+  "console_tally_planned": {"note": "Officer console. Explains the number beside it."},
+  "console_tally_checking": {"note": "Officer console. Explains the number beside it."},
+  "console_tally_fixed": {"note": "Officer console. Explains the number beside it."},
+  "console_tally_button": {"note": "Officer console. Primary action of the overview."},
+  "console_heat_title": {"note": "Officer console. Heading of the map of busy areas."},
+  "console_heat_kind_label": {"note": "Officer console. Filter label."},
+  "console_heat_kind_all": {"note": "Officer console. Filter option."},
+  "console_heat_intro": {"note": "Officer console. Explains the map shading.", "sample": {"since": "December 2025"}},
+  "console_heat_no_boundary": {"note": "Officer console. Area without a boundary."},
+  "console_heat_none": {"note": "Officer console. No square passed the privacy rule.", "sample": {"min": 5}},
+  "console_heat_hidden": {"note": "Officer console. Squares held back for privacy, counted but never shown.", "sample": {"count": 3}},
+  "console_heat_more_rule": {"note": "Officer console More info. The privacy rule in plain words.", "sample": {"min": 5}},
+  "console_heat_more_round": {"note": "Officer console More info. Rounding."},
+  "console_heat_more_day": {"note": "Officer console More info. Daily cut-off and square size."},
+  "console_map_aria": {"note": "Officer console. Accessible name of the map."},
+  "console_key_label": {"note": "Officer console. Name of the map key."},
+  "console_key_some": {"note": "Officer console. Map key step."},
+  "console_key_many": {"note": "Officer console. Map key step."},
+  "console_key_most": {"note": "Officer console. Map key step."},
+  "console_cell_near": {"note": "Officer console. A busy square named by its barangay.", "sample": {"place": "Barangay 669"}},
+  "console_cell_here": {"note": "Officer console. A busy square without a known barangay."},
+  "console_cell_people": {"note": "Officer console. One busy square.", "sample": {"people": 15, "problem": "Broken surface"}},
+  "console_barriers_title": {"note": "Officer console. Barriers page heading.", "sample": {"area": "Demo City"}},
+  "console_barriers_intro": {"note": "Officer console. Barriers page intro."},
+  "console_barriers_more_steps": {"note": "Officer console More info. The repair steps."},
+  "console_barriers_more_fixed": {"note": "Officer console More info. Why walkers confirm."},
+  "console_barriers_more_private": {"note": "Officer console More info. Privacy."},
+  "console_group_open": {"note": "Officer console. Group heading."},
+  "console_group_open_empty": {"note": "Officer console. Empty group."},
+  "console_group_planned": {"note": "Officer console. Group heading."},
+  "console_group_planned_empty": {"note": "Officer console. Empty group."},
+  "console_group_checking": {"note": "Officer console. Group heading."},
+  "console_group_checking_empty": {"note": "Officer console. Empty group."},
+  "console_group_fixed": {"note": "Officer console. Group heading."},
+  "console_group_fixed_empty": {"note": "Officer console. Empty group."},
+  "console_stage_open": {"note": "Officer console and evidence files. Repair stage."},
+  "console_stage_scheduled": {"note": "Officer console and evidence files. Repair stage."},
+  "console_stage_checking": {"note": "Officer console and evidence files. Repair stage."},
+  "console_stage_still_there": {"note": "Officer console and evidence files. Repair stage after walkers disagreed."},
+  "console_stage_resolved": {"note": "Officer console and evidence files. Repair stage."},
+  "console_barrier_no_place": {"note": "Officer console. Barrier without a barangay name."},
+  "console_barrier_confirmed": {"note": "Officer console. Date walkers confirmed the barrier, never a time.", "sample": {"date": "14 December 2026"}},
+  "console_barrier_note": {"note": "Officer console. The officer's own repair note.", "sample": {"note": "Work order 12, target March"}},
+  "console_barrier_open_link": {"note": "Officer console. Link to the public report page."},
+  "console_barrier_photo_link": {"note": "Officer console. Link to the approved photo."},
+  "console_plan_button": {"note": "Officer console. Barrier action."},
+  "console_plan_note_label": {"note": "Officer console. Repair note field."},
+  "console_plan_note_hint": {"note": "Officer console. Repair note hint."},
+  "console_plan_save_button": {"note": "Officer console. Saves the repair plan."},
+  "console_done_button": {"note": "Officer console. Barrier action."},
+  "console_done_ask": {"note": "Officer console. Confirmation before marking work done."},
+  "console_done_yes_button": {"note": "Officer console. Confirms work done."},
+  "console_done_no_button": {"note": "Officer console. Cancels work done."},
+  "console_exports_title": {"note": "Officer console. Exports heading."},
+  "console_exports_intro": {"note": "Officer console. Exports intro.", "sample": {"area": "Demo City"}},
+  "console_exports_label_note": {"note": "Officer console. The label every export carries.", "sample": {"label": "BP 344 benchmark evidence (not a compliance certificate)"}},
+  "console_exports_pdf_button": {"note": "Officer console. Export button (for printing)."},
+  "console_exports_csv_button": {"note": "Officer console. Export button (for spreadsheets)."},
+  "console_exports_busy": {"note": "Officer console. Export in progress."},
+  "console_exports_done": {"note": "Officer console. Export finished."},
+  "console_exports_failed": {"note": "Officer console. Export error."},
+  "console_exports_more_bp344": {"note": "Officer console More info. What BP 344 is and what the files are not."},
+  "console_exports_more_inside": {"note": "Officer console More info. Formats."},
+  "console_exports_more_limit": {"note": "Officer console More info. Export number and daily limit."},
+  "console_export_label": {"note": "Evidence file label, fixed wording required on every export (kept in English in both languages)."},
+  "console_export_title": {"note": "Evidence file title.", "sample": {"area": "Demo City"}},
+  "console_export_demo": {"note": "Evidence file. Demo area warning."},
+  "console_export_period": {"note": "Evidence file. The fixed time window, dates only.", "sample": {"since": "1 December 2025", "until": "19 December 2026"}},
+  "console_export_pdf_what": {"note": "Evidence file. What the file contains."},
+  "console_export_barriers": {"note": "Evidence file section."},
+  "console_export_no_barriers": {"note": "Evidence file. Empty section."},
+  "console_export_areas": {"note": "Evidence file section."},
+  "console_export_col_place": {"note": "Evidence file column."},
+  "console_export_col_problem": {"note": "Evidence file column."},
+  "console_export_col_where": {"note": "Evidence file column (latitude, longitude)."},
+  "console_export_col_confirmed": {"note": "Evidence file column."},
+  "console_export_col_stage": {"note": "Evidence file column."},
+  "console_export_col_note": {"note": "Evidence file column."},
+  "console_export_col_photo": {"note": "Evidence file column."},
+  "console_export_col_people": {"note": "Evidence file column."},
+  "console_export_col_common": {"note": "Evidence file column."},
+  "console_export_col_box": {"note": "Evidence file column."},
+  "console_export_people_line": {"note": "Evidence file. One busy area.", "sample": {"people": 15, "problem": "Broken surface"}},
+  "console_export_hidden": {"note": "Evidence file. Held-back squares, counted only.", "sample": {"count": 3}},
+  "console_export_privacy": {"note": "Evidence file. Privacy statement."},
+  "console_export_made": {"note": "Evidence file footer. Date only and the number the activity log keeps.", "sample": {"date": "20 December 2026", "id": "3f9a12bc"}},
+  "console_export_page": {"note": "Evidence file footer.", "sample": {"page": 1, "pages": 2}},
+  "console_admin_title": {"note": "Admin screen heading."},
+  "console_admin_roles": {"note": "Admin tab."},
+  "console_admin_areas": {"note": "Admin tab."},
+  "console_admin_kinds": {"note": "Admin tab."},
+  "console_admin_log": {"note": "Admin tab."},
+  "console_role_officer": {"note": "Admin. Role name."},
+  "console_role_moderator": {"note": "Admin. Role name."},
+  "console_role_venue": {"note": "Admin. Role name."},
+  "console_role_organiser": {"note": "Admin. Role name."},
+  "console_role_admin": {"note": "Admin. Role name."},
+  "console_role_other": {"note": "Admin. Unknown role name."},
+  "console_roles_intro": {"note": "Admin. Roles intro."},
+  "console_roles_everywhere": {"note": "Admin. A role with no area limit."},
+  "console_roles_remove_button": {"note": "Admin. Removes a role."},
+  "console_roles_add_title": {"note": "Admin. Form heading."},
+  "console_roles_handle_label": {"note": "Admin. Field label (the account handle)."},
+  "console_roles_role_label": {"note": "Admin. Field label."},
+  "console_roles_area_label": {"note": "Admin. Field label (the 10-digit area code)."},
+  "console_roles_area_hint": {"note": "Admin. Field hint."},
+  "console_roles_give_button": {"note": "Admin. Submit button."},
+  "console_roles_given": {"note": "Admin. Success message."},
+  "console_roles_removed": {"note": "Admin. Success message."},
+  "console_areas_intro": {"note": "Admin. Areas intro."},
+  "console_areas_find_label": {"note": "Admin. Search label."},
+  "console_areas_none": {"note": "Admin. No results."},
+  "console_areas_col_name": {"note": "Admin. Table column."},
+  "console_areas_col_code": {"note": "Admin. Table column."},
+  "console_areas_col_map": {"note": "Admin. Table column."},
+  "console_areas_mapped": {"note": "Admin. Boundary present."},
+  "console_areas_unmapped": {"note": "Admin. Boundary missing."},
+  "console_kinds_intro": {"note": "Admin. Problem kinds intro."},
+  "console_kinds_more_fixed": {"note": "Admin More info. Why categories are fixed."},
+  "console_log_intro": {"note": "Admin. Activity log intro."},
+  "console_log_intact": {"note": "Admin. Hash chain verified."},
+  "console_log_broken": {"note": "Admin. Hash chain broken."},
+  "console_log_col_what": {"note": "Admin. Table column."},
+  "console_log_col_who": {"note": "Admin. Table column."},
+  "console_log_col_when": {"note": "Admin. Table column."},
+  "console_log_view": {"note": "Admin. Log action."},
+  "console_log_export": {"note": "Admin. Log action."},
+  "console_log_plan": {"note": "Admin. Log action."},
+  "console_log_done": {"note": "Admin. Log action."},
+  "console_log_grant": {"note": "Admin. Log action."},
+  "console_log_revoke": {"note": "Admin. Log action."},
+  "console_log_moderation": {"note": "Admin. Log action."},
+  "console_log_weather": {"note": "Admin. Log action."},
+  "console_log_other": {"note": "Admin. Log action."},
+  "console_log_walker": {"note": "Admin. Log row without a staff role."},
+  "console_log_older_button": {"note": "Admin. Paging button."},
+  "community_list_left": {
+    "note": "Sub-line under a mapathon name.",
+    "sample": {
+      "count": 12
+    }
+  },
+  "community_waiting": {
+    "note": "Shown when answers wait on the phone for signal.",
+    "sample": {
+      "count": 2
+    }
+  },
+  "community_sent_toast": {
+    "note": "One quiet line after waiting street checks were sent.",
+    "sample": {
+      "count": 2
+    }
+  },
+  "community_mapathon_left": {
+    "note": "How many streets in this mapathon still need a check.",
+    "sample": {
+      "count": 12
+    }
+  },
+  "community_audit_where": {
+    "note": "Under the street name. mapathon is the mapathon name; meters is the rounded walking length.",
+    "sample": {
+      "mapathon": "Ermita walk",
+      "meters": 180
+    }
+  },
+  "community_audit_step": {
+    "note": "Progress above each question.",
+    "sample": {
+      "number": 2,
+      "total": 7
+    }
+  },
+  "community_audit_change_aria": {
+    "note": "Accessible name of a Change button in the answer list.",
+    "sample": {
+      "topic": "Sidewalk"
+    }
+  },
+  "console_mapathon_export_counts": {
+    "note": "Counts after the files were made.",
+    "sample": {
+      "fixes": 4,
+      "places": 7
+    }
+  },
+  "console_mapathon_new_found": {
+    "note": "After splitting the area.",
+    "sample": {
+      "count": 34
+    }
+  },
+  "console_check_review_in": {
+    "note": "Which mapathon a street belongs to.",
+    "sample": {
+      "mapathon": "Ermita walk"
+    }
+  },
+  "console_check_review_first": {
+    "note": "The first volunteer answer, as its label.",
+    "sample": {
+      "answer": "No sidewalk"
+    }
+  },
+  "console_check_review_second": {
+    "note": "The second volunteer answer, as its label.",
+    "sample": {
+      "answer": "On one side only"
+    }
+  },
+  "console_roles_remove_ask": {"note": "Admin. Confirmation before removing a role.", "sample": {"handle": "brave_heron_42"}},
+  "console_roles_keep_button": {"note": "Admin. Cancels removing a role."},
+  "console_log_place": {"note": "Admin. Log action."},
+  "console_log_photo": {"note": "Admin. Log action."},
+  "console_log_cleanup": {"note": "Admin. Log action by the scheduled job."},
+  "console_log_account": {"note": "Admin. Log action by a walker."},
+  "console_log_system": {"note": "Admin. Log row written by a scheduled job."}
 }

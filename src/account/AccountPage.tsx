@@ -8,6 +8,7 @@ import { Disclosure } from './Disclosure';
 import { saveFile } from './download';
 import { PasskeyError, confirmItsYou } from './passkey';
 import { RecoveryCodes } from './RecoveryCodes';
+import { isOn, useBackupStatus } from '../sync/engine';
 import './account.css';
 
 type Load = { state: 'loading' } | { state: 'signed-out' } | { state: 'ready'; me: Me };
@@ -25,6 +26,7 @@ export function Component() {
   const [error, setError] = useState<string | null>(null);
   const [codes, setCodes] = useState<string[] | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
+  const backup = useBackupStatus();
 
   useEffect(() => {
     getMe()
@@ -155,6 +157,21 @@ export function Component() {
             >
               {m.settings_account_codes_button()}
             </button>
+          </div>
+
+          <div className="acct-section">
+            <h2 className="acct-subtitle">{m.settings_backup_label()}</h2>
+            <p className="acct-hint" data-testid="backup-state">
+              {isOn() ? m.settings_backup_state_on() : m.settings_backup_state_off()}
+            </p>
+            {backup.stopped ? (
+              <p className="acct-hint">
+                {backup.stopped === 'other_account' ? m.app_error_backup_other_account() : m.settings_backup_stopped()}
+              </p>
+            ) : null}
+            <Link className="btn btn-secondary backup-link" to="/account/backup">
+              {isOn() ? m.settings_backup_manage_button() : m.settings_backup_start_button()}
+            </Link>
           </div>
 
           <div className="acct-section">

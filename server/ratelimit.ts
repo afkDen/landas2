@@ -19,6 +19,8 @@ export const LIMITS = {
   nativeCode: { bucket: 'auth.native', limit: 10, windowS: 3600, by: 'ip' },
   recoveryCodes: { bucket: 'auth.codes', limit: 5, windowS: 86400, by: 'user' },
   export: { bucket: 'me.export', limit: 3, windowS: 86400, by: 'user' },
+  // Backup of needs and saved places: a device asks after each change and every few minutes while open.
+  sync: { bucket: 'me.sync', limit: 240, windowS: 3600, by: 'user' },
   adminRoles: { bucket: 'admin.roles', limit: 20, windowS: 86400, by: 'user' },
   consoleRead: { bucket: 'console.read', limit: 120, windowS: 60, by: 'user' },
   // Reports (THREAT_MODEL §6.4): one vote per report per person is the unique index; 100 votes a day per person.

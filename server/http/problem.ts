@@ -23,7 +23,11 @@ export type ProblemCode =
   | 'recovery_failed'
   | 'passkey_needed'
   | 'photos_unavailable'
-  | 'photo_exists';
+  | 'photo_exists'
+  | 'backup_off'
+  | 'other_account'
+  | 'consent_changed'
+  | 'too_many';
 
 const DETAIL: Record<ProblemCode, () => string> = {
   too_many_tries: text('app_error_too_many_tries'),
@@ -39,6 +43,10 @@ const DETAIL: Record<ProblemCode, () => string> = {
   passkey_needed: text('settings_account_recovery_banner'),
   photos_unavailable: text('app_error_photos_unavailable'),
   photo_exists: text('app_error_photo_exists'),
+  backup_off: text('app_error_backup_off'),
+  other_account: text('app_error_backup_other_account'),
+  consent_changed: text('app_error_backup_consent_changed'),
+  too_many: text('app_error_backup_too_many'),
 };
 
 export function problem(status: number, code: ProblemCode, headers: Record<string, string> = {}): Response {

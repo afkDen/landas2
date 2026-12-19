@@ -7,6 +7,7 @@ import '../styles/tokens.css';
 import '../styles/base.css';
 import { applyLocale } from '../i18n';
 import { onModes } from '../modes/store';
+import { startBackupIfOn } from '../sync/key';
 import { applyDisplay, setAutoNight } from './display';
 import { appRoutes } from './routes';
 import './shell.css';
@@ -26,6 +27,9 @@ createRoot(root).render(
     <RouterProvider router={router} />
   </StrictMode>,
 );
+
+// Backup of needs and places: only on devices where the person turned it on (src/sync).
+startBackupIfOn();
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   void navigator.serviceWorker.register('/sw.js');

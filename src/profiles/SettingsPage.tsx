@@ -279,6 +279,9 @@ export function Component() {
             <Link className="btn btn-secondary" to="/account">
               {m.settings_account_title()}
             </Link>
+            <Link className="btn btn-secondary" to="/account/backup">
+              {m.settings_backup_label()}
+            </Link>
           </div>
         </section>
         <section className="device-settings" aria-labelledby="device-title">

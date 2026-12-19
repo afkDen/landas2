@@ -614,3 +614,54 @@ export const auditLog = pgTable(
   },
   (t) => [index('audit_log_at_idx').on(t.at), index('audit_log_action_idx').on(t.action)],
 );
+
+// ---------------------------------------------------------------- backup of needs and saved places (sync)
+
+/** Kinds of synced item: a saved mobility profile, a saved place, or the home/work shortcut. */
+export const SYNC_KINDS = ['profile', 'place', 'shortcut'] as const;
+export type SyncKind = (typeof SYNC_KINDS)[number];
+
+/**
+ * One row per account that said yes to the backup consent (SPEC AC5: a mobility profile is health information,
+ * RA 10173 §3(l)). Deleting the row deletes every synced item (FK cascade), so no item can outlive the consent.
+ * `last_sync_at` drives the idle rule in the retention job. The console and snapshot roles get no grant.
+ */
+export const syncConsents = pgTable(
+  'sync_consents',
+  {
+    userId: uuid('user_id')
+      .primaryKey()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    /** The consent text the person agreed to, e.g. 'backup-1'. */
+    version: text('version').notNull(),
+    consentedAt: tz('consented_at').notNull().defaultNow(),
+    lastSyncAt: tz('last_sync_at').notNull().defaultNow(),
+  },
+  (t) => [check('sync_consents_version_shape', sql`${t.version} ~ '^backup-[0-9]{1,3}$'`)],
+);
+
+/**
+ * A synced profile or place. `body` is AES-256-GCM ciphertext made by the API (server/me/sync.ts), bound to the
+ * row's user, kind and item id; null marks a deletion that other devices still need to see. `rev` is the item's
+ * revision for compare-and-set (docs/DECISIONS.md, "Profile and saved-place backup").
+ */
+export const syncedItems = pgTable(
+  'synced_items',
+  {
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => syncConsents.userId, { onDelete: 'cascade' }),
+    kind: text('kind').notNull(),
+    itemId: text('item_id').notNull(),
+    rev: integer('rev').notNull().default(1),
+    body: bytea('body'),
+    updatedAt: tz('updated_at').notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.kind, t.itemId] }),
+    check('synced_items_kind', sql`${t.kind} in ('profile', 'place', 'shortcut')`),
+    check('synced_items_item_id_length', sql`length(${t.itemId}) between 1 and 128`),
+    check('synced_items_body_size', sql`${t.body} is null or octet_length(${t.body}) <= 4096`),
+    check('synced_items_rev_positive', sql`${t.rev} >= 1`),
+  ],
+);

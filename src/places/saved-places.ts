@@ -116,6 +116,28 @@ export function toggleSavedPlace(place: SearchResult): boolean {
   return safeWrite(SAVED_PLACES_KEY, JSON.stringify(next));
 }
 
+/** Replaces the saved places and home/work in one go (the backup, src/sync). Tells listeners once. */
+export function replaceSavedPlaces(places: SearchResult[], shortcuts: Shortcuts): boolean {
+  try {
+    if (typeof localStorage === 'undefined') return false;
+    localStorage.setItem(SAVED_PLACES_KEY, JSON.stringify(places.map(toStoredPlace)));
+    const next: Shortcuts = {};
+    if (shortcuts.home) next.home = toStoredPlace(shortcuts.home);
+    if (shortcuts.work) next.work = toStoredPlace(shortcuts.work);
+    if (next.home || next.work) localStorage.setItem(SHORTCUTS_KEY, JSON.stringify(next));
+    else localStorage.removeItem(SHORTCUTS_KEY);
+  } catch {
+    return false;
+  }
+  notifySaved();
+  return true;
+}
+
+/** Checks one stored place shape (the backup reads places back from the server with it). */
+export function toPlace(raw: unknown): SearchResult | null {
+  return parsePlace(raw);
+}
+
 export function getShortcuts(): Shortcuts {
   const raw = safeGet(SHORTCUTS_KEY);
   if (!raw) return {};

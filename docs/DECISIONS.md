@@ -3,6 +3,124 @@
 > Design decisions, why, with sources, and what was rejected. Newest first.
 > Architecture decisions are summarised here and detailed in `ARCHITECTURE.md` / `docs/adr/`.
 
+## 2026-12-20
+
+**Console reads before the console views (AC21; THREAT_MODEL C5, §6.7).** The console API (`server/console/`) runs its
+reads on the API connection (`app_rw`) for now, because the `console_ro` role still has SELECT on `jurisdictions` only
+and adding the views (`console_heatmap_v`, `console_barriers_v`, `console_repairs_v`) is a migration. Every console
+query selects aggregates or infrastructure facts only: no reporter id, handle, alias, vote, walker note, exact time, trip
+or Hatid column appears in any SELECT list, and the response and export types have no such field. A database test
+proves the `console_ro` grants hold nothing but `jurisdictions` and the planned views, and that it is refused on users,
+reports, votes, repairs, photos, roles, Hatid, segment checks and the audit log; another proves no account id or handle
+appears in any console response, CSV or PDF. The view migration (exact SQL in the console hand-over) then moves the
+reads to `DATABASE_URL_CONSOLE` without changing a caller. *Rejected:* running DDL on the dev branch outside a
+migration (schema drift); holding the console back until the views exist (AC21 would stay unproven in a browser).
+
+**The busy-area grid (AC21; THREAT_MODEL C1-C3).** One fixed grid for everyone: squares of 0.0025° from (0, 0), about
+270 m in Metro Manila; a square belongs to the area its centre falls in, so neighbouring areas never share one. A square
+is shown only when at least 5 different people support it: reporters whose trust is not negative plus people whose
+"still there" or "confirm" answer counted. The rule runs after the problem-kind filter. Shown counts are rounded to the
+nearest 5 (never below 5); held-back squares are counted ("3 more areas have too few reports to show") and never added
+to anything. The window is fixed (the twelve calendar months before this one plus this month) and ends at the start of
+today in Manila, so one new report cannot be watched appearing; every view and export is audited. Shading is one hue at
+three fixed steps with a key and a list beside the map (the list is the non-visual twin). Sources: L. Sweeney,
+"k-anonymity" (title shortened), IJUFKS 10(5), 2002; A. Hundepool et al., *Statistical Disclosure
+Control*, Wiley 2012, ch. 5 (rounding and threshold rules for tables); THREAT_MODEL C1-C3. *Rejected:* client-chosen grid
+sizes or time ranges (differencing), exact counts (differencing between overlapping areas), a continuous kernel heatmap
+(smears single reports into visible colour).
+
+**Repair steps with walker confirmation (AC21).** A confirmed lasting barrier (a permanent report in `verified`) moves
+"no plan" → "repair planned" (a `repairs` row, status `scheduled`, the officer's own short note) → "walkers are
+checking" (the officer says the work is done: the report returns to `pending`, the repair row's time is the mark) →
+"fixed" only through walkers. Reuses the report loop: the report page and post-walk questions already ask about
+`pending` lasting problems, and `nextState` already clears one at 2 weight from 2 people. `server/reports/votes.ts` now
+counts only answers given since the latest repair change, so the confirmations that verified the barrier cannot outvote
+the walkers who check the repair, and it marks the repair `resolved` in the same transaction that clears the report.
+If walkers say it is still there, the report returns to `verified` and the officer sees "Walkers say it is still there"
+and can try again. No officer action reaches "fixed". *Rejected:* an officer "Resolved" button with a later check (the
+spec requires walker confirmation), a new repair status column (schema change not needed).
+
+**Console evidence export: a small text-only PDF writer in the app, no library.** The file needs only the standard
+Helvetica faces, lines of text and a footer on every page (label, date, file number). `server/console/pdf.ts` writes PDF
+1.4 with WinAnsi text (Filipino ñ included), no fonts, images, links, actions or forms (THREAT_MODEL C6 "draws text only"),
+tested for valid cross-references and absence of active content. *Rejected:* PDFKit (MIT, maintained; its text uses the
+same 14 standard fonts, but it brings fontkit, linebreak, png-js and crypto-js into the serverless function for features
+not used; docs read via Context7, /foliojs/pdfkit), jsPDF (browser-first; 2025 advisories in its image handling), a print
+stylesheet (the label and file number could be cropped and the server could not audit the file). CSV: UTF-8 with BOM,
+every cell quoted, formula characters prefixed with an apostrophe. Both carry "BP 344 benchmark evidence (not a
+compliance certificate)" at the top and bottom. Exports are limited to 10 a day per person.
+
+**Demo areas for testing the console.** Test and evidence runs make their own areas with numbers starting 97-99 (no real
+place has these), names ending "(test)", `is_demo` true, and delete them with every account and report afterwards. No
+real office or official is named anywhere. The console shows "Demo area with test data" on such areas and in exports.
+
+**Community mapathons and street checks: split on the phone, two people per street, files for humans.** An organiser
+draws a box (at most about 2 km across, 120 streets); the browser splits it into short pieces from the same graph tiles
+the router uses (`src/community/split.ts`), so no server-side map data is needed and the task keys are stable:
+`w{way}:{fromSeq}-{toSeq}`, pieces of at most 300 m, pieces under 15 m dropped. Volunteers answer one question at a time
+(sidewalk, ground, curbs, ramps, crossings, lighting, things in the way; "I'm not sure" always offered); answers are kept
+in their own IndexedDB store (`landas-community`) as they go and sent when the phone is online, so a walk with no signal
+still counts. The first two people decide a street: the same definite answers make it agreed; a definite difference goes
+to a moderator, who picks one of the two given answers or leaves it unchecked; "not sure" never causes a dispute. This
+uses the existing `mapathons`, `audit_tasks` and `audits` tables and grants without change (status is a text column;
+the moderator's ruling is an `audits` row of kind `decision`). Organisers export two MapRoulette task files (newline-
+delimited GeoJSON, one Feature per OSM way, `id` = `way/N`): tag fixes as cooperative `setTags` operations, only when
+every piece of the way was checked and agreed and the whole way lies in the area; everything else (curbs, crossings,
+obstacles, part-of-way facts) as places for an editor to look at. LANDAS never writes to OpenStreetMap: no OSM API,
+OAuth or credentials anywhere, enforced by `tests/unit/no-osm-writes.test.ts`. Sources: MapRoulette task files,
+https://learn.maproulette.org/documentation/task-files/ and cooperative challenges,
+https://learn.maproulette.org/documentation/creating-cooperative-challenges/ (read 2026-12-20); OSM Automated Edits code
+of conduct, https://wiki.openstreetmap.org/wiki/Automated_Edits_code_of_conduct ; keys `sidewalk`, `smoothness`, `lit`,
+`kerb`, https://wiki.openstreetmap.org/wiki/Key:sidewalk . *Rejected:* an osmChange file (needs current element versions
+and full node lists the graph does not carry, and invites uploading without review); writing to OSM through the API
+(automated edits need community discussion and an account LANDAS does not hold); server-side splitting (needs the graph
+on the server); majority of three (more walking per street for little gain; a moderator settles the rare differences).
+
+**Profile and saved-place backup: off by default, its own yes, per device.** A mobility profile is sensitive personal
+information (health, RA 10173 §3(l)); processing it needs consent that is specific and freely given (§13(a), §3(b)).
+So backup is a separate screen, `/account/backup`, reached from the account page and from Settings, never from sign-in.
+It names exactly what is kept (each saved set of needs with its limits, saved places, home and work), what never is
+(location, walks, recent trips), that it is health information, who can see it, and how to stop. The wording follows
+docs/VOICE.md §8.4 ("Back up your profiles…", "It stays on this phone unless you say yes") extended to places; "sync" is
+a banned word, so the feature is called backup everywhere a walker looks. The yes is recorded per account
+(`sync_consents`, with the text version `backup-1`; a changed text is refused with 409 until the new one is shown), and
+switched on per device: signing in on a second device shows "Backup is already on for your account on another phone"
+and still asks. Sources: Data Privacy Act of 2012, https://privacy.gov.ph/data-privacy-act/ (§3(b), §3(l), §12, §13);
+NPC Circular 2023-04 on consent, https://privacy.gov.ph/ . *Rejected:* turning backup on at sign-in or with account
+creation (bundled consent); a checkbox inside the account form; per-item choices (more decisions than a tired senior
+can make in five seconds, and partial backups confuse what each phone shows).
+
+**Backup conflicts: per-item revision, compare-and-set, the losing change kept as a copy.** Each profile, place and
+home/work slot is one row with a revision. A device sends the revision it started from; the server writes only if it is
+still current, otherwise it answers with the current version. The device then keeps the server version under the
+original and its own as "Name (copy)" (unique, within 32 characters), and the copy becomes the profile in use on that
+device if the original was. An edit always beats a deletion, in both directions; the profile in use on a device is
+never removed by another device (a hard limit must never silently change mid-walk); an item the server lost (no
+deletion marker) is sent again, never deleted locally. A saved place is the place itself, so two versions of one place
+id are one place. A home or work slot that lost is kept as a saved place. Why this and not a field-level merge: a
+profile's limits only make sense together (a slope limit chosen with a speed for one person); merging fields from two
+edits could make a profile neither person chose. Last-writer-wins alone would drop a change silently. Sources: CouchDB
+conflict handling (keep both revisions, let the app choose), https://docs.couchdb.org/en/stable/replication/conflicts.html;
+Dropbox "conflicted copy" pattern, https://help.dropbox.com/organize/conflicted-copy. Pure logic and tests:
+`src/sync/merge.ts`, `src/sync/merge.test.ts`; server CAS: `server/me/sync.ts`, `server/me/sync.db.test.ts`.
+
+**Backup offline queue: the difference from the last agreed state.** Each device keeps, with its on switch, the
+revisions and bodies it last agreed with the server. What it must send is always the difference between that and what
+it holds now, so changes made without signal survive reloads and go on the next `online`, visibility or app start,
+serialised like the report outbox (`src/offline/outbox.ts`). Requests are split under the API's 16 KB body limit.
+*Rejected:* an IndexedDB journal of individual edits (more moving parts, and replaying a journal against a moved server
+state needs the same diff anyway).
+
+**Backup at rest and retention.** Bodies are AES-256-GCM ciphertext under a key derived from `AUTH_SECRET`
+(HMAC label `landas.sync.at-rest.v1`), bound to user, kind and item id, so the database, its backups and any role see
+sizes and revisions only. A row that cannot be read after a key change is replaced by the next device write (devices
+keep their own copy). `console_ro` and `snapshot_ro` get no grant (migration 0008, tested); nothing is logged or
+audited. Retention: a backup no device used for 13 months is deleted with its consent; deletion markers go after 90
+days (a device offline longer may bring an item back rather than lose one). Turning backup off deletes the consent and,
+by cascade, every item, and the screen says so; account export lists the backup; account deletion removes it.
+*Rejected:* end-to-end encryption with a passkey PRF key (not on every authenticator yet, and a lost passkey would lose
+the backup), storing bodies as jsonb (readable by anyone with the owner role or a backup).
+
 ## 2026-12-19
 
 **Report loop: a public page per report.** `/report/:id` now reads one report from the server (GET /api/reports/:id,

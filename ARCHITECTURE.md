@@ -90,7 +90,8 @@ src/
   places/       place pages, stations (LRT-1, LRT-2, MRT-3), facility status, venue manager, rest stops and stops
   hatid/        AES-GCM crypto, share/revoke, walker publisher, public viewer, push opt-in
   community/    mapathons, audit tasks, guided offline audit checklist, OSM suggestion export
-  console/      LGU/PDAO dashboard (k ≥ 5 grid), repair workflow, CSV/PDF exports, moderator queue, admin, audit log view
+  console/      LGU/PDAO console: busy-area map (5-people rule), barriers and repairs, CSV/PDF evidence, admin (roles, areas,
+                problem kinds, activity log); links to the moderator queue in src/reports; server side in server/console
   trust/        coverage and freshness, data sources and licences, privacy notice, safety notice, about
   platform/     Capacitor bridges with web fallbacks (geolocation, TTS, haptics, keep-awake, share)
   lib/          shared pure utilities (geo math, units, binary readers, time)
@@ -105,7 +106,7 @@ docs/           BRIEF, RESEARCH, DECISIONS, CAPABILITIES, DESIGN refs, evidence/
 
 Route map (React Router, lazy): `/` map home · `/search` · `/plan` · `/go` (navigate) · `/report/new`, `/report/:id` (a report from the server; a pin still on this phone redirects), `/report/pin/:id` (finish a saved pin),
 `/me/reports` · `/place/:id`, `/station/:id` · `/hatid/new`, `/h/:id` (public viewer, no account) · `/offline`, `/offline/new` ·
-`/profiles`, `/settings` · `/signin`, `/signin/recovery`, `/account` · `/community`, `/mapathon/:id`, `/audit/:taskId` · `/console/*` (role-gated) ·
+`/profiles`, `/settings` · `/signin`, `/signin/recovery`, `/account` · `/community`, `/community/new` (organiser), `/community/review` (moderator), `/mapathon/:id`, `/audit/:taskId` · `/console/*` (role-gated) ·
 `/about/coverage`, `/about/data`, `/privacy`, `/safety`. Public trust pages are prerendered at build for SEO.
 
 ## 4. Data model
@@ -169,20 +170,24 @@ known for hard limits.
 | `photo_flags` | photo_id, flagger (keyed hash of the account or daily IP key), reason, weight | one per photo per flagger; hides at weight 2 from 2+ people (`server/reports/flags.ts`) |
 | `report_push` | user_id, endpoint, p256dh, auth | opt-in only; fixed payload, no report id or place; deleted with the account |
 | `segment_checks` | segment_key, user_id, question, answer, distance_m, created_at | post-trip micro-validation |
-| `repairs` | report_id, psgc_code, status (scheduled/resolved), officer_id, note, updated_at | walker confirmation closes |
+| `repairs` | report_id, psgc_code, status (scheduled/resolved), officer_id, note, updated_at | officer plans (`scheduled`) and says work is done (report back to `pending`, `updated_at` is the mark); only walkers' "fixed" answers after the mark clear the report and set `resolved` (server/reports/votes.ts) |
 | `stations` / `facilities` | station: line, name, osm_ref, geom; facility: kind, label, status, planned_until, updated_by, updated_at | stale status → unknown |
 | `venues` | osm_ref, hours_override, accessible_entrance geom | venue manager edits |
-| `mapathons` / `audit_tasks` / `audits` | area geom, organiser; task segment_key + status; answers jsonb | two-auditor disagreement → moderator |
+| `mapathons` / `audit_tasks` / `audits` | area geom, organiser; task segment_key (`w{way}:{fromSeq}-{toSeq}`) + status (open, one, agreed, disputed, resolved); answers jsonb (`{kind:'check', client_id, answers}` per person, `{kind:'decision'}` for a moderator's ruling) | the first two checks decide: agree → agreed, differ on a definite answer → disputed → moderator; a third person is refused |
 | `hatid_sessions` | id (128-bit random), owner_id, ciphertext, iv, updated_at, deadline_at, grace_s, snooze_until, status, expires_at | **latest ciphertext only, no history; deleted at end** |
 | `hatid_push` | session_id, endpoint, p256dh, auth | deleted with the session |
 | `weather_overrides` | psgc_code or geom, mode (rain/typhoon/flood), source, set_by, until | moderator/LGU |
 | `rate_limits` | key, window_start, count | Postgres token bucket (no Redis account) |
+| `sync_consents` | user_id (PK), version, consented_at, last_sync_at | the yes to backup of needs and places (AC5); deleting it deletes every item |
+| `synced_items` | (user_id, kind profile/place/shortcut, item_id), rev, body bytea (AES-256-GCM), updated_at | compare-and-set by `rev`; `body` null marks a deletion; no console or snapshot grant |
 | `audit_log` | id bigserial, actor_id (no FK), role, action, target, details jsonb, at, prev_hash, hash | append-only: `app_rw` INSERT only; triggers reject UPDATE/DELETE/TRUNCATE for every role and fill a SHA-256 chain; reads via `audit_log_page()`/`audit_log_verify()` |
 
 Postgres roles: `app_rw` (functions), `console_ro` (console reads through k ≥ 5 views only), `snapshot_ro` (exports).
-Mobility profiles are **not** stored server-side in v1.0 (on-device only; export/import as a file). Trips are never
-stored. Console heatmaps come from a SQL function over `ST_SquareGrid` cells that returns only cells with ≥ 5 distinct
-reporters or independent sources, plus the count of hidden cells.
+Mobility profiles and saved places stay on the device unless the walker turns on backup on that device
+(`/account/backup`, `src/sync/`, `server/me/sync.ts`; docs/DECISIONS.md 2026-12-20). Trips are never stored. Console busy areas come from a fixed 0.0025° grid (a square belongs to the area its centre falls in) and show only
+squares with ≥ 5 distinct people (reporters above the trust floor plus counted confirmers), rounded to 5, plus the count
+of hidden squares (server/console/rules.ts). Until the console views migration lands these reads run on `app_rw` with
+aggregate-only queries (docs/DECISIONS.md 2026-12-20, "Console reads before the console views").
 
 ## 5. Interfaces
 
@@ -250,8 +255,8 @@ haptic pattern) timed by measured speed.
 **HTTP API (`/api/*`, JSON, zod-validated, RBAC on every handler, audit log on every privileged write):**
 `auth/register|login|reauth|passkeys/{options,verify}`, `auth/recovery`, `auth/recovery-codes`, `auth/logout`, `auth/logout-all`, `auth/native/{code,token}`, `me` (GET, DELETE), `me/export`, `cron/retention`, `reports` (list by bbox, create, get), `reports/:id/votes`,
 `reports/:clientId/photo` (PUT raw JPEG/WebP, checked, private Blob only), `me/reports` (the reporter's own reports in plain states, with an "Updated" flag) + `me/reports/seen`, `me/report-push` (POST, DELETE, `/check`; opt-in messages), `reports/:id` (GET one report in plain states; exact id only), `photos/:id/flags` (POST, public, always 202), `moderation/queue|photos/:id|reports/:id` (photo proxy, approve/reject, verify/reject; audited), `moderation/reports/:id/merge` and `moderation/photos/:id/flags` (merge a duplicate, keep or take down a flagged photo; audited), `checks` (post-trip), `stations` + `facilities`,
-`venues`, `mapathons` + `audit-tasks` + `audits`, `hatid` (create, `PUT /:id/pos` ciphertext, `GET /:id` viewer poll,
-`POST /:id/push`, `POST /:id/heartbeat`, `DELETE /:id`), `weather?cell=` + `weather/overrides` (POST/GET, `DELETE /:id`; moderator or LGU officer in scope, fresh passkey; server/weather), `console/heatmap|repairs|export.csv|export.pdf`,
+`venues`, `mapathons` (GET active list, POST organiser/admin; GET `/:id` public with the caller's own checks marked; GET `/:id/results` owner or admin, finished streets only), `audits` (POST one person's check, replay-safe by client id), `moderation/audits` (GET differing answers without who gave them, POST `/:taskId` decision), `hatid` (create, `PUT /:id/pos` ciphertext, `GET /:id` viewer poll,
+`POST /:id/push`, `POST /:id/heartbeat`, `DELETE /:id`), `weather?cell=` + `weather/overrides` (POST/GET, `DELETE /:id`; moderator or LGU officer in scope, fresh passkey; server/weather), `console/areas` + `console/areas/:code` (busy squares, hidden count, barriers; `?category=`) + `console/repairs` (POST schedule or done) + `console/areas/:code/export.csv|export.pdf` (10 a day), all `lgu_officer` or admin in scope and audited, `admin/roles` (GET list) + `admin/jurisdictions` (GET search),
 `moderation/queue`, `admin/roles|jurisdictions|audit-log`. Errors use RFC 9457 problem+json with a plain `detail`
 from `messages/en.json` and a stable `code`. Built in account: all of `/api/*` is one Vercel Function
 (`api/[...path].ts`) routing through `server/http/router.ts`, where every route declares its policy, body schema and

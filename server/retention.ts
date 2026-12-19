@@ -33,6 +33,10 @@ export const RETENTION_RULES = {
     from audit_tasks t
     join mapathons m on m.id = t.mapathon_id
     where a.task_id = t.id and a.auditor_id is not null and m.ends_at < now() - interval '1 year'`,
+  // Backup of needs and places (SPEC AC5): a backup no device has used for 13 months is deleted with its consent
+  // (the items go by cascade; every device keeps its own copy). Deletion markers go after 90 days.
+  idleBackups: sql`delete from sync_consents where last_sync_at < now() - interval '13 months'`,
+  oldBackupDeletionMarkers: sql`delete from synced_items where body is null and updated_at < now() - interval '90 days'`,
 } as const;
 
 export type RetentionCounts = Record<keyof typeof RETENTION_RULES, number>;

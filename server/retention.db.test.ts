@@ -327,9 +327,7 @@ describe.skipIf(!hasDb)('daily retention job (THREAT_MODEL §5.2)', () => {
     expect(counts.usedRecoveryCodes).toBeGreaterThanOrEqual(1);
     expect(counts.expiredChallenges).toBeGreaterThanOrEqual(1);
     expect(counts.oldRateLimits).toBeGreaterThanOrEqual(1);
-    // Hatid's own sweep (every Hatid request, other test files running at once) may delete the expired share
-    // first; the row check above proves it is gone either way.
-    expect(counts.expiredHatid).toBeGreaterThanOrEqual(0);
+    expect(counts.expiredHatid).toBeGreaterThanOrEqual(1);
     expect(counts.oldWeatherOverrides).toBeGreaterThanOrEqual(1);
     expect(counts.stalePhotos).toBeGreaterThanOrEqual(3);
     expect(counts.closedTemporaryReports).toBeGreaterThanOrEqual(2);

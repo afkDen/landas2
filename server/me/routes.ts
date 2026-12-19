@@ -8,6 +8,7 @@ import { route } from '../http/router.js';
 import { deletePhotoBlobs } from '../photos/blobs.js';
 import { LIMITS } from '../ratelimit.js';
 import { deleteAccount, exportAccount } from './data.js';
+import { applyChanges, giveConsent, syncRequest, syncStatus, turnOff } from './sync.js';
 
 export const meRoutes: Route[] = [
   route({
@@ -53,5 +54,46 @@ export const meRoutes: Route[] = [
       ctx.cookies.push(clearSessionCookie());
       return json(summary);
     },
+  }),
+  // Backup of needs and saved places (SPEC AC5). Off until the person says yes on the backup screen; never by sign-in.
+  route({
+    method: 'GET',
+    path: '/api/me/sync',
+    policy: { kind: 'user' },
+    limits: [LIMITS.sync],
+    handler: async (ctx) => {
+      const s = await syncStatus(ctx.db, ctx.auth!.user.id);
+      return json({ on: s.on, handle: ctx.auth!.user.handle });
+    },
+  }),
+  route({
+    method: 'POST',
+    path: '/api/me/sync/consent',
+    policy: { kind: 'user' },
+    limits: [LIMITS.sync],
+    body: z.strictObject({ version: z.string().max(20), handle: z.string().max(24) }),
+    handler: async (ctx) => {
+      if (ctx.body.handle !== ctx.auth!.user.handle) throw new HttpError(409, 'other_account');
+      const s = await giveConsent(ctx.db, ctx.auth!.user.id, ctx.body.version);
+      return json({ on: s.on });
+    },
+  }),
+  route({
+    method: 'POST',
+    path: '/api/me/sync',
+    policy: { kind: 'user' },
+    limits: [LIMITS.sync],
+    body: syncRequest,
+    handler: async (ctx) => {
+      if (ctx.body.handle !== ctx.auth!.user.handle) throw new HttpError(409, 'other_account');
+      return json(await applyChanges(ctx.db, ctx.auth!.user.id, ctx.body.changes));
+    },
+  }),
+  route({
+    method: 'DELETE',
+    path: '/api/me/sync',
+    policy: { kind: 'user' },
+    body: z.strictObject({}),
+    handler: async (ctx) => json({ on: false, ...(await turnOff(ctx.db, ctx.auth!.user.id)) }),
   }),
 ];

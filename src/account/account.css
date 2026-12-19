@@ -198,3 +198,59 @@
 .acct-dialog::backdrop {
   background: var(--scrim);
 }
+
+/* ---------- backup of needs and places (SPEC AC5) */
+/* What the copy holds: a small index card, so the yes is given to a list you can read, not to a paragraph. */
+.backup-kept-list {
+  margin: 0 0 var(--s4);
+  padding: var(--s4) var(--s5);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+}
+.backup-kept-list .acct-label { margin: 0 0 var(--s2); }
+.backup-kept-list ul { margin: 0; padding: 0; list-style: none; }
+.backup-kept-list li {
+  display: flex;
+  gap: var(--s3);
+  align-items: center;
+  min-height: var(--tap);
+  font-weight: 600;
+}
+.backup-kept-list li + li { border-top: 1px solid var(--line); }
+.backup-kept-list .icon { flex: none; color: var(--tayum); }
+.backup-never {
+  margin: var(--s3) 0 0;
+  padding-top: var(--s3);
+  border-top: 1px dashed var(--line-strong);
+  color: var(--ink-2);
+}
+.acct .acct-card > .acct-hint { margin: 0 0 var(--s3); }
+
+.backup-state,
+.backup-done {
+  display: flex;
+  gap: var(--s3);
+  align-items: center;
+  margin: 0 0 var(--s4);
+  padding: var(--s3) var(--s4);
+  border-radius: var(--r-md);
+  background: var(--tayum-soft);
+  color: var(--ink);
+  font-weight: 600;
+}
+.backup-state .icon,
+.backup-done .icon { flex: none; color: var(--tayum); }
+.backup-state[data-phase='waiting'],
+.backup-state[data-phase='error'] { background: var(--unknown-soft); }
+.backup-state[data-phase='waiting'] .icon,
+.backup-state[data-phase='error'] .icon { color: var(--ink-2); }
+.acct .backup-off { color: var(--blocked); }
+.acct-notice-line {
+  margin: 0 0 var(--s4);
+  padding: var(--s3) var(--s4);
+  border-left: 4px solid var(--tayum);
+  background: var(--surface-2);
+  font-weight: 600;
+}
+.acct-section .backup-link { align-self: start; }

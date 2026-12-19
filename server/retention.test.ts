@@ -71,6 +71,8 @@ test('retention rules include all expected rules with stalePhotos ordered before
     'oldSegmentChecks',
     'segmentCheckDedup',
     'oldMapathonAudits',
+    'idleBackups',
+    'oldBackupDeletionMarkers',
   ]);
   expect(rules.indexOf('stalePhotos')).toBeLessThan(rules.indexOf('closedTemporaryReports'));
 });

@@ -10,12 +10,15 @@ import {
   reports,
   roles,
   sessions,
+  syncConsents,
+  syncedItems,
   users,
 } from '../../db/schema.js';
 import { auditInsert } from '../audit.js';
 import type { Db } from '../db.js';
 import { HttpError } from '../http/problem.js';
 import { deletePhotoBlobs, type BlobDeleter } from '../photos/blobs.js';
+import { exportSynced } from './sync.js';
 
 export type { BlobDeleter };
 
@@ -70,6 +73,7 @@ export async function exportAccount(db: Db, userId: string) {
       .from(hatidSessions)
       .where(eq(hatidSessions.ownerId, userId)),
   ]);
+  const backup = await exportSynced(db, userId);
   const reportIds = myReports.map((r) => r.id);
   const myPhotos = reportIds.length
     ? await db
@@ -90,8 +94,11 @@ export async function exportAccount(db: Db, userId: string) {
     photos: myPhotos,
     mapathonAudits: myAudits,
     activeHatidShares: shares,
+    backup,
     notOnServer: {
-      mobilityProfiles: 'Kept on your device only. Export them from Settings on each device.',
+      mobilityProfiles: backup.on
+        ? 'Backup is on: the copy in your account is under "backup" above. Each device also keeps its own.'
+        : 'Kept on your device only. Backup is off.',
       trips: 'Never stored.',
     },
   };
@@ -103,7 +110,7 @@ export type DeletionSummary = {
 };
 
 /**
- * Deletes an account (THREAT_MODEL §5.4). Credentials, sessions, shares, votes, photos, roles and unverified
+ * Deletes an account (THREAT_MODEL §5.4). The backup of needs and places, credentials, sessions, shares, votes, photos, roles and unverified
  * reports are deleted; verified reports stay as infrastructure records with the reporter removed and the note
  * cleared. The user row is deleted at once: every credential is gone, so an undo window could never be used.
  * The audit log is not touched (append-only; it never holds a walker's id).
@@ -135,7 +142,9 @@ export async function deleteAccount(
   const unverifiedIds = mine.filter((r) => !r.verifiedAt).map((r) => r.id);
   const none = sql`false`;
 
-  const [p, s, c, ch, h, v, ph, ro, ur, vr, au, del] = await db.batch([
+  const [bi, bc, p, s, c, ch, h, v, ph, ro, ur, vr, au, del] = await db.batch([
+    db.delete(syncedItems).where(eq(syncedItems.userId, userId)).returning({ id: syncedItems.itemId }),
+    db.delete(syncConsents).where(eq(syncConsents.userId, userId)).returning({ id: syncConsents.userId }),
     db.delete(passkeys).where(eq(passkeys.userId, userId)).returning({ id: passkeys.id }),
     db.delete(sessions).where(eq(sessions.userId, userId)).returning({ id: sessions.idHash }),
     db.delete(recoveryCodes).where(eq(recoveryCodes.userId, userId)).returning({ id: recoveryCodes.id }),
@@ -178,6 +187,8 @@ export async function deleteAccount(
       roles: ro.length,
       unverifiedReports: ur.length,
       mapathonAuditsUnlinked: au.length,
+      backedUpItems: bi.length,
+      backup: bc.length,
     },
     kept: [
       ...(vr.length

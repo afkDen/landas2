@@ -60,6 +60,31 @@ export function useActiveProfile() {
   return useSyncExternalStore(subscribe, getActiveProfile, getActiveProfile);
 }
 const list = () => state.saved;
+
+/** The saved profiles and the one in use, for the backup (src/sync). */
+export function getSavedProfiles(): { id: string; saved: Saved[] } {
+  return state;
+}
+/** Any change to the saved profiles or the one in use. */
+export const subscribeProfiles = subscribe;
+/**
+ * Replaces the saved profiles with the backup's (src/sync). The walk on screen is only dropped when the limits of the
+ * profile in use really changed, so a change on another phone never interrupts a walk that is not affected.
+ */
+export function replaceSavedProfiles(saved: Saved[], activeId = state.id): boolean {
+  const before = JSON.stringify(current);
+  state = { id: activeId, saved };
+  current = resolve(activeId);
+  if (JSON.stringify(current) !== before) delete trip.walk;
+  let stored = true;
+  try {
+    localStorage.setItem(KEY, JSON.stringify(state));
+  } catch {
+    stored = false;
+  }
+  listeners.forEach((l) => l());
+  return stored;
+}
 export function useSavedProfiles() {
   return useSyncExternalStore(subscribe, list, list);
 }

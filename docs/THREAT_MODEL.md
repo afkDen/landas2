@@ -148,8 +148,8 @@ the pipeline built (P2); `workflow_run` only fires after CI on our own `main` (I
 | C2 | I | **Differencing**: subtracting overlapping views (city vs barangay, two adjacent jurisdictions, totals minus visible cells, before and after a known report) | M | H | Every cell belongs to exactly one jurisdiction by its centroid; counts are never clipped. **No total includes suppressed cells**; show "N hidden cells", never their sum. Counts rounded to the nearest 5 above k. The console reads a **daily precomputed aggregate** (§7.2), not live tables, so a single new report cannot be watched appearing | console | **B** |
 | C3 | I | **Repeated or scripted queries** to rebuild individual points | L | M | Precomputed aggregates make repetition pointless. Console read rate limit. Every console view and export is written to the audit log (actor, jurisdiction, filter) | console, account | |
 | C4 | E | **Officer overreach**: an officer requests another jurisdiction, or widens scope through request parameters | M | H | Scope is derived on the server from `roles` (the `psgc_code` and its descendants). Request parameters can only narrow it. Every console query is joined to the jurisdiction geometry. Defence in depth: Postgres RLS on console views keyed by `set_config('app.psgc_scope', …)`. Negative tests: officer A gets 403 or empty results for B's cells, repairs and exports | account, console | **B** |
-| C5 | I | **Officers see individuals**: individual records needed for repairs carry reporter data | M | H | Officers see individual **verified barriers only**: an infrastructure fact with segment, category, verification date, approved photos. Never reporter id, alias, handle, report times finer than the date, votes, notes that have not been moderated, trips or Hatid. `console_ro` is granted only these views | console, account | **B** |
-| C6 | I, R | **Exports leak or get altered**: CSV formula injection, or a PDF passed off as a compliance certificate | M | M | CSV cells starting with `= + - @ \t \r` are prefixed with `'`. UTF-8 with BOM. Each export carries a footer: "BP 344 benchmark evidence (not a compliance certificate)", the data version, the generation time and an export id that the audit log records (watermark). Exports contain only C5 fields | console | **B** |
+| C5 | I | **Officers see individuals**: individual records needed for repairs carry reporter data | M | H | Officers see individual **verified barriers only**: an infrastructure fact with segment, category, verification date, approved photos. Never reporter id, alias, handle, report times finer than the date, votes, notes that have not been moderated, trips or Hatid. `console_ro` is granted only these views. *Status 2026-12-20:* the console API exists (`server/console`); until the views migration lands its reads run on `app_rw` with aggregate-only SELECT lists, and tests check every console response and export for account ids and handles and the `console_ro` grant list (`server/console/console.db.test.ts`) | console, account | **B** |
+| C6 | I, R | **Exports leak or get altered**: CSV formula injection, or a PDF passed off as a compliance certificate | M | M | CSV cells starting with `= + - @ \t \r` are prefixed with `'`. UTF-8 with BOM. Each export carries a footer: "BP 344 benchmark evidence (not a compliance certificate)", the data version, the generation time and an export id that the audit log records (watermark). Exports contain only C5 fields. *Status 2026-12-20:* done in `server/console/export.ts` (label at top and bottom of the CSV and on every PDF page, export number in the file name, footer and audit row; 10 exports a day) | console | **B** |
 | C7 | E | **Role escalation**: admin grant abuse, invite-code reuse, "first user becomes admin" | L | H | The first admin is bootstrapped by a CLI script run with the maintainer DB role, never by a web route. Staff invite codes: single-use, ≤ 72 h, bound to a role and a `psgc_code`, stored hashed, audit-logged. Role grants and revokes need a fresh passkey assertion (≤ 5 min) and `userVerification: required`. Admins cannot grant admin to themselves. Demo accounts exist only in demo jurisdictions, are flagged `is_demo`, and the production seed creates no usable demo credentials | account | **B** |
 | C8 | T, R | **Audit log tampering** or gaps | L | H | `app_rw` has INSERT only (no UPDATE, DELETE or TRUNCATE); a trigger rejects changes; the table is owned by the migration role. Each row carries `prev_hash` (a hash chain), checked by the security test and the monthly snapshot. It records actions on privileged writes, console reads, exports and reporter-history reveals. It stores no subject coordinates, no Hatid ids and no free text from reports | account | **B** |
 | C9 | T | **Malicious weather or flood override** by a moderator or LGU account that reroutes everyone | L | M | Overrides are jurisdiction-scoped, limited to 72 h, labelled in the UI with source and expiry, and audit-logged. An admin can clear them | modes | |
@@ -258,6 +258,7 @@ for monitoring and verification.
 | `hatid_sessions`, `hatid_push` | Active share only; hard cap 6 h | Deleted on arrival, revoke or expiry; a sweep every 5 min (and on Hatid requests, at most once a minute) removes anything past `expires_at` |
 | `weather_overrides` | `until` + 30 days | Deleted |
 | `rate_limits` | Current windows | Rows older than 24 h deleted |
+| `sync_consents`, `synced_items` (backup of needs and places) | While backup is on and used | Deleted at once when backup is turned off (cascade) or the account is deleted; a backup no device used for 13 months is deleted daily; deletion markers after 90 days. Bodies are AES-256-GCM ciphertext |
 | `audit_log` | 2 years (subject to review; log the decision) | Deleted in whole months, hash chain re-anchored |
 | Vercel logs | Vendor retention (short on Hobby; confirm) | No bodies, cookies or coordinates are ever logged |
 | Neon point-in-time history | Vendor restore window on the free plan (confirm) | Disclosed: deleted data can survive in backups for that window |
@@ -277,13 +278,14 @@ for monitoring and verification.
 | Contact turns on notifications | What we keep (the push subscription) and that it is deleted when the share ends |
 | Post-trip questions | Opt-in the first time; can be turned off |
 | Staff enrolment | Confidentiality undertaking and permitted use of console data, recorded with the role grant |
-| Future profile sync (not v1.0) | Separate, specific, explicit consent for sensitive PI (AC5) |
+| Turning on backup of needs and places (`/account/backup`, per device) | Separate, specific, explicit consent for sensitive PI (AC5): names what is kept (needs and limits, saved places, home and work) and what never is, that it is health information, who can see it, how to turn it off (which deletes the copy). Signing in never turns it on |
 
 ### 5.4 Export and deletion (AC25)
 
 - `GET /api/me/export` (fresh passkey assertion, 3 per day): JSON with the user row, passkey metadata (no keys),
   sessions, roles, reports, votes, photo links, mapathon audits, active Hatid metadata. Device data export
-  (profiles, places) is a local file from settings.
+  (profiles, places) is a local file from settings; when backup is on, the export also lists the backed-up needs,
+  places and home/work (decrypted), and deletion removes them.
 - `DELETE /api/me` requires fresh authentication. The request removes the live user row, credentials, sessions,
   pending sign-ins, grants, Hatid shares, votes, photo rows and unverified reports immediately, without an undo
   period or a scheduled purge. Verified reports lose their reporter link and note. Mapathon audits lose
@@ -420,7 +422,7 @@ origin (`https://localhost`) on endpoints the native app calls, **without creden
 |---|---|---|
 | `landas_owner` (Neon owner role) | Migrations in CI and the admin bootstrap script only, via `DATABASE_URL_UNPOOLED` | Owns every object. **Never used by runtime functions** |
 | `app_rw` | All API handlers except console reads | SELECT, INSERT, UPDATE, DELETE on operational tables; **INSERT only** on `audit_log` (plus USAGE on its sequence); no TRUNCATE, no DDL, no `CREATE` on schema |
-| `console_ro` | Console read handlers | SELECT only on `console_heatmap_v` (k ≥ 5 function output), `console_barriers_v` (verified barriers, no reporter fields), `console_repairs_v`, `jurisdictions`. **No grant** on `users`, `reports`, `report_votes`, `segment_checks`, `photos` (base), `sessions`, `passkeys`, `recovery_codes`, `hatid_*`, `rate_limits`, `audit_log`. RLS on the views by `app.psgc_scope` |
+| `console_ro` | Console read handlers | No grant on `sync_consents` or `synced_items` (backup of needs and places, tested). SELECT only on `console_heatmap_v` (k ≥ 5 function output), `console_barriers_v` (verified barriers, no reporter fields), `console_repairs_v`, `jurisdictions`. **No grant** on `users`, `reports`, `report_votes`, `segment_checks`, `photos` (base), `sessions`, `passkeys`, `recovery_codes`, `hatid_*`, `rate_limits`, `audit_log`. RLS on the views by `app.psgc_scope` |
 | `snapshot_ro` | Monthly snapshot job in GitHub Actions (secret in a protected environment) | SELECT only on the snapshot views (k ≥ 5 aggregates, verified barriers) |
 
 Also: `REVOKE ALL ON SCHEMA public FROM PUBLIC`; default privileges set so new tables grant nothing automatically;
@@ -496,9 +498,9 @@ Each item needs evidence (test name, screenshot, header dump or command output) 
       `seq` is rejected by the server and the viewer.
 - [ ] V4 Hatid viewer headers: `no-referrer`, `noindex`, `no-store`; no third-party requests (network log).
 - [ ] V5 Push endpoint allowlist rejects a non-allowlisted and a private-IP host.
-- [ ] V6 Console: an officer of jurisdiction A gets nothing for B (403 or empty); a cell with 4 distinct reporters is
+- [x] V6 Console (`server/console/console.db.test.ts`, `rules.test.ts`): an officer of jurisdiction A gets nothing for B (403 or empty); a cell with 4 distinct reporters is
       hidden; totals never include hidden cells; no reporter field appears in any console response or export.
-- [ ] V7 CSV export: a note starting with `=HYPERLINK(` is escaped; the footer carries the disclaimer and export id.
+- [x] V7 CSV export (`server/console/export.test.ts`): a note starting with `=HYPERLINK(` is escaped; the footer carries the disclaimer and export id.
 - [ ] V8 Audit log: UPDATE and DELETE fail for `app_rw`; the hash chain verifies; console reads and exports are logged.
 - [ ] V9 RBAC: the route-policy test passes (no handler without a policy); IDOR tests on reports, photos, repairs, Hatid.
 - [ ] V10 Auth: cookie flags as in §6.2; staff idle and absolute timeouts; CSRF Origin check rejects a foreign origin;
