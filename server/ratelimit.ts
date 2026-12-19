@@ -27,6 +27,11 @@ export const LIMITS = {
   // A reporter's trust rises by at most this many confirmations a day (R2).
   trustGain: { bucket: 'trust.gain', limit: 5, windowS: 86400, by: 'user' },
   moderation: { bucket: 'moderation', limit: 600, windowS: 3600, by: 'user' },
+  // Hatid (THREAT_MODEL H2, H6): starting shares, the walker's updates, viewer polls and push sign-ups.
+  hatidStart: { bucket: 'hatid.start', limit: 10, windowS: 86400, by: 'user' },
+  hatidWrite: { bucket: 'hatid.write', limit: 900, windowS: 3600, by: 'user' },
+  hatidView: { bucket: 'hatid.view', limit: 60, windowS: 60, by: 'ip' },
+  hatidPush: { bucket: 'hatid.push', limit: 10, windowS: 3600, by: 'ip' },
   default: { bucket: 'default', limit: 300, windowS: 60, by: 'ip' },
 } as const satisfies Record<string, Limit>;
 

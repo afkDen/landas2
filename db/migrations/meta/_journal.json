@@ -43,6 +43,13 @@
       "when": 1797643710843,
       "tag": "0005_report_lifecycle",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797664505638,
+      "tag": "0006_hatid_live",
+      "breakpoints": true
     }
   ]
 }

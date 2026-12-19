@@ -5,6 +5,51 @@
 
 ## 2026-12-19
 
+**Hatid safe walk goes live: what the server keeps and what it never sees.** The walker's device picks a 128-bit
+session id and a 256-bit AES-GCM key; the key travels only in the link fragment (`/h/<id>#k=<key>`), which browsers
+never send to a server. Route, destination, name and every position are sealed on the device with additional data
+`landas-hatid:v1:<id>:<label>` (label `route` or `pos:<seq>`), so a sealed position cannot be moved to another share or
+replayed under another sequence number. `hatid_sessions` holds one row per active share: the latest sealed position,
+the sealed route, the arrival time and grace, check-in timing columns, a hashed write token and up to 20 hashed viewer
+ids (for the "2 people are following" line; no IP addresses). Ending a share deletes the row and its push rows; a sweep
+deletes anything past `expires_at`. There is no endpoint that lists shares (tested). *Why the device picks the id:* the
+route is sealed before the first request, and its additional data needs the id. A clash or someone else's id returns
+409. *Rejected:* a server-made id (needs a second round trip before the route can be sealed); keeping a position trail
+(not needed to follow a walk; more to leak).
+
+**Hatid check-ins: ask the walker first, then tell contacts.** Timing lives in `src/hatid/rules.ts`, shared by the
+server and the viewer. Stopped in one place (within 30 m) for 10 minutes: the walker gets "Are you OK?". Not there by
+the arrival time plus grace (default 10 minutes): the walker is asked. Contacts are told only if the walker does not
+answer within 5 minutes. "I'm OK" quiets questions for 15 minutes; "Add 15 minutes" moves the arrival time; "Tell my
+contacts now" tells them at once. No fix for a minute (tunnel, GPS gap) clears stillness instead of counting it, and
+under 2 minutes of stillness is never reported (crossings, red lights), so a gap or a light cannot raise an alarm. Each
+message is claimed with a conditional UPDATE, so two triggers cannot send it twice. Shares end at the earlier of 6
+hours or 1 hour after arrival time plus grace (tighter than the 12 hour cap in the threat model). *Rejected:* a "no
+signal for N minutes" alert to contacts (phones lose signal in Manila constantly; it would cry wolf); telling contacts
+with no walker question first (false alarms erode trust, docs/research/D-community-backend.md).
+
+**Hatid triggers on Vercel Hobby: three paths, no paid scheduler.** Vercel Hobby cron runs at most once a day
+(https://vercel.com/docs/cron-jobs/usage-and-pricing), too slow for a 5-minute answer window. Chosen: (1) every walker
+update and every viewer poll checks that share; (2) any Hatid request runs a global sweep at most once a minute per
+instance; (3) `.github/workflows/hatid-sweep.yml` calls `GET /api/cron/hatid` with `CRON_SECRET` every 5 minutes. GitHub
+documents that scheduled runs can be delayed under load and are disabled after 60 days without repository activity
+(https://docs.github.com/actions/writing-workflows/choosing-when-your-workflow-runs/events-that-trigger-workflows#schedule),
+which is why paths 1 and 2 exist and why the open viewer also works out lateness itself when it cannot reach the
+server. The workflow prints only the HTTP status, because the reply holds counts of active shares and run logs may be
+public. *Rejected:* Vercel Workflow sleeps (the threat model listed them; they add a new product and its own usage limits, and the three paths above need nothing new); an external cron service (a new
+account, owner-reserved); Upstash QStash (account).
+
+**Hatid push: fixed templates, names filled in on the contact's device.** Push uses `web-push` 4.0.0, already a
+dependency (MPL-2.0, maintained by the web-push-libs group, no new package added). The
+payload is always `{v, sid, kind, beatAt, deadlineAt}`: no name, place or position, because the server cannot read
+them. When a contact turns on messages, the page saves the walker's name and destination for that share in the
+contact's own IndexedDB; the service worker reads them to write "Ana got to Quiapo Church", and falls back to a plain
+sentence with no names. Endpoints must be https on an allowlisted push host (FCM, Mozilla, Apple, Windows), at most 5
+contacts and 2 walker devices per share, and 10 subscriptions per hour per IP. Dead endpoints (404, 410) are deleted
+on send. The walker's own device can subscribe too ("Get a message if Hatid needs you to check in"), so the check-in
+question reaches a locked phone. *Rejected:* sending names in the payload (server would hold plaintext); a new push
+library.
+
 **Moderator photo review: count only faces that still show.** *Problem.* On the moderator screen BlazeFace runs
 again on the covered photo and still finds a face-shaped blur inside the 24 px cover, so every photo read "faces
 found" and approval was blocked. *Choice.* `src/reports/photo/covered.ts` measures fine detail on the middle half of

@@ -466,6 +466,16 @@ export const hatidSessions = pgTable(
     deadlineAt: tz('deadline_at'),
     graceS: integer('grace_s').notNull().default(900),
     snoozeUntil: tz('snooze_until'),
+    /** When the walker's phone last reported it had stopped moving (cleared when it moves again). No position. */
+    stillSince: tz('still_since'),
+    /** Last sign of life from the walker's phone (position or heartbeat). */
+    beatAt: tz('beat_at'),
+    /** When the walker was last asked to check in, and when contacts were last told. Reset by "I'm OK". */
+    checkinPushAt: tz('checkin_push_at'),
+    stopToldAt: tz('stop_told_at'),
+    overdueToldAt: tz('overdue_told_at'),
+    /** Short keyed hashes of random viewer ids (at most 20), for "1 person has opened your link". No IPs. */
+    viewers: text('viewers').array().notNull().default(sql`'{}'::text[]`),
     createdAt: createdAt(),
     updatedAt: tz('updated_at').notNull().defaultNow(),
     expiresAt: tz('expires_at').notNull(),
@@ -477,6 +487,7 @@ export const hatidSessions = pgTable(
     check('hatid_sessions_cap_12h', sql`${t.expiresAt} <= ${t.createdAt} + interval '12 hours'`),
     check('hatid_sessions_route_len', sql`${t.routeCiphertext} is null or length(${t.routeCiphertext}) <= 44000`),
     check('hatid_sessions_ct_len', sql`${t.ciphertext} is null or length(${t.ciphertext}) <= 2800`),
+    check('hatid_sessions_viewers_cap', sql`cardinality(${t.viewers}) <= 20`),
   ],
 );
 
@@ -490,9 +501,16 @@ export const hatidPush = pgTable(
     endpoint: text('endpoint').notNull(),
     p256dh: text('p256dh').notNull(),
     auth: text('auth').notNull(),
+    /** 'contact' (told about stops, lateness and arrival) or 'walker' (asked to check in). */
+    role: text('role').notNull().default('contact'),
     createdAt: createdAt(),
   },
-  (t) => [index('hatid_push_session_idx').on(t.sessionId)],
+  (t) => [
+    index('hatid_push_session_idx').on(t.sessionId),
+    uniqueIndex('hatid_push_session_endpoint_key').on(t.sessionId, t.endpoint),
+    check('hatid_push_role', sql`${t.role} in ('contact', 'walker')`),
+    check('hatid_push_endpoint_https', sql`${t.endpoint} like 'https://%' and length(${t.endpoint}) <= 1024`),
+  ],
 );
 
 // ---------------------------------------------------------------- modes

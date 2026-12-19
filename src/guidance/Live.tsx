@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { m } from '../i18n';
 import { formatDistance } from '../i18n/format';
 import { queueReport } from '../offline/outbox';
+import { useHatid } from '../hatid/active';
 import { Icon } from '../ui/Icon';
 import { Turtle } from '../ui/Turtle';
 import type { Alerts } from './alerts';
@@ -133,7 +134,14 @@ export function Live({
     }
   }
   const { guide, routing, denied } = snapshot;
-  if (guide.status === 'arrived')
+  const { share } = useHatid();
+  const arrived = guide.status === 'arrived';
+  // Arriving ends a Hatid share: contacts who turned on messages hear "has arrived", and the server deletes it.
+  useEffect(() => {
+    if (!arrived || !share) return;
+    void import('../hatid/share').then((mod) => mod.stopShare('arrived')).catch(() => {});
+  }, [arrived, share]);
+  if (arrived)
     return (
       <section className="guide trip-stack">
         <Turtle size={144} state="success" />
@@ -237,6 +245,12 @@ export function Live({
         <button className="btn btn-secondary" onClick={() => lock(true)}>
           {m.guide_pocket()}
         </button>
+        {!share && (
+          <Link className="btn btn-secondary" to="/hatid/new">
+            <Icon name="share" />
+            {m.guide_hatid_button()}
+          </Link>
+        )}
         <button className="btn btn-secondary" onClick={finish}>
           {m.guide_stop()}
         </button>

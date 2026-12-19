@@ -1,0 +1,38 @@
+# Hatid safety net: every 5 minutes, ask production to check active safe-walk shares. It sends late and stop
+# check-ins that no walker update or viewer poll triggered, and deletes shares past their end time.
+# Vercel Hobby cron runs once a day, so this schedule is the trigger (docs/DECISIONS.md, 2026-12-19).
+# GitHub may delay scheduled runs by several minutes; walker updates and viewer polls also run the same check.
+# Hardened per docs/THREAT_MODEL.md section 4.7: empty permissions, no checkout, no third-party actions.
+name: Hatid sweep
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: hatid-sweep
+  cancel-in-progress: true
+
+jobs:
+  sweep:
+    name: Check active shares
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - name: Call the sweep endpoint
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "::error::CRON_SECRET is not set for this repository."
+            exit 1
+          fi
+          # The reply holds counts of active shares; run logs may be public, so only the status is printed.
+          curl --fail --silent --show-error --max-time 30 --retry 2 --retry-delay 5 \
+            --output /dev/null --write-out 'HTTP %{http_code}\n' \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            https://landas2.vercel.app/api/cron/hatid

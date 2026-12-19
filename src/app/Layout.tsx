@@ -1,6 +1,7 @@
 ﻿import { Link, Outlet, useLocation } from 'react-router';
 import { m, useLocale } from '../i18n';
 import { Icon } from '../ui/Icon';
+import { HatidStatus } from '../hatid/HatidStatus';
 import { OfflineStatus } from './offline/OfflineStatus';
 
 export function Layout() {
@@ -8,7 +9,7 @@ export function Layout() {
   const { pathname } = useLocation();
   const home = pathname === '/';
   const wide =
-    /^\/(account|signin|settings|search|profiles|community|plan|go|hatid|console|audit|mapathon|offline|about|safety|privacy|place|station|report|me\/reports)(\/|$)/.test(
+    /^\/(account|signin|settings|search|profiles|community|plan|go|hatid|h|console|audit|mapathon|offline|about|safety|privacy|place|station|report|me\/reports)(\/|$)/.test(
       pathname,
     );
   return (
@@ -39,6 +40,7 @@ export function Layout() {
           </nav>
         </header>
       )}
+      <HatidStatus />
       <main
         id="main"
         tabIndex={-1}

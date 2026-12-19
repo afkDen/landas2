@@ -17,6 +17,8 @@ import {
 import { resetLowData } from '../offline/low-data';
 import { listOutbox } from '../offline/outbox';
 import { trip } from '../routing/trip';
+import { getShare } from '../hatid/active';
+import { HATID_DB } from '../hatid/follows';
 import { resetActiveProfile } from './active-profile';
 import { resetDisplay } from './display';
 
@@ -240,8 +242,35 @@ async function unregisterServiceWorkers(): Promise<boolean> {
   }
 }
 
+/**
+ * A Hatid share on this phone ends before its key and token are wiped, so nobody is left following a walk the
+ * phone can no longer show or stop (THREAT_MODEL H5). Best effort: without signal it ends at its expiry.
+ */
+async function endHatidShare(): Promise<void> {
+  if (!getShare()) return;
+  try {
+    const { stopShare } = await import('../hatid/share');
+    await stopShare('stopped');
+  } catch {
+    /* no signal: the share still ends at its expiry */
+  }
+}
+
+function deleteHatidDatabase(): Promise<void> {
+  return new Promise((resolve) => {
+    try {
+      const req = indexedDB.deleteDatabase(HATID_DB);
+      req.onsuccess = req.onerror = req.onblocked = () => resolve();
+    } catch {
+      resolve();
+    }
+  });
+}
+
 export async function clearDeviceData(opts?: { idbTimeoutMs?: number }): Promise<ClearDeviceResult> {
   const failed: ClearFailure[] = [];
+
+  await endHatidShare();
 
   await releaseStorageHandles();
 
@@ -252,6 +281,7 @@ export async function clearDeviceData(opts?: { idbTimeoutMs?: number }): Promise
   if (!(await unregisterServiceWorkers())) failed.push('serviceWorker');
 
   const idb = await deleteOfflineDatabase(opts?.idbTimeoutMs ?? DEFAULT_IDB_TIMEOUT_MS);
+  if (typeof indexedDB !== 'undefined') await deleteHatidDatabase();
   if (idb.failed) failed.push('offlineDatabase');
 
   if (!(await clearOpfs())) failed.push('offlineFiles');

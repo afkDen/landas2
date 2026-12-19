@@ -1,5 +1,6 @@
 import { adminRoutes } from './admin/routes.js';
 import { authRoutes } from './auth/routes.js';
+import { hatidRoutes } from './hatid/routes.js';
 import { json } from './http/problem.js';
 import type { Route } from './http/router.js';
 import { route } from './http/router.js';
@@ -22,4 +23,4 @@ const cronRoutes: Route[] = [
 ];
 
 /** Every API route served by the catch-all function. Feature tasks append their tables here. */
-export const routes: Route[] = [...authRoutes, ...meRoutes, ...adminRoutes, ...weatherRoutes, ...reportRoutes, ...moderationRoutes, ...placesRoutes, ...cronRoutes];
+export const routes: Route[] = [...authRoutes, ...meRoutes, ...adminRoutes, ...weatherRoutes, ...reportRoutes, ...moderationRoutes, ...placesRoutes, ...hatidRoutes, ...cronRoutes];

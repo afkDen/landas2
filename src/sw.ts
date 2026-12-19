@@ -7,6 +7,7 @@ import { partOf } from './map/archives';
 import { AREAS_CHANNEL, CLEAR_DEVICE_CHANNEL, closeDb } from './offline/db';
 import { RANGE_CACHE, rangeRead } from './offline/range-cache';
 import { forgetIndex, savedLatest, serveFile, serveRange } from './offline/serve';
+import { TIME_MARK, dropFollow, getFollow, pruneFollows, type NoticeKind } from './hatid/follows';
 
 declare const self: ServiceWorkerGlobalScope & {
   __WB_MANIFEST: Array<string | { url: string; revision: string | null }>;
@@ -135,6 +136,65 @@ self.addEventListener('message', (event) => {
     );
   }
 });
+/**
+ * Hatid messages (SPEC AC20, THREAT_MODEL H3). The push payload is a fixed template: kind, share id and two times.
+ * The sentences, with the walker's name, were saved on this device when the person turned messages on
+ * (src/hatid/follows.ts); here only the clock time is added. Without a saved entry a plain generic message shows.
+ */
+type HatidNotice = { v: 1; sid: string; kind: NoticeKind; beatAt: number | null; deadlineAt: number | null };
+
+function clock(ms: number | null): string {
+  if (!ms) return '';
+  const parts = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Asia/Manila' }).formatToParts(new Date(ms));
+  return parts.map((p) => (p.type === 'dayPeriod' ? p.value.toLowerCase() : p.value)).join('').replace(/\u202f/g, ' ');
+}
+
+async function showHatid(notice: HatidNotice): Promise<void> {
+  const follow = await getFollow(notice.sid).catch(() => undefined);
+  const text = follow?.texts[notice.kind];
+  const time = clock(notice.kind === 'overdue' ? notice.deadlineAt : notice.beatAt);
+  // Fallback words match messages/en.json hatid_viewer_kicker; a service worker cannot load the message files.
+  const title = text?.title ?? 'Hatid (safe-walk sharing) from LANDAS';
+  const body = (text?.body ?? 'Open LANDAS to see the walk.').split(TIME_MARK).join(time);
+  if (notice.kind === 'arrived' || notice.kind === 'ended') await dropFollow(notice.sid).catch(() => {});
+  await self.registration.showNotification(title, {
+    body,
+    tag: `hatid-${notice.sid}`,
+    icon: '/icons/icon-192.png',
+    badge: '/icons/icon-monochrome-512.png',
+    data: { link: follow?.link ?? (notice.kind === 'checkin' ? '/hatid/new' : '/') },
+    requireInteraction: notice.kind === 'stop' || notice.kind === 'overdue' || notice.kind === 'checkin',
+  });
+}
+
+self.addEventListener('push', (event) => {
+  let notice: HatidNotice | null = null;
+  try {
+    const data = event.data?.json() as HatidNotice | undefined;
+    if (data?.v === 1 && typeof data.sid === 'string') notice = data;
+  } catch {
+    notice = null;
+  }
+  if (notice) event.waitUntil(showHatid(notice).then(() => pruneFollows().catch(() => {})));
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const link = new URL((event.notification.data as { link?: string } | null)?.link ?? '/', self.location.origin);
+  if (link.origin !== self.location.origin) return;
+  event.waitUntil(
+    (async () => {
+      const open = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      const same = open.find((c) => new URL(c.url).pathname === link.pathname) as WindowClient | undefined;
+      if (same) {
+        await same.focus();
+        return;
+      }
+      await self.clients.openWindow(link.href);
+    })(),
+  );
+});
+
 // The first install takes over open pages at once, so the first visit is ready for the next one without signal.
 // Later updates wait for every tab to close, so a page never mixes two builds.
 self.addEventListener('install', () => {

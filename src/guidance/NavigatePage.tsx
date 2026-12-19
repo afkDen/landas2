@@ -11,6 +11,7 @@ import { isNativeAndroid } from '../platform';
 import { Measures, WalkDetail } from '../routing/WalkDetail';
 import { message, trip } from '../routing/trip';
 import type { Route } from '../routing/types';
+import { Icon } from '../ui/Icon';
 import { Turtle } from '../ui/Turtle';
 
 function AndroidNotice() {
@@ -184,6 +185,10 @@ export function Component() {
         >
           {m.guide_start()}
         </button>
+        <Link className="btn btn-secondary" to="/hatid/new">
+          <Icon name="share" />
+          {m.guide_hatid_button()}
+        </Link>
         <AndroidNotice />
         {audio && (
           <details>

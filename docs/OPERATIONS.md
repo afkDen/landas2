@@ -148,9 +148,18 @@ Daily retention enforces fail-closed Blob and photo cleanup (`pending` older tha
 and photos on temporary reports 30 days after expiry or clearing), deletes `report_votes` rows 30 days after
 report close (report tallies arrive when voting ships), restricts timestamp truncation to `permanent` reports,
 and unlinks `audits.auditor_id` 1 year after `mapathons.ends_at` while keeping answers. Outstanding
-[retention requirements](THREAT_MODEL.md) remain the ten-minute Hatid sweep and fallback scheduler (until
-Hatid sharing ships, since daily cleanup cannot enforce a live sharing deadline) and two-year `audit_log`
-pruning (due 2028; needs the migration role).
+[retention requirements](THREAT_MODEL.md) remain two-year `audit_log` pruning (due 2028; needs the migration
+role).
+
+Hatid (safe walk) has its own sweep, because daily cleanup cannot meet a live arrival deadline.
+[Hatid sweep](../.github/workflows/hatid-sweep.yml) calls `GET /api/cron/hatid` with `CRON_SECRET` every 5
+minutes (repository secret `CRON_SECRET`, same value as Vercel). It sends due check-ins and deletes shares past
+their end time; walker updates and viewer polls run the same check. GitHub disables scheduled workflows after 60
+days without repository activity: re-enable it from the Actions tab if that happens. Hatid needs
+`HATID_SIGNING_SECRET` (32+ characters) and, for messages, `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` (optional
+`VAPID_SUBJECT`, a mailto: or https: contact). Without the VAPID pair, sharing works and the app says plainly that
+messages are not set up. Rotating `HATID_SIGNING_SECRET` stops walkers updating active shares; rotating the VAPID
+pair silently drops every saved message subscription.
 
 ## Rollback and recovery
 
