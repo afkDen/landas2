@@ -6,6 +6,7 @@ import { formatDateTime } from '../i18n/format';
 import { announce, db, OUTBOX_CHANNEL, type QueuedReport } from '../offline/db';
 import { listOutbox, publishOutbox } from '../offline/outbox';
 import { Icon } from '../ui/Icon';
+import { isHazard, sendDeadline } from './rules';
 import './queue.css';
 
 const labels = new Map([
@@ -17,15 +18,9 @@ const labels = new Map([
   ['light_out', m.app_icon_hazard_light_out_aria],
 ]);
 
-// Same observation deadlines as server/reports/routes.ts. The server has the final say.
-const hours = new Map([
-  ['flooding', 3],
-  ['blocked_sidewalk', 6],
-  ['construction', 72],
-  ['light_out', 24],
-]);
+// Same send deadlines as the server (src/reports/rules.ts). A pin without a problem yet keeps the longest one.
 function deadline(pin: QueuedReport) {
-  return pin.createdAt + (hours.get(pin.hazard) ?? 30 * 24) * 3_600_000;
+  return isHazard(pin.hazard) ? sendDeadline(pin.hazard, pin.createdAt) : pin.createdAt + 30 * 86_400_000;
 }
 
 // Recheck at the button press, even if a sleeping tab missed its expiry timer.
@@ -149,7 +144,7 @@ function SavedPins({ id }: Props) {
           <h2>{m.atlas_civic_waiting()}</h2>
           {!online && <p role="status">{m.queue_offline()}</p>}
           {items.map((pin) => {
-            const label = labels.get(pin.hazard)?.() ?? m.route_report();
+            const label = labels.get(pin.hazard)?.() ?? m.report_pinned_label();
             const expired = deadline(pin) <= checkedAt;
             const issue = problem?.id === pin.id ? problem.kind : undefined;
             const signin = issue === 'signin' || (pin.publisher && retryNeedsLogin);
@@ -162,7 +157,15 @@ function SavedPins({ id }: Props) {
                   <Icon name={labels.has(pin.hazard) ? 'hazard-' + pin.hazard.replaceAll('_', '-') : 'report'} />
                   {id ? label : <Link to={'/report/' + encodeURIComponent(pin.id)}>{label}</Link>}
                 </h3>
-                <p>{expired ? m.queue_expired() : pin.publisher ? m.queue_approved() : m.queue_draft()}</p>
+                <p>
+                  {expired
+                    ? m.queue_expired()
+                    : pin.publisher
+                      ? m.queue_approved()
+                      : !pin.hazard
+                        ? m.report_unfinished()
+                        : m.queue_draft()}
+                </p>
                 <details data-disclosure="">
                   <summary>{m.queue_more()}</summary>
                   <p>{formatDateTime(pin.createdAt)}</p>
@@ -205,7 +208,15 @@ function SavedPins({ id }: Props) {
                   </div>
                 ) : (
                   <div className="pin-actions">
-                    {!expired && (
+                    {!expired && !pin.publisher && (!pin.hazard || !id) && (
+                      <Link
+                        className={!pin.hazard ? 'btn btn-secondary' : 'btn btn-quiet'}
+                        to={'/report/' + encodeURIComponent(pin.id)}
+                      >
+                        {!pin.hazard ? m.report_finish_button() : m.queue_review()}
+                      </Link>
+                    )}
+                    {!expired && !!pin.hazard && (
                       <button
                         type="button"
                         className={id ? 'btn btn-primary' : 'btn btn-secondary'}

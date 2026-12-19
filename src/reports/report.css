@@ -1,0 +1,365 @@
+/* Reports: finish a pin, check a photo, my reports, post-trip questions (DESIGN.md §5, §6, §9). */
+.rp-flow,
+.rp-section,
+.rp-check {
+  display: grid;
+  gap: var(--s4);
+  min-width: 0;
+}
+.rp-progress {
+  color: var(--ink-2);
+  font-size: var(--fs-label);
+  font-variant-numeric: tabular-nums;
+}
+.rp-step-title {
+  font: var(--wt-title) var(--fs-title) / var(--lh-tight) var(--font-title);
+  letter-spacing: var(--tr-title);
+  color: var(--ink);
+}
+.rp-step-title:focus {
+  outline: none;
+}
+.rp-step-title:focus-visible {
+  outline: var(--focus-w) solid var(--focus);
+  outline-offset: 4px;
+}
+.rp-lead {
+  font-weight: 700;
+  font-size: var(--fs-lead);
+  color: var(--ink);
+}
+.rp-hint {
+  color: var(--ink-2);
+}
+.rp-file {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* What is in the way: rows (gazetteer), 64 px, icon, name and one plain line. */
+.rp-kinds {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.rp-kinds legend {
+  padding: 0;
+  margin-bottom: var(--s3);
+}
+.rp-kinds .rp-hint {
+  margin-bottom: var(--s3);
+}
+.rp-kind {
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+  min-height: 64px;
+  width: 100%;
+  padding: var(--s3) var(--s2);
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: background-color var(--t-ui) ease;
+}
+.rp-kind:first-of-type {
+  border-top: 1px solid var(--line);
+}
+.rp-kind .icon {
+  color: var(--tayum);
+  flex: none;
+}
+.rp-kind strong {
+  display: block;
+  font-size: 1.0625rem;
+}
+.rp-kind small {
+  display: block;
+  color: var(--ink-2);
+  font-size: var(--fs-label);
+}
+.rp-kind[aria-pressed='true'] {
+  background: var(--tayum-soft);
+}
+.rp-kind:disabled {
+  cursor: not-allowed;
+  color: var(--ink-3);
+}
+.rp-kind:disabled .icon {
+  color: var(--ink-3);
+}
+@media (hover: hover) and (pointer: fine) {
+  .rp-kind:not(:disabled):hover {
+    background: var(--surface-2);
+  }
+}
+
+/* The pinned foot: primary first, quiet beside or under it. */
+.rp-foot,
+.rp-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s3);
+}
+.rp-foot {
+  border-top: 1px solid var(--line);
+  padding-top: var(--s4);
+}
+.rp-foot .btn-primary {
+  flex: 1 1 16rem;
+}
+.rp-foot .btn .icon,
+.rp-section > .btn .icon {
+  margin-inline-end: var(--s2);
+}
+
+/* Ready to send. */
+.rp-summary {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--s2) var(--s4);
+  align-items: center;
+  padding: var(--s4) 0;
+  border-block: 1px solid var(--line);
+}
+.rp-summary > .icon {
+  color: var(--tayum);
+}
+.rp-summary > .btn {
+  grid-column: 2;
+  justify-self: start;
+  padding-inline: 0;
+}
+.rp-thumb {
+  display: grid;
+  gap: var(--s2);
+  margin: 0;
+  justify-items: start;
+}
+.rp-thumb img {
+  width: min(100%, 20rem);
+  height: auto;
+  aspect-ratio: 10 / 7;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line);
+  object-fit: cover;
+}
+.rp-more summary {
+  min-height: var(--tap);
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  font-weight: 700;
+  cursor: pointer;
+}
+.rp-more summary,
+.rp-sent summary {
+  list-style: none;
+}
+.rp-more summary::-webkit-details-marker,
+.rp-sent summary::-webkit-details-marker {
+  display: none;
+}
+/* A small chevron says the line opens; it turns when open. */
+.rp-more summary::after,
+.rp-sent summary::after {
+  content: '';
+  width: 0.5em;
+  height: 0.5em;
+  margin-inline-start: var(--s1);
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: translateY(-0.15em) rotate(45deg);
+}
+.rp-more[open] summary::after,
+.rp-sent details[open] summary::after {
+  transform: translateY(0.1em) rotate(-135deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion='off']) .rp-more summary::after,
+  html:not([data-motion='off']) .rp-sent summary::after {
+    transition: transform var(--t-ui) var(--ease-out);
+  }
+}
+.rp-more p {
+  color: var(--ink-2);
+  margin-top: var(--s2);
+}
+.rp-note {
+  display: grid;
+  gap: var(--s3);
+  padding: var(--s3) var(--s4);
+  background: var(--luyang-soft);
+  color: var(--ink);
+  border-radius: var(--r-sm);
+}
+.rp-error {
+  color: var(--blocked);
+  font-weight: 700;
+}
+
+/* Check the photo. */
+.rp-photo-frame {
+  border-radius: var(--r-md);
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  background: var(--sunk);
+  justify-self: start;
+  max-width: 100%;
+}
+.rp-canvas {
+  display: block;
+  max-width: 100%;
+  max-height: 62vh;
+  width: auto;
+  height: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: crosshair;
+}
+.rp-canvas:focus-visible {
+  outline: var(--focus-w) solid var(--focus);
+  outline-offset: -6px;
+}
+.rp-confirm {
+  display: flex;
+  gap: var(--s3);
+  align-items: flex-start;
+  min-height: var(--tap);
+  padding: var(--s3) 0;
+  font-weight: 700;
+}
+.rp-confirm input {
+  flex: none;
+  width: var(--s6);
+  height: var(--s6);
+  margin-top: 2px;
+  accent-color: var(--tayum);
+}
+
+/* Done. */
+.rp-done {
+  justify-items: start;
+}
+
+/* My reports: sent reports as ruled rows. */
+.rp-sent {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rp-sent li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--s1) var(--s4);
+  align-items: start;
+  padding: var(--s4) 0;
+  border-bottom: 1px solid var(--line);
+}
+.rp-sent .icon {
+  color: var(--tayum);
+  margin-top: 2px;
+}
+.rp-sent strong {
+  font-size: 1.0625rem;
+}
+.rp-sent p {
+  color: var(--ink-2);
+  font-size: var(--fs-label);
+}
+.rp-sent details {
+  grid-column: 2;
+  font-size: var(--fs-label);
+  color: var(--ink-2);
+}
+.rp-sent summary {
+  min-height: var(--tap);
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  color: var(--tayum);
+}
+
+/* After arrival: two quick questions at most. */
+.rp-ask {
+  display: grid;
+  gap: var(--s3);
+  width: 100%;
+  border-top: 2px solid var(--ink);
+  padding-top: var(--s4);
+  text-align: start;
+}
+.rp-ask h2 {
+  font: var(--wt-title) var(--fs-title) / var(--lh-tight) var(--font-title);
+  letter-spacing: var(--tr-title);
+}
+.rp-ask-question {
+  font-size: var(--fs-lead);
+  font-weight: 700;
+}
+.rp-answers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+.rp-answers .btn {
+  flex: 1 1 7rem;
+}
+
+/* Moderation (console scope). */
+.rp-mod-item {
+  display: grid;
+  gap: var(--s3);
+  padding: var(--s4) 0;
+  border-bottom: 1px solid var(--line);
+}
+.rp-mod-item h3 {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  font-size: var(--fs-lead);
+}
+.rp-mod-item img {
+  max-width: 100%;
+  height: auto;
+  max-height: 24rem;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line);
+  justify-self: start;
+}
+.rp-mod-facts {
+  color: var(--ink-2);
+  font-size: var(--fs-label);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion='off']) .rp-section,
+  html:not([data-motion='off']) .rp-done,
+  html:not([data-motion='off']) .rp-kinds {
+    animation: rp-step var(--t-panel) var(--ease-out);
+  }
+}
+@keyframes rp-step {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.rp-sent .rp-mod-item {
+  grid-template-columns: minmax(0, 1fr);
+}

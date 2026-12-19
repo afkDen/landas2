@@ -1,9 +1,11 @@
-﻿import { Link } from 'react-router';
+import { Link } from 'react-router';
 import { m } from '../i18n';
 import { Turtle } from '../ui/Turtle';
 import { Icon } from '../ui/Icon';
 import { Civic } from '../community/Civic';
 import { Queue } from './Queue';
+import { SentReports } from './SentReports';
+import './report.css';
 
 export function Component() {
   return (
@@ -18,6 +20,7 @@ export function Component() {
       }
     >
       <Queue />
+      <SentReports />
       <Link className="btn btn-primary" to="/report/new">
         <Icon name="report" />
         {m.offline_pin_title()}

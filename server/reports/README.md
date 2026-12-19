@@ -8,13 +8,39 @@ receiving coordinates. The outbox binds each selected pin to this account before
 POST /api/reports. A switched account cannot retry it. The header
 `X-Report-Publisher` is an account check, not an authentication credential.
 
-HTTP 201 means the insert committed. HTTP 200 means an identical submission
-was already committed for this account. Both return `{ stored: true, client_id }`.
+HTTP 201 means the insert committed (or the pin joined a matching live report
+nearby). HTTP 200 means an identical submission was already committed for this
+account. Both return `{ stored: true, client_id, id }`, where `id` is the report
+the pin now belongs to.
 Neither promises publication. Mismatched retries return 409. Invalid or expired
 pins return 422. All failures leave the pin on the device until the 30-day purge
 on outbox access. Creation quotas count accepted rows over rolling intervals.
 Flood, obstruction, construction and lighting alerts last 3, 6, 72 and 24 hours
 from observation respectively. Permanent barrier submissions await review.
+
+## Lifecycle, votes and photos
+
+The numbers live in `src/reports/rules.ts` and are explained in docs/DECISIONS.md
+(2026-12-19). A pin within 25 m (temporary) or 15 m (lasting) of a live report of
+the same kind merges into it and counts as a confirmation. POST
+/api/reports/:id/votes takes `{ answer: yes|no, lon, lat }` and always answers
+`{ received: true, counted }`. Votes from the reporter, from more than 50 m away,
+from accounts without a say or on closed reports are not stored. State changes
+use the report's `revision` inside one Neon batch, retried up to three times.
+
+PUT /api/reports/:clientId/photo takes the raw JPEG or WebP the phone made. The
+server refuses metadata, trailing bytes, other types, more than 300 KB and edges
+outside 64 to 1600 px, then writes to the private Blob store only
+(`BLOB_PRIVATE_READ_WRITE_TOKEN`; 503 `photos_unavailable` without it). A report keeps one
+photo: a repeat of the pin's own upload gets 409 `bad_request` (the phone counts it as sent), a
+photo for a report that already holds someone else's gets 409 `photo_exists` (the phone says it
+was not kept). Moderators approve
+or reject through `server/moderation/routes.ts`. GET /api/me/reports lists the
+reporter's own reports in plain states for the My reports screen.
+
+GET /api/reports?cell= also returns `reports`: live reports of every kind with
+id, kind, whether they are lasting or confirmed, and a place snapped to a 0.0002
+degree grid. Never the reporter, the note or the exact place.
 
 GET /api/reports?cell=145_1209 and the weather endpoint share the same flood
 query. It exposes only active open or verified temporary flood points snapped

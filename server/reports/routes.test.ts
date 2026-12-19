@@ -50,19 +50,33 @@ test('only a committed write or matching replay returns a receipt', async () => 
   expect((await send()).status).toBe(503);
   expect((await send()).status).toBe(503);
   for (const [outcome, status] of Object.entries({ created: 201, replayed: 200, conflict: 409, expired: 422, daily: 429, busy: 429 })) {
-    batch.mockResolvedValueOnce([{}, {}, { rows: [{ outcome }] }]);
+    batch.mockResolvedValueOnce([{}, {}, { rows: [{ outcome, id: 'r1', target_reporter: user.id }] }]);
     const response = await send();
     expect(response.status).toBe(status);
     expect(response.headers.get('cache-control')).toBe('no-store');
     if (status === 429) expect(Number(response.headers.get('retry-after'))).toBeGreaterThan(0);
-    if (response.ok) expect(await response.json()).toEqual({ stored: true, client_id: body.client_id });
+    if (response.ok) expect(await response.json()).toEqual({ stored: true, client_id: body.client_id, id: 'r1' });
   }
 });
 
-test('public closures require a coarse cell and expose only the flood coordinates', async () => {
+test('public closures require a coarse cell and expose only coarse coordinates, never who or what was written', async () => {
   const get = (query: string) => dispatch(new Request('http://localhost/api/reports?' + query), reportRoutes, { db });
   expect((await get('lat=14&lon=121')).status).toBe(422);
   vi.mocked(db.execute).mockResolvedValueOnce({ rows: [{ count: 1 }] } as never)
-    .mockResolvedValueOnce({ rows: [{ lon: 121, lat: 14, reporter_id: user.id, note: 'private' }] } as never);
-  expect(await (await get('cell=140_1210')).json()).toEqual({ cell: '140_1210', floods: [{ lon: 121, lat: 14 }] });
+    .mockResolvedValueOnce({ rows: [{ lon: 121, lat: 14, reporter_id: user.id, note: 'private' }] } as never)
+    .mockResolvedValueOnce({ rows: [{ id: 'r2', category: 'light_out', tier: 'temporary', status: 'unconfirmed', lon: 121.000123456, lat: 14.0004, reporter_id: user.id, note: 'private' }] } as never);
+  expect(await (await get('cell=140_1210')).json()).toEqual({
+    cell: '140_1210',
+    floods: [{ lon: 121, lat: 14 }],
+    reports: [{ id: 'r2', hazard: 'light_out', lasting: false, confirmed: false, lon: 121.00012, lat: 14.0004 }],
+  });
+});
+
+test('votes and photo uploads carry their own daily limits per account', async () => {
+  const { LIMITS } = await import('../ratelimit.js');
+  const votes = reportRoutes.find((r) => r.method === 'POST' && r.path === '/api/reports/:id/votes')!;
+  const photo = reportRoutes.find((r) => r.method === 'PUT' && r.path === '/api/reports/:clientId/photo')!;
+  expect(votes.limits).toContain(LIMITS.vote);
+  expect(photo.limits).toContain(LIMITS.photoUpload);
+  expect(photo.raw?.maxBytes).toBe(300 * 1024);
 });
