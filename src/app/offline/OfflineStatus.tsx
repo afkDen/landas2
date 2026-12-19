@@ -24,13 +24,31 @@ export function OfflineStatus() {
       clearTimeout(timer);
       timer = window.setTimeout(() => alive && setSent(0), SHOW_MS);
     };
-    const start = window.setTimeout(() => void flush(), 0);
+    // Street checks answered without signal (src/community/queue.ts); the database opens only when some wait.
+    // The flag is WAITING_KEY in src/community/queue-db.ts, read here so app start loads nothing when none wait.
+    const flushChecks = async () => {
+      let waiting = false;
+      try {
+        waiting = localStorage.getItem('landas:checks:waiting') === '1';
+      } catch {
+        /* storage blocked: the community pages still send */
+      }
+      if (!navigator.onLine || !waiting) return;
+      const { flushChecks: send } = await import('../../community/queue');
+      await send().catch(() => null);
+    };
+    const start = window.setTimeout(() => {
+      void flush();
+      void flushChecks();
+    }, 0);
     window.addEventListener('online', flush);
+    window.addEventListener('online', flushChecks);
     return () => {
       alive = false;
       clearTimeout(start);
       clearTimeout(timer);
       window.removeEventListener('online', flush);
+      window.removeEventListener('online', flushChecks);
     };
   }, []);
 

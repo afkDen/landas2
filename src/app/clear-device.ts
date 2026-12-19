@@ -19,6 +19,7 @@ import { listOutbox } from '../offline/outbox';
 import { trip } from '../routing/trip';
 import { getShare } from '../hatid/active';
 import { HATID_DB } from '../hatid/follows';
+import { CHECKS_DB } from '../community/queue-db';
 import { resetActiveProfile } from './active-profile';
 import { resetDisplay } from './display';
 
@@ -256,10 +257,10 @@ async function endHatidShare(): Promise<void> {
   }
 }
 
-function deleteHatidDatabase(): Promise<void> {
+function deleteHatidDatabase(name: string = HATID_DB): Promise<void> {
   return new Promise((resolve) => {
     try {
-      const req = indexedDB.deleteDatabase(HATID_DB);
+      const req = indexedDB.deleteDatabase(name);
       req.onsuccess = req.onerror = req.onblocked = () => resolve();
     } catch {
       resolve();
@@ -282,6 +283,8 @@ export async function clearDeviceData(opts?: { idbTimeoutMs?: number }): Promise
 
   const idb = await deleteOfflineDatabase(opts?.idbTimeoutMs ?? DEFAULT_IDB_TIMEOUT_MS);
   if (typeof indexedDB !== 'undefined') await deleteHatidDatabase();
+  // Street checks kept for sending later (src/community/queue-db.ts).
+  if (typeof indexedDB !== 'undefined') await deleteHatidDatabase(CHECKS_DB);
   if (idb.failed) failed.push('offlineDatabase');
 
   if (!(await clearOpfs())) failed.push('offlineFiles');
