@@ -127,7 +127,7 @@ test('authorized GET returns the same per-rule counts recorded in the audit batc
 });
 
 test('authorized GET deletes stale photo Blobs before running database cleanup batch', async () => {
-  vi.stubEnv('BLOB_PRIVATE_TOKEN', 'priv-tok');
+  vi.stubEnv('BLOB_PRIVATE_READ_WRITE_TOKEN', 'priv-tok');
   vi.stubEnv('BLOB_READ_WRITE_TOKEN', 'pub-tok');
   const db = fakeDatabase([
     { id: 'photo-1', privateKey: 'private/p1.webp', publicUrl: null },
@@ -149,7 +149,7 @@ test('authorized GET deletes stale photo Blobs before running database cleanup b
 });
 
 test('missing Blob token aborts retention before db.batch runs', async () => {
-  vi.stubEnv('BLOB_PRIVATE_TOKEN', '');
+  vi.stubEnv('BLOB_PRIVATE_READ_WRITE_TOKEN', '');
   vi.spyOn(console, 'error').mockImplementation(() => {});
   const db = fakeDatabase([{ id: 'photo-1', privateKey: 'private/p1.webp', publicUrl: null }]);
 

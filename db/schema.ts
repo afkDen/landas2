@@ -22,6 +22,7 @@ import {
   jsonb,
   pgTable,
   primaryKey,
+  real,
   smallint,
   text,
   timestamp,
@@ -234,6 +235,10 @@ export const reports = pgTable(
     verifiedAt: tz('verified_at'),
     closedAt: tz('closed_at'),
     mergedInto: uuid('merged_into'),
+    /** The reporter was trusted when they sent it: clearing it then needs two people (src/reports/rules.ts). */
+    trustedOrigin: boolean('trusted_origin').notNull().default(false),
+    /** Bumped on every state change; votes and moderation update only the revision they read. */
+    revision: integer('revision').notNull().default(0),
   },
   (t) => [
     uniqueIndex('reports_submission_key').on(t.submissionKey),
@@ -242,6 +247,10 @@ export const reports = pgTable(
     index('reports_segment_idx').on(t.segmentKey),
     check('reports_tier', sql`${t.tier} in ('temporary', 'permanent')`),
     check('reports_note_len', sql`${t.note} is null or char_length(${t.note}) <= 500`),
+    check(
+      'reports_status',
+      sql`${t.status} in ('open', 'unconfirmed', 'held', 'pending', 'verified', 'cleared', 'rejected', 'merged')`,
+    ),
   ],
 );
 
@@ -256,6 +265,8 @@ export const reportVotes = pgTable(
     userId: uuid('user_id').references(() => users.id, { onDelete: 'set null' }),
     kind: text('kind').notNull(),
     distanceM: integer('distance_m'),
+    /** Trust weight when cast (src/reports/rules.ts voteWeight). Only counted votes are stored. */
+    weight: real('weight').notNull().default(0),
     createdAt: createdAt(),
   },
   (t) => [
@@ -278,10 +289,14 @@ export const photos = pgTable(
     status: text('status').notNull().default('pending'),
     width: integer('width'),
     height: integer('height'),
+    bytes: integer('bytes'),
+    contentType: text('content_type'),
     createdAt: createdAt(),
   },
   (t) => [
     index('photos_report_idx').on(t.reportId),
+    /** One photo per report while it is pending or shown. */
+    uniqueIndex('photos_one_per_report').on(t.reportId).where(sql`${t.status} <> 'rejected'`),
     check('photos_status', sql`${t.status} in ('pending', 'approved', 'rejected')`),
   ],
 );

@@ -37,12 +37,19 @@ export interface SavedArea {
 export interface QueuedReport {
   id: string;
   kind: 'quick_pin';
+  /** Empty for a pin dropped while walking: the walker picks the problem after arrival. */
   hazard: string;
   lon: number;
   lat: number;
   createdAt: number;
   tries: number;
   publisher?: string;
+  /** Dropped during directions (finished after arrival). */
+  fromWalk?: boolean;
+  /** The checked photo, already re-encoded and covered on this phone. Never the original. */
+  photo?: Blob;
+  /** The report itself was stored by the server; only the photo is still waiting. */
+  reportStored?: boolean;
 }
 
 interface OfflineDB extends DBSchema {

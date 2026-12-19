@@ -19,13 +19,13 @@ export async function deletePhotoBlobs(
   const keys = unique.filter((r) => !r.startsWith('https://'));
 
   const publicToken = opts?.publicToken ?? process.env.BLOB_READ_WRITE_TOKEN;
-  const privateToken = opts?.privateToken ?? process.env.BLOB_PRIVATE_TOKEN;
+  const privateToken = opts?.privateToken ?? process.env.BLOB_PRIVATE_READ_WRITE_TOKEN;
 
   if (urls.length > 0 && !publicToken?.trim()) {
     throw new Error('Missing BLOB_READ_WRITE_TOKEN for public photo deletion');
   }
   if (keys.length > 0 && !privateToken?.trim()) {
-    throw new Error('Missing BLOB_PRIVATE_TOKEN for private photo deletion');
+    throw new Error('Missing BLOB_PRIVATE_READ_WRITE_TOKEN for private photo deletion');
   }
 
   const fn = opts?.delFn ?? del;

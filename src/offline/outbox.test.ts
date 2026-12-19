@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { QueuedReport } from './db';
-import { flushOutbox, listOutbox, publishOutbox, queueReport, REPORTS_ENDPOINT } from './outbox';
+import { flushOutbox, listOutbox, publishOutbox, queueReport, REPORTS_ENDPOINT, updatePin } from './outbox';
 
 const pins = new Map<string, QueuedReport>();
 vi.mock('./db', () => {
@@ -81,4 +81,16 @@ test('old drafts expire locally without being sent', async () => {
   expect(await publishOutbox([pin.id], send)).toMatchObject({ sent: 0, left: 0 });
   expect(send).not.toHaveBeenCalled();
   expect(pins.size).toBe(0);
+});
+
+test('a repeated photo counts as sent; someone else kept photo means this one did not go', async () => {
+  const problem = (code: string) =>
+    new Response(JSON.stringify({ code }), { status: 409, headers: { 'Content-Type': 'application/problem+json' } });
+  for (const [reply, failed] of [[problem('bad_request'), undefined], [problem('photo_exists'), 1]] as const) {
+    pins.clear();
+    const pin = await queue();
+    await updatePin(pin.id, { photo: new Blob(['x'], { type: 'image/webp' }) });
+    const send = async (url: string) => (url.endsWith('/publisher') ? account() : url.endsWith('/photo') ? reply : receipt(pin.id));
+    expect(await publishOutbox([pin.id], send)).toEqual({ sent: 1, left: 0, needsSignIn: false, ...(failed ? { photoFailed: failed } : {}) });
+  }
 });

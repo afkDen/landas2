@@ -96,7 +96,7 @@ Run from the app root, once per branch (`preview`, then `production`), and again
 - Use pooled `DATABASE_URL_APP` for app_rw. Verify the login and run grant tests with synthetic records.
   Require denied DDL and denied audit updates/deletes, append-only audit writes, and restricted views for
   `DATABASE_URL_CONSOLE` and `DATABASE_URL_SNAPSHOT`. Inspect [Neon pooling guidance](https://neon.com/docs/connect/connection-pooling).
-- Verify both `BLOB_PRIVATE_TOKEN` and `BLOB_READ_WRITE_TOKEN` against their correct stores. With fresh
+- Verify both `BLOB_PRIVATE_READ_WRITE_TOKEN` and `BLOB_READ_WRITE_TOKEN` against their correct stores. With fresh
   passkey confirmation on preview, prove session invalidation, removal of both objects, account removal
   and anonymization of verified reports. Deletion fails closed before database cleanup when either
   required token is missing or a Blob delete fails, leaving the session cookie and database intact and

@@ -21,6 +21,12 @@ export const LIMITS = {
   export: { bucket: 'me.export', limit: 3, windowS: 86400, by: 'user' },
   adminRoles: { bucket: 'admin.roles', limit: 20, windowS: 86400, by: 'user' },
   consoleRead: { bucket: 'console.read', limit: 120, windowS: 60, by: 'user' },
+  // Reports (THREAT_MODEL §6.4): one vote per report per person is the unique index; 100 votes a day per person.
+  vote: { bucket: 'reports.vote', limit: 100, windowS: 86400, by: 'user' },
+  photoUpload: { bucket: 'photos.upload', limit: 10, windowS: 86400, by: 'user' },
+  // A reporter's trust rises by at most this many confirmations a day (R2).
+  trustGain: { bucket: 'trust.gain', limit: 5, windowS: 86400, by: 'user' },
+  moderation: { bucket: 'moderation', limit: 600, windowS: 3600, by: 'user' },
   default: { bucket: 'default', limit: 300, windowS: 60, by: 'ip' },
 } as const satisfies Record<string, Limit>;
 

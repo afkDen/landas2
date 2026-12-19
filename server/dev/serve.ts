@@ -55,6 +55,10 @@ const TYPES: Record<string, string> = {
   '.woff2': 'font/woff2',
   '.mp3': 'audio/mpeg',
   '.map': 'application/json',
+  '.wasm': 'application/wasm',
+  '.tflite': 'application/octet-stream',
+  '.webp': 'image/webp',
+  '.jpg': 'image/jpeg',
 };
 
 function applyHeaders(path: string, res: ServerResponse) {

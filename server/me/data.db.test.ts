@@ -51,6 +51,8 @@ describe.skipIf(!hasDb)('self-service export and deletion (AC25)', () => {
       .insert(reports)
       .values({ reporterId: u!.id, category: 'blocked_sidewalk', tier: 'temporary', geom: { x: 120.98, y: 14.58 }, note: 'Cart on the sidewalk' })
       .returning();
+    // Deletion keeps reports anonymised, so remove this one too or every run leaves a pending photo row behind.
+    cleanup.push(() => db.delete(reports).where(eq(reports.id, open!.id)));
     const [verified] = await db
       .insert(reports)
       .values({ reporterId: u!.id, category: 'no_curb_ramp', tier: 'permanent', geom: { x: 120.99, y: 14.57 }, note: 'No ramp', verifiedAt: new Date() })
@@ -141,8 +143,8 @@ describe.skipIf(!hasDb)('self-service export and deletion (AC25)', () => {
     expect(summary.kept.every((k) => k.why.length > 0)).toBe(true);
   });
 
-  test('DELETE /api/me fails closed when a photo exists and BLOB_PRIVATE_TOKEN is missing', async () => {
-    vi.stubEnv('BLOB_PRIVATE_TOKEN', '');
+  test('DELETE /api/me fails closed when a photo exists and BLOB_PRIVATE_READ_WRITE_TOKEN is missing', async () => {
+    vi.stubEnv('BLOB_PRIVATE_READ_WRITE_TOKEN', '');
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const { user, open } = await seedWalker();
     const cookie = (await createSession(db, user.id, { fresh: true })).cookie.split(';')[0]!;
@@ -201,7 +203,7 @@ describe.skipIf(!hasDb)('self-service export and deletion (AC25)', () => {
 
   test('DELETE /api/me works with zero photos and without Blob tokens', async () => {
     vi.stubEnv('BLOB_READ_WRITE_TOKEN', '');
-    vi.stubEnv('BLOB_PRIVATE_TOKEN', '');
+    vi.stubEnv('BLOB_PRIVATE_READ_WRITE_TOKEN', '');
     const [user] = await db.insert(users).values({ handle: newHandle() }).returning();
     cleanup.push(() => db.delete(users).where(eq(users.id, user!.id)));
     const cookie = (await createSession(db, user!.id, { fresh: true })).cookie.split(';')[0]!;
@@ -217,7 +219,7 @@ describe.skipIf(!hasDb)('self-service export and deletion (AC25)', () => {
 
   test('DELETE /api/me deletes mixed private and public photos via Blob tokens, clears cookie and removes account', async () => {
     vi.stubEnv('BLOB_READ_WRITE_TOKEN', 'pub-test-token');
-    vi.stubEnv('BLOB_PRIVATE_TOKEN', 'priv-test-token');
+    vi.stubEnv('BLOB_PRIVATE_READ_WRITE_TOKEN', 'priv-test-token');
     const { user, open, verified } = await seedWalker();
     const publicUrl = 'https://store.public.blob.vercel-storage.com/approved-123.webp';
     await db.insert(photos).values({ reportId: verified.id, publicUrl, status: 'approved' });

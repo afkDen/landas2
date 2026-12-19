@@ -1351,9 +1351,6 @@
       "count": 2
     }
   },
-  "guide_finish_pins_link": {
-    "note": "Secondary link on the arrival screen when problems were pinned during the walk."
-  },
   "planner_shortcut_home": {
     "note": "Short label for the saved Home place button in the walk planner."
   },
@@ -1572,5 +1569,15 @@
   },
   "guide_android_fg_body": {
     "note": "Android foreground notification body while live walking guidance runs."
-  }
+  },
+  "report_arrived_pins": {"note": "Arrival screen. Count of pins dropped during this walk.", "sample": {"count": 2}},
+  "report_finish_title_button": {"note": "Primary button on the arrival screen when pins were dropped.", "sample": {"count": 2}},
+  "report_step": {"note": "Progress through finishing a report.", "sample": {"step": 2, "total": 3}},
+  "report_check_found": {"note": "Faces the phone found and covered automatically.", "sample": {"count": 2}},
+  "report_ask_why_body": {"note": "Inside the Why? panel under a post-trip question."},
+  "console_mod_faces_found": {"note": "Moderator screen. Faces found again in a pending photo; approval is blocked.", "sample": {"count": 2}},
+  "console_mod_votes": {"note": "Moderator screen. Weighted yes and no answers from people nearby.", "sample": {"yes": "2", "no": "0"}},
+  "console_mod_reporter": {"note": "Moderator screen. Who sent it: a per-report alias, never a handle. The trust band shows on the next line.", "sample": {"alias": "Reporter 4F2A"}},
+  "console_mod_place": {"note": "Moderator screen. Where the report is, so the officer can check it on a map.", "sample": {"lat": "14.58937", "lon": "120.98196"}},
+  "console_mod_reject_ask": {"note": "Inline confirmation before a pending photo is deleted."}
 }

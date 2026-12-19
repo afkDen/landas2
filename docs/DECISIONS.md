@@ -3,6 +3,195 @@
 > Design decisions, why, with sources, and what was rejected. Newest first.
 > Architecture decisions are summarised here and detailed in `ARCHITECTURE.md` / `docs/adr/`.
 
+## 2026-12-19
+
+**Moderator photo review: count only faces that still show.** *Problem.* On the moderator screen BlazeFace runs
+again on the covered photo and still finds a face-shaped blur inside the 24 px cover, so every photo read "faces
+found" and approval was blocked. *Choice.* `src/reports/photo/covered.ts` measures fine detail on the middle half of
+each found box: the luminance residual against a 6 px block bilinear low-pass, divided by (standard deviation + 1).
+A box below 0.1 counts as covered. *Measured on the e2e portrait:* covered face as the moderator receives it (WebP)
+0.055; uncovered face 0.23 to 0.30; at quarter brightness 0.21 to 0.28; softened threefold 0.15 to 0.21; as a 20 px
+face 0.42 to 0.55. Boxes too small to measure count as visible (fail safe). The moderator still ticks the check
+before approving; this only stops a false "face found". *Rejected:* a higher detector threshold (misses real faces in
+dim photos); comparing with the walker's cover mask (the server never keeps it).
+
+**One photo per merged report, and the walker is told when theirs was not kept.** When two people pin the same
+problem, the second pin joins the first report, which keeps one photo. The upload reply used to be 409 in both cases
+(a repeat of the walker's own upload after a lost reply, and someone else's photo already kept), and the phone
+treated both as sent, so the second walker read "Your photo will show after a person checks it" when it never
+would. The private path now starts with the first 16 hex characters of the pin's submission key (a hash of account
+and pin id, already stored on the report; the private store is never public), so the server can tell the two apart:
+a repeat stays 409 `bad_request` (sent), someone else's photo is 409 `photo_exists`, and the done screen says "Your
+report was sent. The photo couldn't go with it." *Rejected:* an uploader column on `photos` (a migration for one
+check), keeping several photos per report (more moderation work for the same problem).
+
+**Destructive moderator actions ask first; copy pass on the report screens.** Reject photo and reject report show an
+inline "Reject this photo? It will be deleted." with "Reject photo" and "Keep it" (web interface guidelines:
+confirm destructive actions; inline, not a modal, so focus stays in the item). Failed queue loads offer "Try again".
+Copy follows `landas-plain-copy`, `plain-language-design` and `ux-copy`: active voice ("We didn't use your photo"),
+specific buttons, every error names the next step ("Your pin is still saved. Try again soon."), loading text sets
+the wait ("This takes a few seconds."), the middle-dot fact strings became one fact per line. *Deviations from
+`web-design-guidelines`, by `docs/brand/VOICE.md`:* sentence case instead of Title Case, no ellipsis character in
+loading text. The sent screen shows the turtle once (the side note) and its title is "Report sent", not the leftover
+"Finish your report".
+
+**Test data stays out of the dev database.** A unit test left one anonymised pending photo row per run (332 had piled
+up and filled the moderation queue past its 30-item page); it now removes its report. The real-photo e2e test deletes
+every blob it made (private and public), its reports and both accounts, with each blob delete bounded to 15 s so a
+stalled request cannot eat the cleanup time; the walking test removes only rows its own walker sent, because the
+phone and desktop runs pin the same street at once.
+
+**Problem reports end to end: one-tap pin, finish after arrival, covered photos, lifecycle, post-trip questions.**
+*Choice.* During guidance the pin button saves place and time on the phone with one tap and a short buzz; nothing is
+spoken and no dialog opens, so the next direction is never cut off. After arrival the walker finishes each pin in
+three steps (what was in the way, an optional photo with a required check, send). Rules shared by phone and server
+live in `src/reports/rules.ts`; the server is the authority (`server/reports/votes.ts`, `server/moderation/routes.ts`).
+*Rejected.* A voice pin through the Web Speech API: in Chrome, recognition runs on a remote server, so the walker's
+voice and surroundings would leave the phone (MDN, SpeechRecognition:
+https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition). A dialog during guidance (it covered the next
+step and needed a second tap).
+
+**Report lifecycle numbers.** Temporary problems go live at once and expire after flooding 3 h, blocked sidewalk 6 h,
+street light 24 h, construction 72 h (unchanged from the earlier closure work). A counted "still there" moves the
+expiry to one lifespan from that answer, capped at 10 lifespans from the report. A "cleared" answer ends a report
+from a new reporter at once and needs 2 from different people for a report from a trusted account or a verified one,
+and only while clears outweigh recent "still there" answers. Lasting problems (broken surface, no curb ramp) change
+the map only when a moderator verifies them or confirmations reach weight 2 from at least 2 people. Same-kind live
+reports within 25 m (temporary) or 15 m (lasting) merge into the first, and the second pin counts as a confirmation.
+Answers count only from within 50 m of the report. Pins can be finished for 30 days.
+*Why.* Short lifespans keep stale warnings off the map; the "two clears for a trusted report" rule stops one person
+erasing a real warning; the merge radii are below a typical block face so two different problems on one street stay
+apart. Sources: THREAT_MODEL R2 (Sybil and self-confirmation),
+SPEC AC15, the lifespans already set for flood closures (2026-12-16).
+*Rejected.* Fixed thresholds without weights (a burst of brand-new accounts could clear or confirm anything).
+
+**Trust weights.** A vote weighs 0 for accounts under 24 hours old or with negative trust (answer thanked, nothing
+stored), 0.5 under trust 5, 1 from 5 to 49, 1.5 from 50. Trust rises by 1 when someone else confirms a new
+reporter's report, 2 when the community verifies a lasting problem, 3 when a moderator does, and falls by 5 when a
+moderator rejects one; gains are capped at 5 a day per account. Reporters can never vote on their own report: the API
+ignores it and a database trigger (`report_votes_not_own`, migration 0005) refuses it even if code were bypassed.
+Ignored answers leave no row, so an ignored answer is not a record of where someone walked.
+*Rejected.* Showing walkers any score or count (Standing Rule 11); trust only from account age (cheap to farm).
+
+**Report photos: face detector and cover.** Photos are decoded on the phone with orientation applied, drawn on a
+canvas (at most 1600 px), searched for faces by MediaPipe Tasks Vision 1.5.0 with the BlazeFace short-range model
+(Apache-2.0; https://ai.google.dev/edge/mediapipe/solutions/vision/face_detector, arXiv:1907.05047) on the full frame
+plus overlapping 2 x 2 tiles (3 x 3 from 1000 px) so distant faces are found, at MediaPipe's default confidence 0.5.
+Found faces are padded and covered; the walker must then look, can paint more cover with a pointer or the keyboard,
+and must tick "I checked" before the photo is used. Moderators see the photo through an authenticated proxy, the
+console re-runs the face search and blocks approval while a face is found or the search fails.
+The cover is the photo shrunk to 24 px on its long edge and stretched back, composited through the mask: only a few
+blurred colours remain, which cannot be sharpened back. A light blur or mosaic can be reversed or recognised by a
+trained model (McPherson, Shokri, Shmatikov 2016, "Defeating Image Obfuscation with Deep Learning", arXiv:1609.00408).
+Measured in the e2e test on a public-domain portrait: fine detail in the face falls below 30 % of the original.
+*Licence plates.* No automatic plate detector: the vetted option (OpenCV Zoo LPD_YuNet) is trained on Chinese plates
+and adds several MB; plates are covered with the brush, which the check text names ("face or plate number").
+*Threshold.* 0.3 was tried first and covered the moon, a helmet and a flag in the test portrait; 0.5 found the face
+alone. The walker's check and the moderator's second search stay as the safety net.
+*Rejected.* The browser FaceDetector API (behind a flag, Chrome only); TensorFlow.js BlazeFace (larger runtime,
+older detector weights); onnxruntime-web with YuNet face detection (larger, no maintained JS wrapper).
+
+**MediaPipe dependency and its telemetry.** `@mediapipe/tasks-vision` 1.5.0, exact pin, Apache-2.0, maintained by
+Google. Its wasm (about 13.8 MB raw, 2.7 MB brotli) and the 230 KB model are self-hosted (`/vendor/mediapipe/`,
+`/models/`), loaded only when a walker adds a photo, and never precached by the service worker. The package's NOTICE
+says it posts usage metrics to a Google endpoint; the face search refuses every fetch, XHR and importScripts to
+another origin before MediaPipe loads, and the site CSP (`connect-src 'self'`) blocks it again. The photo never
+leaves the worker.
+
+**What the server accepts.** Photos go through the API (`PUT /api/reports/:clientId/photo`), never with a client
+Blob token. The server walks every JPEG marker or WebP chunk and refuses EXIF, XMP, ICC, comments, animation, bytes
+after the image, any other type, more than 300 KB or edges outside 64 to 1600 px, then stores the photo in the
+private Blob store only. Chrome writes an sRGB colour profile into canvas WebP, so the phone drops container extras
+losslessly before saving (`src/reports/photo/strip.ts`; WebP container spec,
+https://developers.google.com/speed/webp/docs/riff_container). Approval copies the photo to the public store under a
+new random name and deletes the private copy; rejection deletes it at once; both are audited. Without
+`BLOB_PRIVATE_READ_WRITE_TOKEN` uploads fail closed with a plain message and nothing falls back to the public store.
+One photo per report (a partial unique index).
+*Rejected.* Client uploads with a signed token (the server could not check the bytes before storage).
+
+**Post-trip questions.** After arrival, signed in and online, the phone asks at most two yes/no questions about live
+reports within 30 m of the walk, problems still waiting for a check first, never about the walker's own pins. The
+walk stays in memory, thinned to one point every 8 m, and is dropped with the screen; only the coarse map cells and
+the single recorded point nearest the problem are sent. The server then checks that point against the real place (50
+m). Public report places are snapped to a 0.0002 degree grid (at most 16 m off), changed from 0.0004 so a walker who
+passed a problem is still asked about it.
+*Rejected.* Questions about street attributes (surface, kerbs) without a report: the server has no street geometry
+to check that the walker passed it.
+
+**2.5D brand icon masters: the icon's own drawing, inflated, on a family plate, in the pawikan's matte render.**
+*Choice.* The 19 icons marked `master25d` (profiles, report categories, rest stops, modes) are rendered headless in
+Blender 5.2 by `pipeline/brand/build-icon-masters.mjs` and `icon_master_blender.py`: each icon's 16 px drawing is sampled
+into polylines in Chromium, then built as round tubes (round caps and joins as spheres, dots as soft discs) on a matte
+plate; the material (roughness 0.88, low specular, light sheen and subsurface), light rig (large warm key upper left,
+soft fill, cool rim, top light), shadow catcher and capped soft shadow are the pawikan render's. Plate shape and colour
+name the family and keep the state grammar: indigo disc for profiles, luyang triangle with an ink glyph for report
+categories (the map's report triangle), jade rounded square for rest stops (the map's place plate), slate disc for
+modes with the night moon in lamp amber. One render per theme (light, dark, night, on the v2 grounds), shipped as AVIF,
+WebP and a palette PNG fallback at 96 and 192 px; the manifest lists them and `scripts/check-icons.mjs` now fails on
+any master that is missing, the wrong size or format, without alpha, or over its byte budget. Five parts render as
+solid soft slabs instead of tubes (bench back, tree crown, water drop, toilet tank, cone). Ligtas night's moon takes
+the lamp amber so it parts from the walker's head.
+*Why.* Building the master from the glyph keeps master and flat glyph one drawing (they cannot drift apart) and every
+master reads at 32 px; the plates give strong silhouettes and carry meaning the map already uses. The first pass showed
+inflated outlines of the bench back and the tree crown reading as letters (the bench as a Hangul syllable) at 32 px;
+solid slabs fixed that. Plate colours were tuned darker after the first render (indigo came out periwinkle, amber
+lemon) so the lit result lands near the tokens. Sizes: at most 2.6 KB (WebP 96), 5.8 KB (WebP 192), 1.7 / 3.0 KB
+(AVIF), 10.4 KB (PNG); a phone fetches one 2 to 6 KB file per icon shown.
+*Rejected.* Modelling each object in 3D (a bench, a toilet as objects: 19 separate 3D objects, drift from the glyphs, weaker
+at 32 px); layered SVG soft icons (the brief asks for the render's matte light and shadow, and the turtle's look comes
+from Cycles); no plate (glyphs alone lose their silhouette and family at small sizes); an inward curve offset to round
+the moon's tips (left stubs; the moons stay tubes, which round them); perspective camera (ortho keeps every master on
+one scale and grid).
+
+**Flat glyphs at 1.75 stroke on the 24 master; the 16 master keeps 2.4.** DESIGN section 7 sets 1.75 (Atkinson's stem at
+18 px). The 16 px master stays at 2.4 (1.6 screen px); at 1.75 it would draw 1.2 px lines that break up on mid-range
+phones. Map sprite strokes are unchanged (they come from the 16 drawing). `build-icons.mjs` now rewrites the
+`app_icon_*_aria` keys in `messages/en.json` only when a name changed, in place, so a rebuild no longer reorders the
+shared file; `profile-ligtas-night` now carries its committed name "Ligtas night walking" in `icons-def.mjs`.
+
+**The vector v2 turtle is the brand mark; the round 3 render is retired as a mark.** The mark is
+`public/icons/mark.svg` with its in-app form `src/ui/Pawikan.tsx`, and every brand surface now uses it: the logo
+files, the app icons, the Android launcher layers, the favicon and the inline splash. *Why:* DESIGN v2 (sections 14
+and 15) draws the header, favicon and shipped icons with it already, so one mark appears everywhere instead of a vector
+turtle in the app and a rendered one on the logo and splash. Its simple drawing (`public/favicon.svg`) still reads as
+a turtle at 16 px, where the render turns to mud below 24 px. As vector it scales without a raster inside the logo SVGs
+and costs nothing to fetch on the splash. The round 3 Cycles look lives on in the mascot stills and the 2.5D icon
+masters, which keep their matte material. *Rejected:* keeping the render as the mark (two turtles on one screen as soon
+as the header and splash meet); a mixed state with the render on the logo and splash and the vector everywhere else
+(what we had, and the cause of the overwrite on 2026-12-19, caught and restored).
+
+**The v2 lockup, rebuilt by `pipeline/brand/build-logo.mjs` from the vector mark** (the `--force` guard added earlier
+today is gone, because the build no longer fights the shipped files). The wordmark is "Landas" in title case, set in
+Fraunces 600 (the v2 display face), tracking -0.02. It is outlined from the app's own
+`public/fonts/fraunces-latin-wght.woff2`, which is instanced at wght 600 by `pipeline/brand/fraunces_instance.py`
+(fontTools) so the outlines match the headings exactly. The tagline "Find a way that fits you" is in Atkinson
+Hyperlegible Next Medium, set to the wordmark's width, in `--ink-2`. The colour lockups inline the vector mark with
+prefixed ids, so no file carries a raster (light 17.9 KB, compact 11.4 KB). The one-colour lockups and `mark-mono.svg`
+use a mark derived from `favicon.svg`, with the flippers and head cut free of the shell by a gap and the trail and eye
+knocked out. The app icons keep the cream `#FFF8E8` ground of the shipped ones (any 44%, maskable 32% against the 40%
+safe circle, Apple 38%, monochrome 38%). The Android 108 dp layers are built from the same mark: the foreground drops
+the ground shadow and its enclosing circle is 62 dp across (monochrome 60 dp), inside the 66 dp safe zone. The splash in
+`index.html` is the vector mark plus the outlined wordmark, inline, with no request: 11.2 KB raw, 4.4 KB gzip, against a
+30 KB budget. The theme-color is `#F0F0EB` (light) and `#0B1020` (dark) through `media` queries. The logo budgets in
+`scripts/check-icons.mjs` were re-baselined to the vector files (colour 24 KB, compact 16 KB, mono 16 KB, mono compact
+8 KB, mark 1.5 KB). The check now also fails a colour logo that holds an `<image>`, lacks the `#icon` or `#wordmark`
+group, or repeats an id.
+*Open:* fontTools (with brotli) is needed only to rebuild the logo and is not yet listed in `pipeline/requirements.txt`.
+`<title>LANDAS</title>` in `index.html` and the manifest `theme_color` in `vite.config.ts` still carry v1 values; they
+belong to the app shell, not the brand build.
+
+**Construction hazard redrawn as a traffic cone; triangle masters enlarged.** The open peak with one cross bar read as
+the letter A at 24 and 32 px. It is now a closed cone body with a flat top on a base slab, with a reflective band that is dropped
+at 16 px. That one change also updates the map sprite (same image names, 1x and 2x rebuilt; no missing images in the map
+test). In the 2.5D masters the cone's body and base are solid slabs, and the glyphs inside the hazard triangle were
+cramped at 32 px: the glyph scale in the triangle went from 0.057 to 0.064 and the plate from R 1.40 to 1.48, so the
+glyphs grow by about a tenth while still clearing the bevel. All three themes were re-rendered.
+
+**Contact and logo sheet review (impeccable).** The automated detector found the logo sheet's tab mock cramped (text
+against the edge); it is now inset 8 px. A manual pass found invented profile notes on the icon contact sheet; they now
+quote the shipped `atlas_needs_*` strings. The clear-space hatch is flagged as repeating stripes; it is kept, because it
+is a measuring diagram and not decoration.
+
 ## 2026-12-18
 
 **Indoor passages follow their opening hours; closing ones trigger a second search.** A mall corridor or skywalk

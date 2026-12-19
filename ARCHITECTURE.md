@@ -162,9 +162,9 @@ known for hard limits.
 | `recovery_codes` | user_id, code_hash, used_at | |
 | `roles` | user_id, role (moderator, venue_manager, lgu_officer, organiser, admin), psgc_code, granted_by, granted_at | jurisdiction-scoped |
 | `jurisdictions` | psgc_code, name, level, parent, geom MultiPolygon | from faeldon PSGC 3Q 2026 |
-| `reports` | id, reporter_id, category, tier (temporary/permanent), status, geom Point, segment_key, note, created_at, expires_at, verified_at, merged_into | segment_key = stable OSM way id + offset |
-| `report_votes` | report_id, user_id, kind (still_there/cleared/confirm), distance_m, created_at | unique (report, user); reporter cannot vote on own |
-| `photos` | id, report_id, private_key, public_url, status (pending/approved/rejected), width, height | |
+| `reports` | id, reporter_id, category, tier (temporary/permanent), status (open/unconfirmed/held/pending/verified/cleared/rejected/merged), geom Point, segment_key, note, created_at, expires_at, verified_at, closed_at, merged_into, trusted_origin, revision | segment_key = stable OSM way id + offset; `revision` guards concurrent votes; rules in `src/reports/rules.ts` |
+| `report_votes` | report_id, user_id, kind (still_there/cleared/confirm), weight, distance_m, created_at | unique (report, user); only counted votes are stored; trigger `report_votes_not_own` refuses the reporter |
+| `photos` | id, report_id, private_key, public_url, status (pending/approved/rejected), width, height, bytes, content_type | one non-rejected photo per report; private Blob until approved |
 | `segment_checks` | segment_key, user_id, question, answer, distance_m, created_at | post-trip micro-validation |
 | `repairs` | report_id, psgc_code, status (scheduled/resolved), officer_id, note, updated_at | walker confirmation closes |
 | `stations` / `facilities` | station: line, name, osm_ref, geom; facility: kind, label, status, planned_until, updated_by, updated_at | stale status → unknown |
@@ -237,7 +237,7 @@ haptic pattern) timed by measured speed.
 
 **HTTP API (`/api/*`, JSON, zod-validated, RBAC on every handler, audit log on every privileged write):**
 `auth/register|login|reauth|passkeys/{options,verify}`, `auth/recovery`, `auth/recovery-codes`, `auth/logout`, `auth/logout-all`, `auth/native/{code,token}`, `me` (GET, DELETE), `me/export`, `cron/retention`, `reports` (list by bbox, create, get), `reports/:id/votes`,
-`photos` (upload URL → private Blob; moderation approve/reject), `checks` (post-trip), `stations` + `facilities`,
+`reports/:clientId/photo` (PUT raw JPEG/WebP, checked, private Blob only), `me/reports` (the reporter's own reports in plain states), `moderation/queue|photos/:id|reports/:id` (photo proxy, approve/reject, verify/reject; audited), `checks` (post-trip), `stations` + `facilities`,
 `venues`, `mapathons` + `audit-tasks` + `audits`, `hatid` (create, `PUT /:id/pos` ciphertext, `GET /:id` viewer poll,
 `POST /:id/push`, `POST /:id/heartbeat`, `DELETE /:id`), `weather?cell=` + `weather/overrides` (POST/GET, `DELETE /:id`; moderator or LGU officer in scope, fresh passkey; server/weather), `console/heatmap|repairs|export.csv|export.pdf`,
 `moderation/queue`, `admin/roles|jurisdictions|audit-log`. Errors use RFC 9457 problem+json with a plain `detail`
@@ -343,7 +343,7 @@ published site 611 MB of the 1 GB limit (basemap 311.2, pedestrian 163.4, flood 
 `landas-data-<run>` keeps the per-pack archives for 7 days.
 
 Vercel Production ↔ Neon `production`, Preview ↔ Neon `preview`, local dev ↔ Neon `dev` (`vercel env pull`). Secrets
-(never printed or committed): `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `BLOB_READ_WRITE_TOKEN`, `BLOB_PRIVATE_TOKEN`,
+(never printed or committed): `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `BLOB_READ_WRITE_TOKEN`, `BLOB_PRIVATE_READ_WRITE_TOKEN`,
 `DATABASE_URL_APP`, `DATABASE_URL_CONSOLE`, `DATABASE_URL_SNAPSHOT` (§11.8; written by `npm run db:roles`),
 `AUTH_SECRET`, `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY`, `HATID_SIGNING_SECRET`, `CRON_SECRET` — generated during review
 or the backend task straight into Vercel env. Public config: `VITE_DATA_BASE_URL` (Pages data root). Server config (not secret): `APP_ORIGINS`, the comma-separated

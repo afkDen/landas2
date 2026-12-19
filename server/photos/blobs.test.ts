@@ -7,7 +7,7 @@ afterEach(() => {
 
 test('returns immediately without requiring tokens when refs are empty', async () => {
   vi.stubEnv('BLOB_READ_WRITE_TOKEN', '');
-  vi.stubEnv('BLOB_PRIVATE_TOKEN', '');
+  vi.stubEnv('BLOB_PRIVATE_READ_WRITE_TOKEN', '');
   const delFn = vi.fn<BlobDelFn>(async () => undefined);
 
   await deletePhotoBlobs([], { delFn });
@@ -18,7 +18,7 @@ test('returns immediately without requiring tokens when refs are empty', async (
 
 test('fails closed when public photo URLs exist and BLOB_READ_WRITE_TOKEN is missing', async () => {
   vi.stubEnv('BLOB_READ_WRITE_TOKEN', '');
-  vi.stubEnv('BLOB_PRIVATE_TOKEN', 'priv-token');
+  vi.stubEnv('BLOB_PRIVATE_READ_WRITE_TOKEN', 'priv-token');
   const delFn = vi.fn<BlobDelFn>(async () => undefined);
 
   await expect(
@@ -28,14 +28,14 @@ test('fails closed when public photo URLs exist and BLOB_READ_WRITE_TOKEN is mis
   expect(delFn).not.toHaveBeenCalled();
 });
 
-test('fails closed when private photo keys exist and BLOB_PRIVATE_TOKEN is missing', async () => {
+test('fails closed when private photo keys exist and BLOB_PRIVATE_READ_WRITE_TOKEN is missing', async () => {
   vi.stubEnv('BLOB_READ_WRITE_TOKEN', 'pub-token');
-  vi.stubEnv('BLOB_PRIVATE_TOKEN', '');
+  vi.stubEnv('BLOB_PRIVATE_READ_WRITE_TOKEN', '');
   const delFn = vi.fn<BlobDelFn>(async () => undefined);
 
   await expect(
     deletePhotoBlobs(['https://store.public.blob.vercel-storage.com/a.webp', 'private/b.webp'], { delFn }),
-  ).rejects.toThrow('Missing BLOB_PRIVATE_TOKEN for private photo deletion');
+  ).rejects.toThrow('Missing BLOB_PRIVATE_READ_WRITE_TOKEN for private photo deletion');
 
   expect(delFn).not.toHaveBeenCalled();
 });
@@ -58,7 +58,7 @@ test('deduplicates, drops empty strings, and deletes URLs and keys with their st
 
 test('reads tokens from environment when options omit them and propagates deletion errors', async () => {
   vi.stubEnv('BLOB_READ_WRITE_TOKEN', 'env-pub');
-  vi.stubEnv('BLOB_PRIVATE_TOKEN', 'env-priv');
+  vi.stubEnv('BLOB_PRIVATE_READ_WRITE_TOKEN', 'env-priv');
   const delFn = vi
     .fn<BlobDelFn>()
     .mockResolvedValueOnce(undefined)

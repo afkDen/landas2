@@ -284,7 +284,7 @@ for monitoring and verification.
   period or a scheduled purge. Verified reports lose their reporter link and note. Mapathon audits lose
   `auditor_id`. Staff actions stay in the audit log for accountability. The response describes retained records.
   Both Blob stores are deleted first via `deletePhotoBlobs`, failing closed if any required token
-  (`BLOB_READ_WRITE_TOKEN` or `BLOB_PRIVATE_TOKEN`) is missing or a Blob API call fails, before the
+  (`BLOB_READ_WRITE_TOKEN` or `BLOB_PRIVATE_READ_WRITE_TOKEN`) is missing or a Blob API call fails, before the
   database batch runs (returning 500 without clearing the session cookie on failure). Because Blob storage
   and Postgres are not cross-system atomic, a database error after Blob removal leaves rows intact for retry;
   verify both stores independently if an error occurs mid-deletion. Backup history can

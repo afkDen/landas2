@@ -39,6 +39,10 @@ export type Ctx<B = unknown> = {
   cookies: string[];
   /** Counts one hit against a limit; throws a 429 when over. */
   limit: (limit: Limit, subject?: string) => Promise<void>;
+  /** The request bytes, for routes that declare `raw` (photo uploads). */
+  raw?: Uint8Array;
+  /** The declared content type of a `raw` body. */
+  rawType?: string;
 };
 
 export type Route<S extends z.ZodType = z.ZodType> = {
@@ -48,6 +52,11 @@ export type Route<S extends z.ZodType = z.ZodType> = {
   /** Checked before the handler runs. */
   limits?: Limit[];
   body?: S;
+  /**
+   * A binary body instead of JSON (photo uploads): only these content types, at most `maxBytes`. The same Origin
+   * check as JSON writes applies; the bytes are read before the handler and never logged.
+   */
+  raw?: { types: readonly string[]; maxBytes: number };
   handler: (ctx: Ctx<z.infer<S>>) => Promise<Response> | Response;
 };
 
@@ -127,11 +136,21 @@ export async function dispatch(req: Request, routes: Route[], opts: { db?: Db } 
     if (method !== 'GET' && r.policy.kind !== 'cron' && !credentials?.bearer) {
       if (!origin || !allowedOrigins().includes(origin)) throw new HttpError(403, 'other_site');
       const type = req.headers.get('content-type') ?? '';
-      if (!type.toLowerCase().startsWith('application/json')) throw new HttpError(415, 'bad_request');
+      const expected = r.raw ? r.raw.types : ['application/json'];
+      if (!expected.some((t) => type.toLowerCase().startsWith(t))) throw new HttpError(415, 'bad_request');
     }
 
     let text = '';
-    if (method !== 'GET') {
+    let raw: Uint8Array | undefined;
+    let rawType: string | undefined;
+    if (method !== 'GET' && r.raw) {
+      rawType = (req.headers.get('content-type') ?? '').split(';')[0]!.trim().toLowerCase();
+      if (!r.raw.types.includes(rawType)) throw new HttpError(415, 'bad_request');
+      const declared = Number(req.headers.get('content-length') ?? 0);
+      if (declared > r.raw.maxBytes) throw new HttpError(413, 'bad_request');
+      raw = new Uint8Array(await req.arrayBuffer());
+      if (raw.byteLength > r.raw.maxBytes) throw new HttpError(413, 'bad_request');
+    } else if (method !== 'GET') {
       text = await req.text();
       if (new TextEncoder().encode(text).length > MAX_BODY_BYTES) throw new HttpError(413, 'bad_request');
     }
@@ -144,7 +163,7 @@ export async function dispatch(req: Request, routes: Route[], opts: { db?: Db } 
     checkPolicy(r.policy, auth, req);
 
     let body: unknown = undefined;
-    if (method !== 'GET' && r.body) {
+    if (method !== 'GET' && r.body && !r.raw) {
       let raw: unknown;
       try {
         raw = text ? JSON.parse(text) : {};
@@ -164,7 +183,7 @@ export async function dispatch(req: Request, routes: Route[], opts: { db?: Db } 
     };
     for (const l of r.limits ?? [LIMITS.default]) await limit(l);
 
-    const ctx: Ctx = { req, url, params, body, db, ip, ipKey: ipk, origin, auth, cookies: [], limit };
+    const ctx: Ctx = { req, url, params, body, db, ip, ipKey: ipk, origin, auth, cookies: [], limit, raw, rawType };
     const res = await r.handler(ctx);
     for (const c of ctx.cookies) res.headers.append('Set-Cookie', c);
     return res;

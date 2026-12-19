@@ -4,16 +4,84 @@ import { announce, db, OUTBOX_CHANNEL, type QueuedReport } from './db';
 
 export const REPORTS_ENDPOINT = '/api/reports';
 type Fetch = (input: string, init?: RequestInit) => Promise<Response>;
-export type FlushResult = { sent: number; left: number; needsSignIn: boolean };
+export type FlushResult = { sent: number; left: number; needsSignIn: boolean; photoFailed?: number };
 
-export async function queueReport(r: { hazard: string; lon: number; lat: number }): Promise<QueuedReport> {
+/** Saves a pin on this phone. `hazard` may be empty for a pin dropped while walking (finished after arrival). */
+export async function queueReport(r: { hazard?: string; lon: number; lat: number; fromWalk?: boolean }): Promise<QueuedReport> {
   const item: QueuedReport = {
-    id: crypto.randomUUID(), kind: 'quick_pin', hazard: r.hazard, lon: r.lon, lat: r.lat, createdAt: Date.now(), tries: 0,
+    id: crypto.randomUUID(), kind: 'quick_pin', hazard: r.hazard ?? '', lon: r.lon, lat: r.lat, createdAt: Date.now(), tries: 0,
+    ...(r.fromWalk ? { fromWalk: true } : {}),
   };
   await (await db()).put('outbox', item);
   announce(OUTBOX_CHANNEL, { type: 'queued' });
   return item;
 }
+
+/** Finishes a draft: the problem and an optional checked photo. Pins already chosen for sending stay as they are. */
+export async function updatePin(id: string, patch: { hazard?: string; photo?: Blob | null }): Promise<QueuedReport | null> {
+  const store = await db();
+  const tx = store.transaction('outbox', 'readwrite');
+  const item = await tx.store.get(id);
+  if (!item || item.publisher) {
+    await tx.done;
+    return null;
+  }
+  if (patch.hazard !== undefined) item.hazard = patch.hazard;
+  if (patch.photo === null) delete item.photo;
+  else if (patch.photo) item.photo = patch.photo;
+  await tx.store.put(item);
+  await tx.done;
+  announce(OUTBOX_CHANNEL, { type: 'updated' });
+  return item;
+}
+
+export async function getPin(id: string): Promise<QueuedReport | undefined> {
+  return (await listOutbox()).find((pin) => pin.id === id);
+}
+
+/** Ids of reports this phone sent (live report ids from receipts), so post-trip questions never ask about them. */
+export const MINE_KEY = 'landas:reports:mine';
+export function rememberMine(id: unknown): void {
+  if (typeof id !== 'string' || !/^[0-9a-f-]{36}$/i.test(id)) return;
+  try {
+    const list = JSON.parse(globalThis.localStorage?.getItem(MINE_KEY) ?? '[]') as string[];
+    globalThis.localStorage?.setItem(MINE_KEY, JSON.stringify([id, ...list.filter((x) => x !== id)].slice(0, 100)));
+  } catch {
+    /* storage full or blocked: the server ignores a reporter's own answers anyway */
+  }
+}
+export function mine(): Set<string> {
+  try {
+    return new Set(JSON.parse(globalThis.localStorage?.getItem(MINE_KEY) ?? '[]') as string[]);
+  } catch {
+    return new Set();
+  }
+}
+
+type PhotoOutcome = 'sent' | 'failed' | 'retry' | 'signin';
+
+async function sendPhoto(item: QueuedReport, fetchFn: Fetch): Promise<PhotoOutcome> {
+  if (!item.photo) return 'sent';
+  try {
+    const res = await fetchFn(REPORTS_ENDPOINT + '/' + encodeURIComponent(item.id) + '/photo', {
+      ...request, method: 'PUT', headers: { 'Content-Type': item.photo.type }, body: item.photo,
+    });
+    if (res.status === 401 || res.status === 403) return 'signin';
+    // 409 repeats this pin's own stored photo, unless someone else's photo of the same problem is already kept.
+    if (res.status === 409) return (await problemCode(res)) === 'photo_exists' ? 'failed' : 'sent';
+    if (res.status === 201) return 'sent';
+    // Refused (422, 413, 415, 404) or photos switched off here (503 photos_unavailable): drop the photo, keep the report.
+    if (res.status >= 400 && res.status < 500) return 'failed';
+    if (res.status === 503 && (await problemCode(res)) === 'photos_unavailable') return 'failed';
+    return 'retry';
+  } catch {
+    return 'retry';
+  }
+}
+const problemCode = async (res: Response): Promise<string | undefined> =>
+  res.headers.get('content-type')?.startsWith('application/problem+json')
+    ? (await res.json().catch(() => null))?.code
+    : undefined;
 
 export async function listOutbox(): Promise<QueuedReport[]> {
   const store = await db();
@@ -36,10 +104,12 @@ const isJson = (res: Response) =>
 
 async function send(selected: Set<string>, fetchFn: Fetch): Promise<FlushResult> {
   const store = await db();
-  const pins = (await listOutbox()).filter((p) => selected.size ? selected.has(p.id) : !!p.publisher);
+  // A pin dropped while walking is sent only after the walker has chosen the problem.
+  const pins = (await listOutbox()).filter((p) => !!p.hazard && (selected.size ? selected.has(p.id) : !!p.publisher));
   let sent = 0;
+  let photoFailed = 0;
   let needsSignIn = false;
-  const result = async () => ({ sent, left: (await listOutbox()).length, needsSignIn });
+  const result = async () => ({ sent, left: (await listOutbox()).length, needsSignIn, ...(photoFailed ? { photoFailed } : {}) });
   if (!pins.length || offline()) return result();
 
   let publisher: string;
@@ -71,7 +141,7 @@ async function send(selected: Set<string>, fetchFn: Fetch): Promise<FlushResult>
 
   for (const item of approved) {
     if (offline()) break;
-    try {
+    if (!item.reportStored) try {
       const res = await fetchFn(REPORTS_ENDPOINT, {
         ...request, method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-Report-Publisher': publisher },
@@ -86,11 +156,21 @@ async function send(selected: Set<string>, fetchFn: Fetch): Promise<FlushResult>
       if ((res.status !== 200 && res.status !== 201) || !isJson(res)) break;
       const receipt = await res.json();
       if (receipt?.stored !== true || receipt.client_id !== item.id) break;
+      rememberMine(receipt.id);
     } catch {
       break;
     }
+    const photo = await sendPhoto(item, fetchFn);
+    if (photo === 'retry' || photo === 'signin') {
+      // The report is stored; keep only the photo for the next try.
+      await store.put('outbox', { ...item, reportStored: true });
+      if (!item.reportStored) sent++;
+      if (photo === 'signin') needsSignIn = true;
+      break;
+    }
+    if (photo === 'failed') photoFailed++;
     await store.delete('outbox', item.id);
-    sent++;
+    if (!item.reportStored) sent++;
   }
   const summary = await result();
   if (sent) announce(OUTBOX_CHANNEL, { type: 'sent', sent, left: summary.left });

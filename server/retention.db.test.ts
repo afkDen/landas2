@@ -169,6 +169,14 @@ describe.skipIf(!hasDb)('daily retention job (THREAT_MODEL §5.2)', () => {
         .where(inArray(reports.id, [tempOld!.id, tempExpired!.id, tempActive!.id, permOld!.id, permRecent!.id])),
     );
 
+    // A report holds at most one photo that is not rejected (photos_one_per_report), so the pending photos sit on
+    // their own live reports.
+    const [pendingHostA, pendingHostB] = await db
+      .insert(reports)
+      .values([0, 1].map(() => ({ reporterId: reporter!.id, category: 'flooding', tier: 'temporary', geom: { x: 121, y: 14.6 }, expiresAt: future })))
+      .returning();
+    cleanup.push(() => db.delete(reports).where(inArray(reports.id, [pendingHostA!.id, pendingHostB!.id])));
+
     const staleTempOldPriv = `private/${runId}-temp-old.webp`;
     const staleTempOldPub = `https://public.blob.test/${runId}-temp-old.webp`;
     const stalePendingOldPriv = `private/${runId}-pending-old.webp`;
@@ -187,8 +195,8 @@ describe.skipIf(!hasDb)('daily retention job (THREAT_MODEL §5.2)', () => {
           publicUrl: staleTempOldPub,
           createdAt: past40d,
         },
-        { reportId: tempActive!.id, status: 'pending', privateKey: stalePendingOldPriv, createdAt: past20d },
-        { reportId: tempActive!.id, status: 'pending', privateKey: freshPendingPriv, createdAt: past5d },
+        { reportId: pendingHostA!.id, status: 'pending', privateKey: stalePendingOldPriv, createdAt: past20d },
+        { reportId: pendingHostB!.id, status: 'pending', privateKey: freshPendingPriv, createdAt: past5d },
         { reportId: tempActive!.id, status: 'rejected', privateKey: staleRejectedPriv, createdAt: now },
         { reportId: tempActive!.id, status: 'approved', publicUrl: keptTempActivePub, createdAt: past20d },
         { reportId: permOld!.id, status: 'approved', publicUrl: keptPermApprovedPub, createdAt: past40d },

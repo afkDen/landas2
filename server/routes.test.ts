@@ -34,13 +34,14 @@ test('every route declares a policy and paths are unique per method', () => {
     const key = `${r.method} ${r.path}`;
     expect(seen.has(key)).toBe(false);
     seen.add(key);
-    if (r.method !== 'GET') expect(r.body, `${key} validates its body`).toBeDefined();
+    if (r.method !== 'GET') expect(r.body ?? r.raw, `${key} validates its body`).toBeDefined();
   }
 });
 
 test('every non-public route refuses an anonymous request', async () => {
   for (const r of routes.filter((x) => x.policy.kind !== 'public')) {
-    const res = await dispatch(req(r.method, r.path, browser), routes, { db: stubDb });
+    const headers = r.raw ? { ...browser, 'content-type': r.raw.types[0]! } : browser;
+    const res = await dispatch(req(r.method, r.path, headers), routes, { db: stubDb });
     expect(res.status, `${r.method} ${r.path}`).toBe(401);
     expect(res.headers.get('content-type')).toBe('application/problem+json');
   }

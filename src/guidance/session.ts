@@ -1,4 +1,5 @@
 import { speakDistance } from '../i18n/format';
+import { addFix, type Fix } from '../reports/post-trip';
 import { m } from '../i18n';
 import { addNativeLocationListener, isNativeAndroid, startWalkGuidance, stopWalkGuidance } from '../platform';
 import { distE7, toE7 } from '../routing/geo';
@@ -58,6 +59,8 @@ export function watchWalk(
   let denied = false;
   let cell = cellAt(walk.from.lat, walk.from.lon);
   let observed = -Infinity;
+  // Accepted positions, thinned to one every 8 m, for the post-trip questions. Memory only, dropped with the walk.
+  const track: Fix[] = [];
   let losses = 0;
   const controller = new AbortController();
   const geo = navigator.geolocation;
@@ -213,6 +216,7 @@ export function watchWalk(
     }
     if (next.internal.observed !== p.timestamp) return;
     fix = p;
+    addFix(track, { lon: p.coords.longitude, lat: p.coords.latitude });
     if (next.status === 'drifting') alerts.cancel();
     publish(next);
     if (next.status === 'arrived') {
@@ -308,6 +312,7 @@ export function watchWalk(
     reroute,
     locate,
     position: currentPosition,
+    walked: (): readonly Fix[] => track.slice(),
     repeat() {
       if (!fix || Date.now() - fix.timestamp >= 15000 || guide.status !== 'tracking' || routing === 'pending')
         return;

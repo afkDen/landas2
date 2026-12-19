@@ -1,5 +1,4 @@
 {
-  "$schema": "https://inlang.com/schema/inlang-message-format",
   "trust_coverage_more_area": "Dagdag na impormasyon para sa {place}",
   "trust_coverage_more_tier": "Pangkat ng lugar",
   "trust_coverage_more_groups": "Sakop ng Pangkat 1 ang Metro Manila. Sakop ng Pangkat 2 ang iba pang malalaking lungsod. Sakop ng Pangkat 3 ang iba pa.",
@@ -237,6 +236,7 @@
   "atlas_home_palawan": "Puerto Princesa",
   "atlas_home_sea": "Dagat Pilipinas",
   "atlas_home_sulu": "Dagat Sulu",
+  "$schema": "https://inlang.com/schema/inlang-message-format",
   "app_name": "LANDAS",
   "app_skip_to_content": "Lumaktaw sa pangunahing nilalaman",
   "app_loading": "Naglo-load",
@@ -1338,12 +1338,11 @@
         "countExact"
       ],
       "match": {
-        "countExact=1": "Nai-save ang problema sa device na ito. Tapusin pagkatapos ng lakad.",
-        "countExact=*": "Nai-save ang {count} problema sa device na ito. Tapusin pagkatapos ng lakad."
+        "countExact=1": "Na-pin. Tapusin ito pagdating mo.",
+        "countExact=*": "Na-save ang {count} pin. Tapusin pagdating mo."
       }
     }
   ],
-  "guide_finish_pins_link": "Tapusin ang mga naka-pin",
   "planner_shortcut_home": "Bahay",
   "planner_shortcut_work": "Trabaho",
   "planner_set_home_button": "Itakda bilang Bahay",
@@ -1404,5 +1403,180 @@
   "guide_android_note": "Panatilihing bukas ang screen sa browser. Para sa gabay kahit patay ang screen, gamitin ang Android app.",
   "guide_android_link": "Kunin ang Android app",
   "guide_android_fg_title": "Aktibo ang gabay sa paglakad",
-  "guide_android_fg_body": "Ginagabayan ang lakad mo kahit patay ang screen."
+  "guide_android_fg_body": "Ginagabayan ang lakad mo kahit patay ang screen.",
+  "app_error_photos_unavailable": "Hindi maipadala ang mga larawan ngayon.",
+  "app_error_photo_exists": "May nagpadala na ng larawan ng problemang ito.",
+  "report_arrived_pins": [
+    {
+      "declarations": [
+        "input count",
+        "local countExact = count"
+      ],
+      "selectors": [
+        "countExact"
+      ],
+      "match": {
+        "countExact=1": "May na-pin kang problema sa daan.",
+        "countExact=*": "Nag-pin ka ng {count} problema sa daan."
+      }
+    }
+  ],
+  "report_finish_title_button": [
+    {
+      "declarations": [
+        "input count",
+        "local countExact = count"
+      ],
+      "selectors": [
+        "countExact"
+      ],
+      "match": {
+        "countExact=1": "Tapusin ang ulat mo",
+        "countExact=*": "Tapusin ang mga ulat mo"
+      }
+    }
+  ],
+  "report_flow_title": "Tapusin ang ulat mo",
+  "report_flow_intro": "Sabihin kung ano ang humarang. Makakatulong ito sa susunod na dadaan dito.",
+  "report_flow_note": "Nasa phone na ito ang pin mo hanggang ipadala mo.",
+  "report_step": "Hakbang {step} ng {total}",
+  "report_kind_walk": "Na-pin mo ito habang naglalakad. Ano ang nakita mo?",
+  "report_kind_blocked_hint": "May nakaharang, gaya ng tindahan o nakaparadang kotse.",
+  "report_kind_broken_hint": "Butas, bitak o nawawalang takip.",
+  "report_kind_ramp_hint": "Mataas na gilid ng bangketa na walang rampa pababa.",
+  "report_kind_flood_hint": "Tubig na kailangan mong lakaran.",
+  "report_kind_works_hint": "Gawaing kalsada o gusali sa bangketa.",
+  "report_kind_light_hint": "Madilim ang kalye sa gabi.",
+  "report_kind_too_old": "Huli na para ipadala",
+  "report_photo_title": "Magdagdag ng larawan?",
+  "report_photo_body": "Tumutulong ang larawan para makita ng iba ang problema. Tinatakpan namin ang mukha, at susuriin mo ito bago ipadala.",
+  "report_photo_add": "Magdagdag ng larawan",
+  "report_photo_reading": "Inihahanda ang larawan mo",
+  "report_photo_skip": "Laktawan ang larawan",
+  "report_photo_error_unreadable": "Hindi namin mabuksan ang larawang ito. Sumubok ng iba.",
+  "report_photo_error_small": "Masyadong maliit ang larawang ito. Sumubok ng iba.",
+  "report_photo_error_save": "Hindi ma-save ang larawan. Tingnan ang libreng espasyo at subukan ulit.",
+  "report_check_title": "Suriin ang larawan",
+  "report_check_looking": "Naghahanap ng mukha. Ilang segundo lang ito.",
+  "report_check_found": [
+    {
+      "declarations": [
+        "input count",
+        "local countExact = count"
+      ],
+      "selectors": [
+        "countExact"
+      ],
+      "match": {
+        "countExact=1": "Tinakpan namin ang 1 mukha.",
+        "countExact=*": "Tinakpan namin ang {count} mukha."
+      }
+    }
+  ],
+  "report_check_none": "Wala kaming nakitang mukha.",
+  "report_check_failed": "Hindi kami makahanap ng mukha sa phone na ito. Ikaw na ang magtakip.",
+  "report_check_brush": "Pinturahan ang anumang nagpapakilala sa tao, gaya ng mukha o numero ng plaka.",
+  "report_check_canvas_aria": "Larawan. I-drag para magpinta ng takip. Sa keyboard, gumalaw gamit ang arrow at magpinta gamit ang Space.",
+  "report_check_undo": "I-undo",
+  "report_check_confirm": "Nasuri ko. Wala akong makitang mukha o numero ng plaka.",
+  "report_check_confirm_error": "Lagyan ng tsek ang kahon para sabihing nasuri mo ang larawan.",
+  "report_check_use": "Gamitin ang larawan",
+  "report_check_drop": "Huwag nang maglagay",
+  "report_check_saving": "Sine-save ang larawan",
+  "report_send_title": "Handa nang ipadala",
+  "report_send_where": "Sa lugar kung saan mo ito na-pin.",
+  "report_send_change": "Palitan ang problema",
+  "report_send_photo_alt": "Ang larawan mo, may takip ang mga mukha",
+  "report_send_photo_remove": "Alisin ang larawan",
+  "report_send_more": "Ano ang makikita ng iba",
+  "report_send_more_public": "Lalabas sa mapa ang problema at ang lugar nito. Hindi makikita ng iba kung sino ang nagpadala.",
+  "report_send_more_photo": "May taong sumusuri muna sa bawat larawan. Saka lang ito lalabas.",
+  "report_send_button": "Ipadala ang ulat",
+  "report_done_title": "Naipadala ang ulat",
+  "report_done_body": "Tatanungin namin ang mga tao sa malapit para suriin ito.",
+  "report_done_photo": "Lalabas ang larawan mo pagkatapos itong suriin ng isang tao.",
+  "report_done_photo_failed": "Naipadala ang ulat mo. Hindi nakasama ang larawan.",
+  "report_done_next": "Tapusin ang susunod",
+  "report_done_map": "Bumalik sa mapa",
+  "report_unfinished": "Na-pin habang naglalakad. Piliin ang problema para maipadala.",
+  "report_finish_button": "Tapusin ang pin",
+  "report_pinned_label": "Na-pin na problema",
+  "report_sent_title": "Mga naipadalang ulat",
+  "report_sent_empty": "Wala ka pang naipadalang ulat. Mag-pin ng problema kapag may nakita ka sa lakad mo.",
+  "report_sent_error": "Hindi namin maipakita ang mga naipadala mo ngayon. Subukan ulit mamaya.",
+  "report_sent_more": "Kailan ito naipadala?",
+  "report_state_review": "May taong sumusuri bago ito lumabas.",
+  "report_state_live": "Nasa mapa na ngayon.",
+  "report_state_checking": "Hinihintay na suriin ng iba sa malapit.",
+  "report_state_confirmed": "Nasuri na. Nasa mapa na.",
+  "report_state_ended": "Wala na sa mapa. Salamat sa pag-ulat.",
+  "report_state_declined": "Hindi namin ginamit ang ulat na ito.",
+  "report_state_joined": "May iba ring nag-ulat nito. Pinagsama namin ang ulat mo sa kanila.",
+  "report_photo_state_review": "Hinihintay pang suriin ang larawan mo.",
+  "report_photo_state_shown": "Kasama ng ulat ang larawan mo.",
+  "report_photo_state_declined": "Hindi namin ginamit ang larawan mo.",
+  "report_ask_title": "Isang mabilis na tanong",
+  "report_ask_blocked": "May nakaharang ba sa bangketa sa lakad mo?",
+  "report_ask_broken": "Sira ba ang bangketa sa lakad mo?",
+  "report_ask_ramp": "Walang rampa ba sa gilid ng bangketa sa lakad mo?",
+  "report_ask_flood": "May baha ba sa lakad mo?",
+  "report_ask_works": "May gawaing kalsada ba sa lakad mo?",
+  "report_ask_light": "Patay ba ang ilaw sa kalye sa lakad mo?",
+  "report_ask_yes": "Oo",
+  "report_ask_no": "Hindi",
+  "report_ask_skip": "Hindi sigurado",
+  "report_ask_thanks": "Salamat. Makakatulong ito sa susunod na dadaan dito.",
+  "report_ask_failed": "Hindi maipadala ang sagot mo. Subukan ulit.",
+  "report_ask_why": "Bakit kami nagtatanong?",
+  "report_ask_why_body": "May nag-ulat nito malapit sa mga kalyeng dinaanan mo. Binibilang lang namin ang sagot ng mga dumaan doon.",
+  "console_mod_title": "Suriin ang mga ulat",
+  "console_mod_intro": "Suriin ang mga larawan at ulat bago nila baguhin ang mapa.",
+  "console_mod_signin": "Mag-sign in gamit ang account ng tagapangasiwa para masuri ang mga ulat.",
+  "console_mod_denied": "Para sa mga tagapangasiwa ang pahinang ito.",
+  "console_mod_failed": "Hindi ito ma-load o ma-save. Subukan ulit.",
+  "console_mod_photos": "Mga larawang naghihintay",
+  "console_mod_photos_empty": "Walang larawang naghihintay.",
+  "console_mod_reports": "Mga ulat na naghihintay",
+  "console_mod_reports_empty": "Walang ulat na naghihintay.",
+  "console_mod_photo_alt": "Larawang ipinadala kasama ng ulat",
+  "console_mod_faces_looking": "Naghahanap ng mukha",
+  "console_mod_faces_found": [
+    {
+      "declarations": [
+        "input count",
+        "local countExact = count"
+      ],
+      "selectors": [
+        "countExact"
+      ],
+      "match": {
+        "countExact=1": "Baka may nakikita pang mukha. Tanggihan ang larawang ito.",
+        "countExact=*": "Baka may {count} mukha pang nakikita. Tanggihan ang larawang ito."
+      }
+    }
+  ],
+  "console_mod_faces_none": "Walang nakitang mukha. Suriin mo rin ang mga mukha at numero ng plaka.",
+  "console_mod_faces_failed": "Hindi kami makahanap ng mukha dito. Mag-reload para subukan ulit, o tanggihan ito.",
+  "console_mod_photo_confirm": "Nasuri ko. Wala akong makitang mukha o numero ng plaka.",
+  "console_mod_approve": "Aprubahan ang larawan",
+  "console_mod_reject": "Tanggihan ang ulat",
+  "console_mod_verify": "Kumpirmahin",
+  "console_mod_release": "Ipakita sa mapa",
+  "console_mod_held": "Naka-hold: maraming bagong ulat mula sa lugar na ito nang sabay-sabay.",
+  "console_mod_lasting": "Pangmatagalang problema: babaguhin nito ang mapa kapag nakumpirma.",
+  "console_mod_votes": "Oo {yes}, hindi {no}",
+  "console_mod_band_new": "Bagong nag-uulat",
+  "console_mod_band_known": "Kilalang nag-uulat",
+  "console_mod_band_trusted": "Pinagkakatiwalaang nag-uulat",
+  "report_send_failed": "Hindi namin naipadala ang ulat mo. Naka-save pa ang pin mo. Subukan ulit mamaya.",
+  "report_done_next_title": "Ano ang susunod",
+  "report_done_note": "Salamat sa pagtulong sa susunod na dadaan dito.",
+  "console_mod_reject_photo": "Tanggihan ang larawan",
+  "console_mod_reject_ask": "Tanggihan ang larawang ito? Buburahin ito.",
+  "console_mod_keep": "Itago ito",
+  "console_mod_retry": "Subukan ulit",
+  "console_mod_reporter": "Ipinadala ni {alias}",
+  "console_mod_place": "Lugar: {lat}, {lon}",
+  "console_mod_reject_report_ask": "Tanggihan ang ulat na ito? Aalisin ito sa mapa.",
+  "report_done_follow": "Makikita mo ang lagay nito sa Mga ulat ko."
 }

@@ -1338,12 +1338,11 @@
         "countPlural"
       ],
       "match": {
-        "countPlural=one": "Problem saved on this device. Finish it after your walk.",
-        "countPlural=other": "{count} problems saved on this device. Finish them after your walk."
+        "countPlural=one": "Pinned. Finish it after you arrive.",
+        "countPlural=other": "{count} pins saved. Finish them after you arrive."
       }
     }
   ],
-  "guide_finish_pins_link": "Finish pinned problems",
   "planner_shortcut_home": "Home",
   "planner_shortcut_work": "Work",
   "planner_set_home_button": "Set as Home",
@@ -1404,5 +1403,180 @@
   "guide_android_note": "Keep your screen on in the browser. For screen-off walking, use the Android app.",
   "guide_android_link": "Get Android app",
   "guide_android_fg_title": "Walking guidance active",
-  "guide_android_fg_body": "Guiding your walk while the screen is off."
+  "guide_android_fg_body": "Guiding your walk while the screen is off.",
+  "app_error_photos_unavailable": "Photos can't be sent right now.",
+  "app_error_photo_exists": "Someone already sent a photo of this problem.",
+  "report_arrived_pins": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "You pinned a problem on the way.",
+        "countPlural=other": "You pinned {count} problems on the way."
+      }
+    }
+  ],
+  "report_finish_title_button": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Finish your report",
+        "countPlural=other": "Finish your reports"
+      }
+    }
+  ],
+  "report_flow_title": "Finish your report",
+  "report_flow_intro": "Tell us what was in the way. It helps the next person walking here.",
+  "report_flow_note": "Your pin stays on this phone until you send it.",
+  "report_step": "Step {step} of {total}",
+  "report_kind_walk": "You pinned this while walking. What did you see?",
+  "report_kind_blocked_hint": "Something stands in the way, like a stall or a parked car.",
+  "report_kind_broken_hint": "Holes, cracks or a missing cover.",
+  "report_kind_ramp_hint": "A high curb with no ramp down to the road.",
+  "report_kind_flood_hint": "Water you would have to walk through.",
+  "report_kind_works_hint": "Road or building work on the sidewalk.",
+  "report_kind_light_hint": "The street is dark at night.",
+  "report_kind_too_old": "Too old to send now",
+  "report_photo_title": "Add a photo?",
+  "report_photo_body": "A photo helps others see the problem. We cover faces, and you check it before it goes.",
+  "report_photo_add": "Add a photo",
+  "report_photo_reading": "Getting your photo ready",
+  "report_photo_skip": "Skip photo",
+  "report_photo_error_unreadable": "We can't open this photo. Try another one.",
+  "report_photo_error_small": "This photo is too small. Try another one.",
+  "report_photo_error_save": "Couldn't save the photo. Check your free space and try again.",
+  "report_check_title": "Check the photo",
+  "report_check_looking": "Looking for faces. This takes a few seconds.",
+  "report_check_found": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "We covered 1 face.",
+        "countPlural=other": "We covered {count} faces."
+      }
+    }
+  ],
+  "report_check_none": "We didn't find any faces.",
+  "report_check_failed": "We couldn't look for faces on this phone. Cover them yourself.",
+  "report_check_brush": "Paint over anything that shows who someone is, like a face or a plate number.",
+  "report_check_canvas_aria": "Photo. Drag to paint a cover. With keys, move with the arrows and paint with Space.",
+  "report_check_undo": "Undo",
+  "report_check_confirm": "I checked. I can't see any face or plate number.",
+  "report_check_confirm_error": "Tick the box to say you checked the photo.",
+  "report_check_use": "Use this photo",
+  "report_check_drop": "Don't add a photo",
+  "report_check_saving": "Saving the photo",
+  "report_send_title": "Ready to send",
+  "report_send_where": "At the place you pinned it.",
+  "report_send_change": "Change the problem",
+  "report_send_photo_alt": "Your photo, with faces covered",
+  "report_send_photo_remove": "Remove photo",
+  "report_send_more": "What others see",
+  "report_send_more_public": "The problem and its place go on the map. Others don't see who sent it.",
+  "report_send_more_photo": "A person checks every photo first. It shows only after that.",
+  "report_send_button": "Send report",
+  "report_done_title": "Report sent",
+  "report_done_body": "We'll ask people nearby to check it.",
+  "report_done_photo": "Your photo will show after a person checks it.",
+  "report_done_photo_failed": "Your report was sent. The photo couldn't go with it.",
+  "report_done_next": "Finish the next pin",
+  "report_done_map": "Back to the map",
+  "report_unfinished": "Pinned on a walk. Choose the problem to send it.",
+  "report_finish_button": "Finish pin",
+  "report_pinned_label": "Pinned problem",
+  "report_sent_title": "Sent reports",
+  "report_sent_empty": "You haven't sent a report yet. Pin a problem when you see one on your walk.",
+  "report_sent_error": "We can't show your sent reports right now. Try again later.",
+  "report_sent_more": "When was this sent?",
+  "report_state_review": "A person is checking it before it shows.",
+  "report_state_live": "On the map now.",
+  "report_state_checking": "Waiting for others nearby to check it.",
+  "report_state_confirmed": "Checked. It's on the map.",
+  "report_state_ended": "Gone from the map. Thanks for reporting.",
+  "report_state_declined": "We didn't use this report.",
+  "report_state_joined": "Someone reported this too. We joined your report to theirs.",
+  "report_photo_state_review": "Your photo is waiting for a check.",
+  "report_photo_state_shown": "Your photo shows with the report.",
+  "report_photo_state_declined": "We didn't use your photo.",
+  "report_ask_title": "A quick question",
+  "report_ask_blocked": "Was the sidewalk blocked on your walk?",
+  "report_ask_broken": "Was the sidewalk broken on your walk?",
+  "report_ask_ramp": "Was a curb ramp missing on your walk?",
+  "report_ask_flood": "Was there a flood on your walk?",
+  "report_ask_works": "Was there road work on your walk?",
+  "report_ask_light": "Was a street light out on your walk?",
+  "report_ask_yes": "Yes",
+  "report_ask_no": "No",
+  "report_ask_skip": "Not sure",
+  "report_ask_thanks": "Thanks. This helps the next person walking here.",
+  "report_ask_failed": "Couldn't send your answer. Try again.",
+  "report_ask_why": "Why are we asking?",
+  "report_ask_why_body": "Someone reported this near the streets you just walked. We only count answers from people who passed by.",
+  "console_mod_title": "Review reports",
+  "console_mod_intro": "Check photos and reports before they change the map.",
+  "console_mod_signin": "Sign in with a moderator account to review reports.",
+  "console_mod_denied": "This page is for moderators.",
+  "console_mod_failed": "Couldn't load or save this. Try again.",
+  "console_mod_photos": "Photos waiting",
+  "console_mod_photos_empty": "No photos are waiting.",
+  "console_mod_reports": "Reports waiting",
+  "console_mod_reports_empty": "No reports are waiting.",
+  "console_mod_photo_alt": "Photo sent with the report",
+  "console_mod_faces_looking": "Looking for faces",
+  "console_mod_faces_found": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "A face may still show. Reject this photo.",
+        "countPlural=other": "{count} faces may still show. Reject this photo."
+      }
+    }
+  ],
+  "console_mod_faces_none": "No face found. Check for faces and plate numbers yourself too.",
+  "console_mod_faces_failed": "We couldn't look for faces here. Reload to try again, or reject it.",
+  "console_mod_photo_confirm": "I checked. I can't see any face or plate number.",
+  "console_mod_approve": "Approve photo",
+  "console_mod_reject": "Reject report",
+  "console_mod_verify": "Confirm it",
+  "console_mod_release": "Show on map",
+  "console_mod_held": "Held: many new reports came from this area at once.",
+  "console_mod_lasting": "Lasting problem: changes the map once confirmed.",
+  "console_mod_votes": "Yes {yes}, no {no}",
+  "console_mod_band_new": "New reporter",
+  "console_mod_band_known": "Known reporter",
+  "console_mod_band_trusted": "Trusted reporter",
+  "report_send_failed": "We couldn't send your report. Your pin is still saved. Try again soon.",
+  "report_done_next_title": "What happens now",
+  "report_done_note": "Thanks for helping the next person who walks here.",
+  "console_mod_reject_photo": "Reject photo",
+  "console_mod_reject_ask": "Reject this photo? It will be deleted.",
+  "console_mod_keep": "Keep it",
+  "console_mod_retry": "Try again",
+  "console_mod_reporter": "Sent by {alias}",
+  "console_mod_place": "Place: {lat}, {lon}",
+  "console_mod_reject_report_ask": "Reject this report? It comes off the map.",
+  "report_done_follow": "You can see how it's going in My reports."
 }
