@@ -13,14 +13,16 @@
 // oversampled, a signed distance field is computed (Felzenszwalb and Huttenlocher's exact Euclidean distance
 // transform) and stored in the alpha channel the way MapLibre reads it: edge at 0.75, 1/8 per screen pixel
 // (SDF_PX = 8 in the symbol_sdf shader), so `icon-halo-width` is in screen pixels at icon-size 1.
-import { writeFileSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
+import { writeFileSync, mkdirSync, readFileSync, rmSync, existsSync } from 'node:fs';
 import { gzipSync, deflateSync } from 'node:zlib';
 import { chromium } from 'playwright';
 import { ICONS } from './icons-def.mjs';
+import { THEMES as MASTER_THEMES, BUDGET as MASTER_BUDGET, masterFiles } from './icon-masters-def.mjs';
 
 const OUT = 'src/ui/icons';
 const ROOT_ATTRS = 'fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"';
-const STROKE = { 24: 2, 16: 2.4, map: 2.4, hazard: 3 };
+// 24: 1.75 since design system v2 (DESIGN section 7, Atkinson's stem at 18 px); 16 keeps 2.4 (1.6 px on screen)
+const STROKE = { 24: 1.75, 16: 2.4, map: 2.4, hazard: 3 };
 
 // one drawing -> markup for a given render
 function body(icon, render) {
@@ -51,8 +53,8 @@ for (const icon of ICONS) {
   writeFileSync(`${OUT}/glyphs/16/${icon.id}.svg`, svgFile(icon, '16'));
 }
 const symbols = ICONS.map((i) =>
-  `<symbol id="i-${i.id}" viewBox="0 0 24 24" ${ROOT_ATTRS} stroke-width="2">${body(i, '24')}</symbol>` +
-  `<symbol id="i16-${i.id}" viewBox="0 0 24 24" ${ROOT_ATTRS} stroke-width="2.4">${body(i, '16')}</symbol>`).join('\n');
+  `<symbol id="i-${i.id}" viewBox="0 0 24 24" ${ROOT_ATTRS} stroke-width="${STROKE[24]}">${body(i, '24')}</symbol>` +
+  `<symbol id="i16-${i.id}" viewBox="0 0 24 24" ${ROOT_ATTRS} stroke-width="${STROKE[16]}">${body(i, '16')}</symbol>`).join('\n');
 const sprite = `<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="display:none">\n${symbols}\n</svg>\n`;
 writeFileSync(`${OUT}/sprite.svg`, sprite);
 
@@ -60,9 +62,13 @@ writeFileSync(`${OUT}/sprite.svg`, sprite);
 const ariaKey = (id) => `app_icon_${id.replace(/-/g, '_')}_aria`;
 const msgPath = 'messages/en.json';
 const messages = JSON.parse(readFileSync(msgPath, 'utf8')); // re-read right before the edit (shared file)
-for (const k of Object.keys(messages)) if (k.startsWith('app_icon_') && k.endsWith('_aria')) delete messages[k];
-for (const icon of ICONS) messages[ariaKey(icon.id)] = icon.name;
-writeFileSync(msgPath, JSON.stringify(messages, null, 2) + '\n');
+const iconKeys = Object.keys(messages).filter((k) => k.startsWith('app_icon_') && k.endsWith('_aria'));
+const namesCurrent = iconKeys.length === ICONS.length && ICONS.every((i) => messages[ariaKey(i.id)] === i.name);
+if (!namesCurrent) {   // only touch the shared file when a name actually changed
+  for (const k of iconKeys) delete messages[k];
+  for (const icon of ICONS) messages[ariaKey(icon.id)] = icon.name;
+  writeFileSync(msgPath, JSON.stringify(messages, null, 2) + '\n');
+}
 
 // ---------------------------------------------------------------------------------------------------- map sprite
 const PAD = 3; // px at 1x around every image: room for a 2 px halo
@@ -219,7 +225,9 @@ const manifest = {
   grid: 24,
   strokes: { 24: STROKE[24], 16: STROKE[16], map: STROKE.map, mapHazard: STROKE.hazard },
   licence: { glyphs: 'CC0-1.0', masters25d: 'CC-BY-4.0' },
-  budgets: { glyphGzipMax: 600, spriteGzipMax: 12288, master25dGzipMax: 3072, mapSpriteTotalMax: 40960 },
+  budgets: { glyphGzipMax: 600, spriteGzipMax: 12288, mapSpriteTotalMax: 40960 },
+  // 2.5D masters: raster renders per theme (pipeline/brand/build-icon-masters.mjs), bytes per file
+  masterBudgets: MASTER_BUDGET,
   sprite: `${OUT}/sprite.svg`,
   mapSprite: { base: 'public/sprites/landas', url: '/sprites/landas', images: layout.map((l) => l.name) },
   icons: ICONS.map((i) => ({
@@ -231,8 +239,8 @@ const manifest = {
     glyph16: `${OUT}/glyphs/16/${i.id}.svg`,
     symbol: `i-${i.id}`,
     symbol16: `i16-${i.id}`,
-    // DESIGN section 6 gives these a 2.5D brand master; they wait for the round 3 matte pawikan render
-    master25d: i.master25d ? 'pending-round-3' : null,
+    // the 2.5D brand master, one render per theme (build-icon-masters.mjs); "missing" until it is rendered
+    master25d: i.master25d ? (MASTER_THEMES.every((t) => Object.values(masterFiles(i.id)[t]).every((p) => existsSync(p))) ? masterFiles(i.id) : 'missing') : null,
     map: i.map ?? null,
   })),
 };
@@ -241,7 +249,7 @@ writeFileSync(`${OUT}/manifest.json`, JSON.stringify(manifest, null, 2) + '\n');
 // ---------------------------------------------------------------------------------------------------- report
 const gz = (s) => gzipSync(s, { level: 9 }).length;
 const g24 = ICONS.map((i) => gz(svgFile(i, '24')));
-console.log(`icons: ${ICONS.length} flat glyphs x 2 sizes; 2.5D masters pending round 3: ${ICONS.filter((i) => i.master25d).length}`);
+console.log(`icons: ${ICONS.length} flat glyphs x 2 sizes; 2.5D masters: ${manifest.icons.filter((i) => typeof i.master25d === 'object' && i.master25d).length} rendered, ${manifest.icons.filter((i) => i.master25d === 'missing').length} missing`);
 console.log(`glyph gzip: max ${Math.max(...g24)} B, mean ${Math.round(g24.reduce((a, b) => a + b) / g24.length)} B`);
 console.log(`sprite.svg: ${Buffer.byteLength(sprite)} B raw, ${gz(sprite)} B gzip`);
 for (const f of ['landas.png', 'landas@2x.png', 'landas.json', 'landas@2x.json']) console.log(`public/sprites/${f}: ${readFileSync(`public/sprites/${f}`).length} B`);

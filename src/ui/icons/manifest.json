@@ -5,7 +5,7 @@
   "grid": 24,
   "strokes": {
     "16": 2.4,
-    "24": 2,
+    "24": 1.75,
     "map": 2.4,
     "mapHazard": 3
   },
@@ -16,8 +16,14 @@
   "budgets": {
     "glyphGzipMax": 600,
     "spriteGzipMax": 12288,
-    "master25dGzipMax": 3072,
     "mapSpriteTotalMax": 40960
+  },
+  "masterBudgets": {
+    "webp96": 3072,
+    "webp192": 7168,
+    "avif96": 2560,
+    "avif192": 4096,
+    "png192": 14336
   },
   "sprite": "src/ui/icons/sprite.svg",
   "mapSprite": {
@@ -287,7 +293,29 @@
       "glyph16": "src/ui/icons/glyphs/16/profile-wheelchair.svg",
       "symbol": "i-profile-wheelchair",
       "symbol16": "i16-profile-wheelchair",
-      "master25d": "pending-round-3",
+      "master25d": {
+        "light": {
+          "webp96": "src/ui/icons/masters/light/profile-wheelchair-96.webp",
+          "webp192": "src/ui/icons/masters/light/profile-wheelchair-192.webp",
+          "avif96": "src/ui/icons/masters/light/profile-wheelchair-96.avif",
+          "avif192": "src/ui/icons/masters/light/profile-wheelchair-192.avif",
+          "png192": "src/ui/icons/masters/light/profile-wheelchair-192.png"
+        },
+        "dark": {
+          "webp96": "src/ui/icons/masters/dark/profile-wheelchair-96.webp",
+          "webp192": "src/ui/icons/masters/dark/profile-wheelchair-192.webp",
+          "avif96": "src/ui/icons/masters/dark/profile-wheelchair-96.avif",
+          "avif192": "src/ui/icons/masters/dark/profile-wheelchair-192.avif",
+          "png192": "src/ui/icons/masters/dark/profile-wheelchair-192.png"
+        },
+        "night": {
+          "webp96": "src/ui/icons/masters/night/profile-wheelchair-96.webp",
+          "webp192": "src/ui/icons/masters/night/profile-wheelchair-192.webp",
+          "avif96": "src/ui/icons/masters/night/profile-wheelchair-96.avif",
+          "avif192": "src/ui/icons/masters/night/profile-wheelchair-192.avif",
+          "png192": "src/ui/icons/masters/night/profile-wheelchair-192.png"
+        }
+      },
       "map": null
     },
     {
@@ -299,7 +327,29 @@
       "glyph16": "src/ui/icons/glyphs/16/profile-cane.svg",
       "symbol": "i-profile-cane",
       "symbol16": "i16-profile-cane",
-      "master25d": "pending-round-3",
+      "master25d": {
+        "light": {
+          "webp96": "src/ui/icons/masters/light/profile-cane-96.webp",
+          "webp192": "src/ui/icons/masters/light/profile-cane-192.webp",
+          "avif96": "src/ui/icons/masters/light/profile-cane-96.avif",
+          "avif192": "src/ui/icons/masters/light/profile-cane-192.avif",
+          "png192": "src/ui/icons/masters/light/profile-cane-192.png"
+        },
+        "dark": {
+          "webp96": "src/ui/icons/masters/dark/profile-cane-96.webp",
+          "webp192": "src/ui/icons/masters/dark/profile-cane-192.webp",
+          "avif96": "src/ui/icons/masters/dark/profile-cane-96.avif",
+          "avif192": "src/ui/icons/masters/dark/profile-cane-192.avif",
+          "png192": "src/ui/icons/masters/dark/profile-cane-192.png"
+        },
+        "night": {
+          "webp96": "src/ui/icons/masters/night/profile-cane-96.webp",
+          "webp192": "src/ui/icons/masters/night/profile-cane-192.webp",
+          "avif96": "src/ui/icons/masters/night/profile-cane-96.avif",
+          "avif192": "src/ui/icons/masters/night/profile-cane-192.avif",
+          "png192": "src/ui/icons/masters/night/profile-cane-192.png"
+        }
+      },
       "map": null
     },
     {
@@ -311,19 +361,63 @@
       "glyph16": "src/ui/icons/glyphs/16/profile-low-vision.svg",
       "symbol": "i-profile-low-vision",
       "symbol16": "i16-profile-low-vision",
-      "master25d": "pending-round-3",
+      "master25d": {
+        "light": {
+          "webp96": "src/ui/icons/masters/light/profile-low-vision-96.webp",
+          "webp192": "src/ui/icons/masters/light/profile-low-vision-192.webp",
+          "avif96": "src/ui/icons/masters/light/profile-low-vision-96.avif",
+          "avif192": "src/ui/icons/masters/light/profile-low-vision-192.avif",
+          "png192": "src/ui/icons/masters/light/profile-low-vision-192.png"
+        },
+        "dark": {
+          "webp96": "src/ui/icons/masters/dark/profile-low-vision-96.webp",
+          "webp192": "src/ui/icons/masters/dark/profile-low-vision-192.webp",
+          "avif96": "src/ui/icons/masters/dark/profile-low-vision-96.avif",
+          "avif192": "src/ui/icons/masters/dark/profile-low-vision-192.avif",
+          "png192": "src/ui/icons/masters/dark/profile-low-vision-192.png"
+        },
+        "night": {
+          "webp96": "src/ui/icons/masters/night/profile-low-vision-96.webp",
+          "webp192": "src/ui/icons/masters/night/profile-low-vision-192.webp",
+          "avif96": "src/ui/icons/masters/night/profile-low-vision-96.avif",
+          "avif192": "src/ui/icons/masters/night/profile-low-vision-192.avif",
+          "png192": "src/ui/icons/masters/night/profile-low-vision-192.png"
+        }
+      },
       "map": null
     },
     {
       "id": "profile-ligtas-night",
       "group": "profiles",
-      "name": "Ligtas night",
+      "name": "Ligtas night walking",
       "aria": "app_icon_profile_ligtas_night_aria",
       "glyph24": "src/ui/icons/glyphs/24/profile-ligtas-night.svg",
       "glyph16": "src/ui/icons/glyphs/16/profile-ligtas-night.svg",
       "symbol": "i-profile-ligtas-night",
       "symbol16": "i16-profile-ligtas-night",
-      "master25d": "pending-round-3",
+      "master25d": {
+        "light": {
+          "webp96": "src/ui/icons/masters/light/profile-ligtas-night-96.webp",
+          "webp192": "src/ui/icons/masters/light/profile-ligtas-night-192.webp",
+          "avif96": "src/ui/icons/masters/light/profile-ligtas-night-96.avif",
+          "avif192": "src/ui/icons/masters/light/profile-ligtas-night-192.avif",
+          "png192": "src/ui/icons/masters/light/profile-ligtas-night-192.png"
+        },
+        "dark": {
+          "webp96": "src/ui/icons/masters/dark/profile-ligtas-night-96.webp",
+          "webp192": "src/ui/icons/masters/dark/profile-ligtas-night-192.webp",
+          "avif96": "src/ui/icons/masters/dark/profile-ligtas-night-96.avif",
+          "avif192": "src/ui/icons/masters/dark/profile-ligtas-night-192.avif",
+          "png192": "src/ui/icons/masters/dark/profile-ligtas-night-192.png"
+        },
+        "night": {
+          "webp96": "src/ui/icons/masters/night/profile-ligtas-night-96.webp",
+          "webp192": "src/ui/icons/masters/night/profile-ligtas-night-192.webp",
+          "avif96": "src/ui/icons/masters/night/profile-ligtas-night-96.avif",
+          "avif192": "src/ui/icons/masters/night/profile-ligtas-night-192.avif",
+          "png192": "src/ui/icons/masters/night/profile-ligtas-night-192.png"
+        }
+      },
       "map": null
     },
     {
@@ -335,7 +429,29 @@
       "glyph16": "src/ui/icons/glyphs/16/profile-standard.svg",
       "symbol": "i-profile-standard",
       "symbol16": "i16-profile-standard",
-      "master25d": "pending-round-3",
+      "master25d": {
+        "light": {
+          "webp96": "src/ui/icons/masters/light/profile-standard-96.webp",
+          "webp192": "src/ui/icons/masters/light/profile-standard-192.webp",
+          "avif96": "src/ui/icons/masters/light/profile-standard-96.avif",
+          "avif192": "src/ui/icons/masters/light/profile-standard-192.avif",
+          "png192": "src/ui/icons/masters/light/profile-standard-192.png"
+        },
+        "dark": {
+          "webp96": "src/ui/icons/masters/dark/profile-standard-96.webp",
+          "webp192": "src/ui/icons/masters/dark/profile-standard-192.webp",
+          "avif96": "src/ui/icons/masters/dark/profile-standard-96.avif",
+          "avif192": "src/ui/icons/masters/dark/profile-standard-192.avif",
+          "png192": "src/ui/icons/masters/dark/profile-standard-192.png"
+        },
+        "night": {
+          "webp96": "src/ui/icons/masters/night/profile-standard-96.webp",
+          "webp192": "src/ui/icons/masters/night/profile-standard-192.webp",
+          "avif96": "src/ui/icons/masters/night/profile-standard-96.avif",
+          "avif192": "src/ui/icons/masters/night/profile-standard-192.avif",
+          "png192": "src/ui/icons/masters/night/profile-standard-192.png"
+        }
+      },
       "map": null
     },
     {
@@ -383,7 +499,29 @@
       "glyph16": "src/ui/icons/glyphs/16/hazard-blocked-sidewalk.svg",
       "symbol": "i-hazard-blocked-sidewalk",
       "symbol16": "i16-hazard-blocked-sidewalk",
-      "master25d": "pending-round-3",
+      "master25d": {
+        "light": {
+          "webp96": "src/ui/icons/masters/light/hazard-blocked-sidewalk-96.webp",
+          "webp192": "src/ui/icons/masters/light/hazard-blocked-sidewalk-192.webp",
+          "avif96": "src/ui/icons/masters/light/hazard-blocked-sidewalk-96.avif",
+          "avif192": "src/ui/icons/masters/light/hazard-blocked-sidewalk-192.avif",
+          "png192": "src/ui/icons/masters/light/hazard-blocked-sidewalk-192.png"
+        },
+        "dark": {
+          "webp96": "src/ui/icons/masters/dark/hazard-blocked-sidewalk-96.webp",
+          "webp192": "src/ui/icons/masters/dark/hazard-blocked-sidewalk-192.webp",
+          "avif96": "src/ui/icons/masters/dark/hazard-blocked-sidewalk-96.avif",
+          "avif192": "src/ui/icons/masters/dark/hazard-blocked-sidewalk-192.avif",
+          "png192": "src/ui/icons/masters/dark/hazard-blocked-sidewalk-192.png"
+        },
+        "night": {
+          "webp96": "src/ui/icons/masters/night/hazard-blocked-sidewalk-96.webp",
+          "webp192": "src/ui/icons/masters/night/hazard-blocked-sidewalk-192.webp",
+          "avif96": "src/ui/icons/masters/night/hazard-blocked-sidewalk-96.avif",
+          "avif192": "src/ui/icons/masters/night/hazard-blocked-sidewalk-192.avif",
+          "png192": "src/ui/icons/masters/night/hazard-blocked-sidewalk-192.png"
+        }
+      },
       "map": "hazard"
     },
     {
@@ -395,7 +533,29 @@
       "glyph16": "src/ui/icons/glyphs/16/hazard-broken-surface.svg",
       "symbol": "i-hazard-broken-surface",
       "symbol16": "i16-hazard-broken-surface",
-      "master25d": "pending-round-3",
+      "master25d": {
+        "light": {
+          "webp96": "src/ui/icons/masters/light/hazard-broken-surface-96.webp",
+          "webp192": "src/ui/icons/masters/light/hazard-broken-surface-192.webp",
+          "avif96": "src/ui/icons/masters/light/hazard-broken-surface-96.avif",
+          "avif192": "src/ui/icons/masters/light/hazard-broken-surface-192.avif",
+          "png192": "src/ui/icons/masters/light/hazard-broken-surface-192.png"
+        },
+        "dark": {
+          "webp96": "src/ui/icons/masters/dark/hazard-broken-surface-96.webp",
+          "webp192": "src/ui/icons/masters/dark/hazard-broken-surface-192.webp",
+          "avif96": "src/ui/icons/masters/dark/hazard-broken-surface-96.avif",
+          "avif192": "src/ui/icons/masters/dark/hazard-broken-surface-192.avif",
+          "png192": "src/ui/icons/masters/dark/hazard-broken-surface-192.png"
+        },
+        "night": {
+          "webp96": "src/ui/icons/masters/night/hazard-broken-surface-96.webp",
+          "webp192": "src/ui/icons/masters/night/hazard-broken-surface-192.webp",
+          "avif96": "src/ui/icons/masters/night/hazard-broken-surface-96.avif",
+          "avif192": "src/ui/icons/masters/night/hazard-broken-surface-192.avif",
+          "png192": "src/ui/icons/masters/night/hazard-broken-surface-192.png"
+        }
+      },
       "map": "hazard"
     },
     {
@@ -407,7 +567,29 @@
       "glyph16": "src/ui/icons/glyphs/16/hazard-flooding.svg",
       "symbol": "i-hazard-flooding",
       "symbol16": "i16-hazard-flooding",
-      "master25d": "pending-round-3",
+      "master25d": {
+        "light": {
+          "webp96": "src/ui/icons/masters/light/hazard-flooding-96.webp",
+          "webp192": "src/ui/icons/masters/light/hazard-flooding-192.webp",
+          "avif96": "src/ui/icons/masters/light/hazard-flooding-96.avif",
+          "avif192": "src/ui/icons/masters/light/hazard-flooding-192.avif",
+          "png192": "src/ui/icons/masters/light/hazard-flooding-192.png"
+        },
+        "dark": {
+          "webp96": "src/ui/icons/masters/dark/hazard-flooding-96.webp",
+          "webp192": "src/ui/icons/masters/dark/hazard-flooding-192.webp",
+          "avif96": "src/ui/icons/masters/dark/hazard-flooding-96.avif",
+          "avif192": "src/ui/icons/masters/dark/hazard-flooding-192.avif",
+          "png192": "src/ui/icons/masters/dark/hazard-flooding-192.png"
+        },
+        "night": {
+          "webp96": "src/ui/icons/masters/night/hazard-flooding-96.webp",
+          "webp192": "src/ui/icons/masters/night/hazard-flooding-192.webp",
+          "avif96": "src/ui/icons/masters/night/hazard-flooding-96.avif",
+          "avif192": "src/ui/icons/masters/night/hazard-flooding-192.avif",
+          "png192": "src/ui/icons/masters/night/hazard-flooding-192.png"
+        }
+      },
       "map": "hazard"
     },
     {
@@ -419,7 +601,29 @@
       "glyph16": "src/ui/icons/glyphs/16/hazard-no-curb-ramp.svg",
       "symbol": "i-hazard-no-curb-ramp",
       "symbol16": "i16-hazard-no-curb-ramp",
-      "master25d": "pending-round-3",
+      "master25d": {
+        "light": {
+          "webp96": "src/ui/icons/masters/light/hazard-no-curb-ramp-96.webp",
+          "webp192": "src/ui/icons/masters/light/hazard-no-curb-ramp-192.webp",
+          "avif96": "src/ui/icons/masters/light/hazard-no-curb-ramp-96.avif",
+          "avif192": "src/ui/icons/masters/light/hazard-no-curb-ramp-192.avif",
+          "png192": "src/ui/icons/masters/light/hazard-no-curb-ramp-192.png"
+        },
+        "dark": {
+          "webp96": "src/ui/icons/masters/dark/hazard-no-curb-ramp-96.webp",
+          "webp192": "src/ui/icons/masters/dark/hazard-no-curb-ramp-192.webp",
+          "avif96": "src/ui/icons/masters/dark/hazard-no-curb-ramp-96.avif",
+          "avif192": "src/ui/icons/masters/dark/hazard-no-curb-ramp-192.avif",
+          "png192": "src/ui/icons/masters/dark/hazard-no-curb-ramp-192.png"
+        },
+        "night": {
+          "webp96": "src/ui/icons/masters/night/hazard-no-curb-ramp-96.webp",
+          "webp192": "src/ui/icons/masters/night/hazard-no-curb-ramp-192.webp",
+          "avif96": "src/ui/icons/masters/night/hazard-no-curb-ramp-96.avif",
+          "avif192": "src/ui/icons/masters/night/hazard-no-curb-ramp-192.avif",
+          "png192": "src/ui/icons/masters/night/hazard-no-curb-ramp-192.png"
+        }
+      },
       "map": "hazard"
     },
     {
@@ -431,7 +635,29 @@
       "glyph16": "src/ui/icons/glyphs/16/hazard-construction.svg",
       "symbol": "i-hazard-construction",
       "symbol16": "i16-hazard-construction",
-      "master25d": "pending-round-3",
+      "master25d": {
+        "light": {
+          "webp96": "src/ui/icons/masters/light/hazard-construction-96.webp",
+          "webp192": "src/ui/icons/masters/light/hazard-construction-192.webp",
+          "avif96": "src/ui/icons/masters/light/hazard-construction-96.avif",
+          "avif192": "src/ui/icons/masters/light/hazard-construction-192.avif",
+          "png192": "src/ui/icons/masters/light/hazard-construction-192.png"
+        },
+        "dark": {
+          "webp96": "src/ui/icons/masters/dark/hazard-construction-96.webp",
+          "webp192": "src/ui/icons/masters/dark/hazard-construction-192.webp",
+          "avif96": "src/ui/icons/masters/dark/hazard-construction-96.avif",
+          "avif192": "src/ui/icons/masters/dark/hazard-construction-192.avif",
+          "png192": "src/ui/icons/masters/dark/hazard-construction-192.png"
+        },
+        "night": {
+          "webp96": "src/ui/icons/masters/night/hazard-construction-96.webp",
+          "webp192": "src/ui/icons/masters/night/hazard-construction-192.webp",
+          "avif96": "src/ui/icons/masters/night/hazard-construction-96.avif",
+          "avif192": "src/ui/icons/masters/night/hazard-construction-192.avif",
+          "png192": "src/ui/icons/masters/night/hazard-construction-192.png"
+        }
+      },
       "map": "hazard"
     },
     {
@@ -443,7 +669,29 @@
       "glyph16": "src/ui/icons/glyphs/16/hazard-light-out.svg",
       "symbol": "i-hazard-light-out",
       "symbol16": "i16-hazard-light-out",
-      "master25d": "pending-round-3",
+      "master25d": {
+        "light": {
+          "webp96": "src/ui/icons/masters/light/hazard-light-out-96.webp",
+          "webp192": "src/ui/icons/masters/light/hazard-light-out-192.webp",
+          "avif96": "src/ui/icons/masters/light/hazard-light-out-96.avif",
+          "avif192": "src/ui/icons/masters/light/hazard-light-out-192.avif",
+          "png192": "src/ui/icons/masters/light/hazard-light-out-192.png"
+        },
+        "dark": {
+          "webp96": "src/ui/icons/masters/dark/hazard-light-out-96.webp",
+          "webp192": "src/ui/icons/masters/dark/hazard-light-out-192.webp",
+          "avif96": "src/ui/icons/masters/dark/hazard-light-out-96.avif",
+          "avif192": "src/ui/icons/masters/dark/hazard-light-out-192.avif",
+          "png192": "src/ui/icons/masters/dark/hazard-light-out-192.png"
+        },
+        "night": {
+          "webp96": "src/ui/icons/masters/night/hazard-light-out-96.webp",
+          "webp192": "src/ui/icons/masters/night/hazard-light-out-192.webp",
+          "avif96": "src/ui/icons/masters/night/hazard-light-out-96.avif",
+          "avif192": "src/ui/icons/masters/night/hazard-light-out-192.avif",
+          "png192": "src/ui/icons/masters/night/hazard-light-out-192.png"
+        }
+      },
       "map": "hazard"
     },
     {
@@ -455,7 +703,29 @@
       "glyph16": "src/ui/icons/glyphs/16/bench.svg",
       "symbol": "i-bench",
       "symbol16": "i16-bench",
-      "master25d": "pending-round-3",
+      "master25d": {
+        "light": {
+          "webp96": "src/ui/icons/masters/light/bench-96.webp",
+          "webp192": "src/ui/icons/masters/light/bench-192.webp",
+          "avif96": "src/ui/icons/masters/light/bench-96.avif",
+          "avif192": "src/ui/icons/masters/light/bench-192.avif",
+          "png192": "src/ui/icons/masters/light/bench-192.png"
+        },
+        "dark": {
+          "webp96": "src/ui/icons/masters/dark/bench-96.webp",
+          "webp192": "src/ui/icons/masters/dark/bench-192.webp",
+          "avif96": "src/ui/icons/masters/dark/bench-96.avif",
+          "avif192": "src/ui/icons/masters/dark/bench-192.avif",
+          "png192": "src/ui/icons/masters/dark/bench-192.png"
+        },
+        "night": {
+          "webp96": "src/ui/icons/masters/night/bench-96.webp",
+          "webp192": "src/ui/icons/masters/night/bench-192.webp",
+          "avif96": "src/ui/icons/masters/night/bench-96.avif",
+          "avif192": "src/ui/icons/masters/night/bench-192.avif",
+          "png192": "src/ui/icons/masters/night/bench-192.png"
+        }
+      },
       "map": "plate"
     },
     {
@@ -467,7 +737,29 @@
       "glyph16": "src/ui/icons/glyphs/16/shade.svg",
       "symbol": "i-shade",
       "symbol16": "i16-shade",
-      "master25d": "pending-round-3",
+      "master25d": {
+        "light": {
+          "webp96": "src/ui/icons/masters/light/shade-96.webp",
+          "webp192": "src/ui/icons/masters/light/shade-192.webp",
+          "avif96": "src/ui/icons/masters/light/shade-96.avif",
+          "avif192": "src/ui/icons/masters/light/shade-192.avif",
+          "png192": "src/ui/icons/masters/light/shade-192.png"
+        },
+        "dark": {
+          "webp96": "src/ui/icons/masters/dark/shade-96.webp",
+          "webp192": "src/ui/icons/masters/dark/shade-192.webp",
+          "avif96": "src/ui/icons/masters/dark/shade-96.avif",
+          "avif192": "src/ui/icons/masters/dark/shade-192.avif",
+          "png192": "src/ui/icons/masters/dark/shade-192.png"
+        },
+        "night": {
+          "webp96": "src/ui/icons/masters/night/shade-96.webp",
+          "webp192": "src/ui/icons/masters/night/shade-192.webp",
+          "avif96": "src/ui/icons/masters/night/shade-96.avif",
+          "avif192": "src/ui/icons/masters/night/shade-192.avif",
+          "png192": "src/ui/icons/masters/night/shade-192.png"
+        }
+      },
       "map": "plate"
     },
     {
@@ -479,7 +771,29 @@
       "glyph16": "src/ui/icons/glyphs/16/water.svg",
       "symbol": "i-water",
       "symbol16": "i16-water",
-      "master25d": "pending-round-3",
+      "master25d": {
+        "light": {
+          "webp96": "src/ui/icons/masters/light/water-96.webp",
+          "webp192": "src/ui/icons/masters/light/water-192.webp",
+          "avif96": "src/ui/icons/masters/light/water-96.avif",
+          "avif192": "src/ui/icons/masters/light/water-192.avif",
+          "png192": "src/ui/icons/masters/light/water-192.png"
+        },
+        "dark": {
+          "webp96": "src/ui/icons/masters/dark/water-96.webp",
+          "webp192": "src/ui/icons/masters/dark/water-192.webp",
+          "avif96": "src/ui/icons/masters/dark/water-96.avif",
+          "avif192": "src/ui/icons/masters/dark/water-192.avif",
+          "png192": "src/ui/icons/masters/dark/water-192.png"
+        },
+        "night": {
+          "webp96": "src/ui/icons/masters/night/water-96.webp",
+          "webp192": "src/ui/icons/masters/night/water-192.webp",
+          "avif96": "src/ui/icons/masters/night/water-96.avif",
+          "avif192": "src/ui/icons/masters/night/water-192.avif",
+          "png192": "src/ui/icons/masters/night/water-192.png"
+        }
+      },
       "map": "plate"
     },
     {
@@ -491,7 +805,29 @@
       "glyph16": "src/ui/icons/glyphs/16/toilet.svg",
       "symbol": "i-toilet",
       "symbol16": "i16-toilet",
-      "master25d": "pending-round-3",
+      "master25d": {
+        "light": {
+          "webp96": "src/ui/icons/masters/light/toilet-96.webp",
+          "webp192": "src/ui/icons/masters/light/toilet-192.webp",
+          "avif96": "src/ui/icons/masters/light/toilet-96.avif",
+          "avif192": "src/ui/icons/masters/light/toilet-192.avif",
+          "png192": "src/ui/icons/masters/light/toilet-192.png"
+        },
+        "dark": {
+          "webp96": "src/ui/icons/masters/dark/toilet-96.webp",
+          "webp192": "src/ui/icons/masters/dark/toilet-192.webp",
+          "avif96": "src/ui/icons/masters/dark/toilet-96.avif",
+          "avif192": "src/ui/icons/masters/dark/toilet-192.avif",
+          "png192": "src/ui/icons/masters/dark/toilet-192.png"
+        },
+        "night": {
+          "webp96": "src/ui/icons/masters/night/toilet-96.webp",
+          "webp192": "src/ui/icons/masters/night/toilet-192.webp",
+          "avif96": "src/ui/icons/masters/night/toilet-96.avif",
+          "avif192": "src/ui/icons/masters/night/toilet-192.avif",
+          "png192": "src/ui/icons/masters/night/toilet-192.png"
+        }
+      },
       "map": "plate"
     },
     {
@@ -503,7 +839,29 @@
       "glyph16": "src/ui/icons/glyphs/16/shelter.svg",
       "symbol": "i-shelter",
       "symbol16": "i16-shelter",
-      "master25d": "pending-round-3",
+      "master25d": {
+        "light": {
+          "webp96": "src/ui/icons/masters/light/shelter-96.webp",
+          "webp192": "src/ui/icons/masters/light/shelter-192.webp",
+          "avif96": "src/ui/icons/masters/light/shelter-96.avif",
+          "avif192": "src/ui/icons/masters/light/shelter-192.avif",
+          "png192": "src/ui/icons/masters/light/shelter-192.png"
+        },
+        "dark": {
+          "webp96": "src/ui/icons/masters/dark/shelter-96.webp",
+          "webp192": "src/ui/icons/masters/dark/shelter-192.webp",
+          "avif96": "src/ui/icons/masters/dark/shelter-96.avif",
+          "avif192": "src/ui/icons/masters/dark/shelter-192.avif",
+          "png192": "src/ui/icons/masters/dark/shelter-192.png"
+        },
+        "night": {
+          "webp96": "src/ui/icons/masters/night/shelter-96.webp",
+          "webp192": "src/ui/icons/masters/night/shelter-192.webp",
+          "avif96": "src/ui/icons/masters/night/shelter-96.avif",
+          "avif192": "src/ui/icons/masters/night/shelter-192.avif",
+          "png192": "src/ui/icons/masters/night/shelter-192.png"
+        }
+      },
       "map": "plate"
     },
     {
@@ -683,7 +1041,29 @@
       "glyph16": "src/ui/icons/glyphs/16/mode-night.svg",
       "symbol": "i-mode-night",
       "symbol16": "i16-mode-night",
-      "master25d": "pending-round-3",
+      "master25d": {
+        "light": {
+          "webp96": "src/ui/icons/masters/light/mode-night-96.webp",
+          "webp192": "src/ui/icons/masters/light/mode-night-192.webp",
+          "avif96": "src/ui/icons/masters/light/mode-night-96.avif",
+          "avif192": "src/ui/icons/masters/light/mode-night-192.avif",
+          "png192": "src/ui/icons/masters/light/mode-night-192.png"
+        },
+        "dark": {
+          "webp96": "src/ui/icons/masters/dark/mode-night-96.webp",
+          "webp192": "src/ui/icons/masters/dark/mode-night-192.webp",
+          "avif96": "src/ui/icons/masters/dark/mode-night-96.avif",
+          "avif192": "src/ui/icons/masters/dark/mode-night-192.avif",
+          "png192": "src/ui/icons/masters/dark/mode-night-192.png"
+        },
+        "night": {
+          "webp96": "src/ui/icons/masters/night/mode-night-96.webp",
+          "webp192": "src/ui/icons/masters/night/mode-night-192.webp",
+          "avif96": "src/ui/icons/masters/night/mode-night-96.avif",
+          "avif192": "src/ui/icons/masters/night/mode-night-192.avif",
+          "png192": "src/ui/icons/masters/night/mode-night-192.png"
+        }
+      },
       "map": null
     },
     {
@@ -695,7 +1075,29 @@
       "glyph16": "src/ui/icons/glyphs/16/mode-rain.svg",
       "symbol": "i-mode-rain",
       "symbol16": "i16-mode-rain",
-      "master25d": "pending-round-3",
+      "master25d": {
+        "light": {
+          "webp96": "src/ui/icons/masters/light/mode-rain-96.webp",
+          "webp192": "src/ui/icons/masters/light/mode-rain-192.webp",
+          "avif96": "src/ui/icons/masters/light/mode-rain-96.avif",
+          "avif192": "src/ui/icons/masters/light/mode-rain-192.avif",
+          "png192": "src/ui/icons/masters/light/mode-rain-192.png"
+        },
+        "dark": {
+          "webp96": "src/ui/icons/masters/dark/mode-rain-96.webp",
+          "webp192": "src/ui/icons/masters/dark/mode-rain-192.webp",
+          "avif96": "src/ui/icons/masters/dark/mode-rain-96.avif",
+          "avif192": "src/ui/icons/masters/dark/mode-rain-192.avif",
+          "png192": "src/ui/icons/masters/dark/mode-rain-192.png"
+        },
+        "night": {
+          "webp96": "src/ui/icons/masters/night/mode-rain-96.webp",
+          "webp192": "src/ui/icons/masters/night/mode-rain-192.webp",
+          "avif96": "src/ui/icons/masters/night/mode-rain-96.avif",
+          "avif192": "src/ui/icons/masters/night/mode-rain-192.avif",
+          "png192": "src/ui/icons/masters/night/mode-rain-192.png"
+        }
+      },
       "map": null
     },
     {
@@ -707,7 +1109,29 @@
       "glyph16": "src/ui/icons/glyphs/16/mode-flood.svg",
       "symbol": "i-mode-flood",
       "symbol16": "i16-mode-flood",
-      "master25d": "pending-round-3",
+      "master25d": {
+        "light": {
+          "webp96": "src/ui/icons/masters/light/mode-flood-96.webp",
+          "webp192": "src/ui/icons/masters/light/mode-flood-192.webp",
+          "avif96": "src/ui/icons/masters/light/mode-flood-96.avif",
+          "avif192": "src/ui/icons/masters/light/mode-flood-192.avif",
+          "png192": "src/ui/icons/masters/light/mode-flood-192.png"
+        },
+        "dark": {
+          "webp96": "src/ui/icons/masters/dark/mode-flood-96.webp",
+          "webp192": "src/ui/icons/masters/dark/mode-flood-192.webp",
+          "avif96": "src/ui/icons/masters/dark/mode-flood-96.avif",
+          "avif192": "src/ui/icons/masters/dark/mode-flood-192.avif",
+          "png192": "src/ui/icons/masters/dark/mode-flood-192.png"
+        },
+        "night": {
+          "webp96": "src/ui/icons/masters/night/mode-flood-96.webp",
+          "webp192": "src/ui/icons/masters/night/mode-flood-192.webp",
+          "avif96": "src/ui/icons/masters/night/mode-flood-96.avif",
+          "avif192": "src/ui/icons/masters/night/mode-flood-192.avif",
+          "png192": "src/ui/icons/masters/night/mode-flood-192.png"
+        }
+      },
       "map": null
     },
     {

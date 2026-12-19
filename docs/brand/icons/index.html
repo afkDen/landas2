@@ -3,41 +3,81 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LANDAS icons: contact sheet</title>
+<title>Landas icons: contact sheet</title>
 <style>
-  /* Theme tokens from DESIGN.md section 2 (light, dark, low glare = "night"). */
-  :root, [data-theme="light"] { --ground:#ECEFE6; --surface:#FAFBF7; --ink:#172026; --ink-2:#46524F; --line:#D3D8CE;
-    --tayum:#075E80; --blocked:#B83A14; --unknown:#7D7A74; --luyang:#E0A112; }
-  [data-theme="dark"] { --ground:#111715; --surface:#18201D; --ink:#E7ECE5; --ink-2:#A9B4AE; --line:#2A3430;
-    --tayum:#5DB3D9; --blocked:#F0703C; --unknown:#A09A90; --luyang:#F2BC3B; }
-  [data-theme="night"] { --ground:#0B0F17; --surface:#121826; --ink:#D9D3C2; --ink-2:#A39E90; --line:#1F2635;
-    --tayum:#5A9FC0; --blocked:#D9693A; --unknown:#8F8A80; --luyang:#D9A441; }
+  /* Theme tokens from DESIGN.md section 2 (design system v2: Papel light, Gabi dark, night). */
+  @font-face { font-family: "Atkinson Hyperlegible Next"; font-weight: 200 800; font-display: swap;
+    src: url("../../../public/fonts/atkinson-hyperlegible-next-latin.woff2") format("woff2"); }
+  @font-face { font-family: "Fraunces"; font-weight: 300 700; font-display: swap;
+    src: url("../../../public/fonts/fraunces-latin-wght.woff2") format("woff2"); }
+  :root, [data-theme="light"] { --ground:#F0F0EB; --surface:#FAFAF7; --surface-2:#EEEEE8; --ink:#1A1C23; --ink-2:#4C4F58;
+    --line:#DAD8CF; --tayum:#2F3E9E; --blocked:#B4411B; --unknown:#77736A; --luyang:#A87400; }
+  [data-theme="dark"] { --ground:#0B1020; --surface:#121A2E; --surface-2:#1A2440; --ink:#E6EAF2; --ink-2:#AAB4CB;
+    --line:#243050; --tayum:#A3ADFF; --blocked:#FF8A65; --unknown:#8A867D; --luyang:#F2B640; }
+  [data-theme="night"] { --ground:#080B14; --surface:#0F1422; --surface-2:#151B2C; --ink:#D8D3C6; --ink-2:#A39E91;
+    --line:#1C2232; --tayum:#8E98E6; --blocked:#E37B56; --unknown:#7E7A72; --luyang:#D9A441; }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--ground); color: var(--ink);
-    font: 16px/1.4 "Atkinson Hyperlegible Next", "Atkinson Hyperlegible", system-ui, sans-serif; }
-  main { max-width: 1240px; margin: 0 auto; padding: 32px 16px 48px; }
-  h1 { font-size: 24px; margin: 0 0 4px; }
-  h2 { font-size: 18px; margin: 28px 0 10px; }
-  p.lede { color: var(--ink-2); margin: 0 0 8px; max-width: 70ch; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
-  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 12px 10px; }
+    font: 16px/1.45 "Atkinson Hyperlegible Next", system-ui, sans-serif; }
+  main { max-width: 1240px; margin: 0 auto; padding: 32px 20px 56px; }
+  h1, h2 { font-family: "Fraunces", Georgia, serif; font-weight: 560; letter-spacing: -0.01em; }
+  h1 { font-size: 32px; margin: 0 0 6px; }
+  h2 { font-size: 22px; margin: 40px 0 6px; }
+  h3 { font-size: 16px; margin: 22px 0 10px; color: var(--ink-2); font-weight: 600; }
+  p.lede { color: var(--ink-2); margin: 0 0 12px; max-width: 72ch; }
+  hr { border: 0; border-top: 1px solid var(--line); margin: 28px 0 0; }
+
+  /* the family: the turtle beside the masters */
+  .family { display: grid; grid-template-columns: minmax(220px, 300px) 1fr; gap: 24px; align-items: center;
+    padding: 20px 0 8px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin-top: 18px; }
+  .turtles { display: flex; gap: 12px; align-items: flex-end; }
+  .turtles figure { margin: 0; text-align: center; }
+  .turtles figcaption, .cap { font-size: 13px; color: var(--ink-2); }
+  .row96 { display: flex; flex-wrap: wrap; gap: 6px 10px; }
+  .row96 img { width: 96px; height: 96px; display: block; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(228px, 1fr)); gap: 0; border-top: 1px solid var(--line); }
+  .m { display: grid; grid-template-columns: 96px 1fr; gap: 4px 14px; align-items: center; padding: 14px 16px 12px 0;
+    border-bottom: 1px solid var(--line); }
+  .m img.big { width: 96px; height: 96px; display: block; grid-row: span 2; }
+  .m .flat { display: flex; gap: 10px; align-items: center; color: var(--ink); }
+  .m .flat img { width: 32px; height: 32px; }
+  .m .flat svg { display: block; }
+  .m .name { font-size: 14px; line-height: 1.25; }
+
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0; border-top: 1px solid var(--line); }
+  .card { padding: 12px 8px 10px 0; border-bottom: 1px solid var(--line); }
   .sizes { display: flex; align-items: flex-end; gap: 14px; min-height: 34px; }
   .sizes svg { display: block; }
-  .id { font-size: 13px; margin-top: 8px; color: var(--ink-2); overflow-wrap: anywhere; }
+  .id { font-size: 13px; margin-top: 6px; color: var(--ink-2); overflow-wrap: anywhere; }
   .name { font-size: 14px; }
-  .tag { display: inline-block; font-size: 12px; color: var(--ink-2); border: 1px dashed var(--line); border-radius: 6px; padding: 0 6px; margin-top: 4px; }
+  .tag { font-size: 12px; color: var(--ink-2); }
   .s-ok { color: var(--tayum); } .s-problem { color: var(--blocked); } .s-unknown { color: var(--unknown); }
   .s-report { color: var(--luyang); }
-  .inline { display: flex; flex-wrap: wrap; gap: 16px 28px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+
+  /* in use: a profile choice list, the way a calm place would carry a master */
+  .use { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0 24px; margin-top: 6px; }
+  .opt { display: flex; align-items: center; gap: 14px; min-height: 72px; border-bottom: 1px solid var(--line); }
+  .opt img { width: 56px; height: 56px; flex: none; }
+  .opt b { display: block; font-weight: 600; }
+  .opt span { color: var(--ink-2); font-size: 14px; }
+  .inline { display: flex; flex-wrap: wrap; gap: 16px 28px; padding: 14px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
   .inline span { display: inline-flex; align-items: center; gap: 6px; }
-  .inline.small { font-size: 14px; }
+  .inline.small { font-size: 14px; border-top: 0; }
+  @media (max-width: 640px) {
+    .family { grid-template-columns: 1fr; }
+    .grid { grid-template-columns: 1fr 1fr; }
+    .m { grid-template-columns: 1fr; justify-items: start; }
+    .m img.big { grid-row: auto; }
+  }
 </style>
 </head>
 <body>
 <main>
-  <h1>LANDAS icons</h1>
-  <p class="lede">Flat one-colour glyphs, drawn on one 24 grid with round caps and joins. Each card shows the 16 px
-  master, then the 24 px master at 24 and 32 px. Cards marked "2.5D later" get a soft-volume brand master in round 3.</p>
+  <h1>Landas icons</h1>
+  <p class="lede">One drawing per icon on a 24 grid. The flat glyphs are what the interface uses at 16 and 24 px. The 19
+  icons for calm places, profiles, reports and modes also have a 2.5D brand master for 48 px and up: the same drawing,
+  inflated into soft tubes on a matte plate, rendered in Blender with the pawikan's material, light and soft shadow.</p>
   <div id="sheet"></div>
 </main>
 <script type="module">
@@ -49,35 +89,82 @@
     fetch(base + 'src/ui/icons/manifest.json').then((r) => r.json()),
   ]);
   document.body.insertAdjacentHTML('afterbegin', spriteText);
-  const titles = { actions: 'Actions', profiles: 'Profiles', layers: 'Map layers', hazards: 'Hazard categories',
+  const byId = Object.fromEntries(manifest.icons.map((i) => [i.id, i]));
+  const masters = manifest.icons.filter((i) => i.master25d && typeof i.master25d === 'object');
+  const use = (sym, px, label) => `<svg width="${px}" height="${px}" role="img" aria-label="${label}"><use href="#${sym}"/></svg>`;
+  // a master as a <picture>: AVIF, then WebP, then the PNG fallback; 2x sources for crisp phones
+  const pic = (i, css, cls = '') => {
+    const f = i.master25d[theme];
+    const set = (a, b) => `${base}${a} 1x, ${base}${b} 2x`;
+    const small = css <= 48;
+    return `<picture><source type="image/avif" srcset="${small ? set(f.avif96, f.avif192) : base + f.avif192}">` +
+      `<source type="image/webp" srcset="${small ? set(f.webp96, f.webp192) : base + f.webp192}">` +
+      `<img class="${cls}" src="${base}${f.png192}" width="${css}" height="${css}" alt="${i.name}" style="width:${css}px;height:${css}px"></picture>`;
+  };
+  const mascotTheme = theme === 'night' ? 'lowglare' : theme;
+  const titles = { profiles: 'Profiles', hazards: 'Report categories', rest: 'Rest stops', modes: 'Modes' };
+
+  let html = '';
+  // ---- the family
+  html += `<section id="family"><div class="family"><div class="turtles">` +
+    `<figure><img src="${base}src/ui/mascot/pawikan-rest-${mascotTheme}-256.webp" width="150" height="150" alt="The pawikan, matte render"><figcaption>Pawikan, matte render</figcaption></figure>` +
+    `<figure><img src="${base}public/icons/mark.svg" width="96" height="96" alt="The pawikan header mark"><figcaption>Header mark</figcaption></figure>` +
+    `</div><div><div class="row96">` + masters.map((i) => pic(i, 96)).join('') + `</div>` +
+    `<p class="cap">All 19 masters at 96 px, ${theme} theme. One light from the upper left, one soft shadow, the same matte finish as the turtle.</p></div></div></section>`;
+
+  // ---- masters paired with their flat glyphs
+  html += `<h2>2.5D masters and their flat glyphs</h2><p class="lede">Each row: the master at 96 px, the master at 32 px
+  (the smallest size it is used at), then the flat glyph at 24 and 16 px. Plate shape names the family: disc for profiles
+  and modes, triangle for reports, rounded square for rest stops.</p>`;
+  for (const [group, title] of Object.entries(titles)) {
+    const list = masters.filter((i) => i.group === group);
+    html += `<h3>${title} (${list.length})</h3><div class="grid">`;
+    for (const i of list) {
+      html += `<div class="m" data-id="${i.id}">${pic(i, 96, 'big')}<div class="flat">${pic(i, 32)}${use(i.symbol, 24, i.name)}${use(i.symbol16, 16, i.name)}</div>` +
+        `<div class="name">${i.name}</div></div>`;
+    }
+    html += `</div>`;
+  }
+
+  // ---- in use
+  const prof = ['profile-wheelchair', 'profile-cane', 'profile-low-vision', 'profile-ligtas-night', 'profile-standard'];
+  // the profile chooser's own lines (messages/en.json atlas_needs_*), so the sheet shows product copy, not filler
+  const notes = { 'profile-wheelchair': 'Skip stairs and high curbs.', 'profile-cane': 'Prefer gentle slopes and fewer steps.',
+    'profile-low-vision': 'Prefer crossings with lights.', 'profile-ligtas-night': 'Prefer streets with lights.',
+    'profile-standard': 'Balance distance and ease.' };
+  html += `<h2>In use at 56 px</h2><p class="lede">The profile chooser and a rest-stop list, the calm places a master belongs in, with the chooser's own words. A label always stays beside the icon.</p>` +
+    `<div class="use">` + prof.map((id) => `<div class="opt">${pic(byId[id], 56)}<div><b>${byId[id].name}</b><span>${notes[id]}</span></div></div>`).join('') +
+    ['bench', 'water', 'toilet', 'shelter'].map((id) => `<div class="opt">${pic(byId[id], 56)}<div><b>${byId[id].name}</b><span>Rest stop</span></div></div>`).join('') +
+    `</div>`;
+
+  // ---- every flat glyph
+  const groups = { actions: 'Actions', profiles: 'Profiles', layers: 'Map layers', hazards: 'Report categories',
     rest: 'Rest stops', transit: 'Transit', facilities: 'Facilities and street details', modes: 'Modes',
     status: 'Status (shape and colour)', turns: 'Turn guidance' };
   const stateClass = { 'state-ok': 's-ok', 'state-problem': 's-problem', 'state-unknown': 's-unknown',
     'checked-partly': 's-ok', 'report-open': 's-report', 'report-confirmed': 's-report' };
-  const use = (sym, px, label) =>
-    `<svg width="${px}" height="${px}" role="img" aria-label="${label}"><use href="#${sym}"/></svg>`;
-  const sheet = document.getElementById('sheet');
-  let html = '';
-  for (const [group, title] of Object.entries(titles)) {
+  html += `<h2>Every flat glyph</h2><p class="lede">One colour, round caps and joins, 1.75 stroke at 24 and 2.4 at 16.
+  Each entry shows the 16 px master, then the 24 px master at 24 and 32 px.</p>`;
+  for (const [group, title] of Object.entries(groups)) {
     const icons = manifest.icons.filter((i) => i.group === group);
-    html += `<section id="g-${group}"><h2>${title} (${icons.length})</h2><div class="grid">`;
+    html += `<h3>${title} (${icons.length})</h3><div class="cards">`;
     for (const i of icons) {
       html += `<div class="card ${stateClass[i.id] || ''}" data-id="${i.id}"><div class="sizes">` +
         use(i.symbol16, 16, i.name) + use(i.symbol, 24, i.name) + use(i.symbol, 32, i.name) + `</div>` +
         `<div class="name" style="color:var(--ink)">${i.name}</div><div class="id">${i.id}${i.map ? ' · map ' + i.map : ''}</div>` +
-        (i.master25d ? `<span class="tag">2.5D later</span>` : '') + `</div>`;
+        (i.master25d ? `<div class="tag">has a 2.5D master</div>` : '') + `</div>`;
     }
-    html += `</div></section>`;
+    html += `</div>`;
   }
-  // in context: beside text at the sizes DESIGN.md section 6 pairs them with
   const pick = ['search', 'locate', 'state-ok', 'state-problem', 'state-unknown', 'report-open', 'elevator', 'steps', 'bench', 'jeepney', 'turn-right'];
-  const byId = Object.fromEntries(manifest.icons.map((i) => [i.id, i]));
-  html += `<section id="g-context"><h2>Beside text</h2><div class="inline small">` +
+  html += `<h3>Beside text</h3><div class="inline small">` +
     pick.map((id) => `<span class="${stateClass[id] || ''}">${use(byId[id].symbol16, 16, byId[id].name)}<span style="color:var(--ink)">${byId[id].name}</span></span>`).join('') +
-    `</div><div class="inline" style="margin-top:8px">` +
+    `</div><div class="inline">` +
     pick.map((id) => `<span class="${stateClass[id] || ''}">${use(byId[id].symbol, 24, byId[id].name)}<span style="color:var(--ink)">${byId[id].name}</span></span>`).join('') +
-    `</div></section>`;
-  sheet.innerHTML = html;
+    `</div>`;
+  document.getElementById('sheet').innerHTML = html;
+  await Promise.all([...document.images].map((im) => (im.complete ? 0 : new Promise((r) => { im.onload = im.onerror = r; }))));
+  await document.fonts.ready;
   document.documentElement.dataset.ready = '1';
 </script>
 </body>

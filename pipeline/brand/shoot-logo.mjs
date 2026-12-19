@@ -87,7 +87,7 @@ try {
   {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
     await page.goto(`${base}/${OUT}/splash-test.html?hold=600000`);
-    reduced = await page.evaluate(() => ({ animations: document.getAnimations().length, opacity: getComputedStyle(document.querySelector('.ls-turtle')).opacity }));
+    reduced = await page.evaluate(() => ({ animations: document.getAnimations().length, opacity: getComputedStyle(document.querySelector('.ls-mark')).opacity }));
     await page.close();
   }
   // 5. timing: slow network (150 ms RTT, 1.6 Mbps down) and 4x CPU, no cache; alternate the two pages

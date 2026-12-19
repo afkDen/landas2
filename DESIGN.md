@@ -363,6 +363,17 @@ dashed circle, triangle); "Likely fine" is a check in a dashed circle. **A word 
 only zoom and locate are icon-only, with accessible names. Never emoji, Unicode symbols or duotone. Profile and report choices use labelled outline glyphs.
 The illustrated turtle has its own colour and shading rules (section 15).
 
+**2.5D brand masters** (`src/ui/icons/masters/`, from `pipeline/brand/build-icon-masters.mjs`): the 19 icons for profiles,
+report categories, rest stops and modes also exist as soft-volume renders for **32 px and up** in brand places (a profile
+or rest-stop choice list at 56 px, mode cards, store art, docs), always with their word. Each is that icon's own 16 px
+drawing inflated into round tubes on a matte plate, rendered headless in Blender with the pawikan render's material,
+light rig and soft contact shadow, one render per theme (light, dark, night). The plate shape names the family and keeps
+the state grammar: **disc** for profiles (indigo, "fits you") and modes (slate; the night moon in lamp amber),
+**triangle** for report categories (luyang amber with an ink glyph, as on the map), **rounded square** for rest stops
+(jade, the turtle's family; the map's place plate). Shipped as AVIF, then WebP, then a PNG fallback at 96 and 192 px
+through `<picture>`; 2 to 6 KB per icon on a phone. Below 32 px, in rows, buttons, the map and guidance, only the flat
+glyphs are used. Contact sheet: `docs/brand/icons/index.html` (shots in `docs/brand/icons/shots/`).
+
 Map sprite: unchanged from v1 (SDF, one colour, tinted in the style, up to 40 KB).
 
 ## 8. Touch, reach, focus

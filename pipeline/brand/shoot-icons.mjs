@@ -2,7 +2,8 @@
 // Run from the app root: node pipeline/brand/shoot-icons.mjs  (starts and stops its own static server)
 //
 // Writes docs/brand/icons/shots/:
-//   contact-{light,dark,night}.png         1280 wide, device scale 1 (true 16/24/32 px rendering), full page
+//   contact-{light,dark,night}.png         1280 wide, device scale 1 (true 16/24/32 px rendering), full page: the 2.5D
+//                                          masters beside the pawikan, paired with their flat glyphs, then every glyph
 //   contact-{light,dark,night}-390.png     phone, 390 wide, device scale 3
 //   map-{light,dark,night}-{1280,390}.png  the sprite on a real MapLibre map, desktop (scale 1) and phone (scale 3)
 // Fails (exit 1) on console errors, failed requests or a sprite image the map could not find.
@@ -12,7 +13,7 @@ import { extname, join, normalize } from 'node:path';
 import { chromium } from 'playwright';
 
 const root = process.cwd();
-const types = { '.html': 'text/html', '.svg': 'image/svg+xml', '.png': 'image/png', '.css': 'text/css', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json' };
+const types = { '.html': 'text/html', '.svg': 'image/svg+xml', '.png': 'image/png', '.css': 'text/css', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.avif': 'image/avif', '.woff2': 'font/woff2' };
 const server = createServer(async (req, res) => {
   const path = normalize(join(root, decodeURIComponent(new URL(req.url, 'http://x').pathname)));
   if (!path.startsWith(root)) { res.writeHead(403).end(); return; }

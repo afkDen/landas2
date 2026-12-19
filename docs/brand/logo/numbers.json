@@ -1,244 +1,243 @@
 {
+ "mark": "public/icons/mark.svg",
  "tagline": "Find a way that fits you",
  "font": {
-  "commit": "7925f50f649b3813257faf2f4c0b381011f434f1",
+  "atkinsonCommit": "7925f50f649b3813257faf2f4c0b381011f434f1",
   "wordmark": {
+   "family": "Fraunces",
+   "weight": 600,
+   "tracking": -0.02,
    "size": 100,
-   "capHeight": 66.8,
-   "inkWidth": 399.4
+   "capHeight": 70,
+   "inkWidth": 331.1
   },
   "tagline": {
-   "size": 38.81,
-   "ratioToWordmark": 0.39,
-   "capHeight": 25.93,
-   "xHeight": 19.25
+   "family": "Atkinson Hyperlegible Next Medium",
+   "size": 32.18,
+   "ratioToWordmark": 0.32
   }
  },
  "logo": {
   "docs/brand/logo/logo-light.svg": {
-   "bytes": 25529,
-   "gzip": 16341,
+   "bytes": 18307,
+   "gzip": 6708,
    "viewBox": [
-    562.21,
-    127.59
+    565.46,
+    146.31
    ]
   },
   "docs/brand/logo/logo-light-compact.svg": {
-   "bytes": 18795,
-   "gzip": 13809,
+   "bytes": 11652,
+   "gzip": 4230,
    "viewBox": [
-    528.41,
-    93.52
+    511.41,
+    108.5
    ]
   },
   "docs/brand/logo/logo-dark.svg": {
-   "bytes": 25829,
-   "gzip": 16617,
+   "bytes": 18289,
+   "gzip": 6715,
    "viewBox": [
-    562.21,
-    127.59
+    565.46,
+    146.31
    ]
   },
   "docs/brand/logo/logo-dark-compact.svg": {
-   "bytes": 19095,
-   "gzip": 14054,
+   "bytes": 11634,
+   "gzip": 4235,
    "viewBox": [
-    528.41,
-    93.52
+    511.41,
+    108.5
    ]
   },
   "docs/brand/logo/logo-lowglare.svg": {
-   "bytes": 25877,
-   "gzip": 16667,
+   "bytes": 18361,
+   "gzip": 6717,
    "viewBox": [
-    562.21,
-    127.59
+    565.46,
+    146.31
    ]
   },
   "docs/brand/logo/logo-lowglare-compact.svg": {
-   "bytes": 19143,
-   "gzip": 14091,
+   "bytes": 11706,
+   "gzip": 4236,
    "viewBox": [
-    528.41,
-    93.52
+    511.41,
+    108.5
    ]
   },
   "docs/brand/logo/logo-mono.svg": {
-   "bytes": 9284,
-   "gzip": 3612,
+   "bytes": 13891,
+   "gzip": 5292,
    "viewBox": [
-    562.21,
-    127.59
+    533.04,
+    123.99
    ]
   },
   "docs/brand/logo/logo-mono-compact.svg": {
-   "bytes": 2567,
-   "gzip": 1156,
+   "bytes": 7092,
+   "gzip": 2854,
    "viewBox": [
-    528.41,
-    93.52
+    483.57,
+    87.5
    ]
   },
   "geometry": {
    "tagline": {
-    "W": 562.21,
-    "H": 127.59,
-    "markH": 124.84,
-    "cap": 66.8,
-    "tagSize": 38.81
+    "W": 565.46,
+    "H": 146.31,
+    "markH": 146.31,
+    "cap": 70,
+    "tagSize": 32.18
    },
    "compact": {
-    "W": 528.41,
-    "H": 93.52,
-    "markH": 93.52,
-    "cap": 66.8,
-    "tagSize": 38.81
+    "W": 511.41,
+    "H": 108.5,
+    "markH": 108.5,
+    "cap": 70,
+    "tagSize": 32.18
    }
-  }
- },
- "markRaster": {
-  "source": {
-   "file": "src/ui/mascot/pawikan-heading-light-512.png",
-   "enclosingRadius": 268.62,
-   "centre": [
-    273,
-    268
-   ],
-   "box": [
-    25,
-    51,
-    487,
-    479
-   ]
-  },
-  "light": {
-   "avif": 5103,
-   "webp": 12728,
-   "png": 14452
-  },
-  "dark": {
-   "avif": 4818,
-   "webp": 12952,
-   "png": 14048
-  },
-  "lowglare": {
-   "avif": 4845,
-   "webp": 12988,
-   "png": 14250
   }
  },
  "icons": {
   "public/icons/icon-192.png": {
    "size": 192,
    "turtleRadiusPct": 44,
-   "bytes": 7018,
-   "meanError": 0.6,
-   "unquantised": 27318
+   "bytes": 8781,
+   "meanError": 0.43,
+   "unquantised": 31950
   },
   "public/icons/icon-512.png": {
    "size": 512,
    "turtleRadiusPct": 44,
-   "bytes": 34847,
-   "meanError": 0.71,
-   "unquantised": 126869
+   "bytes": 29857,
+   "meanError": 0.32,
+   "unquantised": 123078
   },
   "public/icons/icon-192-maskable.png": {
    "size": 192,
    "turtleRadiusPct": 32,
-   "bytes": 4958,
-   "meanError": 0.61,
-   "unquantised": 19217
+   "bytes": 6204,
+   "meanError": 0.25,
+   "unquantised": 20950
   },
   "public/icons/icon-512-maskable.png": {
    "size": 512,
    "turtleRadiusPct": 32,
-   "bytes": 23526,
-   "meanError": 0.63,
-   "unquantised": 82006
+   "bytes": 20085,
+   "meanError": 0.18,
+   "unquantised": 82906
   },
   "public/icons/apple-touch-icon.png": {
    "size": 180,
    "turtleRadiusPct": 38,
-   "bytes": 5035,
-   "meanError": 0.6,
-   "unquantised": 20422
+   "bytes": 6901,
+   "meanError": 0.33,
+   "unquantised": 24147
   },
   "public/icons/icon-monochrome-512.png": {
    "size": 512,
-   "bytes": 2881,
-   "meanError": 0.04,
-   "unquantised": 7631
+   "bytes": 3254,
+   "meanError": 0.05,
+   "unquantised": 8439
   }
  },
  "android": {
   "mdpi": {
-   "ic_launcher_foreground.png": 976,
-   "ic_launcher_background.png": 1520,
-   "ic_launcher_monochrome.png": 575,
-   "ic_launcher.png": 1456,
+   "ic_launcher_foreground.png": 2951,
+   "ic_launcher_background.png": 127,
+   "ic_launcher_monochrome.png": 652,
+   "ic_launcher.png": 2055,
    "px": 108
   },
   "hdpi": {
-   "ic_launcher_foreground.png": 1560,
-   "ic_launcher_background.png": 3034,
-   "ic_launcher_monochrome.png": 827,
-   "ic_launcher.png": 2098,
+   "ic_launcher_foreground.png": 4290,
+   "ic_launcher_background.png": 141,
+   "ic_launcher_monochrome.png": 885,
+   "ic_launcher.png": 3016,
    "px": 162
   },
   "xhdpi": {
-   "ic_launcher_foreground.png": 2208,
-   "ic_launcher_background.png": 4788,
-   "ic_launcher_monochrome.png": 1009,
-   "ic_launcher.png": 3020,
+   "ic_launcher_foreground.png": 5887,
+   "ic_launcher_background.png": 161,
+   "ic_launcher_monochrome.png": 1102,
+   "ic_launcher.png": 4128,
    "px": 216
   },
   "xxhdpi": {
-   "ic_launcher_foreground.png": 4030,
-   "ic_launcher_background.png": 9923,
-   "ic_launcher_monochrome.png": 1447,
-   "ic_launcher.png": 4674,
+   "ic_launcher_foreground.png": 9463,
+   "ic_launcher_background.png": 218,
+   "ic_launcher_monochrome.png": 1520,
+   "ic_launcher.png": 6416,
    "px": 324
   },
   "xxxhdpi": {
-   "ic_launcher_foreground.png": 6351,
-   "ic_launcher_background.png": 16428,
-   "ic_launcher_monochrome.png": 1858,
-   "ic_launcher.png": 7018,
+   "ic_launcher_foreground.png": 13262,
+   "ic_launcher_background.png": 296,
+   "ic_launcher_monochrome.png": 2133,
+   "ic_launcher.png": 8997,
    "px": 432
   }
  },
  "splash": {
-  "turtle-light-avif": 2903,
-  "turtle-dark-avif": 2622,
-  "turtleCss": [
-   104,
-   63
+  "markCss": [
+   120,
+   85
   ],
   "css": {
-   "bytes": 8211,
-   "gzip": 5639
+   "bytes": 713,
+   "gzip": 423
   },
   "html": {
-   "bytes": 1556,
-   "gzip": 730
+   "bytes": 10736,
+   "gzip": 4040
   },
   "total": {
-   "bytes": 9767,
-   "gzip": 6512
-  }
+   "bytes": 11449,
+   "gzip": 4480
+  },
+  "indexHtml": "splash and theme-color in index.html match the snippet"
  },
  "favicon": {
   "svg": {
-   "bytes": 706,
-   "gzip": 347
+   "bytes": 541,
+   "gzip": 359
   },
   "ico": {
-   "bytes": 3209,
+   "bytes": 3350,
    "sizes": [
     16,
     32,
     48
    ]
   }
+ },
+ "markGeometry": {
+  "withShadow": {
+   "box": [
+    5.75,
+    55.5,
+    247,
+    224.25
+   ],
+   "radius": 126.17
+  },
+  "figure": {
+   "box": [
+    5.75,
+    55.5,
+    247,
+    219.25
+   ],
+   "radius": 125.75
+  }
+ },
+ "monoGeometry": {
+  "box": [
+   0,
+   6,
+   32,
+   28
+  ]
  }
 }

@@ -1,9 +1,10 @@
 // The LANDAS icon set and brand files hold their contract (DESIGN.md sections 6, 13 and 15). Run: node scripts/check-icons.mjs
 //
 // Checks, from src/ui/icons/manifest.json:
-//   1. every icon has its flat 24 and 16 glyph files and both sprite symbols; a 2.5D master, where DESIGN section 6
-//      asks for one, is either a file or "pending-round-3" (waiting for the round 3 matte pawikan render)
-//   2. gzip budgets: each glyph, the whole UI sprite, each 2.5D master, the map sprite PNGs
+//   1. every icon has its flat 24 and 16 glyph files and both sprite symbols; every icon marked for a 2.5D brand master
+//      has its render in every theme (light, dark, night) as WebP and AVIF at 96 and 192 px and a PNG fallback at 192,
+//      each a real image of that size with an alpha channel (pipeline/brand/build-icon-masters.mjs). None may be pending.
+//   2. budgets: each glyph and the whole UI sprite (gzip), each 2.5D master file (bytes), the map sprite PNGs
 //   3. no filters, raster images, scripts, external references or hardcoded colours inside the shipped SVGs
 //   4. every accessible-name key exists in messages/en.json and passes the banned-terms list
 //   5. the MapLibre sprite JSON matches its PNG at 1x and 2x (same names, inside the image, 2x = 1x doubled) and
@@ -46,6 +47,9 @@ if (gz(Buffer.from(sprite)) > B.spriteGzipMax) fail(`sprite ${gz(Buffer.from(spr
 
 // ---------------------------------------------------------------------------------------------------- 1, 2. layers and budgets
 const counts = { flat: 0, master25d: 0, pending: 0 };
+const MB = manifest.masterBudgets ?? {};
+const masterChecks = [];
+let masterBytes = 0;
 for (const icon of manifest.icons) {
   for (const key of ['glyph24', 'glyph16']) {
     const p = icon[key];
@@ -57,18 +61,28 @@ for (const icon of manifest.icons) {
   }
   for (const sym of [icon.symbol, icon.symbol16]) if (!sprite.includes(`<symbol id="${sym}"`)) fail(`${icon.id}: sprite has no symbol ${sym}`);
   counts.flat++;
-  if (icon.master25d === 'pending-round-3') counts.pending++;
-  else if (icon.master25d) {
-    if (!existsSync(icon.master25d)) fail(`${icon.id}: missing 2.5D master ${icon.master25d}`);
-    else {
-      const t = read(icon.master25d).toString();
-      hygiene(icon.master25d, t, { flat: false });
-      if (!/viewBox="0 0 96 96"/.test(t)) fail(`${icon.master25d}: not on the 96 grid`);
-      if (gz(Buffer.from(t)) > B.master25dGzipMax) fail(`${icon.master25d}: ${gz(Buffer.from(t))} B gzip > ${B.master25dGzipMax}`);
-      counts.master25d++;
+  if (icon.master25d === null || icon.master25d === undefined) continue;
+  if (typeof icon.master25d !== 'object') { counts.pending++; fail(`${icon.id}: 2.5D master is "${icon.master25d}", not rendered`); continue; }
+  for (const theme of ['light', 'dark', 'night']) {
+    const files = icon.master25d[theme];
+    if (!files) { fail(`${icon.id}: no ${theme} master`); continue; }
+    for (const [key, p] of Object.entries(files)) {
+      if (!existsSync(p)) { fail(`${icon.id}: missing 2.5D master ${p}`); continue; }
+      const bytes = read(p).length, max = MB[key];
+      if (!max) fail(`${p}: no budget for ${key}`);
+      else if (bytes > max) fail(`${p}: ${bytes} B > ${max}`);
+      masterBytes += bytes;
+      const side = +key.match(/\d+$/)[0];
+      masterChecks.push(sharp(p).metadata().then((m) => {
+        if (m.width !== side || m.height !== side) fail(`${p}: ${m.width}x${m.height}, expected ${side}x${side}`);
+        if (!m.hasAlpha) fail(`${p}: no alpha channel (the contact shadow lives in the alpha)`);
+        const fmt = key.replace(/\d+$/, ''); if (m.format !== (fmt === 'avif' ? 'heif' : fmt)) fail(`${p}: is ${m.format}, expected ${fmt}`);
+      }, (e) => fail(`${p}: unreadable (${e.message})`)));
     }
   }
+  counts.master25d++;
 }
+await Promise.all(masterChecks);
 const ids = manifest.icons.map((i) => i.id);
 if (new Set(ids).size !== ids.length) fail('duplicate icon ids in the manifest');
 
@@ -185,10 +199,11 @@ for (const f of ['ic_launcher_foreground.png', 'ic_launcher_monochrome.png']) {
 }
 const adaptive = existsSync(`${AND}/mipmap-anydpi-v26/ic_launcher.xml`) ? read(`${AND}/mipmap-anydpi-v26/ic_launcher.xml`).toString() : (fail('missing ic_launcher.xml'), '');
 for (const layer of ['background', 'foreground', 'monochrome']) if (!adaptive.includes(`<${layer} `)) fail(`ic_launcher.xml: no <${layer}> layer`);
-// logo SVGs: outlined text, self-contained, the colour ones carry one WebP mark, the one-colour ones none
+// logo SVGs: outlined text, self-contained, all vector (the colour mark is the inlined v2 pawikan), one colour for mono
 const LOGOS = [
-  ...['light', 'dark', 'lowglare'].flatMap((t) => [[`logo-${t}.svg`, 'colour', 32 * KB], [`logo-${t}-compact.svg`, 'colour', 24 * KB]]),
-  ['logo-mono.svg', 'mono', 12 * KB], ['logo-mono-compact.svg', 'mono', 4 * KB], ['mark-mono.svg', 'mono', 1.5 * KB],
+  // v2 lockup: the vector mark (about 5 KB) and the outlined Fraunces wordmark (more curve points than the old sans caps)
+  ...['light', 'dark', 'lowglare'].flatMap((t) => [[`logo-${t}.svg`, 'colour', 24 * KB], [`logo-${t}-compact.svg`, 'colour', 16 * KB]]),
+  ['logo-mono.svg', 'mono', 16 * KB], ['logo-mono-compact.svg', 'mono', 8 * KB], ['mark-mono.svg', 'mono', 1.5 * KB],
 ];
 for (const [f, kind, max] of LOGOS) {
   const p = `docs/brand/logo/${f}`;
@@ -198,9 +213,10 @@ for (const [f, kind, max] of LOGOS) {
   if (/<text\b|font-family|@font-face/i.test(t)) fail(`${p}: live text or a font reference; the wordmark must be outlined`);
   if (/<script\b|<foreignObject\b|(?:href|src)\s*=\s*["']https?:/i.test(t)) fail(`${p}: script, foreignObject or external reference`);
   if (!/role="img"/.test(t) || !/<title>/.test(t)) fail(`${p}: needs role="img" and a <title>`);
-  const images = t.match(/<image\b[^>]*>/g) ?? [];
-  if (kind === 'colour' && (images.length !== 1 || !/href="data:image\/webp;base64,/.test(images[0]))) fail(`${p}: expected one embedded WebP mark`);
-  if (kind === 'mono' && images.length) fail(`${p}: the one-colour logo must be all vector`);
+  if (/<image\b/i.test(t)) fail(`${p}: raster image inside; the logo is all vector (docs/DECISIONS.md 2026-12-19)`);
+  if (f !== 'mark-mono.svg' && (!/<g id="icon">/.test(t) || !/id="wordmark"/.test(t))) fail(`${p}: needs the #icon group and the #wordmark path`);
+  const ids = [...t.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]);
+  if (new Set(ids).size !== ids.length) fail(`${p}: duplicate ids`);
   if (kind === 'mono' && new Set((t.match(/fill="#[0-9A-Fa-f]{6}"/g) ?? []).map((x) => x.toUpperCase())).size > 1) fail(`${p}: more than one colour`);
   brand.logos++;
 }
@@ -223,7 +239,7 @@ else {
   splashBytes = Buffer.byteLength(t);
   if (splashBytes > 30 * KB) fail(`splash: ${splashBytes} B > 30 KB`);
   if (/<script\b/i.test(t)) fail('splash: contains a script');
-  if (/url\(\s*["']?(?!data:)/i.test(t) || /\bsrc\s*=/.test(t)) fail('splash: fetches a file; everything must be inline');
+  if (/url\(\s*["']?(?!data:|#)/i.test(t) || /\bsrc\s*=|\bhref\s*=\s*["'](?!#)/.test(t)) fail('splash: fetches a file; everything must be inline');
   if (!/prefers-reduced-motion:\s*reduce/.test(t)) fail('splash: no reduced-motion rule');
   if (!/class="ls-splash"/.test(t)) fail('splash: no .ls-splash element');
 }
@@ -235,7 +251,7 @@ const brandSummary = `brand: ${brand.logos} logo SVGs, ${brand.icons} app icons,
   ` (safe 40%); splash ${(splashBytes / KB).toFixed(1)} KB; ${precacheNote}`;
 
 // ---------------------------------------------------------------------------------------------------- report
-const s = `${manifest.icons.length} icons: ${counts.flat} flat (24 + 16), ${counts.master25d} 2.5D masters, ${counts.pending} 2.5D pending round 3; ` +
+const s = `${manifest.icons.length} icons: ${counts.flat} flat (24 + 16), ${counts.master25d} 2.5D masters x 3 themes (${(masterBytes / 1024).toFixed(0)} KB, all formats), ${counts.pending} pending; ` +
   `sprite ${gz(Buffer.from(sprite))} B gzip; map sprite PNGs ${mapBytes} B (${Object.keys(sheets[1] ?? {}).length} images)`;
 if (errors.length) { console.error(`check-icons: ${errors.length} problem(s)\n- ` + errors.join('\n- ')); process.exit(1); }
 console.log(`check-icons: ok. ${s}\n${brandSummary}`);

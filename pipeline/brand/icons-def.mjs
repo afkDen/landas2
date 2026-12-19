@@ -1,11 +1,11 @@
-// icons: the LANDAS icon set, one source of truth (DESIGN.md section 6).
+// icons: the LANDAS icon set, one source of truth (DESIGN.md section 7).
 //
 // Every icon is drawn once on a 24 x 24 grid (2 px padding, 20 px live area), outline-first, round caps and joins,
 // one colour (`currentColor`). The shape language is chunky and rounded so the glyphs sit beside the soft, matte
 // pawikan: generous radii (outer corners 3, inner 2), simple silhouettes, at most four strokes of detail.
 //
 // Three renders come from the same drawing (build-icons.mjs):
-//   24   the UI master, stroke 2 (DESIGN section 6), used at 20 to 32 px;
+//   24   the UI master, stroke 1.75 (DESIGN section 7), used at 20 to 32 px;
 //   16   the small master, stroke 2.4 and the parts marked `x16` dropped, used at 16 to 19 px;
 //   map  the 16 geometry rasterised as SDF into the MapLibre sprite (tinted in the style).
 //
@@ -13,9 +13,8 @@
 //   id        stable kebab-case id; symbol ids are `i-<id>` (24) and `i16-<id>` (16)
 //   group     actions | profiles | layers | hazards | rest | transit | facilities | modes | status | turns
 //   name      English accessible name, written to messages/en.json as `app_icon_<id_with_underscores>_aria`
-//   master25d true when DESIGN section 6 gives this icon a 2.5D brand master (calm places, 32 px and up). Those
-//             masters wait for the round 3 matte pawikan render (owner decision, 2026-12-13) and are listed as
-//             "pending-round-3" in the manifest until then.
+//   master25d true when the icon has a 2.5D brand master (calm places, profiles, reports, modes; 32 px and up),
+//             rendered in the round 3 matte pawikan style by build-icon-masters.mjs (rules in icon-masters-def.mjs).
 //   map       how the map sprite uses it: 'bare' (street detail, bare glyph), 'plate' (place, glyph on a plate),
 //             'hazard' (glyph inside the report triangle). Absent: UI only.
 //   parts     SVG elements in the 24 grid. Helpers below; `x16(el)` marks a part dropped at 16 px,
@@ -93,7 +92,7 @@ export const ICONS = [
     parts: [dot(9.6, 4.4, 2.1), P('M9.6 8.4L9 14.2L7 20.4M9 14.2L11.4 20.4'), P('M9.4 10.2L13.6 12.4'), P('M16.4 20.4V13a1.6 1.6 0 0 0-3.2 0')] },
   { id: 'profile-low-vision', group: 'profiles', name: 'Blind and low vision', master25d: true,
     parts: [dot(8.6, 4.4, 2.1), P('M8.6 8.4L9.6 14.2L7.4 20.4M9.6 14.2L12.6 20.4'), P('M9 10.6L13 12.4'), P('M13 12.4L19.6 20.4')] },
-  { id: 'profile-ligtas-night', group: 'profiles', name: 'Ligtas night', master25d: true,
+  { id: 'profile-ligtas-night', group: 'profiles', name: 'Ligtas night walking', master25d: true,
     parts: [...walker(-2.5), P('M20.4 7.4a3.8 3.8 0 1 1-4.2-4.2a3 3 0 0 0 4.2 4.2Z')] },
   { id: 'profile-standard', group: 'profiles', name: 'Standard walking', master25d: true,
     parts: [...walker(1), P('M11.8 10.4L15.4 12.6M11.6 10.6L8.4 12.8')] },
@@ -115,8 +114,9 @@ export const ICONS = [
     parts: [P(waves(14.4)), P(waves(19.2)), P('M12 3.8v6.4'), x16(P('M12 6.4h2.6'))] },
   { id: 'hazard-no-curb-ramp', group: 'hazards', name: 'No curb ramp', master25d: true, map: 'hazard',
     parts: [P('M3.6 19H10V12.4H20.4'), P('M14.4 4.4l4 4M18.4 4.4l-4 4')] },
+  // a traffic cone: closed body with a flat top on a base slab (the open peak with one bar read as the letter A)
   { id: 'hazard-construction', group: 'hazards', name: 'Construction', master25d: true, map: 'hazard',
-    parts: [P('M8.6 19.6L11 4.8h2l2.4 14.8'), P('M9.8 12.6h4.4'), P('M4.6 19.6H19.4')] },
+    parts: [P('M10.8 4.4h2.4l3.4 12.8H7.4Z'), R(4.6, 17.2, 14.8, 3, 1.5), x16(P('M10 11.4h4'))] },
   { id: 'hazard-light-out', group: 'hazards', name: 'Street light out', master25d: true, map: 'hazard',
     parts: [P(bulb), P('M9.8 20.8h4.4'), P('M4.2 4.2L19.8 19.8')] },
 
