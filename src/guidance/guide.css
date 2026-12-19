@@ -183,3 +183,10 @@ body:has(.guide-sign) .app-brand img {
   color: var(--blocked);
   font-weight: 700;
 }
+/* A problem people reported on the way (not closing it for this walker): one calm luyang line. */
+.guide-report {
+  display: flex; align-items: center; gap: var(--s3); margin: 0; padding: var(--s3) var(--s4);
+  border-radius: var(--r-md); background: var(--luyang-soft); border-inline-start: 4px solid var(--luyang);
+  color: var(--ink); font-weight: 600;
+}
+.guide-report .icon { flex: none; }

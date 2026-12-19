@@ -1,5 +1,9 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useActiveProfile } from '../app/active-profile';
 import { useDisplay } from '../app/display';
+import { useOnline } from '../app/offline/online';
+import { applyModes } from '../modes/modes';
+import { useModes } from '../modes/store';
 import { m } from '../i18n';
 import { formatDistance, formatWalkTime } from '../i18n/format';
 import { resolveArchives } from '../map/archives';
@@ -11,7 +15,8 @@ import { Icon } from '../ui/Icon';
 import { Turtle } from '../ui/Turtle';
 import { buildHabiStrip, type HabiCell } from './habi';
 import { checkedBand, reasonText, type Places } from './trip';
-import type { CheckId, LngLat, Route, SegmentRef } from './types';
+import { routeReportWarnings } from './report-words';
+import type { CheckId, LngLat, Profile, Route, SegmentRef } from './types';
 import './trip.css';
 
 export function Measures({ route }: { route: Route }) {
@@ -203,13 +208,26 @@ export function WalkDetail({
   inspect,
   onCard = [],
   hideMap = false,
+  profile,
 }: Required<Places> & {
   route: Route;
   inspect?: (at: LngLat) => void;
   onCard?: CheckId[];
   hideMap?: boolean;
+  /** The walker's profile for this walk (the active one when not given). */
+  profile?: Profile;
 }) {
   const band = checkedBand(route);
+  const activeProfile = useActiveProfile();
+  const modes = useModes();
+  const online = useOnline();
+  const walker = profile ?? activeProfile;
+  // Problems people reported on this way, in plain words (closures never reach here: the route goes around them).
+  const reported = useMemo(
+    () => routeReportWarnings(route, modes.reports, applyModes(walker, modes, new Date())),
+    [route, modes, walker],
+  );
+  const reportsOld = modes.reports.length > 0 && (!online || modes.reportsFreshness === 'old');
   const cautions = new Set<string>();
   for (const part of [...route.steps, ...route.points]) {
     for (const issue of part.issues) {
@@ -227,6 +245,17 @@ export function WalkDetail({
         />
       )}
       {(from.approx || to.approx) && <p>{m.atlas_trip_approx()}</p>}
+      {reported.length > 0 && (
+        <div className="trip-warning trip-reports" data-testid="route-reports">
+          <Icon name="report" />
+          <div>
+            {reported.map((text) => (
+              <p key={text}>{text}</p>
+            ))}
+            {reportsOld && <p className="trip-reports-old">{m.route_reports_old()}</p>}
+          </div>
+        </div>
+      )}
       {cautions.size > 0 && (
         <div className="trip-warning">
           <Icon name="state-problem" />
@@ -257,6 +286,7 @@ export function WalkDetail({
         {route.reasons.map(reasonText).map((text) => (
           <p key={text}>{text}</p>
         ))}
+        <p>{m.route_reports_more()}</p>
       </details>
     </>
   );

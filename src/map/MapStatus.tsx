@@ -22,6 +22,8 @@ type MapStatusProps = {
   profile: Profile;
   floodLegend: boolean;
   reportedLegend: boolean;
+  /** Reported problems on the map: which marks show, and whether they may be out of date. */
+  reportsLegend?: { confirmed: boolean; open: boolean; old: boolean };
 };
 
 const profiles = {
@@ -32,7 +34,7 @@ const profiles = {
   standard: ['profile-standard', m.profile_base_standard_name],
 } as const;
 
-export function MapStatus({ area, coverage, zoomedOut, profile, floodLegend, reportedLegend }: MapStatusProps) {
+export function MapStatus({ area, coverage, zoomedOut, profile, floodLegend, reportedLegend, reportsLegend }: MapStatusProps) {
   const [open, setOpen] = useState(false);
   const [height, setHeight] = useState<SheetHeight>('half');
   const { night, rain } = useModes();
@@ -87,7 +89,8 @@ export function MapStatus({ area, coverage, zoomedOut, profile, floodLegend, rep
               <Link to="/about/coverage">{m.map_checked_more_about_link()}</Link>
             </details>}
           </section>
-          <Legend flood={floodLegend} reported={reportedLegend}
+          {reportsLegend?.old && <p className="status-reports-old" role="status">{m.map_reports_old()}</p>}
+          <Legend flood={floodLegend} reported={reportedLegend} reports={reportsLegend}
             likely={fit.fitInclineMatters || fit.fitMinWidth >= 0 || fit.fitSurfaceMatters}
             lamps={lamps} />
         </div>}

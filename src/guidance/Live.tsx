@@ -1,13 +1,21 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { m } from '../i18n';
 import { formatDistance } from '../i18n/format';
 import { queueReport } from '../offline/outbox';
 import { useHatid } from '../hatid/active';
+import { applyModes } from '../modes/modes';
+import { reportsAlong } from '../modes/reports';
+import { useModes } from '../modes/store';
+import { aheadSentence } from '../routing/report-words';
 import { Icon } from '../ui/Icon';
 import { Turtle } from '../ui/Turtle';
 import type { Alerts } from './alerts';
-import { prompt } from './prompts';
+import { closureText, prompt } from './prompts';
+
+/** A reported problem on the way shows on screen from this far ahead, and is spoken once from SPEAK_AT_M. */
+const SHOW_AHEAD_M = 150;
+const SPEAK_AT_M = 60;
 import { initial, upcoming, watchWalk, type Walk, type Snapshot } from './session';
 
 // The post-trip questions load only after arrival.
@@ -135,6 +143,24 @@ export function Live({
   }
   const { guide, routing, denied } = snapshot;
   const { share } = useHatid();
+  // Problems people reported on this way that do not close it for this walker: said once, shown while near.
+  const modes = useModes();
+  const along = useMemo(
+    () => reportsAlong(walk.route.geometry, modes.reports, applyModes(walk.profile, modes, new Date())).filter((a) => a.effect !== 'closed'),
+    [walk, modes],
+  );
+  const aheadReport = guide.status === 'tracking'
+    ? along.find((a) => a.atM - guide.progressM >= -10 && a.atM - guide.progressM <= SHOW_AHEAD_M)
+    : undefined;
+  const spokenReports = useRef(new Set<string>());
+  useEffect(() => {
+    if (!aheadReport || spokenReports.current.has(aheadReport.report.id)) return;
+    const distance = aheadReport.atM - guide.progressM;
+    if (distance > SPEAK_AT_M) return;
+    spokenReports.current.add(aheadReport.report.id);
+    const problem = aheadSentence(aheadReport.report.hazard);
+    alerts.play({ id: 'hazard', text: distance >= 20 ? m.guide_report_in({ problem, distance: formatDistance(distance) }) : problem });
+  }, [aheadReport, guide.progressM, alerts]);
   const arrived = guide.status === 'arrived';
   // Arriving ends a Hatid share: contacts who turned on messages hear "has arrived", and the server deletes it.
   useEffect(() => {
@@ -212,6 +238,17 @@ export function Live({
         )}
       </div>
       {routing === 'changed' && <p role="status">{m.guide_changed()}</p>}
+      {aheadReport && !guide.closure && (
+        <p className="guide-report" role="status" data-testid="guide-report">
+          <Icon name="report" />
+          <span>
+            {m.guide_report_in({
+              problem: aheadSentence(aheadReport.report.hazard),
+              distance: formatDistance(Math.max(0, aheadReport.atM - guide.progressM)),
+            })}
+          </span>
+        </p>
+      )}
       {denied && (
         <button className="btn btn-primary" onClick={() => session.current?.locate()}>
           {m.place_route_try_again_button()}
@@ -219,7 +256,7 @@ export function Live({
       )}
       {offer && !busy && (
         <div className="guide-warning" role="alert">
-          {guide.closure && <strong>{m.guide_hazard()}</strong>}
+          {guide.closure && <strong>{closureText(guide.closure)}</strong>}
           {failed && notice !== m.guide_failed() && <p>{m.guide_failed()}</p>}
           {(tracking || guide.status === 'off-route') && (
             <button className="btn btn-primary" onClick={() => void session.current?.reroute()}>

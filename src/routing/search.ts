@@ -168,7 +168,7 @@ export function edgeCost(tb: CostTables, t: LoadedTile, e: number, meters: numbe
   const a = t.g.edgeAttr[e] as number;
   const full = (t.g.edgeLengthDm[e] as number) / 10;
   const frac = full > 0 ? meters / full : 1;
-  return (meters * (tb.attrFactor[a] as number) + (tb.attrAdd[a] as number) * frac) * penalty;
+  return (meters * (tb.attrFactor[a] as number) + ((tb.attrAdd[a] as number) + (tb.edgeAdd[e] as number)) * frac) * penalty;
 }
 
 export function nodeCost(tb: CostTables, local: number, mode: CostMode): number {

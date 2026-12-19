@@ -103,3 +103,7 @@
 :root[data-contrast="high"] .sw-lamp { stroke: var(--ink); stroke-width: 2; paint-order: normal; }
 .status-key .sw-flood { stroke: var(--ink-2); stroke-width: 1.5; fill: none; }
 .status-key .sw-reported-flood { stroke: var(--blocked); stroke-width: 2; fill: var(--blocked-soft); }
+/* Reported problems: the map's luyang triangle, filled once others confirm it (DESIGN §3). */
+.status-key .sw-report-confirmed { fill: var(--luyang); stroke: var(--luyang); stroke-width: 1.5; stroke-linejoin: round; }
+.status-key .sw-report-open { fill: none; stroke: var(--luyang); stroke-width: 2; stroke-linejoin: round; }
+.status-reports-old { padding: var(--s2) var(--s3); border-radius: var(--r-sm); background: var(--luyang-soft); color: var(--ink); font-weight: 600; }

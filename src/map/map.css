@@ -136,3 +136,33 @@
   .home .map-side { bottom: var(--s10); }
   .home .layers-card { top: var(--s1); max-height: 100%; }
 }
+
+/* A reported problem's short summary (ReportCard.tsx): over the map, beside the map tools. */
+.report-card {
+  /* Left of the map, clear of the map tools on the right (the Nearby button is wider than one tap target). */
+  position: absolute; z-index: 5; left: var(--s4); bottom: calc(var(--s12) + var(--s4));
+  width: min(22rem, calc(100% - var(--s3) * 3 - var(--tap))); max-height: calc(100% - var(--s16)); overflow-y: auto;
+  display: grid; gap: var(--s2); border-top: 4px solid var(--luyang);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .report-card { animation: report-card-in var(--t-panel) var(--ease-out); }
+}
+@keyframes report-card-in { from { opacity: 0; transform: translateY(var(--s2)); } }
+.report-card .card-head { justify-content: flex-start; }
+.report-card .card-head h2 { flex: 1; outline-offset: 4px; }
+.report-card-mark {
+  display: grid; place-items: center; flex: none; width: 36px; height: 32px; color: var(--luyang);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%); background: var(--luyang); padding-top: 8px;
+}
+.report-card-mark .icon { width: 16px; height: 16px; color: var(--on-luyang); }
+.report-card-mark[data-confirmed="false"] { background: var(--luyang-soft); }
+.report-card-mark[data-confirmed="false"] .icon { color: var(--ink); }
+.report-card p { display: flex; align-items: flex-start; gap: var(--s2); margin: 0; }
+.report-card p .icon { flex: none; color: var(--ink-2); }
+.report-card-effect { font-weight: 600; }
+.report-card-old { padding: var(--s2) var(--s3); border-radius: var(--r-sm); background: var(--luyang-soft); color: var(--ink); font-size: var(--fs-label); }
+.report-card-actions { display: grid; gap: var(--s2); margin-top: var(--s1); }
+.report-card-actions .btn { justify-self: start; }
+@media (width < 1024px) {
+  .home .report-card { left: var(--s3); right: var(--s3); width: auto; bottom: calc(var(--s3) + env(safe-area-inset-bottom)); max-height: 70%; }
+}

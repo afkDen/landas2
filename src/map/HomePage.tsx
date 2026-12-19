@@ -3,6 +3,7 @@ import { Suspense, lazy, useCallback, useEffect, useId, useMemo, useRef, useStat
 import { Link, useNavigate } from 'react-router';
 import { useActiveProfile } from '../app/active-profile';
 import { useDisplay } from '../app/display';
+import { useOnline } from '../app/offline/online';
 import { m } from '../i18n';
 import { isLowData } from '../offline/low-data';
 import { applyModes } from '../modes/modes';
@@ -18,6 +19,7 @@ import { MapStatus } from './MapStatus';
 import type { MapPanZoomEvent, MapViewState } from './MapView';
 import { MapPreview } from './MapPreview';
 import { MapTextTwin } from './a11y/MapTextTwin';
+import { ReportCard, type ReportPick } from './ReportCard';
 import { parseMapHash, prefersReducedMotion } from './motion';
 import './map.css';
 
@@ -72,7 +74,16 @@ export function Component() {
   // Night, rain and flood modes: night shows lit streets, rain the flood areas, and reported floods as closed.
   const modes = useModes();
   const fitState = useMemo(() => fitStateFor(applyModes(profile, modes, new Date())), [profile, modes]);
-  const mapModes = useMemo(() => ({ rain: modes.rain.on, floods: modes.floods.map((f): [number, number] => [f.lon, f.lat]) }), [modes]);
+  const mapModes = useMemo(() => ({
+    rain: modes.rain.on,
+    floods: modes.floods.map((f): [number, number] => [f.lon, f.lat]),
+    reports: modes.reports,
+  }), [modes]);
+  const online = useOnline();
+  /** The reported problem whose summary is open, and the control to give focus back to when it closes. */
+  const [reportPick, setReportPick] = useState<ReportPick | null>(null);
+  const reportReturn = useRef<HTMLElement | null>(null);
+  const reportId = useId();
   const dataBase = useMemo(() => dataBaseUrl(), []);
   const assetBase = useMemo(() => assetBaseUrl(), []);
   const [layers, setLayers] = useState({ fit: true, flood: false, rest: true, transit: true });
@@ -173,6 +184,20 @@ export function Component() {
     else el.removeAttribute('aria-describedby');
   }, [hintId, mapWanted]);
 
+  const openReport = useCallback((pick: ReportPick) => {
+    const active = document.activeElement;
+    reportReturn.current = active instanceof HTMLElement && active !== document.body ? active : mapRef.current?.getCanvas() ?? null;
+    setLayersOpen(false);
+    setReportPick(pick);
+  }, []);
+  const closeReport = useCallback(() => {
+    setReportPick(null);
+    const back = reportReturn.current;
+    reportReturn.current = null;
+    if (back?.isConnected) back.focus();
+    else mapRef.current?.getCanvas().focus();
+  }, []);
+
   // "/" opens search (DESIGN §5, desktop keyboard); Escape closes an open panel.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -182,6 +207,7 @@ export function Component() {
         e.preventDefault();
         void navigate('/search');
       } else if (e.key === 'Escape') {
+        if (reportPick) closeReport();
         if (layersOpen) layersButton.current?.focus();
         if (twinOpen) twinButton.current?.focus();
         setLayersOpen(false);
@@ -190,7 +216,7 @@ export function Component() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [navigate, layersOpen, twinOpen]);
+  }, [navigate, layersOpen, twinOpen, reportPick, closeReport]);
 
   // While the outlines load the badge waits rather than name a neighbouring city for a moment.
   const area: CoverageArea | null =
@@ -310,6 +336,7 @@ export function Component() {
     twinButton.current?.focus();
   }, []);
 
+
   let notice: string | null = null;
   if (locateError) notice = m.map_locate_error();
   else if (reached && archives === undefined) notice = m.map_loading();
@@ -320,6 +347,12 @@ export function Component() {
   // Rain mode turns the flood areas on, so the legend explains them; reported floods get their own line.
   const floodLegend = layers.flood || modes.rain.on;
   const reportedLegend = modes.floods.length > 0;
+  // Reported problems of every kind: the legend explains the two marks the map is showing.
+  const reportsLegend = {
+    confirmed: modes.reports.some((r) => r.confirmed),
+    open: modes.reports.some((r) => !r.confirmed),
+    old: modes.reports.length > 0 && (!online || modes.reportsFreshness === 'old'),
+  };
 
   return (
     <div className="home" data-theme-resolved={display.resolved}>
@@ -349,6 +382,7 @@ export function Component() {
               describedBy={hintId}
               onPanZoom={onPanZoom}
               onPlace={(pick) => void navigate(placePath(pick), { state: pickState(pick) })}
+              onReport={openReport}
               modes={mapModes}
             />
           </Suspense>
@@ -359,7 +393,8 @@ export function Component() {
           </p>
         )}
 
-        <MapStatus area={area} coverage={coverage} zoomedOut={zoomedOut} profile={profile} floodLegend={floodLegend} reportedLegend={reportedLegend} />
+        <MapStatus area={area} coverage={coverage} zoomedOut={zoomedOut} profile={profile} floodLegend={floodLegend}
+          reportedLegend={reportedLegend} reportsLegend={reportsLegend} />
 
         <div className="map-side">
           <button
@@ -416,7 +451,13 @@ export function Component() {
             view={view}
             voiceEnabled={display.voice === true}
             onClose={closeTwin}
+            reports={modes.reports}
+            onReport={openReport}
           />
+        )}
+
+        {reportPick && (
+          <ReportCard id={reportId} pick={reportPick} modes={modes} profile={profile} online={online} onClose={closeReport} />
         )}
 
         {layersOpen && (

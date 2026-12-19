@@ -18,6 +18,7 @@ import { getSearch } from '../search/client';
 import type { SearchResult } from '../search/engine';
 import { Turtle } from '../ui/Turtle';
 import { Icon } from '../ui/Icon';
+import { keepAreaReports } from '../modes/store';
 import { listAreas } from './db';
 import { downloadArea, NoSpaceError, NoStorageError, type Progress } from './download';
 import { AreaTooBigError, planArea, type AreaChoice, type AreaPlan } from './plan';
@@ -104,7 +105,11 @@ export function Component() {
       signal: c.signal,
       onProgress: (progress) => setStage({ s: 'downloading', plan, progress }),
     }).then(
-      () => setStage({ s: 'done', name: plan.choice.name }),
+      () => {
+        // The problems people reported in the area go with it, so the map and routes still know them offline.
+        void keepAreaReports(plan.choice.bbox);
+        setStage({ s: 'done', name: plan.choice.name });
+      },
       (err) => {
         if (c.signal.aborted) {
           setStage({ s: 'confirm', plan });

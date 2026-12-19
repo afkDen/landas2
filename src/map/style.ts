@@ -38,10 +38,36 @@ export interface MapModes {
   rain: boolean;
   /** Active reported floods, [lon, lat]. */
   floods: Array<[number, number]>;
+  /** Live problems people reported (src/modes/reports.ts), every kind. */
+  reports?: MapReport[];
+}
+
+export interface MapReport {
+  id: string;
+  hazard: string;
+  confirmed: boolean;
+  lon: number;
+  lat: number;
 }
 
 /** Layer ids of the reported-flood marks (tests and evidence wait on them). */
-export const REPORTED_FLOOD_LAYERS = ['flood-report-area', 'flood-report-sign'];
+export const REPORTED_FLOOD_LAYERS = ['flood-report-area'];
+/** The source and the tappable layers of the reported-problem marks (DESIGN §3 "Problem reported"). */
+export const REPORTS_SOURCE = 'reports';
+export const REPORT_LAYERS = ['report-plate', 'report-glyph'];
+
+/** GeoJSON for the reports source: one point per report, with what the style and the tap handler need. */
+export function reportFeatures(reports: readonly MapReport[] = []) {
+  return {
+    type: 'FeatureCollection' as const,
+    features: reports.map((r) => ({
+      type: 'Feature' as const,
+      id: r.id,
+      properties: { id: r.id, hazard: r.hazard, confirmed: r.confirmed },
+      geometry: { type: 'Point' as const, coordinates: [r.lon, r.lat] },
+    })),
+  };
+}
 
 export const FONT_REGULAR = 'Atkinson Hyperlegible Next Regular';
 export const FONT_SEMIBOLD = 'Atkinson Hyperlegible Next SemiBold';
@@ -258,9 +284,42 @@ export function buildStyle(o: StyleOptions): StyleSpecification {
         'circle-radius': ['interpolate', ['exponential', 2], ['zoom'], 12, 1.1, 20, 277], // 40 m at 14.6° N
       },
     },
+    // Problems people reported (every kind): a luyang triangle, outlined until someone else confirms it and filled
+    // after, with the kind's glyph inside (DESIGN §3). Shape, fill and glyph carry it, never colour alone. Confirmed
+    // marks are larger and drawn on top. Street names give way to them, never the other way round.
     {
-      id: 'flood-report-sign', type: 'symbol', source: 'reported-floods', minzoom: 12,
-      layout: { 'icon-image': 'hazard-flooding', 'icon-allow-overlap': true, 'icon-ignore-placement': true, 'icon-size': zoomInterp([[12, 0.8], [16, 1]]) },
+      id: 'report-plate', type: 'symbol', source: REPORTS_SOURCE, minzoom: 12,
+      layout: {
+        'icon-image': ['case', ['get', 'confirmed'], 'report-tri', 'report-ring'],
+        // Sprite cells draw 24 px at size 1: 18 / 22 px at z16 (DESIGN §3), smaller further out.
+        'icon-size': ['interpolate', ['linear'], ['zoom'],
+          12, ['case', ['get', 'confirmed'], 14 / 24, 12 / 24],
+          16, ['case', ['get', 'confirmed'], 22 / 24, 18 / 24],
+          19, ['case', ['get', 'confirmed'], 26 / 24, 22 / 24]],
+        'icon-allow-overlap': true,
+        'symbol-sort-key': ['case', ['get', 'confirmed'], 1, 0],
+      },
+      paint: { 'icon-color': p.luyang, 'icon-halo-color': hc ? p.ink : land, 'icon-halo-width': hc ? 1.5 : 1 },
+    },
+    {
+      id: 'report-glyph', type: 'symbol', source: REPORTS_SOURCE, minzoom: 14,
+      layout: {
+        'icon-image': ['concat', 'hazard-', ['match', ['get', 'hazard'],
+          'blocked_sidewalk', 'blocked-sidewalk', 'broken_surface', 'broken-surface', 'no_curb_ramp', 'no-curb-ramp',
+          'flooding', 'flooding', 'construction', 'construction', 'light_out', 'light-out', 'blocked-sidewalk']],
+        'icon-size': ['interpolate', ['linear'], ['zoom'],
+          14, ['case', ['get', 'confirmed'], 8 / 24, 7 / 24],
+          16, ['case', ['get', 'confirmed'], 10 / 24, 8 / 24],
+          19, ['case', ['get', 'confirmed'], 12 / 24, 10 / 24]],
+        // The triangle's centre of mass sits below the cell's centre.
+        'icon-offset': ['literal', [0, 5]],
+        'icon-allow-overlap': true,
+        'symbol-sort-key': ['case', ['get', 'confirmed'], 1, 0],
+      },
+      paint: {
+        // On the filled plate: the darkest ink the theme has; inside the outline: the luyang of the outline.
+        'icon-color': ['case', ['get', 'confirmed'], p.theme === 'light' ? p.ink : land, p.luyang],
+      },
     },
     ...placeLayers(o, p),
     // ---- labels ----
@@ -347,6 +406,7 @@ export function buildStyle(o: StyleOptions): StyleSpecification {
           features: (o.modes?.floods ?? []).map((c) => ({ type: 'Feature' as const, properties: {}, geometry: { type: 'Point' as const, coordinates: c } })),
         },
       },
+      [REPORTS_SOURCE]: { type: 'geojson', data: reportFeatures(o.modes?.reports) },
     },
     layers,
   };

@@ -28,7 +28,9 @@ export type CheckId =
   | 'steps' | 'incline' | 'width' | 'kerb' | 'surface' | 'crossing' | 'barrier' | 'access' | 'lit' | 'road'
   | 'wheelchair_tag' | 'avoided'
   /** Modes (src/modes): covered in rain, a pass-through venue's opening hours, a reported flood. */
-  | 'covered' | 'hours' | 'flood';
+  | 'covered' | 'hours' | 'flood'
+  /** A problem people reported that closes the way for this profile (src/modes/reports.ts). */
+  | 'reported';
 
 /** Three states relative to the active profile (ARCHITECTURE §4.2). */
 export type CheckState = 'ok' | 'bad' | 'unknown';
@@ -116,7 +118,17 @@ export type AvoidOverride =
    * Not the walker's choice: an area the modes close for everyone (an active reported flood, SPEC AC9). Every part of
    * a street within `radiusM` of the point (1e-7 degrees) is excluded for every profile. Built by src/modes.
    */
-  | { type: 'closure'; cause: 'flood'; x: number; y: number; radiusM: number };
+  | { type: 'closure'; cause: 'flood'; x: number; y: number; radiusM: number }
+  /**
+   * A problem people reported that closes the way for this walker's profile (a confirmed blocked sidewalk for a
+   * wheelchair, a verified missing curb ramp). Same geometry rule as a flood. Built by src/modes/reports.ts.
+   */
+  | { type: 'closure'; cause: 'report'; hazard: string; x: number; y: number; radiusM: number }
+  /**
+   * A problem people reported that the router should go around when it can, without closing the way: every part of a
+   * street within `radiusM` costs `extraM` more metres for this profile. Built by src/modes/reports.ts.
+   */
+  | { type: 'penalty'; cause: 'report'; hazard: string; x: number; y: number; radiusM: number; extraM: number };
 
 export interface Reason {
   key: MessageKey;

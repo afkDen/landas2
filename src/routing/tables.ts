@@ -16,6 +16,8 @@ export const BLOCKED_UNKNOWN = 2;
 export const AVOIDED = 3;
 /** Closed for everyone by a mode (an active reported flood). */
 export const CLOSED = 4;
+/** Closed for this profile by a problem people reported (src/modes/reports.ts). */
+export const REPORTED = 5;
 
 export interface CostTables {
   attrAssess: Assessment[];
@@ -24,6 +26,8 @@ export interface CostTables {
   edgeBlocked: Uint8Array;
   nodeBlocked: Uint8Array;
   nodeAdd: Float64Array;
+  /** Extra metres for a whole edge near a reported problem the profile should go around (0 = none). */
+  edgeAdd: Float64Array;
   /** Assessment of a node (internal nodes; null for plain vertices with nothing to check). */
   nodeAssess(local: number): Assessment | null;
 }
@@ -32,7 +36,8 @@ const cache = new WeakMap<LoadedTile, Map<string, CostTables>>();
 
 export function avoidKey(avoid: AvoidOverride[]): string {
   return avoid.map((a) => (a.type === 'street' ? `s${a.way}` : a.type === 'segment' ? `g${a.way}:${a.seq}`
-    : a.type === 'closure' ? `c${a.x},${a.y},${a.radiusM}` : `p${a.x},${a.y}`)).sort().join(',');
+    : a.type === 'closure' ? `c${a.cause[0]}${a.x},${a.y},${a.radiusM}`
+      : a.type === 'penalty' ? `r${a.x},${a.y},${a.radiusM},${a.extraM}` : `p${a.x},${a.y}`)).sort().join(',');
 }
 
 export function isCorner(t: LoadedTile, local: number): boolean {
@@ -64,22 +69,29 @@ function build(t: LoadedTile, p: Profile, avoid: AvoidOverride[]): CostTables {
   const streets = new Set<number>();
   const segments = new Set<string>();
   const points = new Set<string>();
-  const closures: Array<{ x: number; y: number; radiusM: number }> = [];
+  const closures: Area[] = [];
+  const reported: Area[] = [];
+  const penalties: Array<Area & { extraM: number }> = [];
   for (const a of avoid) {
     if (a.type === 'street') streets.add(a.way);
     else if (a.type === 'segment') segments.add(`${a.way}:${a.seq}`);
-    else if (a.type === 'closure') closures.push(a);
+    else if (a.type === 'closure') (a.cause === 'flood' ? closures : reported).push(a);
+    else if (a.type === 'penalty') penalties.push(a);
     else points.add(`${a.x},${a.y}`);
   }
   const m = g.edgeFrom.length;
   const edgeBlocked = new Uint8Array(m);
+  const edgeAdd = new Float64Array(m);
   for (let e = 0; e < m; e++) {
     const as = attrAssess[g.edgeAttr[e] as number]!;
     if (as.blocked) edgeBlocked[e] = as.blockedByUnknown ? BLOCKED_UNKNOWN : BLOCKED;
     const way = g.edgeWay[e] as number;
     if (p.prefs.passage?.closedWays.includes(way)) edgeBlocked[e] = BLOCKED;
     if (streets.has(way) || (segments.size && segments.has(`${way}:${g.edgeSeq[e]}`))) edgeBlocked[e] = AVOIDED;
+    if (reported.length && nearClosure(t, e, reported)) edgeBlocked[e] = REPORTED;
     if (closures.length && nearClosure(t, e, closures)) edgeBlocked[e] = CLOSED;
+    // Several reports near one street add up (each is a separate problem on the way).
+    for (const pen of penalties) if (nearClosure(t, e, [pen])) edgeAdd[e] = (edgeAdd[e] as number) + pen.extraM;
   }
   const n = g.nodeX.length;
   const nodeBlocked = new Uint8Array(n);
@@ -102,11 +114,13 @@ function build(t: LoadedTile, p: Profile, avoid: AvoidOverride[]): CostTables {
     }
     if (points.size && points.has(`${g.nodeX[i]},${g.nodeY[i]}`)) nodeBlocked[i] = AVOIDED;
   }
-  return { attrAssess, attrFactor, attrAdd, edgeBlocked, nodeBlocked, nodeAdd, nodeAssess };
+  return { attrAssess, attrFactor, attrAdd, edgeBlocked, nodeBlocked, nodeAdd, edgeAdd, nodeAssess };
 }
 
+type Area = { x: number; y: number; radiusM: number };
+
 /** Is any part of edge e within a closure's radius? A cheap box test first, then the distance to the polyline. */
-function nearClosure(t: LoadedTile, e: number, closures: Array<{ x: number; y: number; radiusM: number }>): boolean {
+function nearClosure(t: LoadedTile, e: number, closures: Area[]): boolean {
   const g = t.g;
   const f = g.edgeFrom[e] as number, to = g.edgeTo[e] as number;
   const pts = [g.nodeX[f] as number, g.nodeY[f] as number];

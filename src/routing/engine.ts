@@ -13,7 +13,7 @@ import { openForPassage } from './passage';
 import { distE7, cutPolyline, projectOnPolyline, reversePolyline, toE7 } from './geo';
 import { edgeKindName, groundFacts, nodeKindName, type Assessment } from './cost';
 import { astar, globalNode, nodeXY, segKey, Cancelled, type CostMode, type PathEdge, type SearchContext, type SearchResult, type Snap } from './search';
-import { AVOIDED, BLOCKED_UNKNOWN, CLOSED, tablesFor } from './tables';
+import { AVOIDED, BLOCKED_UNKNOWN, CLOSED, REPORTED, tablesFor } from './tables';
 import { NODE_STRIDE, type LoadedTile, type TileStore } from './tiles';
 import type {
   AvoidOverride, Blocker, CheckId, CheckedLevel, DetailLine, Issue, LngLat, MessageKey, NoRoute, PassabilitySummary,
@@ -31,7 +31,7 @@ const SNAP_SLACK_M = 30;
 const MAX_TRIP_M = 25_000;
 
 /** Order in which avoided barriers make a headline (most important first). */
-const AVOID_ORDER: CheckId[] = ['flood', 'steps', 'kerb', 'incline', 'width', 'barrier', 'wheelchair_tag', 'surface', 'access', 'crossing'];
+const AVOID_ORDER: CheckId[] = ['flood', 'reported', 'steps', 'kerb', 'incline', 'width', 'barrier', 'wheelchair_tag', 'surface', 'access', 'crossing'];
 /**
  * How much an unknown counts against "how well checked" a route is (internal _confidence). Curbs, crossings and
  * lighting decide whether a walk is possible or comfortable and count fully; slope, width and ground are recorded
@@ -233,6 +233,7 @@ export class RoutingEngine {
       const issues = relevant(as.issues);
       if (tb.edgeBlocked[e] === AVOIDED) issues.push({ check: 'avoided', state: 'bad' });
       if (tb.edgeBlocked[e] === CLOSED) issues.push({ check: 'flood', state: 'bad' });
+      if (tb.edgeBlocked[e] === REPORTED) issues.push({ check: 'reported', state: 'bad' });
       for (const i of issues) if (i.state === 'bad') badChecks.add(i.check);
       const way = g.edgeWay[e] as number, seq = g.edgeSeq[e] as number;
       const hours = g.attrs[g.edgeAttr[e]!] ?.openingHours;
@@ -249,7 +250,7 @@ export class RoutingEngine {
       segs.set(k, (segs.get(k) ?? 0) + meters);
       distance += meters;
       const full = (g.edgeLengthDm[e] as number) / 10;
-      fitCost += meters * as.factor + as.add * (full > 0 ? meters / full : 1);
+      fitCost += meters * as.factor + (as.add + (tb.edgeAdd[e] as number)) * (full > 0 ? meters / full : 1);
     };
     const addPoint = (id: number) => {
       const slot = Math.floor(id / NODE_STRIDE);
@@ -410,7 +411,7 @@ export class RoutingEngine {
       const avoided = tb.edgeBlocked[e] === AVOIDED;
       return explanation({ way: ref.way, seq: ref.seq }, (g.edgeName[e] as number) >= 0 ? g.strings[g.edgeName[e] as number]! : null,
         edgeKindName(g.attrs[g.edgeAttr[e] as number]?.kind ?? 0), (g.edgeLengthDm[e] as number) / 10, as, avoided,
-        tb.edgeBlocked[e] === BLOCKED_UNKNOWN, profile, g.extractDate, tb.edgeBlocked[e] === CLOSED);
+        tb.edgeBlocked[e] === BLOCKED_UNKNOWN, profile, g.extractDate, tb.edgeBlocked[e] === CLOSED, tb.edgeBlocked[e] === REPORTED);
     } finally {
       this.store.unpinAll();
     }
@@ -598,7 +599,7 @@ function reasonsFor(c: Built, p: Profile, baselineBad: Set<CheckId>, kind: Route
   const avoided = AVOID_ORDER.filter((k) => baselineBad.has(k) && !c.badChecks.has(k));
   const avoidKey: Partial<Record<CheckId, string>> = {
     steps: 'stairs', kerb: 'high_curbs', incline: 'steep', width: 'narrow', barrier: 'barriers', wheelchair_tag: 'barriers',
-    surface: 'rough', access: 'barriers', crossing: 'barriers', flood: 'flood', hours: 'closed_venue',
+    surface: 'rough', access: 'barriers', crossing: 'barriers', flood: 'flood', hours: 'closed_venue', reported: 'reported',
   };
   // 1. the decision
   for (const k of avoided) {
@@ -660,7 +661,7 @@ function reasonsFor(c: Built, p: Profile, baselineBad: Set<CheckId>, kind: Route
 const BLOCK_KEY: Record<CheckId, string> = {
   steps: 'steps', incline: 'steep', width: 'narrow', kerb: 'curb', surface: 'rough', crossing: 'crossing', barrier: 'barrier',
   access: 'closed', lit: 'closed', road: 'closed', wheelchair_tag: 'not_wheelchair', avoided: 'avoided',
-  covered: 'closed', hours: 'venue_closed', flood: 'flood',
+  covered: 'closed', hours: 'venue_closed', flood: 'flood', reported: 'reported',
 };
 
 /** Checks with their own "not checked" no-route sentence; any other cautious-mode unknown uses the general one. */
@@ -678,7 +679,7 @@ const DETAIL_SUFFIX: Record<string, string> = { ok: 'ok', bad: 'bad', unknown: '
 
 function explanation(
   segment: SegmentRef, name: string | null, kind: string, lengthM: number, as: Assessment, avoided: boolean,
-  blockedUnknown: boolean, profile: Profile, extractDate: number, closed = false,
+  blockedUnknown: boolean, profile: Profile, extractDate: number, closed = false, reported = false,
 ): SegmentExplanation {
   const details: DetailLine[] = [];
   for (const i of as.issues) {
@@ -687,12 +688,13 @@ function explanation(
     details.push({ check: i.check, state: i.state, reason: { key: `map_street_why_${i.check}_${suffix}` as MessageKey } });
   }
   if (avoided) details.unshift({ check: 'avoided', state: 'bad', reason: { key: 'map_street_why_avoided_bad' } });
+  if (reported) details.unshift({ check: 'reported', state: 'bad', reason: { key: 'map_street_why_reported_bad' } });
   if (closed) details.unshift({ check: 'flood', state: 'bad', reason: { key: 'map_street_why_flood_bad' } });
-  const knownBad = avoided || closed || (as.blocked && !blockedUnknown);
+  const knownBad = avoided || closed || reported || (as.blocked && !blockedUnknown);
   const state: SegmentExplanation['state'] = knownBad ? 'blocked'
     : as.issues.some((i) => i.state === 'unknown' && !i.quiet) ? 'not_checked' : 'fits';
   void profile;
-  return { segment, name, kind, lengthM, state, avoidedByYou: avoided, excluded: avoided || closed || as.blocked, details, extractDate };
+  return { segment, name, kind, lengthM, state, avoidedByYou: avoided, excluded: avoided || closed || reported || as.blocked, details, extractDate };
 }
 
 export { Cancelled };

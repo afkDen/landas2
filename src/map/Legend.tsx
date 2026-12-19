@@ -16,11 +16,22 @@ export function LampDots({ street = false }: { street?: boolean }) {
   );
 }
 
-export function Legend({ flood, reported, likely, lamps }: {
+/** The reported-problem mark as the map draws it: a luyang triangle, filled once others confirm it. */
+export function ReportMark({ confirmed }: { confirmed: boolean }) {
+  return (
+    <svg className="swatch" viewBox="0 0 40 14" aria-hidden="true" focusable="false">
+      <path className={confirmed ? 'sw-report-confirmed' : 'sw-report-open'} d="M20 1.5 27 12.5H13Z" />
+    </svg>
+  );
+}
+
+export function Legend({ flood, reported, likely, lamps, reports = { confirmed: false, open: false } }: {
   flood: boolean;
   reported: boolean;
   likely: boolean;
   lamps: boolean;
+  /** Which reported-problem marks the map is showing. */
+  reports?: { confirmed: boolean; open: boolean };
 }) {
   return (
     <section className="status-key">
@@ -74,6 +85,18 @@ export function Legend({ flood, reported, likely, lamps }: {
               <circle className="sw-reported-flood" cx="20" cy="7" r="5.5" />
             </svg>
             <span>{m.map_legend_reported_flood()}</span>
+          </li>
+        )}
+        {reports.confirmed && (
+          <li>
+            <ReportMark confirmed />
+            <span>{m.map_legend_report_confirmed()}</span>
+          </li>
+        )}
+        {reports.open && (
+          <li>
+            <ReportMark confirmed={false} />
+            <span>{m.map_legend_report_open()}</span>
           </li>
         )}
       </ul>

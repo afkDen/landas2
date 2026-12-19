@@ -191,3 +191,5 @@
     max-height: calc(100% - var(--s2));
   }
 }
+button.map-twin-stop { width: 100%; border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+[data-testid="twin-reports"] .map-twin-stop-icon { color: var(--luyang); }

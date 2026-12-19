@@ -9,7 +9,11 @@ import { kindIcon, kindLabel } from '../../search/kinds';
 import { Icon } from '../../ui/Icon';
 import { COVERAGE_MIN_ZOOM, type CoverageArea } from '../coverage';
 import type { MapViewState } from '../MapView';
-import { type DirectionKey, nearbyStops, type Point, selectAroundCallouts } from './around';
+import { type DirectionKey, compassDirection, nearbyStops, type Point, selectAroundCallouts } from './around';
+import type { KnownReport } from '../../modes/reports';
+import { hazardUi } from '../../reports/hazards';
+import { distanceM } from '../../reports/rules';
+import { reportStanding, type ReportPick } from '../ReportCard';
 import './a11y.css';
 
 export interface MapTextTwinProps {
@@ -18,7 +22,14 @@ export interface MapTextTwinProps {
   view: MapViewState | null;
   voiceEnabled: boolean;
   onClose: () => void;
+  /** Live reported problems; the ones near the map's centre are listed, each opening its summary. */
+  reports?: readonly KnownReport[];
+  onReport?: (pick: ReportPick) => void;
 }
+
+/** Reported problems listed in the text twin: within this distance of the map's centre, nearest first. */
+const REPORTS_NEAR_M = 600;
+const REPORTS_MAX = 8;
 
 const DEFAULT_MANILA_CENTER: Point = { lon: 120.9842, lat: 14.5995 };
 
@@ -111,7 +122,7 @@ type TwinData = { stops: StopsIndex | null; stations: StationsData | null };
  * Non-visual text twin for the map: area summary, "Around me" live stop callouts, and an accessible list of
  * nearby rest and transit stops. Fetches stop and station datasets only once opened.
  */
-export function MapTextTwin({ id, area, view, voiceEnabled, onClose }: MapTextTwinProps) {
+export function MapTextTwin({ id, area, view, voiceEnabled, onClose, reports = [], onReport }: MapTextTwinProps) {
   const titleId = `${id}-title`;
   const closeRef = useRef<HTMLButtonElement>(null);
   const mountedRef = useRef(true);
@@ -296,6 +307,16 @@ export function MapTextTwin({ id, area, view, voiceEnabled, onClose }: MapTextTw
     [data, listCenter],
   );
 
+  const reportsList = useMemo(
+    () =>
+      reports
+        .map((r) => ({ r, d: distanceM(mapCenter, r), dir: compassDirection(mapCenter, r) }))
+        .filter((x) => x.d <= REPORTS_NEAR_M)
+        .sort((a, b) => a.d - b.d)
+        .slice(0, REPORTS_MAX),
+    [reports, mapCenter],
+  );
+
   return (
     <section
       id={id}
@@ -346,6 +367,32 @@ export function MapTextTwin({ id, area, view, voiceEnabled, onClose }: MapTextTw
         <p className="map-twin-callout" role="status" data-testid="around-callout">
           {calloutText}
         </p>
+      )}
+
+      {reportsList.length > 0 && onReport && (
+        <div className="map-twin-nearby" data-testid="twin-reports">
+          <h3>{m.map_twin_reports_title()}</h3>
+          <ul className="map-twin-list">
+            {reportsList.map(({ r, d, dir }) => {
+              const ui = hazardUi(r.hazard);
+              return (
+                <li key={r.id}>
+                  <button type="button" className="map-twin-stop" onClick={() => onReport({ id: r.id })}>
+                    <span className="map-twin-stop-icon" aria-hidden="true">
+                      <Icon name={ui?.icon ?? 'report'} size={20} />
+                    </span>
+                    <span className="map-twin-stop-body">
+                      <span className="map-twin-stop-name">{ui?.label()}</span>{' '}
+                      <span className="map-twin-stop-meta">
+                        {m.map_twin_where({ distance: formatDistance(d), direction: DIRECTION_LABEL[dir]() })} · {reportStanding(r)}
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
       )}
 
       <div className="map-twin-nearby">

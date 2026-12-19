@@ -12,6 +12,7 @@ import { Turtle } from '../ui/Turtle';
 import { Icon } from '../ui/Icon';
 import { checkArea, type CheckResult } from './check';
 import { AREAS_CHANNEL, listAreas, OUTBOX_CHANNEL, type SavedArea } from './db';
+import { keepAreaReports } from '../modes/store';
 import { removeArea } from './download';
 import { setLowData, useLowData } from './low-data';
 import { listOutbox } from './outbox';
@@ -244,6 +245,9 @@ function RemoveDialog({ area, onClose }: { area: SavedArea; onClose: () => void 
             setFailed(false);
             try {
               await removeArea(area.id);
+              // Its reported problems may go too, unless another saved area covers the same streets.
+              await keepAreaReports(area.bbox, 'release');
+              for (const other of await listAreas()) await keepAreaReports(other.bbox, 'mark');
               ref.current?.close();
             } catch {
               setFailed(true);

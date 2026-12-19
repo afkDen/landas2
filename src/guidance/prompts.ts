@@ -1,5 +1,12 @@
 import { m } from '../i18n';
-import type { Cue } from './engine';
+import { isHazard } from '../reports/rules';
+import { aheadSentence } from '../routing/report-words';
+import type { Closure, Cue } from './engine';
+
+/** What a closure ahead is, in one spoken sentence: a reported flood, or the kind of problem people reported. */
+export function closureText(c: Closure): string {
+  return c.cause === 'report' && isHazard(c.hazard) ? aheadSentence(c.hazard) : m.guide_hazard();
+}
 
 export type Sound = Cue['kind'] | 'test' | 'prepare-left' | 'prepare-right' | 'prepare-u-turn';
 export interface Prompt {
@@ -20,6 +27,7 @@ export function prompt(cue: Cue): Prompt {
     };
     return { id, text: markings[cue.markings]() + ' ' + signal[cue.signal]() };
   }
+  if (cue.kind === 'hazard') return { id, text: closureText(cue.closure) };
   if ('phase' in cue && cue.phase === 'prepare') {
     if (id === 'left') return { id: 'prepare-left', text: m.guide_prepare_left() };
     if (id === 'right') return { id: 'prepare-right', text: m.guide_prepare_right() };

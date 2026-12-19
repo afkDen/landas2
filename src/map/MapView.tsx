@@ -1,4 +1,4 @@
-import { AttributionControl, Map as MapLibreMap, addProtocol, setWorkerUrl } from 'maplibre-gl';
+import { AttributionControl, Map as MapLibreMap, addProtocol, setWorkerUrl, type MapLayerMouseEvent } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 // MapLibre finds its worker next to its own module, which a bundler moves; give it the emitted file instead.
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
@@ -12,7 +12,8 @@ import { parseMapHash, prefersReducedMotion } from './motion';
 import { readPalette } from './palette';
 import { type PlacePick, attachPlaceLayers } from '../places/map-layers';
 import { drawLamp } from './lamp';
-import { FIT_LAYERS, ROAD_LAYERS, STREET_ZOOM, buildStyle, type MapModes } from './style';
+import { FIT_LAYERS, REPORT_LAYERS, ROAD_LAYERS, STREET_ZOOM, buildStyle, type MapModes } from './style';
+import type { ReportPick } from './ReportCard';
 
 /** Whole Philippines (the basemap extract's box), the first view when the address has no map position. */
 export const PH_BOUNDS: [[number, number], [number, number]] = [[116.9, 4.5], [126.7, 21.2]];
@@ -47,6 +48,30 @@ export interface MapViewProps {
   modes?: MapModes;
   /** A rest stop, transit stop or station was tapped (src/places). */
   onPlace?: (pick: PlacePick) => void;
+  /** A reported-problem mark was tapped. */
+  onReport?: (pick: ReportPick) => void;
+}
+
+/** The street name drawn closest to a point on screen (labels first, then the street lines), if any. */
+export function streetNear(map: MapLibreMap, point: { x: number; y: number }, reach = 64): string | undefined {
+  const box: [[number, number], [number, number]] = [[point.x - reach, point.y - reach], [point.x + reach, point.y + reach]];
+  const layers = ['label-road', 'label-path', ...ROAD_LAYERS].filter((id) => map.getLayer(id));
+  let best: { name: string; d: number } | undefined;
+  for (const f of map.queryRenderedFeatures(box, { layers })) {
+    const name = (f.properties as { name?: unknown } | null)?.name;
+    if (typeof name !== 'string' || !name) continue;
+    // Rank by the feature's nearest drawn vertex to the point.
+    const geom = f.geometry as { type: string; coordinates: unknown };
+    const pts: number[][] = geom.type === 'LineString' ? (geom.coordinates as number[][])
+      : geom.type === 'MultiLineString' ? (geom.coordinates as number[][][]).flat() : geom.type === 'Point' ? [geom.coordinates as number[]] : [];
+    let d = Infinity;
+    for (const c of pts) {
+      const px = map.project([c[0]!, c[1]!]);
+      d = Math.min(d, Math.hypot(px.x - point.x, px.y - point.y));
+    }
+    if (!best || d < best.d) best = { name, d };
+  }
+  return best?.name;
 }
 
 let protocolAdded = false;
@@ -57,10 +82,14 @@ function ensureProtocol() {
   protocolAdded = true;
 }
 
-/** Runs now when the style is ready, else once it has loaded (style setters throw before that). */
+/**
+ * Runs now when the style is ready, else once the map is idle (style setters throw before the style has loaded).
+ * `isStyleLoaded()` is also false while tiles of a loaded style are still arriving, and 'style.load' does not fire
+ * again then, so waiting for it would drop the update (new reports arriving while the map draws); 'idle' always comes.
+ */
 function whenStyleReady(map: MapLibreMap, fn: () => void) {
   if (map.isStyleLoaded()) fn();
-  else map.once('style.load', fn);
+  else map.once('idle', fn);
 }
 
 function applyFitState(map: MapLibreMap, state: FitState) {
@@ -147,8 +176,24 @@ export function MapView(props: MapViewProps) {
     p.onMap?.(map);
     placesRef.current = attachPlaceLayers(map, () => latest.current.layers, (pick) => latest.current.onPlace?.(pick));
     if (import.meta.env.DEV) (window as unknown as { __landasMap?: MapLibreMap }).__landasMap = map;
+    const onReport = (e: MapLayerMouseEvent) => {
+      const f = e.features?.[0];
+      const id = (f?.properties as { id?: unknown } | undefined)?.id;
+      if (typeof id !== 'string') return;
+      const [lon, lat] = (f!.geometry as { coordinates: number[] }).coordinates as [number, number];
+      latest.current.onReport?.({ id, street: streetNear(map, map.project([lon, lat])) });
+    };
+    const pointer = () => (map.getCanvas().style.cursor = 'pointer');
+    const plain = () => (map.getCanvas().style.cursor = '');
+    for (const id of REPORT_LAYERS) {
+      map.on('click', id, onReport);
+      map.on('mouseenter', id, pointer);
+      map.on('mouseleave', id, plain);
+    }
 
     const el = container.current;
+    // How many reported problems the map holds, for tests and evidence scripts to wait on (like data-idle).
+    el.dataset.reports = String(p.modes?.reports?.length ?? 0);
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.altKey || e.ctrlKey || e.metaKey) return;
       if (e.target !== canvas && e.target !== el) return;
@@ -259,7 +304,9 @@ export function MapView(props: MapViewProps) {
 
   // Theme, contrast and layer visibility: a diffed style update (paint and layout changes only).
   const { theme, highContrast, layers, fitState, modes } = props;
-  const modesKey = modes ? `${modes.rain}|${modes.floods.join(';')}` : '';
+  const modesKey = modes
+    ? `${modes.rain}|${modes.floods.join(';')}|${(modes.reports ?? []).map((r) => `${r.id}${r.confirmed ? '+' : '-'}`).join(';')}`
+    : '';
   const firstStyle = useRef(true);
   useEffect(() => {
     const map = mapRef.current;
@@ -270,6 +317,7 @@ export function MapView(props: MapViewProps) {
     }
     whenStyleReady(map, () => {
       map.setStyle(styleFor(latest.current), { diff: true });
+      map.getContainer().dataset.reports = String(latest.current.modes?.reports?.length ?? 0);
       applyFitState(map, latest.current.fitState);
       placesRef.current?.refresh();
     });

@@ -3,7 +3,7 @@ import type { FillLayerSpecification, GeoJSONSourceSpecification } from 'maplibr
 import { describe, expect, test } from 'vitest';
 import { flatArchives } from '../map/archives';
 import type { MapPalette } from '../map/palette';
-import { FLOOD_LAYER, REPORTED_FLOOD_LAYERS, buildStyle, type MapModes } from '../map/style';
+import { FLOOD_LAYER, REPORTED_FLOOD_LAYERS, REPORT_LAYERS, REPORTS_SOURCE, buildStyle, type MapModes } from '../map/style';
 
 const palette: MapPalette = {
   theme: 'light', land: '#eeeeee', water: '#aaccee', park: '#cceecc', bldg: '#dddddd', road: '#ffffff', casing: '#cccccc',
@@ -40,6 +40,23 @@ describe('mode layers on the map', () => {
     // Drawn above the street lines, below the labels.
     const ids = s.layers.map((l) => l.id);
     expect(ids.indexOf('flood-report-area')).toBeGreaterThan(ids.indexOf('ped-fits'));
-    expect(ids.indexOf('flood-report-sign')).toBeLessThan(ids.indexOf('label-road'));
+    for (const id of REPORT_LAYERS) expect(ids.indexOf(id)).toBeLessThan(ids.indexOf('label-road'));
+  });
+
+  test('every reported problem kind is drawn, outlined until confirmed and filled after', () => {
+    const reports = [
+      { id: 'a', hazard: 'blocked_sidewalk', confirmed: true, lon: 120.98, lat: 14.58 },
+      { id: 'b', hazard: 'light_out', confirmed: false, lon: 120.981, lat: 14.581 },
+    ];
+    const s = style({ rain: false, floods: [], reports });
+    expect(validateStyleMin(s)).toEqual([]);
+    const src = s.sources[REPORTS_SOURCE] as GeoJSONSourceSpecification;
+    const features = (src.data as { features: Array<{ properties: Record<string, unknown> }> }).features;
+    expect(features.map((f) => f.properties)).toEqual([
+      { id: 'a', hazard: 'blocked_sidewalk', confirmed: true },
+      { id: 'b', hazard: 'light_out', confirmed: false },
+    ]);
+    const plate = s.layers.find((l) => l.id === 'report-plate') as { layout: Record<string, unknown> };
+    expect(JSON.stringify(plate.layout['icon-image'])).toBe(JSON.stringify(['case', ['get', 'confirmed'], 'report-tri', 'report-ring']));
   });
 });

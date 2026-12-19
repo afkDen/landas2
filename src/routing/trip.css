@@ -710,3 +710,11 @@
   display: grid;
   border-top: 1px solid var(--line);
 }
+
+/* Problems people reported on this way: the reports colour (luyang), not the blocked red (DESIGN §1, §3). */
+.trip-reports { background: var(--luyang-soft); border-inline-start: 4px solid var(--luyang); }
+.trip-reports .icon { flex: none; color: var(--ink); }
+.trip-reports p { margin: 0; }
+.trip-reports p + p { margin-top: var(--s1); }
+.trip-reports-old { font-size: var(--fs-label); color: var(--ink-2); }
+.trip-caution-report .icon { color: var(--ink); }

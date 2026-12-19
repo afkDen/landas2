@@ -7,8 +7,9 @@ import { m } from '../i18n';
 import { formatDistance } from '../i18n/format';
 import { resolveArchives, type MapArchives } from '../map/archives';
 import { dataBaseUrl } from '../map/data-url';
-import { routeConditions } from '../modes/modes';
-import { getModes, useModes } from '../modes/store';
+import { applyModes, routeConditions } from '../modes/modes';
+import { getModes, setWalkPlaces, useModes } from '../modes/store';
+import { routeReportWarnings } from './report-words';
 import { useLowData } from '../offline/low-data';
 import { dataFolder, loadStations, matchStation } from '../places/data';
 import { getRecentTrips, recordRecentTrip, subscribeSavedPlaces } from '../places/saved-places';
@@ -356,15 +357,23 @@ function Planner({ profile }: { profile: Profile }) {
     setDeparture(value);
   }
 
+  // The reports along a walk between the two places count for the router and the warnings.
+  useEffect(() => {
+    setWalkPlaces(from && to ? [from, to] : []);
+  }, [from, to]);
+  useEffect(() => () => setWalkPlaces([]), []);
+  /** Reports the router acts on, as a key: a new or cleared report finds the routes again. */
+  const reportsKey = modes.reports.map((r) => `${r.id}${r.confirmed ? '+' : '-'}`).join(';');
+
   const valid = !later || new Date(departure + '+08:00').getTime() > now;
   const same = !!(from && to && from.lat === to.lat && from.lon === to.lon);
   const readyToRoute = !!(from && to && valid && !same);
   const queryKey = useMemo(
     () =>
       readyToRoute
-        ? JSON.stringify([from, to, profile.id, departure, avoids, modes.floods, modes.night.on, modes.rain.on, attempt])
+        ? JSON.stringify([from, to, profile.id, departure, avoids, modes.floods, reportsKey, modes.night.on, modes.rain.on, attempt])
         : '',
-    [readyToRoute, from, to, profile.id, departure, avoids, modes.floods, modes.night.on, modes.rain.on, attempt],
+    [readyToRoute, from, to, profile.id, departure, avoids, modes.floods, reportsKey, modes.night.on, modes.rain.on, attempt],
   );
 
   useEffect(() => {
@@ -667,6 +676,8 @@ function Planner({ profile }: { profile: Profile }) {
                         <div className="trip-choices">
                           {routes.map((option, i) => {
                             const selected = i === safeIndex;
+                            // At most two reported problems on the card face; the walk detail lists them all.
+                            const reported = routeReportWarnings(option, modes.reports, applyModes(profile, modes, new Date())).slice(0, 2);
                             return (
                               <div key={option.kind} className="trip-choice" data-selected={selected ? 'true' : undefined}>
                                 <button
@@ -685,6 +696,12 @@ function Planner({ profile }: { profile: Profile }) {
                                       <span key={c.key} className="trip-caution">
                                         <Icon name="state-problem" size={20} />
                                         {reasonText(c)}
+                                      </span>
+                                    ))}
+                                    {reported.map((text) => (
+                                      <span key={text} className="trip-caution trip-caution-report">
+                                        <Icon name="report" size={20} />
+                                        {text}
                                       </span>
                                     ))}
                                   </span>
@@ -710,6 +727,7 @@ function Planner({ profile }: { profile: Profile }) {
                           to={activePlan.destination}
                           inspect={inspectAt}
                           onCard={onCard(route)}
+                          profile={profile}
                         />
                         <Street
                           key={JSON.stringify(target)}

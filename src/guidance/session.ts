@@ -3,15 +3,16 @@ import { addFix, type Fix } from '../reports/post-trip';
 import { m } from '../i18n';
 import { addNativeLocationListener, isNativeAndroid, startWalkGuidance, stopWalkGuidance } from '../platform';
 import { distE7, toE7 } from '../routing/geo';
-import { floodClosures, routeConditions } from '../modes/modes';
+import { applyModes, floodClosures, routeConditions } from '../modes/modes';
+import { reportAvoids } from '../modes/reports';
 import { cellAt } from '../modes/grid';
-import { getModes, onModes, setModePlace } from '../modes/store';
+import { getModes, onModes, setModePlace, setWalkPlaces } from '../modes/store';
 import { dataFolder } from '../places/data';
 import { createRouter, type Router } from '../routing/client';
 import type { trip } from '../routing/trip';
 import type { Alerts } from './alerts';
 import { createGuidance, joinFromPosition, updateClosures, updateGuidance, type Guidance } from './engine';
-import { prompt } from './prompts';
+import { closureText, prompt } from './prompts';
 
 export type Walk = NonNullable<typeof trip.walk>;
 export interface Snapshot {
@@ -108,10 +109,15 @@ export function watchWalk(
     }
     render({ guide, routing, denied });
   }
+  /** Everything closed for this walker now: reported floods, and problems people reported that stop this profile. */
   function closures() {
-    return floodClosures(getModes().floods).filter((a) => a.type === 'closure');
+    const modes = getModes();
+    const reported = reportAvoids(modes.reports, applyModes(walk.profile, modes, new Date()));
+    return [...floodClosures(modes.floods), ...reported].filter((a) => a.type === 'closure');
   }
   if (cell) setModePlace(cell.lat, cell.lon);
+  // The reports along the whole walk, not only where the walker stands.
+  setWalkPlaces([walk.from, walk.to]);
   const unsubscribe = onModes(() => {
     if (active) publish(updateClosures(guide, closures()));
   });
@@ -119,6 +125,7 @@ export function watchWalk(
     active = false;
     locateGeneration++;
     unsubscribe();
+    setWalkPlaces([]);
     clearTimeout(timer);
     document.removeEventListener('visibilitychange', visible);
     controller.abort();
@@ -317,7 +324,7 @@ export function watchWalk(
       if (!fix || Date.now() - fix.timestamp >= 15000 || guide.status !== 'tracking' || routing === 'pending')
         return;
       if (guide.closure) {
-        alerts.play({ id: 'hazard', text: m.guide_hazard() });
+        alerts.play({ id: 'hazard', text: closureText(guide.closure) });
         return;
       }
       const next = upcoming(guide);

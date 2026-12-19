@@ -12,6 +12,7 @@
  */
 import { weekTime } from './opening-hours';
 import { nextSunChange, sunTimes } from './sun';
+import { reportAvoids, type KnownReport } from './reports';
 import type { ReportedFlood, WeatherOverrideInfo, WeatherReport } from './weather-types';
 import type { AvoidOverride, Profile, SegmentRef, LngLat } from '../routing/types';
 
@@ -57,10 +58,16 @@ export interface RainState {
   override: WeatherOverrideInfo | null;
 }
 
+/** How current the reports are: fresh from the server, or the last known ones (offline, or the server is busy). */
+export type ReportsFreshness = 'fresh' | 'old' | 'none';
+
 export interface ModeState {
   night: NightState;
   rain: RainState;
   floods: ReportedFlood[];
+  /** Live problems people reported near the place on screen and along planned walks (reports.ts). */
+  reports: KnownReport[];
+  reportsFreshness: ReportsFreshness;
 }
 
 /** The plain age ladder of docs/VOICE.md §6.3, for a weather reading. */
@@ -100,7 +107,7 @@ export function resolveModes(i: ModeInputs): ModeState {
   } else {
     rain = { on: false, source: 'none', heavy: false, observedAt: null, age: null, override: null };
   }
-  return { night, rain, floods: w?.floods ?? [] };
+  return { night, rain, floods: w?.floods ?? [], reports: [], reportsFreshness: 'none' };
 }
 
 /** The walker's profile as the router should see it under the active modes (the stored profile never changes). */
@@ -129,7 +136,7 @@ export function routeConditions(profile: Profile, modes: ModeState, departure: D
     const sun = sunTimes(departure, start.lat, start.lon);
     if (sun) active.prefs.night = profile.prefs.night || departure < sun.sunrise || departure >= sun.sunset;
   }
-  const avoid = floodClosures(modes.floods);
+  const avoid = [...floodClosures(modes.floods), ...reportAvoids(modes.reports ?? [], active)];
   for (const {way, seq} of personal) avoid.push({type:'segment',way,seq});
   return { profile: active, avoid };
 }
