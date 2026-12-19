@@ -80,3 +80,24 @@ test('votes and photo uploads carry their own daily limits per account', async (
   expect(photo.limits).toContain(LIMITS.photoUpload);
   expect(photo.raw?.maxBytes).toBe(300 * 1024);
 });
+
+test('nothing in the report loop lists reports, photos or flags', () => {
+  const gets = reportRoutes.filter((r) => r.method === 'GET').map((r) => r.path);
+  // Only exact-id reads, the coarse map cell read, the reporter's own list and the publisher check.
+  expect(gets.sort()).toEqual(['/api/me/reports', '/api/reports', '/api/reports/:id', '/api/reports/publisher']);
+  expect(reportRoutes.some((r) => r.path.startsWith('/api/photos') && r.method === 'GET')).toBe(false);
+});
+
+test('a photo flag gets the same answer whatever it hits, and stores nothing for a bad id', async () => {
+  session.mockResolvedValue(null);
+  const flag = (id: string, reason = 'person') =>
+    dispatch(new Request(`http://localhost/api/photos/${id}/flags`, {
+      method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer local' }, body: JSON.stringify({ reason }),
+    }), reportRoutes, { db });
+  batch.mockRejectedValueOnce(new Error('unknown photo'));
+  const answers = [await flag(randomUUID()), await flag(randomUUID()), await flag('not-a-uuid')];
+  expect(answers.map((r) => r.status)).toEqual([202, 202, 202]);
+  expect(await Promise.all(answers.map((r) => r.json()))).toEqual(Array(3).fill({ received: true }));
+  expect(batch).toHaveBeenCalledTimes(2);
+  expect((await flag(randomUUID(), 'anything')).status).toBe(422);
+});

@@ -101,7 +101,7 @@ export function QuickPin() {
         </div>
         {done && (
           <div className="off-actions">
-            <Link className="btn btn-primary" to={'/report/' + encodeURIComponent(savedId)}>
+            <Link className="btn btn-primary" to={'/report/pin/' + encodeURIComponent(savedId)}>
               {m.queue_review()}
             </Link>
             <Link className="btn btn-secondary" to="/">

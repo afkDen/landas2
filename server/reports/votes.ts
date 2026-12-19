@@ -3,6 +3,7 @@ import type { AuthState } from '../auth/sessions.js';
 import type { Db } from '../db.js';
 import { HttpError } from '../http/problem.js';
 import { hit, LIMITS } from '../ratelimit.js';
+import { markChanged, tellReporters } from './notify.js';
 import {
   distanceM, eligibility, isHazard, nextState, trustDelta, voteWeight,
   type CountedVote, type Eligibility, type ReportState, type Status, type VoteKind,
@@ -64,6 +65,7 @@ export async function castVote(
     const delta = row.reporter_id ? trustDelta(report.status, next.status, 'community') : 0;
     const gain = delta > 0 && row.reporter_id ? (await hit(db, LIMITS.trustGain, row.reporter_id)).ok : true;
     const distance = Math.round(distanceM(reportAt, voterAt));
+    const changed = next.status !== row.status;
     const expires = next.expiresAt === null ? null : new Date(next.expiresAt).toISOString();
     try {
       await db.batch([
@@ -84,7 +86,10 @@ export async function castVote(
           on conflict (report_id, user_id) do update
             set kind = excluded.kind, distance_m = excluded.distance_m, weight = excluded.weight, created_at = now()`),
         db.execute(sql`update users set trust = trust + ${gain ? delta : 0} where id = ${row.reporter_id} and ${delta !== 0}::boolean`),
+        // The reporter (and anyone whose pin joined this one) sees "Updated" when the state moved.
+        ...(changed ? [markChanged(db, reportId)] : []),
       ]);
+      if (changed) await tellReporters(db, reportId);
       return { counted: true, reason, status: next.status };
     } catch (error) {
       if (attempt === 2) throw error;

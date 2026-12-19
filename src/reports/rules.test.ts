@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import {
   CLEAR_NEEDED, EXTEND_LIMIT, PROXIMITY_M, distanceM, eligibility, extendedExpiry, isLive, changesBaseline,
-  lifespanMs, nextState, sendDeadline, trustDelta, voteWeight, type CountedVote, type ReportState,
+  flagWeight, lifespanMs, nextState, publicState, sendDeadline, trustDelta, voteWeight, type CountedVote, type ReportState,
 } from './rules';
 
 const H = 3_600_000;
@@ -146,5 +146,26 @@ describe('reporter trust follows other people, not the reporter', () => {
     expect(trustDelta('open', 'rejected', 'moderator')).toBe(-5);
     expect(trustDelta('open', 'cleared', 'community')).toBe(0);
     expect(trustDelta('open', 'open', 'community')).toBe(0);
+  });
+});
+
+describe('report loop rules', () => {
+  const noon = Date.UTC(2026, 11, 19, 12);
+  test('a flag from an established account weighs 1; signed-out browsers and new accounts weigh 0.5', () => {
+    expect(flagWeight(null, noon)).toBe(0.5);
+    expect(flagWeight({ trust: 0, createdAt: noon - 3600_000 }, noon)).toBe(0.5);
+    expect(flagWeight({ trust: -1, createdAt: noon - 30 * 86_400_000 }, noon)).toBe(0.5);
+    expect(flagWeight({ trust: 0, createdAt: noon - 2 * 86_400_000 }, noon)).toBe(1);
+  });
+  test('the public page says plain states and never shows held or rejected reports', () => {
+    const later = noon + 3600_000;
+    expect(publicState({ tier: 'temporary', status: 'unconfirmed', expiresAt: later }, noon)).toBe('reported');
+    expect(publicState({ tier: 'temporary', status: 'open', expiresAt: later }, noon)).toBe('confirmed');
+    expect(publicState({ tier: 'temporary', status: 'open', expiresAt: noon - 1 }, noon)).toBe('ended');
+    expect(publicState({ tier: 'temporary', status: 'cleared', expiresAt: later }, noon)).toBe('ended');
+    expect(publicState({ tier: 'permanent', status: 'pending', expiresAt: null }, noon)).toBe('checking');
+    expect(publicState({ tier: 'permanent', status: 'verified', expiresAt: null }, noon)).toBe('confirmed');
+    expect(publicState({ tier: 'temporary', status: 'held', expiresAt: later }, noon)).toBeNull();
+    expect(publicState({ tier: 'permanent', status: 'rejected', expiresAt: null }, noon)).toBeNull();
   });
 });

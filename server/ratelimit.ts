@@ -27,6 +27,12 @@ export const LIMITS = {
   // A reporter's trust rises by at most this many confirmations a day (R2).
   trustGain: { bucket: 'trust.gain', limit: 5, windowS: 86400, by: 'user' },
   moderation: { bucket: 'moderation', limit: 600, windowS: 3600, by: 'user' },
+  // The report loop (THREAT_MODEL R12, R13): photo flags per browser and per account, report message sign-ups, and
+  // how many "your report changed" messages one person can get in a day.
+  flagIp: { bucket: 'photos.flag.ip', limit: 20, windowS: 86400, by: 'ip' },
+  flagUser: { bucket: 'photos.flag.user', limit: 20, windowS: 86400, by: 'user' },
+  reportPushSignup: { bucket: 'reports.push', limit: 10, windowS: 3600, by: 'user' },
+  reportPushSend: { bucket: 'reports.push.send', limit: 6, windowS: 86400, by: 'user' },
   // Hatid (THREAT_MODEL H2, H6): starting shares, the walker's updates, viewer polls and push sign-ups.
   hatidStart: { bucket: 'hatid.start', limit: 10, windowS: 86400, by: 'user' },
   hatidWrite: { bucket: 'hatid.write', limit: 900, windowS: 3600, by: 'user' },

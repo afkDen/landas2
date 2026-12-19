@@ -48,6 +48,25 @@ to a fixed grid. The maximum displacement is below the 40 m closure radius.
 A new account or one without positive trust cannot cause an automatic closure.
 Independent corroboration and segment snapping require additional data.
 
+## The report loop
+
+GET /api/reports/:id answers one report by its exact id: kind, whether it is lasting, a plain state
+(`reported`, `confirmed`, `checking`, `ended`), a place snapped to the same 0.0002 degree grid, the approved photo
+unless flags hid it, and `yours` when the signed-in person sent it or a pin that joined it. Held and rejected reports
+are 404; a merged one returns `{ moved_to }`. Nothing lists reports. The page at `/report/:id` sends its "Still there"
+and "Cleared" answers to the existing votes endpoint, so the proximity, trust-weight and no-self-vote rules apply.
+
+Whenever a report's state changes (a counted vote, a moderator decision, a photo decision, a merge),
+`notify.ts` sets `update_unseen` on it and every pin merged into it, and sends a fixed Web Push payload
+(`{"v":1,"type":"report"}`) to reporters who opted in through POST /api/me/report-push, at most six a day per person.
+POST /api/me/reports/seen clears the markers after My reports was shown.
+
+POST /api/photos/:id/flags (`flags.ts`) takes `{ reason }` from anyone and always answers 202. A flag weighs 1 from an
+account at least a day old with trust not below 0, 0.5 otherwise; at weight 2 from two or more flaggers the photo is
+hidden and the hiding is audited. Moderators keep it (flags cleared) or take it down (public file deleted) through
+`server/moderation/routes.ts`. Merging a duplicate is `server/moderation/merge.ts`; its rules are in that file and in
+docs/DECISIONS.md (2026-12-19, "Moderator merge").
+
 ## Local SQL regression
 
 Run from the app root in PowerShell with Node 24 and the app dependencies

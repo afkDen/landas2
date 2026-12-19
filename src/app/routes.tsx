@@ -16,6 +16,7 @@ export const appRoutes: RouteObject[] = [
       { path: 'plan', lazy: localized(() => import('../routing/PlanPage')) },
       { path: 'go', lazy: localized(() => import('../guidance/NavigatePage')) },
       { path: 'report/new', lazy: localized(() => import('../reports/NewReportPage')) },
+      { path: 'report/pin/:id', lazy: localized(() => import('../reports/PinPage')) },
       { path: 'report/:id', lazy: localized(() => import('../reports/ReportPage')) },
       { path: 'me/reports', lazy: localized(() => import('../reports/MyReportsPage')) },
       { path: 'moderation', lazy: localized(() => import('../reports/ModerationPage')) },

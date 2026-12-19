@@ -4,6 +4,7 @@ import { m } from '../i18n';
 import { Civic } from '../community/Civic';
 import { Icon } from '../ui/Icon';
 import { hazardUi } from './hazards';
+import type { FlagReason } from './rules';
 import './report.css';
 
 type Band = 'new' | 'known' | 'trusted';
@@ -12,7 +13,13 @@ type QueueReport = {
   id: string; hazard: string; lasting: boolean; held: boolean; lon: number; lat: number; yes: number; no: number;
   alias: string; band: Band;
 };
-type Queue = { photos: QueuePhoto[]; reports: QueueReport[] };
+type PairSide = { id: string; alias: string; band: Band; confirmed: boolean; held: boolean; yes: number; photo: boolean };
+type Pair = { hazard: string; lasting: boolean; apart: number; a: PairSide; b: PairSide };
+type Flagged = {
+  id: string; hazard: string; url: string; width: number | null; height: number | null; hidden: boolean; people: number;
+  reasons: FlagReason[];
+};
+type Queue = { photos: QueuePhoto[]; reports: QueueReport[]; pairs: Pair[]; flagged: Flagged[] };
 
 const BAND: Record<Band, () => string> = {
   new: m.console_mod_band_new,
@@ -182,6 +189,148 @@ function ReportReview({ report, done }: { report: QueueReport; done: () => void 
   );
 }
 
+function Side({ label, side }: { label: string; side: PairSide }) {
+  return (
+    <div className="rp-mod-side">
+      <strong>{label}</strong>
+      <p className="rp-mod-facts">{m.console_mod_reporter({ alias: side.alias })}</p>
+      <p className="rp-mod-facts">{BAND[side.band]()}</p>
+      <p className="rp-mod-facts">
+        {side.held ? m.console_mod_held_short() : side.confirmed ? m.console_mod_pair_confirmed() : m.console_mod_pair_unconfirmed()}
+      </p>
+      <p className="rp-mod-facts">{m.console_mod_pair_yes({ yes: String(side.yes) })}</p>
+      {side.photo && <p className="rp-mod-facts">{m.console_mod_pair_photo()}</p>}
+    </div>
+  );
+}
+
+const SIDES = ['a', 'b'] as const;
+
+/** Two live reports of one kind close together: the moderator picks the one to keep and merges the other into it. */
+function PairReview({ pair, done }: { pair: Pair; done: () => void }) {
+  // Suggest keeping the report more people have confirmed; the moderator decides.
+  const [keep, setKeep] = useState<'a' | 'b'>(pair.b.yes > pair.a.yes || (pair.b.confirmed && !pair.a.confirmed) ? 'b' : 'a');
+  const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const ui = hazardUi(pair.hazard);
+  const name = (k: 'a' | 'b') => (k === 'a' ? m.console_mod_pair_a() : m.console_mod_pair_b());
+  const other = keep === 'a' ? 'b' : 'a';
+
+  async function merge() {
+    setBusy(true);
+    setFailed(false);
+    const ok = await decide('/api/moderation/reports/' + encodeURIComponent(pair[other].id) + '/merge', { into: pair[keep].id });
+    setBusy(false);
+    if (ok) done();
+    else setFailed(true);
+  }
+
+  return (
+    <li className="rp-mod-item" data-pair={pair.a.id + ' ' + pair.b.id}>
+      <h3 className="rp-mod-title">
+        <Icon name={ui?.icon ?? 'report'} /> {ui?.label() ?? pair.hazard}
+      </h3>
+      <p>{m.console_mod_pair_apart({ meters: String(pair.apart) })}</p>
+      <div className="rp-mod-pair">
+        <Side label={name('a')} side={pair.a} />
+        <Side label={name('b')} side={pair.b} />
+      </div>
+      <fieldset className="rp-mod-keep">
+        <legend>{m.console_mod_pair_keep_question()}</legend>
+        {SIDES.map((k) => (
+          <label key={k} className="rp-confirm">
+            <input type="radio" name={'keep-' + pair.a.id} checked={keep === k} disabled={busy} onChange={() => setKeep(k)} />
+            <span>{m.console_mod_pair_keep({ report: name(k) })}</span>
+          </label>
+        ))}
+      </fieldset>
+      {asking ? (
+        <div className="rp-note" role="alert">
+          <p>{m.console_mod_pair_ask({ from: name(other), into: name(keep) })}</p>
+          <div className="rp-row">
+            <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => void merge()}>
+              {m.console_mod_pair_merge()}
+            </button>
+            <button type="button" className="btn btn-quiet" disabled={busy} onClick={() => setAsking(false)}>
+              {m.console_mod_pair_cancel()}
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="rp-row">
+          <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => setAsking(true)}>
+            {m.console_mod_pair_merge()}
+          </button>
+        </div>
+      )}
+      <details className="rp-more" data-disclosure="more">
+        <summary>{m.console_mod_pair_how()}</summary>
+        <p>{m.console_mod_pair_how_body()}</p>
+      </details>
+      {failed && <p role="alert">{m.console_mod_failed()}</p>}
+    </li>
+  );
+}
+
+const FLAG_REASON: Record<FlagReason, () => string> = {
+  person: m.console_mod_flag_person,
+  private: m.console_mod_flag_private,
+  unrelated: m.console_mod_flag_unrelated,
+  offensive: m.console_mod_flag_offensive,
+};
+
+/** A public photo people flagged: keep showing it, or take it down. */
+function FlaggedReview({ photo, done }: { photo: Flagged; done: () => void }) {
+  const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  async function act(decision: 'keep' | 'remove') {
+    setBusy(true);
+    setFailed(false);
+    const ok = await decide('/api/moderation/photos/' + encodeURIComponent(photo.id) + '/flags', { decision });
+    setBusy(false);
+    if (ok) done();
+    else setFailed(true);
+  }
+  return (
+    <li className="rp-mod-item" data-flagged-id={photo.id}>
+      <h3>{hazardUi(photo.hazard)?.label() ?? photo.hazard}</h3>
+      <img src={photo.url} alt={m.console_mod_photo_alt()} width={photo.width ?? undefined} height={photo.height ?? undefined} />
+      <p>{photo.hidden ? m.console_mod_flag_hidden() : m.console_mod_flag_showing()}</p>
+      <p className="rp-mod-facts">{m.console_mod_flag_people({ count: String(photo.people) })}</p>
+      <ul className="rp-mod-reasons">
+        {photo.reasons.map((r) => (
+          <li key={r}>{FLAG_REASON[r]()}</li>
+        ))}
+      </ul>
+      {asking ? (
+        <div className="rp-note" role="alert">
+          <p>{m.console_mod_flag_remove_ask()}</p>
+          <div className="rp-row">
+            <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => void act('remove')}>
+              {m.console_mod_flag_remove()}
+            </button>
+            <button type="button" className="btn btn-quiet" disabled={busy} onClick={() => setAsking(false)}>
+              {m.console_mod_keep()}
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="rp-row">
+          <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => void act('keep')}>
+            {m.console_mod_flag_keep()}
+          </button>
+          <button type="button" className="btn btn-quiet" disabled={busy} onClick={() => setAsking(true)}>
+            {m.console_mod_flag_remove()}
+          </button>
+        </div>
+      )}
+      {failed && <p role="alert">{m.console_mod_failed()}</p>}
+    </li>
+  );
+}
+
 export function Component() {
   const [queue, setQueue] = useState<Queue | 'signin' | 'denied' | 'error'>();
   const load = useCallback(() => {
@@ -196,8 +345,10 @@ export function Component() {
   }, []);
   useEffect(load, [load]);
 
-  const drop = (kind: 'photos' | 'reports', id: string) =>
+  const drop = (kind: 'photos' | 'reports' | 'flagged', id: string) =>
     setQueue((q) => (q && typeof q === 'object' ? { ...q, [kind]: (q[kind] as { id: string }[]).filter((x) => x.id !== id) } : q));
+  // A merge changes which reports are left: read the queue again.
+  const merged = () => load();
 
   return (
     <div data-scope="console">
@@ -244,6 +395,30 @@ export function Component() {
                 </ul>
               ) : (
                 <p>{m.console_mod_reports_empty()}</p>
+              )}
+            </section>
+            <section aria-labelledby="mod-pairs">
+              <h2 id="mod-pairs">{m.console_mod_pairs()}</h2>
+              {queue.pairs.length ? (
+                <ul className="rp-sent">
+                  {queue.pairs.map((p) => (
+                    <PairReview key={p.a.id + p.b.id} pair={p} done={merged} />
+                  ))}
+                </ul>
+              ) : (
+                <p>{m.console_mod_pairs_empty()}</p>
+              )}
+            </section>
+            <section aria-labelledby="mod-flagged">
+              <h2 id="mod-flagged">{m.console_mod_flagged()}</h2>
+              {queue.flagged.length ? (
+                <ul className="rp-sent">
+                  {queue.flagged.map((f) => (
+                    <FlaggedReview key={f.id} photo={f} done={() => drop('flagged', f.id)} />
+                  ))}
+                </ul>
+              ) : (
+                <p>{m.console_mod_flagged_empty()}</p>
               )}
             </section>
           </>

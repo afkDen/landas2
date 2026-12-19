@@ -155,7 +155,7 @@ function SavedPins({ id }: Props) {
               <section className="saved-pin" key={pin.id} aria-labelledby={key}>
                 <h3 id={key}>
                   <Icon name={labels.has(pin.hazard) ? 'hazard-' + pin.hazard.replaceAll('_', '-') : 'report'} />
-                  {id ? label : <Link to={'/report/' + encodeURIComponent(pin.id)}>{label}</Link>}
+                  {id ? label : <Link to={'/report/pin/' + encodeURIComponent(pin.id)}>{label}</Link>}
                 </h3>
                 <p>
                   {expired
@@ -211,7 +211,7 @@ function SavedPins({ id }: Props) {
                     {!expired && !pin.publisher && (!pin.hazard || !id) && (
                       <Link
                         className={!pin.hazard ? 'btn btn-secondary' : 'btn btn-quiet'}
-                        to={'/report/' + encodeURIComponent(pin.id)}
+                        to={'/report/pin/' + encodeURIComponent(pin.id)}
                       >
                         {!pin.hazard ? m.report_finish_button() : m.queue_review()}
                       </Link>

@@ -30,6 +30,7 @@ function memoryStore() {
     readPrivate: async (path) => priv.get(path) ?? null,
     putPublic: async (path, bytes) => (pub.set(path, bytes), `https://public.blob.test/${path}`),
     deletePrivate: async (path) => void priv.delete(path),
+    deletePublic: async (url) => void pub.delete(url.replace('https://public.blob.test/', '')),
   };
   return { store, priv, pub };
 }

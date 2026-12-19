@@ -7,6 +7,7 @@ import { sha256Hex } from '../crypto.js';
 import type { Db } from '../db.js';
 import { HttpError, json } from '../http/problem.js';
 import { route } from '../http/router.js';
+import { deletePhotoBlobs } from '../photos/blobs.js';
 import { LIMITS } from '../ratelimit.js';
 
 /**
@@ -132,6 +133,8 @@ export interface PhotoStore {
   readPrivate(path: string): Promise<Uint8Array | null>;
   putPublic(path: string, bytes: Uint8Array, type: string): Promise<string>;
   deletePrivate(path: string): Promise<void>;
+  /** Removes an approved photo from the public store (a takedown, or the photo not kept in a merge). */
+  deletePublic(url: string): Promise<void>;
 }
 
 const privateToken = () => process.env.BLOB_PRIVATE_READ_WRITE_TOKEN?.trim() || undefined;
@@ -166,6 +169,10 @@ export const vercelPhotoStore: PhotoStore = {
     const token = privateToken();
     if (!token) throw new HttpError(503, 'photos_unavailable');
     await del(path, { token });
+  },
+  async deletePublic(url) {
+    // Fails closed without the public store's token; the caller leaves the reference for the daily job.
+    await deletePhotoBlobs([url]);
   },
 };
 

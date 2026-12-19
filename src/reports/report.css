@@ -363,3 +363,148 @@
 .rp-sent .rp-mod-item {
   grid-template-columns: minmax(0, 1fr);
 }
+
+/* One report, read from the server (/report/:id): the kind as art, the state in words, the photo, one question. */
+.rp-view-head {
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+  padding-bottom: var(--s4);
+  border-bottom: 1px solid var(--line);
+}
+.rp-art {
+  flex: none;
+  width: 96px;
+  height: 96px;
+}
+.rp-art picture {
+  display: none;
+}
+.rp-art img {
+  display: block;
+  width: 96px;
+  height: 96px;
+}
+:root:is([data-theme='light'], [data-theme='auto'], :not([data-theme])) .rp-art [data-art-theme='light'],
+:root[data-theme='dark'] .rp-art [data-art-theme='dark'],
+:root[data-theme='night'] .rp-art [data-art-theme='night'] {
+  display: block;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-theme='auto'] .rp-art [data-art-theme='light'] {
+    display: none;
+  }
+  :root[data-theme='auto'] .rp-art [data-art-theme='dark'] {
+    display: block;
+  }
+}
+.rp-view-photo {
+  display: grid;
+  gap: var(--s2);
+  margin: 0;
+  justify-items: start;
+}
+.rp-view-photo img {
+  width: min(100%, 32rem);
+  height: auto;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line);
+  background: var(--sunk);
+}
+.rp-view-photo figcaption {
+  width: 100%;
+}
+.rp-view-photo .btn-quiet {
+  padding-inline: 0;
+}
+.rp-flag {
+  display: grid;
+  gap: var(--s3);
+}
+.rp-flag fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+.rp-flag legend {
+  margin-bottom: var(--s2);
+}
+.rp-view .rp-ask {
+  border-top-width: 2px;
+}
+
+/* My reports: a calm "Updated" marker beside the name (noticed once, never pulsing). */
+.rp-sent-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+}
+.rp-sent-name a {
+  color: inherit;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 4px;
+}
+.rp-updated {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 0 var(--s2);
+  border-radius: var(--r-pill);
+  background: var(--tayum-soft);
+  color: var(--ink);
+  font-size: var(--fs-label);
+  font-weight: 700;
+}
+.rp-messages {
+  display: grid;
+  gap: var(--s3);
+  margin-top: var(--s5);
+  justify-items: start;
+}
+.rp-messages h3 {
+  font-size: var(--fs-lead);
+}
+.rp-messages .rp-more {
+  width: 100%;
+}
+
+/* Moderation: a pair side by side on wide screens, stacked on phones. */
+.rp-mod-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: var(--s3) var(--s5);
+}
+.rp-mod-side {
+  display: grid;
+  gap: var(--s1);
+  align-content: start;
+  padding: var(--s3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+}
+.rp-mod-keep {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+.rp-mod-keep legend {
+  font-weight: 700;
+  margin-bottom: var(--s1);
+}
+.rp-mod-reasons {
+  margin: 0;
+  padding-inline-start: var(--s5);
+  color: var(--ink-2);
+}
+/* Inside a moderation item, "More info" sits in the single column, and the reasons list is a plain list. */
+.rp-sent .rp-mod-item details {
+  grid-column: auto;
+}
+.rp-sent .rp-mod-reasons li {
+  display: list-item;
+  padding: 0;
+  border: 0;
+}

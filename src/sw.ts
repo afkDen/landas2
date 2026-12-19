@@ -167,14 +167,39 @@ async function showHatid(notice: HatidNotice): Promise<void> {
   });
 }
 
+/**
+ * "One of your reports changed" (server/reports/notify.ts). The payload is a fixed marker; the sentence was saved on
+ * this phone in the reporter's language when they turned messages on (src/reports/push.ts). Opens My reports.
+ */
+async function showReportChange(): Promise<void> {
+  let text: { title?: string; body?: string } = {};
+  try {
+    const saved = await (await caches.open('landas-texts')).match('/__landas/report-message');
+    if (saved) text = (await saved.json()) as typeof text;
+  } catch {
+    text = {};
+  }
+  // Fallback words match messages/en.json report_push_title and report_push_body.
+  await self.registration.showNotification(text.title ?? 'LANDAS', {
+    body: text.body ?? 'One of your reports changed. Open My reports to see it.',
+    tag: 'landas-reports',
+    icon: '/icons/icon-192.png',
+    badge: '/icons/icon-monochrome-512.png',
+    data: { link: '/me/reports' },
+  });
+}
+
 self.addEventListener('push', (event) => {
   let notice: HatidNotice | null = null;
+  let report = false;
   try {
-    const data = event.data?.json() as HatidNotice | undefined;
-    if (data?.v === 1 && typeof data.sid === 'string') notice = data;
+    const data = event.data?.json() as (HatidNotice & { type?: string }) | undefined;
+    if (data?.v === 1 && data.type === 'report') report = true;
+    else if (data?.v === 1 && typeof data.sid === 'string') notice = data;
   } catch {
     notice = null;
   }
+  if (report) event.waitUntil(showReportChange());
   if (notice) event.waitUntil(showHatid(notice).then(() => pruneFollows().catch(() => {})));
 });
 

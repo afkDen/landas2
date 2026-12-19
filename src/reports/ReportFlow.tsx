@@ -124,7 +124,7 @@ export function ReportFlow({ pin: initial, onSent }: { pin: QueuedReport; onSent
         {sent.photo === 'failed' && <p className="rp-note">{m.report_done_photo_failed()}</p>}
         <div className="rp-foot">
           {next ? (
-            <Link className="btn btn-primary" to={'/report/' + encodeURIComponent(next.id)}>
+            <Link className="btn btn-primary" to={'/report/pin/' + encodeURIComponent(next.id)}>
               {m.report_done_next()}
             </Link>
           ) : (
@@ -275,7 +275,7 @@ export function ReportFlow({ pin: initial, onSent }: { pin: QueuedReport; onSent
           {signin && (
             <div className="rp-note" role="alert">
               <p>{m.offline_outbox_signin()}</p>
-              <Link className="btn btn-secondary" to={'/signin?next=' + encodeURIComponent('/report/' + pin.id)}>
+              <Link className="btn btn-secondary" to={'/signin?next=' + encodeURIComponent('/report/pin/' + pin.id)}>
                 {m.route_signin()}
               </Link>
             </div>

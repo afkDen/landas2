@@ -137,6 +137,8 @@ the pipeline built (P2); `workflow_run` only fires after CI on our own `main` (I
 | R9 | I | **Harassment content** naming people in free text (RA 11313 context) | M | M | Category-first reports; the note field carries a hint "describe the barrier, not people". Moderators remove personal details. No "danger zone" or crime layer (SPEC non-goal) | reports | |
 | R10 | D | **Moderation flooding** | M | M | Per-user and per-area caps (§6.4), a queue priority by trust, bulk reject. The kill switch stops intake | reports | |
 | R11 | I | **Offline queued pins** on a guest device are a location trail | M | L | Pins are kept on the device ≤ 30 days. They are never auto-published at sign-in: "You have 3 saved pins. Publish?" with a list | offline, reports | |
+| R12 | D, T | **Photo flag abuse**: a brigade flags good photos to hide them, or a script uses the flag endpoint to find photos or learn who flagged | M | L | Hiding is the safe direction (a photo hides; nothing goes public). A photo hides only at weight 2 from 2+ flaggers: an account a day old with trust not below 0 counts 1, a signed-out browser (daily IP key) or new account 0.5, one flag per photo per flagger. 20 flags a day per IP key and per account. The endpoint answers 202 for every well-formed request (unknown, pending, repeat), has no GET and nothing lists photos or flags. Hiding is audited; a moderator keeps (flags cleared) or takes down (public file deleted). Residual: a URL someone already saw stays reachable until takedown; daily IP keys rotate, so one person can count twice across days | reports | |
+| R13 | I, D | **Report messages leak or spam**: a push to someone who did not opt in, a lock screen showing a place, or a vote brigade turning into a message flood | M | L | `report_push` rows exist only after the reporter's tap; endpoints limited to known push services (same allow-list as Hatid, H6); a fixed payload with no id, place or text, the sentence saved on the phone; at most 6 messages a day per person; 404/410 endpoints removed; 5 sign-ups per account; rows deleted with the account | reports | |
 
 ### 4.3 LGU/PDAO console, moderator and admin (AC21, AC25)
 
@@ -251,6 +253,8 @@ for monitoring and verification.
 | `segment_checks` | No `user_id` at all (§7.3); dedup hash kept 30 days | Aggregated into segment confidence; rows deleted after 90 days |
 | `repairs` | As a civic record | `officer_id` kept (accountability, disclosed) |
 | `audits` (mapathon) | Mapathon end + 1 year | `auditor_id` set to NULL daily when `mapathons.ends_at` is over 1 year past; answers kept |
+| `photo_flags` | Until a moderator reviews the photo, or with the photo | Deleted on review (keep or takedown) and with the photo row |
+| `report_push` | While the reporter keeps messages on | Deleted on "Stop these messages", when the push service says the endpoint is gone, and with the account |
 | `hatid_sessions`, `hatid_push` | Active share only; hard cap 6 h | Deleted on arrival, revoke or expiry; a sweep every 5 min (and on Hatid requests, at most once a minute) removes anything past `expires_at` |
 | `weather_overrides` | `until` + 30 days | Deleted |
 | `rate_limits` | Current windows | Rows older than 24 h deleted |
@@ -374,6 +378,8 @@ origin (`https://localhost`) on endpoints the native app calls, **without creden
 | `auth/recovery` | 5 per hour per account, 10 per hour per IP-hash |
 | `reports` create | 5 per 10 min and 20 per day per user; 5 per day for accounts < 24 h old; area velocity hold (R1) |
 | `reports/:id/votes` | 1 per report per user; 100 per day per user |
+| `photos/:id/flags` | 20 per day per IP-hash and 20 per day per account; 1 per photo per flagger |
+| `me/report-push` | 10 sign-ups per hour, 5 per account; 6 messages a day per account |
 | `photos` upload token | 10 per day per user |
 | `checks` | 2 per trip, 20 per day per user |
 | `hatid` create | 10 per day per user; 2 active at once |

@@ -32,10 +32,15 @@ export function allowedEndpoint(endpoint: string): boolean {
 }
 
 export type Subscription = { endpoint: string; p256dh: string; auth: string };
-/** Sends one message; resolves with the push service's status code. Tests pass their own. */
-export type Sender = (sub: Subscription, payload: string) => Promise<number>;
+/** How long the push service may hold a message, and how urgently to deliver it. */
+export type PushOptions = { ttl: number; urgency: 'high' | 'normal' | 'low' };
+/** A late "has not arrived" is worse than none: the push service drops Hatid messages after 30 minutes. */
+const HATID_PUSH: PushOptions = { ttl: 1800, urgency: 'high' };
 
-const webPushSender: Sender = async (sub, payload) => {
+/** Sends one message; resolves with the push service's status code. Tests pass their own. */
+export type Sender = (sub: Subscription, payload: string, options?: PushOptions) => Promise<number>;
+
+const webPushSender: Sender = async (sub, payload, options = HATID_PUSH) => {
   const keys = vapid();
   if (!keys) return 0;
   try {
@@ -44,9 +49,8 @@ const webPushSender: Sender = async (sub, payload) => {
       payload,
       {
         vapidDetails: keys,
-        // A late "has not arrived" is worse than none: the push service drops it after 30 minutes.
-        TTL: 1800,
-        urgency: 'high',
+        TTL: options.ttl,
+        urgency: options.urgency,
         timeout: 8000,
       },
     );
@@ -61,6 +65,11 @@ let sender: Sender = webPushSender;
 /** For tests: swap the sender and get the old one back. */
 export function useSender(next: Sender | null): void {
   sender = next ?? webPushSender;
+}
+
+/** Sends through the current sender (Web Push, or a test's stand-in). Used by report messages too. */
+export function pushTo(sub: Subscription, payload: string, options?: PushOptions): Promise<number> {
+  return sender(sub, payload, options);
 }
 
 export function pushReady(): boolean {

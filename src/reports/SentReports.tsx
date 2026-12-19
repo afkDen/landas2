@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router';
 import { useOnline } from '../app/offline/online';
 import { m } from '../i18n';
 import { formatLongDate } from '../i18n/format';
 import { Icon } from '../ui/Icon';
 import { hazardUi } from './hazards';
+import { ReportMessages } from './ReportMessages';
 
 type Sent = {
   id: string;
@@ -12,7 +14,12 @@ type Sent = {
   joined: boolean;
   photo: 'none' | 'review' | 'shown' | 'declined';
   day: string;
+  /** Its state changed since this list was last shown. */
+  changed?: boolean;
 };
+
+/** States anyone can open the public page for (the report is on the map). */
+const PUBLIC: ReadonlySet<Sent['state']> = new Set(['live', 'checking', 'confirmed']);
 
 const STATE: Record<Sent['state'], () => string> = {
   review: m.report_state_review,
@@ -41,7 +48,14 @@ export function SentReports() {
         if (!live) return;
         if (res.status === 401 || res.status === 403) return setReports('signed-out');
         if (!res.ok) return setReports('error');
-        setReports(((await res.json()) as { reports: Sent[] }).reports);
+        const list = ((await res.json()) as { reports: Sent[] }).reports;
+        setReports(list);
+        // The markers stay on screen for this visit; the next visit shows only newer changes.
+        if (list.some((r) => r.changed)) {
+          void fetch('/api/me/reports/seen', {
+            method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: '{}',
+          }).catch(() => undefined);
+        }
       })
       .catch(() => live && setReports('error'));
     return () => {
@@ -66,7 +80,14 @@ export function SentReports() {
               <li key={r.id + r.day + r.hazard}>
                 <Icon name={ui?.icon ?? 'report'} />
                 <div>
-                  <strong>{ui?.label() ?? m.route_report()}</strong>
+                  <strong className="rp-sent-name">
+                    {PUBLIC.has(r.state) ? (
+                      <Link to={'/report/' + encodeURIComponent(r.id)}>{ui?.label() ?? m.route_report()}</Link>
+                    ) : (
+                      (ui?.label() ?? m.route_report())
+                    )}
+                    {r.changed && <span className="rp-updated">{m.report_sent_updated()}</span>}
+                  </strong>
                   <p>{STATE[r.state]()}</p>
                   {r.joined && <p>{m.report_state_joined()}</p>}
                   {photo && <p>{photo()}</p>}
@@ -80,6 +101,7 @@ export function SentReports() {
           })}
         </ul>
       )}
+      {Array.isArray(reports) && reports.length > 0 && <ReportMessages />}
     </section>
   );
 }

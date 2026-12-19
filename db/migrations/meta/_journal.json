@@ -50,6 +50,13 @@
       "when": 1797664505638,
       "tag": "0006_hatid_live",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797679860964,
+      "tag": "0007_report_loop",
+      "breakpoints": true
     }
   ]
 }

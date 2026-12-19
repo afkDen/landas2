@@ -239,6 +239,8 @@ export const reports = pgTable(
     trustedOrigin: boolean('trusted_origin').notNull().default(false),
     /** Bumped on every state change; votes and moderation update only the revision they read. */
     revision: integer('revision').notNull().default(0),
+    /** The report changed state since its reporter last opened My reports (the calm "Updated" marker). */
+    updateUnseen: boolean('update_unseen').notNull().default(false),
   },
   (t) => [
     uniqueIndex('reports_submission_key').on(t.submissionKey),
@@ -291,6 +293,8 @@ export const photos = pgTable(
     height: integer('height'),
     bytes: integer('bytes'),
     contentType: text('content_type'),
+    /** Hidden from the public report page because enough people flagged it; a moderator decides next. */
+    hiddenAt: tz('hidden_at'),
     createdAt: createdAt(),
   },
   (t) => [
@@ -298,6 +302,48 @@ export const photos = pgTable(
     /** One photo per report while it is pending or shown. */
     uniqueIndex('photos_one_per_report').on(t.reportId).where(sql`${t.status} <> 'rejected'`),
     check('photos_status', sql`${t.status} in ('pending', 'approved', 'rejected')`),
+  ],
+);
+
+/**
+ * "Report this photo" flags (THREAT_MODEL R12). `flagger` is a keyed hash: of the account for signed-in people, of
+ * the daily IP key otherwise. One flag per photo per flagger; rows go with the photo or when a moderator reviews it.
+ */
+export const photoFlags = pgTable(
+  'photo_flags',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    photoId: uuid('photo_id')
+      .notNull()
+      .references(() => photos.id, { onDelete: 'cascade' }),
+    flagger: text('flagger').notNull(),
+    reason: text('reason').notNull(),
+    /** src/reports/rules.ts flagWeight: 1 for an established account, 0.5 otherwise. */
+    weight: real('weight').notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex('photo_flags_photo_flagger_key').on(t.photoId, t.flagger),
+    check('photo_flags_reason', sql`${t.reason} in ('person', 'private', 'unrelated', 'offensive')`),
+  ],
+);
+
+/** Opt-in Web Push for a reporter: "one of your reports changed". Payload is fixed; no place, no report id. */
+export const reportPush = pgTable(
+  'report_push',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    endpoint: text('endpoint').notNull(),
+    p256dh: text('p256dh').notNull(),
+    auth: text('auth').notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex('report_push_user_endpoint_key').on(t.userId, t.endpoint),
+    check('report_push_endpoint_https', sql`${t.endpoint} like 'https://%' and length(${t.endpoint}) <= 1024`),
   ],
 );
 

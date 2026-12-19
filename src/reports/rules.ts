@@ -226,3 +226,32 @@ export function trustDelta(from: Status, to: Status, by: 'community' | 'moderato
   if (from === 'unconfirmed' && to === 'open') return 1;
   return 0;
 }
+
+/** A moderator may merge two live reports of the same kind up to this far apart (the automatic merge is 25 m / 15 m). */
+export const DUPLICATE_M = 60;
+
+/**
+ * "Report this photo" (THREAT_MODEL R12). A flag from an established account (a day old, trust not negative) weighs
+ * 1; a flag from a signed-out browser or a brand-new account weighs 0.5. A photo is hidden from the public page once
+ * the flags reach FLAG_HIDE_WEIGHT from at least two different flaggers (server/reports/flags.ts), until a moderator keeps it or takes it down. Hiding is the safe direction, so a
+ * low bar is fine; it still needs at least two different people.
+ */
+export const FLAG_HIDE_WEIGHT = 2;
+export const FLAG_REASONS = ['person', 'private', 'unrelated', 'offensive'] as const;
+export type FlagReason = (typeof FLAG_REASONS)[number];
+
+export function flagWeight(flagger: { trust: number; createdAt: Date | number } | null, now: number): number {
+  if (!flagger) return 0.5;
+  const created = typeof flagger.createdAt === 'number' ? flagger.createdAt : flagger.createdAt.getTime();
+  return now - created < NEW_ACCOUNT_MS || flagger.trust < 0 ? 0.5 : 1;
+}
+
+/** What anyone may read about one report, in plain states (the public report page). */
+export type PublicState = 'reported' | 'confirmed' | 'checking' | 'ended';
+
+export function publicState(r: Pick<ReportState, 'status' | 'tier' | 'expiresAt'>, now: number): PublicState | null {
+  if (r.status === 'held' || r.status === 'rejected') return null;
+  if (!isLive(r, now)) return 'ended';
+  if (r.tier === 'permanent') return r.status === 'verified' ? 'confirmed' : 'checking';
+  return r.status === 'unconfirmed' ? 'reported' : 'confirmed';
+}

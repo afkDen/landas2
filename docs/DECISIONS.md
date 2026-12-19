@@ -5,6 +5,50 @@
 
 ## 2026-12-19
 
+**Report loop: a public page per report.** `/report/:id` now reads one report from the server (GET /api/reports/:id,
+exact id only, the same snapped place and plain states as the map read, no reporter, no times) and asks a nearby person
+"Is it still there?" with two equal buttons, "Still there" and "Cleared", both secondary. Equal weight on purpose: a
+heavier "yes" button would nudge answers, and the post-trip question already uses the same pair (DESIGN.md §6 allows at
+most one primary; the question is the screen's one task). The page checks distance before sending (50 m plus the 25 m
+the public grid can move a point) so a far-away walker hears why at once; the server still applies proximity, trust
+weight and the self-vote ban (server/reports/votes.ts). A pin still saved on the phone keeps its old address: the page
+looks in the outbox first and redirects to `/report/pin/:id`. Ids are both UUIDs, so the shape cannot tell them apart.
+*Rejected.* A separate `/report/server/:id` path (the map and shared links should use the short one); showing vote
+counts (Standing Rule 11).
+
+**Report loop: telling the reporter.** A state change (counted vote, moderator decision, photo decision, merge) sets
+`reports.update_unseen` on the report and every pin merged into it; My reports shows a calm "Updated" pill once and
+clears it after showing. Messages are a separate, explicit opt-in under My reports ("Tell me when my reports change"),
+reusing the Hatid VAPID keys and push allow-list. The payload is a fixed marker; the sentence in the reporter's language
+is stored on the phone (Cache Storage) and the service worker reads it, so no server text, place or id reaches a lock
+screen (THREAT_MODEL R13). At most 6 messages a day per person, TTL 12 h, normal urgency. Expiry by time is not a
+"change" (it would message everyone hours later for nothing). Sources: MDN Push API and Notifications permission
+guidance (https://developer.mozilla.org/en-US/docs/Web/API/Push_API), web.dev "Permission UX"
+(https://web.dev/articles/push-notifications-permissions-ux: ask only after a user action that explains the value).
+*Rejected.* Asking for notification permission on first visit or after sending a report (the permission prompt without
+context is the pattern web.dev warns against); putting the hazard kind in the payload.
+
+**Moderator merge.** The queue lists "Maybe the same problem": live reports of one kind within 60 m
+(`DUPLICATE_M`) that the automatic merge (25 m / 15 m) did not join, newest first. The moderator picks the one to keep.
+Rules, the same as the automatic merge: the duplicate becomes `merged` into the kept report, pins that had joined the
+duplicate are re-pointed (no chains, no loops; a merged or closed report can never be kept or merged again); votes move
+one per person, an existing answer on the kept report wins, the kept report's reporter never gets one; the duplicate's
+reporter counts as one "still there" only if the normal vote rules allow it (within 50 m, an account with a say);
+one photo stays, an approved one before one waiting for review, otherwise the kept report's own; the dropped photo is
+marked rejected and its file deleted (the retention job retries a failed delete). The kept report's state is worked
+out again with `nextState`, trust changes are capped as for votes, and `moderation.report_merge` is written to the audit
+log in the same transaction with the kept id, the number of votes moved and what happened to the photo.
+*Rejected.* Letting the moderator pick any two reports by id (a typo merges unrelated problems; the pair list is
+scoped and checked server-side for kind and distance).
+
+**Photo flags.** Anyone can flag a public photo with one of four reasons. Weight 1 from an account a day old with trust
+not below 0, 0.5 from a signed-out browser (daily IP key) or a new account; the photo hides at weight 2 from at least
+two flaggers, until a moderator keeps it (flags cleared) or takes it down (public file deleted). Hiding is the safe
+direction for photo abuse, so the bar is low, but one person alone can never hide a photo. 20 flags a day per IP key
+and per account; the endpoint always answers 202 and nothing lists photos or flags (THREAT_MODEL R12).
+*Rejected.* A plain count of 3 flags (signed-out browsers are cheap to repeat; weights make established accounts
+count more); removing a photo on flags alone (a brigade could erase good evidence).
+
 **Hatid safe walk goes live: what the server keeps and what it never sees.** The walker's device picks a 128-bit
 session id and a 256-bit AES-GCM key; the key travels only in the link fragment (`/h/<id>#k=<key>`), which browsers
 never send to a server. Route, destination, name and every position are sealed on the device with additional data
@@ -236,6 +280,63 @@ glyphs grow by about a tenth while still clearing the bevel. All three themes we
 against the edge); it is now inset 8 px. A manual pass found invented profile notes on the icon contact sheet; they now
 quote the shipped `atlas_needs_*` strings. The clear-space hatch is flagged as repeating stripes; it is kept, because it
 is a measuring diagram and not decoration.
+
+**Reports in routes: what each reported problem does, per profile.** The map and the router now use every live report
+kind, not only floods (`src/modes/reports.ts`). Each report has one of four effects for the walker's profile: *closed*
+(the router never uses a street part within the report's radius, like a reported flood), *avoid* (each street part
+within the radius costs 250 m more, so the router goes around it when the detour is short, and the plan warns),
+*warn* (the plan card, the walk detail and the guidance screen say it in plain words; routing unchanged) or *none*.
+For a confirmed report (temporary: open or verified; lasting: verified, the AC15 "changes the baseline" rule):
+
+| Kind | Wheelchair | Cane & Senior | Blind & Low Vision | Ligtas | Standard |
+|---|---|---|---|---|---|
+| Flooding | closed | closed | closed | closed | closed |
+| Blocked sidewalk | closed | avoid | closed | avoid | warn |
+| Construction | closed | avoid | closed | avoid | avoid |
+| Broken surface (lasting) | closed | avoid | avoid | warn | warn |
+| No curb ramp (lasting) | closed | avoid | warn | none | none |
+| Street light out | warn | warn | warn | avoid | warn |
+
+A street light out matters only while the walker's night preference is on (Ligtas, Night mode, or after sunset);
+by day it is *none*. A custom profile with a curb limit treats a missing ramp as *closed* whatever its base. A report
+nobody else has confirmed yet steps down one level (closed to avoid, avoid to warn), so one new account can never close
+a street for anyone (THREAT_MODEL R1-R3); this matches the existing flood rule (only open or verified floods close
+streets, server/weather/data.ts). Why these: a blocked sidewalk or works push a walker into the road, which a
+wheelchair user cannot do safely past a curb and a blind walker cannot judge (WHO/World Bank World Report on Disability
+2011 ch. 6; BP 344 IRR 2024 obstruction clearance, already the source of the wheelchair width limit); cane users and
+seniors can step around at a cost (falls risk on uneven ground, CDC STEADI "home and community hazards"); a missing
+curb ramp only stops people on wheels (BP 344 dropped-curb rule, the wheelchair kerb limit). Radius per kind: flooding
+and construction 40 m (water and works cover a stretch; the flood closure radius already in use), blocked sidewalk
+25 m, street light 30 m, broken surface and curb ramp 20 m. Every radius covers the 0.0002° public snap (at most
+about 16 m off, server/reports/routes.ts), tested in `reports.test.ts`. 250 m for *avoid*: four times the steps
+penalty a cane user already carries (60 m), so a short detour always wins and a long one never hides the destination.
+Warnings show a report within its radius plus 10 m of the chosen line, in walking order, at most two on a card face
+(all in the walk detail), and the guidance screen shows the next one from 150 m ahead and says it once from 60 m
+("Broken sidewalk reported ahead. In 60 m."). No report never means safe: "Why this route?" always ends with "We only
+know about problems people reported. A way with no reports may still have some."
+*Rejected.* Closing for every report (a sybil or a stale report would cut off whole streets; data-honesty §3 "never
+claim more than we know" applies both ways); warnings only (a wheelchair user would be sent to a confirmed blocked
+sidewalk and told about it, AC15 asks the route to avoid it); a separate "reported" street state on the map's fit
+layer (DESIGN §3 keeps reports as an overlay symbol, and the pedestrian layer budget is 12).
+
+**Reports on the map: expiry, offline and the marks.** GET /api/reports carries no times (R7), so a temporary report
+stays on this phone for at most one lifespan (rules.ts LIFESPAN_H) after the server last listed it, and anything the
+server stops listing leaves at the next refresh (every 10 minutes while the app is open, at once on reconnect). The
+store recomputes each minute, so expired marks leave without a reload. A downloaded area keeps the answers for its
+cells (up to 36); offline, the marks stay and the summary, the status sheet and the walk say "You are offline. This may
+be out of date." (VOICE §7.4). On the map: a luyang triangle, outlined until someone else confirms it and filled after,
+with the kind's glyph (DESIGN §3, the sprite's existing `report-tri`, `report-ring` and `hazard-*` cells), confirmed
+drawn larger and on top; street names give way to them. Tap a mark, or pick it from "Nearby" with the keyboard or a
+screen reader, for a short summary: the kind, "Near {street}" (the nearest drawn street name) or "Around this spot",
+whether people say it is still there, what it means for this walker's routes, and "See the report" (/report/:id).
+Layer count 39 → 40 (pedestrian 11, unchanged), budget 45. *Rejected.* Asking the server for an expiry time (it would
+let anyone date a report and narrow who sent it, R7; a coarse "ends by" hour would be a fair follow-up, see the
+report); MapLibre clustering (counts on a walker screen break Standing Rule 11, and a cell holds at most a few dozen
+live reports); a `symbol` per kind with its own colour (colour carries one meaning only: luyang = reported).
+
+**Map style updates while tiles load.** `MapView` waited for `style.load` when `isStyleLoaded()` was false, but that is
+also false while a loaded style's tiles are still arriving, and `style.load` does not fire again, so an update made in
+that window (reports or floods arriving while the map draws) was dropped. It now waits for `idle`, which always comes.
 
 ## 2026-12-18
 

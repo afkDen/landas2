@@ -55,7 +55,7 @@ web app for screen-off guidance.
 | Database | Neon Postgres 18 + PostGIS 3.6 via `@neondatabase/serverless` 1.2 + Drizzle ORM 0.45 / drizzle-kit migrations | Owner-created free account; branches per environment; PostGIS for jurisdictions, proximity checks and k-anonymous grids |
 | Auth | Passkeys (`@simplewebauthn/server` 14 + browser) + one-time recovery codes; signed HttpOnly session cookies | No passwords, no email provider account; phishing-resistant |
 | Files | Vercel Blob: `landas2-photos` (public, approved photos only) and `landas2-private` (uploads awaiting moderation) | Already created in `sin1`; private until a moderator approves |
-| Push | Web Push with VAPID (`web-push` 4) | Free, no provider account; Hatid overdue/arrival notices |
+| Push | Web Push with VAPID (`web-push` 4) | Free, no provider account; Hatid overdue/arrival notices and opt-in "one of your reports changed" messages |
 | Scheduled server work | Vercel Workflow (`workflow` 5, durable `sleep` until a Hatid deadline) + a 10-minute GitHub Actions sweep as a safety net | Vercel Hobby cron is daily only |
 | Weather | Open-Meteo, called only from `/api/weather` on a coarse 0.1° grid, cached 15 min per cell (stale up to 3 h on failure), shared budget of 8,000 upstream calls a day; moderator/LGU overrides in `weather_overrides` | Users' positions never reach a third party; per-IP limits not hit |
 | Photo privacy | Client-side: canvas re-encode (drops EXIF/GPS), MediaPipe Tasks Vision 1.4 face detector, manual blur brush required before upload | Nothing un-blurred ever leaves the phone |
@@ -83,7 +83,8 @@ src/
   guidance/     navigation state machine, position filter, speed model, prompt planner (English, from message files), voice ladder, earcons,
                 haptic rhythms, pocket view, off-route + hazard reroute, arrival + post-trip questions
   offline/      area catalogue, size preview, download manager (OPFS), storage manager, low-data mode, sync queue
-  modes/        night (sunrise/sunset, NOAA), rain (weather + overrides), reported floods as closures, pass-through venue hours;
+  modes/        night (sunrise/sunset, NOAA), rain (weather + overrides), reported floods as closures, problems people
+                reported (reports.ts: closure / cost / warning per kind and profile, kept per coarse cell), pass-through venue hours;
                 store.ts (clock, map place, /api/weather answer, walker switches), ModeStatus.tsx (status chips, More info, switches)
   reports/      quick pin, full report, photo pipeline (EXIF strip, face detect, blur brush), lifecycle, votes, my reports
   places/       place pages, stations (LRT-1, LRT-2, MRT-3), facility status, venue manager, rest stops and stops
@@ -102,7 +103,7 @@ tests/          e2e/ (Playwright), a11y/, perf/ (Lighthouse CI), fixtures/ (smal
 docs/           BRIEF, RESEARCH, DECISIONS, CAPABILITIES, DESIGN refs, evidence/<ACn>/…, walkthroughs/
 ```
 
-Route map (React Router, lazy): `/` map home · `/search` · `/plan` · `/go` (navigate) · `/report/new`, `/report/:id`,
+Route map (React Router, lazy): `/` map home · `/search` · `/plan` · `/go` (navigate) · `/report/new`, `/report/:id` (a report from the server; a pin still on this phone redirects), `/report/pin/:id` (finish a saved pin),
 `/me/reports` · `/place/:id`, `/station/:id` · `/hatid/new`, `/h/:id` (public viewer, no account) · `/offline`, `/offline/new` ·
 `/profiles`, `/settings` · `/signin`, `/signin/recovery`, `/account` · `/community`, `/mapathon/:id`, `/audit/:taskId` · `/console/*` (role-gated) ·
 `/about/coverage`, `/about/data`, `/privacy`, `/safety`. Public trust pages are prerendered at build for SEO.
@@ -162,9 +163,11 @@ known for hard limits.
 | `recovery_codes` | user_id, code_hash, used_at | |
 | `roles` | user_id, role (moderator, venue_manager, lgu_officer, organiser, admin), psgc_code, granted_by, granted_at | jurisdiction-scoped |
 | `jurisdictions` | psgc_code, name, level, parent, geom MultiPolygon | from faeldon PSGC 3Q 2026 |
-| `reports` | id, reporter_id, category, tier (temporary/permanent), status (open/unconfirmed/held/pending/verified/cleared/rejected/merged), geom Point, segment_key, note, created_at, expires_at, verified_at, closed_at, merged_into, trusted_origin, revision | segment_key = stable OSM way id + offset; `revision` guards concurrent votes; rules in `src/reports/rules.ts` |
+| `reports` | id, reporter_id, category, tier (temporary/permanent), status (open/unconfirmed/held/pending/verified/cleared/rejected/merged), geom Point, segment_key, note, created_at, expires_at, verified_at, closed_at, merged_into, trusted_origin, revision, update_unseen | segment_key = stable OSM way id + offset; `revision` guards concurrent votes; rules in `src/reports/rules.ts` |
 | `report_votes` | report_id, user_id, kind (still_there/cleared/confirm), weight, distance_m, created_at | unique (report, user); only counted votes are stored; trigger `report_votes_not_own` refuses the reporter |
-| `photos` | id, report_id, private_key, public_url, status (pending/approved/rejected), width, height, bytes, content_type | one non-rejected photo per report; private Blob until approved |
+| `photos` | id, report_id, private_key, public_url, status (pending/approved/rejected), width, height, bytes, content_type | one non-rejected photo per report; private Blob until approved; `hidden_at` set when flags hide it |
+| `photo_flags` | photo_id, flagger (keyed hash of the account or daily IP key), reason, weight | one per photo per flagger; hides at weight 2 from 2+ people (`server/reports/flags.ts`) |
+| `report_push` | user_id, endpoint, p256dh, auth | opt-in only; fixed payload, no report id or place; deleted with the account |
 | `segment_checks` | segment_key, user_id, question, answer, distance_m, created_at | post-trip micro-validation |
 | `repairs` | report_id, psgc_code, status (scheduled/resolved), officer_id, note, updated_at | walker confirmation closes |
 | `stations` / `facilities` | station: line, name, osm_ref, geom; facility: kind, label, status, planned_until, updated_by, updated_at | stale status → unknown |
@@ -189,8 +192,11 @@ reporters or independent sources, plus the count of hidden cells.
 `explainSegment({ way, seq, at }, profile, avoid?) → SegmentExplanation | null`;
 `explainPoint(at, profile, avoid?)` (crossings, curbs, gates within 25 m); `whyNot({ way, seq, at }, profile, avoid?)
 → { verdict: blocked | avoided_by_you | costlier | fits, reasons, explanation }`. A part of a street is keyed by
-(OSM way id, index of its first node in the way). Avoid overrides are `street | segment | point` and stay on the
-device. A `Route` has geometry, steps (with issues), points (crossings, curbs, barriers), distance, duration (profile
+(OSM way id, index of its first node in the way). Personal avoid overrides are `street | segment | point` and stay on
+the device. The modes add `closure` (cause `flood`: every profile; cause `report`: a problem people reported that stops
+this profile) and `penalty` (a reported problem the profile should go around when it can: each street part within the
+radius costs `extraM` more). `src/modes/reports.ts` builds both from GET /api/reports; the table of which kind does what
+for which profile is in docs/DECISIONS.md ("Reports in routes"). A `Route` has geometry, steps (with issues), points (crossings, curbs, barriers), distance, duration (profile
 speed), `headline` and `reasons` (message keys), passability summary, `unknowns[]`, `checkedLevel`
 (well / partly / not), and the internal `_rankScore` and `_confidence`. Fields starting with `_` order routes only
 and are never rendered. `NoRoute` = reasons, named blockers (check, location, known or unchecked), the closest
@@ -226,6 +232,12 @@ reachable point and `hopefulWouldWork`. All walker text is a message key from `m
 - Other archive Range reads go to the network first; an exact 206 is kept (as a 200 keyed by URL and range, at most
   600 reads of up to 1 MiB, oldest out first) and answered only when the network fails (`range-cache.ts`). Glyph `.pbf`
   ranges and the sprite JSON and PNG are in the build precache, so labels and icons draw on a first visit made offline.
+- Problems people reported (GET /api/reports per 0.1° cell) are kept in localStorage `landas.reports.v1`, one answer
+  per cell with the time it arrived. A finished area download asks for every cell of the area's box (at most 36) and
+  marks them kept until the area is removed; other cells are dropped after a week (at most 48 cells). A temporary report
+  leaves one lifespan (rules.ts) after the server last listed it, so the map and router drop it on their own offline;
+  the map summary, legend and walk say "may be out of date" when the answer is older than 30 minutes or the phone is
+  offline (`src/modes/store.ts`).
 - Reports made without signal wait in the IndexedDB outbox (`outbox.ts`, `client_id` per report) and are sent by the page on
   start, on `online` and after each pin (`src/app/offline/OfflineStatus.tsx`); low-data mode is `low-data.ts`.
 - Screens: `/offline` (saved areas, remove, "Test without signal", low-data switch), `/offline/new` (city, barangay or a box
@@ -237,7 +249,7 @@ haptic pattern) timed by measured speed.
 
 **HTTP API (`/api/*`, JSON, zod-validated, RBAC on every handler, audit log on every privileged write):**
 `auth/register|login|reauth|passkeys/{options,verify}`, `auth/recovery`, `auth/recovery-codes`, `auth/logout`, `auth/logout-all`, `auth/native/{code,token}`, `me` (GET, DELETE), `me/export`, `cron/retention`, `reports` (list by bbox, create, get), `reports/:id/votes`,
-`reports/:clientId/photo` (PUT raw JPEG/WebP, checked, private Blob only), `me/reports` (the reporter's own reports in plain states), `moderation/queue|photos/:id|reports/:id` (photo proxy, approve/reject, verify/reject; audited), `checks` (post-trip), `stations` + `facilities`,
+`reports/:clientId/photo` (PUT raw JPEG/WebP, checked, private Blob only), `me/reports` (the reporter's own reports in plain states, with an "Updated" flag) + `me/reports/seen`, `me/report-push` (POST, DELETE, `/check`; opt-in messages), `reports/:id` (GET one report in plain states; exact id only), `photos/:id/flags` (POST, public, always 202), `moderation/queue|photos/:id|reports/:id` (photo proxy, approve/reject, verify/reject; audited), `moderation/reports/:id/merge` and `moderation/photos/:id/flags` (merge a duplicate, keep or take down a flagged photo; audited), `checks` (post-trip), `stations` + `facilities`,
 `venues`, `mapathons` + `audit-tasks` + `audits`, `hatid` (create, `PUT /:id/pos` ciphertext, `GET /:id` viewer poll,
 `POST /:id/push`, `POST /:id/heartbeat`, `DELETE /:id`), `weather?cell=` + `weather/overrides` (POST/GET, `DELETE /:id`; moderator or LGU officer in scope, fresh passkey; server/weather), `console/heatmap|repairs|export.csv|export.pdf`,
 `moderation/queue`, `admin/roles|jurisdictions|audit-log`. Errors use RFC 9457 problem+json with a plain `detail`
@@ -262,6 +274,10 @@ Map home (src/map, map)
   MapView.tsx    owns the MapLibre Map. Style from style.ts; theme/contrast/layer changes = setStyle(diff);
                  profile changes = setGlobalStateProperty. Sets data-idle on [data-testid=map] for tests.
   style.ts       buildStyle(): ≤45 layers (pedestrian ≤12), palette read from tokens.css CSS variables.
+                 Reported problems: geojson source `reports`, layers report-plate (luyang triangle, outline until
+                 confirmed, filled after) and report-glyph (the kind's sprite glyph); reported-flood area circles.
+  ReportCard.tsx tap (or "Nearby" list) → short summary: kind, roughly where, still there or not, what it means
+                 for this walker's routes, offline note, link to /report/:id, More info.
   fit.ts         profile → global state; BLOCKED/UNKNOWN/FIT expressions mirroring src/routing/cost.ts.
   coverage.ts    coverage.json (columnar cities) → areaAt(lon, lat); when boxes overlap, loads
                  coverage-areas.json once and picks the city whose outline holds the point.

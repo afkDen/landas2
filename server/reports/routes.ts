@@ -7,8 +7,10 @@ import type { Db } from '../db.js';
 import { HttpError, json } from '../http/problem.js';
 import { route } from '../http/router.js';
 import { activeFloods } from '../weather/data.js';
-import { HAZARDS, MERGE_M, isPermanent, sendDeadline } from '../../src/reports/rules.js';
+import { HAZARDS, MERGE_M, isPermanent, publicState, sendDeadline, type PublicState, type Status } from '../../src/reports/rules.js';
 import { LIMITS } from '../ratelimit.js';
+import { flagRoutes } from './flags.js';
+import { notifyRoutes } from './notify.js';
 import { photoRoutes } from './photos.js';
 import { castVote } from './votes.js';
 
@@ -132,6 +134,47 @@ export async function liveReports(db: Db, bbox: [number, number, number, number]
   }));
 }
 
+/** One report as anyone may read it: plain state, the approved photo if shown, a snapped place. No reporter, no times. */
+export type ReportView =
+  | { moved_to: string }
+  | {
+      id: string; hazard: string; lasting: boolean; state: PublicState; lon: number; lat: number;
+      photo: { id: string; url: string; width: number | null; height: number | null } | null;
+      /** The person asking sent this report, or a pin that joined it: they cannot answer for it. */
+      yours: boolean;
+    };
+
+export async function reportView(db: Db, id: string, viewer: string | null, now = Date.now()): Promise<ReportView | null> {
+  const res = await db.execute<{
+    id: string; category: string; tier: 'temporary' | 'permanent'; status: Status; expires_at: string | null;
+    merged_into: string | null; closed_at: string | null; lon: number; lat: number; yours: boolean;
+    photo_id: string | null; photo_url: string | null; width: number | null; height: number | null;
+  }>(sql`
+    select r.id, r.category, r.tier, r.status, r.expires_at, r.merged_into, r.closed_at,
+      st_x(st_snaptogrid(r.geom, 0.0002)) as lon, st_y(st_snaptogrid(r.geom, 0.0002)) as lat,
+      (${viewer}::uuid is not null and (r.reporter_id = ${viewer}::uuid
+        or exists (select 1 from reports j where j.merged_into = r.id and j.reporter_id = ${viewer}::uuid))) as yours,
+      p.id as photo_id, p.public_url as photo_url, p.width, p.height
+    from reports r
+    left join photos p on p.report_id = r.id and p.status = 'approved' and p.public_url is not null and p.hidden_at is null
+    where r.id = ${id}`);
+  const r = res.rows[0];
+  if (!r) return null;
+  if (r.merged_into) return { moved_to: r.merged_into };
+  const state = publicState(
+    { status: r.status, tier: r.tier, expiresAt: r.expires_at ? new Date(r.expires_at).getTime() : null },
+    now,
+  );
+  if (!state) return null;
+  const ended = state === 'ended';
+  return {
+    id: r.id, hazard: r.category, lasting: r.tier === 'permanent', state,
+    lon: Math.round(Number(r.lon) * 1e5) / 1e5, lat: Math.round(Number(r.lat) * 1e5) / 1e5,
+    photo: !ended && r.photo_id && r.photo_url ? { id: r.photo_id, url: r.photo_url, width: r.width, height: r.height } : null,
+    yours: !!r.yours,
+  };
+}
+
 export type MyReportState = 'review' | 'live' | 'checking' | 'confirmed' | 'ended' | 'declined';
 export type PhotoState = 'none' | 'review' | 'shown' | 'declined';
 
@@ -172,6 +215,21 @@ export const reportRoutes = [
       return json({ cell: cell.id, floods, reports });
     },
   }),
+  // One report by its id (the map's marker links here). Only an exact id answers: nothing here lists reports.
+  route({
+    method: 'GET', path: '/api/reports/:id', policy: { kind: 'public' },
+    handler: async ({ db, auth, params }) => {
+      if (!z.uuid().safeParse(params.id).success) throw new HttpError(404, 'not_found');
+      let view: ReportView | null;
+      try {
+        view = await reportView(db, params.id!, auth?.user.id ?? null);
+      } catch {
+        throw new HttpError(503, 'server');
+      }
+      if (!view) throw new HttpError(404, 'not_found');
+      return json(view, { headers: { 'Cache-Control': 'no-store' } });
+    },
+  }),
   route({
     method: 'POST', path: '/api/reports/:id/votes', policy: { kind: 'user' }, body: vote,
     limits: [LIMITS.default, LIMITS.vote],
@@ -191,12 +249,12 @@ export const reportRoutes = [
     handler: async ({ db, auth }) => {
       const res = await db.execute<{
         id: string; category: string; tier: string; status: string; expires_at: string | null; day: string;
-        merged: boolean; photo: string | null;
+        merged: boolean; photo: string | null; changed: boolean;
       }>(sql`
         select coalesce(t.id, r.id) as id, r.category, coalesce(t.tier, r.tier) as tier, coalesce(t.status, r.status) as status,
           coalesce(t.expires_at, r.expires_at) as expires_at,
           to_char(r.created_at at time zone 'Asia/Manila', 'YYYY-MM-DD') as day,
-          r.merged_into is not null as merged,
+          r.merged_into is not null as merged, r.update_unseen as changed,
           (select p.status from photos p where p.report_id = coalesce(r.merged_into, r.id) order by p.created_at desc limit 1) as photo
         from reports r left join reports t on t.id = r.merged_into
         where r.reporter_id = ${auth!.user.id} and r.created_at > now() - interval '60 days'
@@ -206,10 +264,12 @@ export const reportRoutes = [
       return json({
         reports: res.rows.map((r) => ({
           id: r.id, hazard: r.category, state: myState(r), joined: r.merged, photo: photo(r.photo),
-          day: r.day,
+          day: r.day, changed: !!r.changed,
         })),
       });
     },
   }),
   ...photoRoutes,
+  ...flagRoutes,
+  ...notifyRoutes,
 ];
