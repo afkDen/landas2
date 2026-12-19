@@ -75,6 +75,37 @@ export const adminRoutes: Route[] = [
       return json({ ok: true });
     },
   }),
+  // The admin screen's lists. Staff handles only: walkers never hold a role, so no walker appears here.
+  route({
+    method: 'GET',
+    path: '/api/admin/roles',
+    policy: { kind: 'role', roles: ['admin'] },
+    limits: [LIMITS.consoleRead],
+    handler: async (ctx) => {
+      const rows = await ctx.db.execute<{ handle: string; role: string; psgc_code: string | null; area: string | null; demo: boolean | null }>(sql`
+        select u.handle, r.role, r.psgc_code, j.name as area, j.is_demo as demo
+        from roles r join users u on u.id = r.user_id left join jurisdictions j on j.psgc_code = r.psgc_code
+        where u.deleted_at is null order by r.role, u.handle limit 500`);
+      return json({
+        grants: rows.rows.map((r) => ({ handle: r.handle, role: r.role, psgcCode: r.psgc_code, area: r.area, demo: !!r.demo })),
+      });
+    },
+  }),
+  route({
+    method: 'GET',
+    path: '/api/admin/jurisdictions',
+    policy: { kind: 'role', roles: ['admin'] },
+    limits: [LIMITS.consoleRead],
+    handler: async (ctx) => {
+      const q = (ctx.url.searchParams.get('q') ?? '').normalize('NFC').replace(/[%_\\\p{Cc}]/gu, '').trim().slice(0, 60);
+      const rows = await ctx.db.execute<{ code: string; name: string; level: string; demo: boolean; mapped: boolean; parent: string | null }>(sql`
+        select j.psgc_code as code, j.name, j.level, j.is_demo as demo, j.geom is not null as mapped, p.name as parent
+        from jurisdictions j left join jurisdictions p on p.psgc_code = j.parent
+        where ${q ? sql`j.name ilike ${'%' + q + '%'}` : sql`j.is_demo or j.parent is null`}
+        order by j.is_demo desc, j.name limit 50`);
+      return json({ areas: rows.rows });
+    },
+  }),
   route({
     method: 'GET',
     path: '/api/admin/audit-log',

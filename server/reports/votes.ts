@@ -42,7 +42,9 @@ export async function castVote(
         select id, reporter_id, category, tier, status, created_at, expires_at, trusted_origin, revision,
           st_x(geom) as lon, st_y(geom) as lat
         from reports where id = ${reportId} and merged_into is null`),
-      db.execute<VoteRow>(sql`select user_id, kind, weight, created_at from report_votes where report_id = ${reportId}`),
+      // After an officer says a repair is done, only answers given since then count (server/console/routes.ts).
+      db.execute<VoteRow>(sql`select user_id, kind, weight, created_at from report_votes where report_id = ${reportId}
+        and created_at >= coalesce((select max(updated_at) from repairs where report_id = ${reportId}), '-infinity'::timestamptz)`),
     ]);
     const row = reports.rows[0];
     if (!row || !isHazard(row.category)) throw new HttpError(404, 'not_found');
@@ -86,6 +88,11 @@ export async function castVote(
           on conflict (report_id, user_id) do update
             set kind = excluded.kind, distance_m = excluded.distance_m, weight = excluded.weight, created_at = now()`),
         db.execute(sql`update users set trust = trust + ${gain ? delta : 0} where id = ${row.reporter_id} and ${delta !== 0}::boolean`),
+        // Walkers confirmed a repaired barrier is gone: the officer's repair becomes resolved (AC21).
+        ...(next.closed && next.status === 'cleared'
+          ? [db.execute(sql`update repairs set status = 'resolved', updated_at = statement_timestamp()
+              where report_id = ${reportId} and status = 'scheduled'`)]
+          : []),
         // The reporter (and anyone whose pin joined this one) sees "Updated" when the state moved.
         ...(changed ? [markChanged(db, reportId)] : []),
       ]);
