@@ -1,0 +1,872 @@
+{
+  "baseUrl": "http://localhost:3101",
+  "updatedAt": "2026-12-20T06:50:08.263Z",
+  "runs": [
+    {
+      "persona": "blind",
+      "city": "Manila",
+      "size": "phone",
+      "shots": [
+        "21-blind-phone-manila-ready.jpg",
+        "22-blind-phone-manila-offline-walking.jpg",
+        "23-blind-phone-manila-offline-pinned.jpg",
+        "24-blind-phone-manila-offline-arrived.jpg"
+      ],
+      "route": "Easiest Fits your limits Via Villalobos Street 1 crossing has no traffic light recorded. 1 set of steps on the way. 25 min 1.6 km",
+      "steps": 19,
+      "signOnline": "Marked crossing. Signal unknown.",
+      "remainingOnline": "900 m to go",
+      "navigatorOnline": false,
+      "signOffline": "Turn right now.",
+      "remainingOffline": "450 m to go",
+      "pinStatus": "Pinned. Finish it after you arrive.",
+      "signs": [
+        "Finding your location…",
+        "Crossing. Markings unknown. Signal unknown.",
+        "Marked crossing. Signal unknown.",
+        "Turn right now."
+      ],
+      "ok": true,
+      "measuredAt": "2026-12-20T06:39:32.462Z"
+    },
+    {
+      "persona": "blind",
+      "city": "Manila",
+      "size": "desktop",
+      "shots": [
+        "25-blind-desktop-manila-ready.jpg",
+        "26-blind-desktop-manila-offline-walking.jpg",
+        "27-blind-desktop-manila-offline-pinned.jpg",
+        "28-blind-desktop-manila-offline-arrived.jpg"
+      ],
+      "route": "Easiest Fits your limits Via Villalobos Street 1 crossing has no traffic light recorded. 1 set of steps on the way. 25 min 1.6 km",
+      "steps": 19,
+      "signOnline": "Marked crossing. Signal unknown.",
+      "remainingOnline": "900 m to go",
+      "navigatorOnline": false,
+      "signOffline": "Turn right now.",
+      "remainingOffline": "450 m to go",
+      "pinStatus": "Pinned. Finish it after you arrive.",
+      "signs": [
+        "Finding your location…",
+        "Crossing. Markings unknown. Signal unknown.",
+        "Marked crossing. Signal unknown.",
+        "Turn right now."
+      ],
+      "ok": true,
+      "measuredAt": "2026-12-20T06:39:47.236Z"
+    },
+    {
+      "persona": "senior",
+      "city": "Manila",
+      "size": "phone",
+      "shots": [
+        "41-senior-phone-manila-station.jpg",
+        "42-senior-phone-manila-station-walk-here.jpg",
+        "43-senior-phone-manila-walking-200pct.jpg"
+      ],
+      "stationHeadline": "We don't know if this station has an elevator.",
+      "walkHere": "8 min on foot, 400 m Parts are not checked yet A walk here may meet stairs if the elevator is not working.",
+      "walkHereNextStep": 0,
+      "route": "Easiest Parts are not checked yet 8 min 400 m",
+      "signMid": "Crossing. Markings unknown. Signal unknown.",
+      "signs": [
+        "Finding your location…",
+        "Crossing. Markings unknown. Signal unknown."
+      ],
+      "ok": true,
+      "measuredAt": "2026-12-20T06:39:50.727Z"
+    },
+    {
+      "persona": "senior",
+      "city": "Manila",
+      "size": "desktop",
+      "shots": [
+        "44-senior-desktop-manila-station.jpg",
+        "45-senior-desktop-manila-station-walk-here.jpg",
+        "46-senior-desktop-manila-walking-200pct.jpg"
+      ],
+      "stationHeadline": "We don't know if this station has an elevator.",
+      "walkHere": "8 min on foot, 400 m Parts are not checked yet A walk here may meet stairs if the elevator is not working.",
+      "walkHereNextStep": 0,
+      "route": "Easiest Parts are not checked yet 8 min 400 m",
+      "signMid": "Crossing. Markings unknown. Signal unknown.",
+      "signs": [
+        "Finding your location…",
+        "Crossing. Markings unknown. Signal unknown."
+      ],
+      "ok": true,
+      "measuredAt": "2026-12-20T06:39:54.144Z"
+    },
+    {
+      "persona": "night-shift",
+      "city": "Cebu City",
+      "size": "phone",
+      "shots": [
+        "61-night-shift-phone-cebu-plan.jpg",
+        "62-night-shift-phone-cebu-hatid-shared.jpg",
+        "63-night-shift-phone-cebu-hatid-viewer.jpg",
+        "64-night-shift-phone-cebu-hatid-viewer-moved.jpg",
+        "65-night-shift-phone-cebu-offline-walking.jpg",
+        "66-night-shift-phone-cebu-arrived.jpg",
+        "67-night-shift-phone-cebu-hatid-viewer-ended.jpg"
+      ],
+      "route": "Easiest Avoids gates and barriers Via P. Burgos Street 1 crossing has no traffic light recorded. 6 min 450 m",
+      "hatidStartMentions911": true,
+      "viewerFirstAt": "10.29288,123.90225",
+      "signOnline": "Get ready to turn left.",
+      "remainingOnline": "350 m to go",
+      "viewerMovedAt": "10.29293,123.90238",
+      "viewerDotMoved": true,
+      "signOffline": "Get ready to turn left.",
+      "remainingOffline": "100 m to go",
+      "viewerWhileOffline": "Hatid (safe-walk sharing) from LANDAS Rosa is walking to Cebu Metropolitan Cathedral. Should arrive around 2:55 pm. Updated just now About 450 m to go. Rosa is walking to Cebu Metropolitan Cathedral. Get a message when Rosa arrives, or if Rosa is late. Turn on messages LANDAS cannot tell if Rosa is ",
+      "signs": [
+        "Finding your location…",
+        "Get ready to turn right.",
+        "Get ready to turn left."
+      ],
+      "walkerArrived": "You’ve arrived. Cebu Metropolitan Cathedral Finish walk",
+      "viewerAfterArrival": "Hatid (safe-walk sharing) from LANDAS This walk is no longer shared. Sharing stops when the person arrives or turns it off. LANDAS cannot tell if Rosa is OK. If you are worried, call Rosa. In an emergency, call 911. Call 911 LANDAS helps people find their way. It is not an emergency service.",
+      "ok": true,
+      "measuredAt": "2026-12-20T06:40:22.067Z"
+    },
+    {
+      "persona": "night-shift",
+      "city": "Cebu City",
+      "size": "desktop",
+      "shots": [
+        "68-night-shift-desktop-cebu-plan.jpg",
+        "69-night-shift-desktop-cebu-hatid-shared.jpg",
+        "70-night-shift-desktop-cebu-hatid-viewer.jpg",
+        "71-night-shift-desktop-cebu-hatid-viewer-moved.jpg",
+        "72-night-shift-desktop-cebu-offline-walking.jpg",
+        "73-night-shift-desktop-cebu-arrived.jpg",
+        "74-night-shift-desktop-cebu-hatid-viewer-ended.jpg"
+      ],
+      "route": "Easiest Avoids gates and barriers Via P. Burgos Street 1 crossing has no traffic light recorded. 6 min 450 m",
+      "hatidStartMentions911": true,
+      "viewerFirstAt": "10.29288,123.90225",
+      "signOnline": "Get ready to turn left.",
+      "remainingOnline": "350 m to go",
+      "viewerMovedAt": "10.29293,123.90238",
+      "viewerDotMoved": true,
+      "signOffline": "Get ready to turn left.",
+      "remainingOffline": "100 m to go",
+      "viewerWhileOffline": "Hatid (safe-walk sharing) from LANDAS Rosa is walking to Cebu Metropolitan Cathedral. Should arrive around 2:55 pm. Updated just now About 450 m to go. Rosa is walking to Cebu Metropolitan Cathedral. Get a message when Rosa arrives, or if Rosa is late. Turn on messages LANDAS cannot tell if Rosa is ",
+      "signs": [
+        "Finding your location…",
+        "Get ready to turn right.",
+        "Get ready to turn left."
+      ],
+      "walkerArrived": "You’ve arrived. Cebu Metropolitan Cathedral Finish walk",
+      "viewerAfterArrival": "Hatid (safe-walk sharing) from LANDAS This walk is no longer shared. Sharing stops when the person arrives or turns it off. LANDAS cannot tell if Rosa is OK. If you are worried, call Rosa. In an emergency, call 911. Call 911 LANDAS helps people find their way. It is not an emergency service.",
+      "ok": true,
+      "measuredAt": "2026-12-20T06:40:50.417Z"
+    },
+    {
+      "persona": "caregiver",
+      "city": "Manila",
+      "size": "phone",
+      "shots": [
+        "81-caregiver-phone-manila-hatid-shared.jpg",
+        "82-caregiver-phone-manila-hatid-viewer.jpg",
+        "83-caregiver-phone-manila-walking-shared.jpg",
+        "84-caregiver-phone-manila-hatid-viewer-arrived.jpg"
+      ],
+      "route": "Easiest Parts are not checked yet Via Villalobos Street 1 crossing has no traffic light recorded. 1 set of steps on the way. 30 min 1.6 km",
+      "viewerArrival": "Should arrive around 3:20 pm.",
+      "viewerFirstAt": "14.58939,120.98209",
+      "signMid": "Get ready to turn left.",
+      "viewerDotMoved": true,
+      "signs": [
+        "Finding your location…",
+        "Crossing. Markings unknown. Signal unknown.",
+        "Get ready to turn left."
+      ],
+      "viewerAfterArrival": "Hatid (safe-walk sharing) from LANDAS This walk is no longer shared. Sharing stops when the person arrives or turns it off. LANDAS cannot tell if Tatay is OK. If you are worried, call Tatay. In an emergency, call 911. Call 911 LANDAS helps people find their way. It is not an emergency service.",
+      "walkerHatidAfterArrival": "",
+      "ok": true,
+      "measuredAt": "2026-12-20T06:41:17.116Z"
+    },
+    {
+      "persona": "caregiver",
+      "city": "Manila",
+      "size": "desktop",
+      "shots": [
+        "85-caregiver-desktop-manila-hatid-shared.jpg",
+        "86-caregiver-desktop-manila-hatid-viewer.jpg",
+        "87-caregiver-desktop-manila-walking-shared.jpg",
+        "88-caregiver-desktop-manila-hatid-viewer-arrived.jpg"
+      ],
+      "route": "Easiest Parts are not checked yet Via Villalobos Street 1 crossing has no traffic light recorded. 1 set of steps on the way. 30 min 1.6 km",
+      "viewerArrival": "Should arrive around 3:25 pm.",
+      "viewerFirstAt": "14.58939,120.98209",
+      "signMid": "Get ready to turn left.",
+      "viewerDotMoved": true,
+      "signs": [
+        "Finding your location…",
+        "Crossing. Markings unknown. Signal unknown.",
+        "Get ready to turn left."
+      ],
+      "viewerAfterArrival": "Hatid (safe-walk sharing) from LANDAS This walk is no longer shared. Sharing stops when the person arrives or turns it off. LANDAS cannot tell if Tatay is OK. If you are worried, call Tatay. In an emergency, call 911. Call 911 LANDAS helps people find their way. It is not an emergency service.",
+      "walkerHatidAfterArrival": "",
+      "ok": true,
+      "measuredAt": "2026-12-20T06:41:44.734Z"
+    },
+    {
+      "persona": "lgu",
+      "city": "Manila and Cebu City",
+      "size": "phone",
+      "shots": [
+        "101-lgu-phone-manila-overview.jpg",
+        "102-lgu-phone-cebu-overview.jpg",
+        "103-lgu-phone-cebu-plan-repair.jpg",
+        "104-lgu-phone-cebu-exports.jpg"
+      ],
+      "landing": "Accessibility console Problems people met on foot in your area, and the repairs you track. Area Cebu City sample (demo) Manila sample (demo) Overview Barriers and repairs Evidence files Demo area with test data. It is not a real place or office. What needs you in Cebu City sample 1 Confirmed barriers with no repair plan yet. 0 Repairs you planned that are not done yet. 0 Repairs walkers are checki",
+      "manilaCells": [
+        "In this area\nAbout 10 people met problems here. Most often: No curb ramp.",
+        "In this area\nAbout 5 people met problems here. Most often: Blocked sidewalk."
+      ],
+      "cebuCells": [
+        "In this area\nAbout 10 people met problems here. Most often: No curb ramp.",
+        "In this area\nAbout 5 people met problems here. Most often: Blocked sidewalk."
+      ],
+      "ok": true,
+      "measuredAt": "2026-12-20T06:42:00.450Z"
+    },
+    {
+      "persona": "lgu",
+      "city": "Manila and Cebu City",
+      "size": "desktop",
+      "shots": [
+        "105-lgu-desktop-manila-overview.jpg",
+        "106-lgu-desktop-cebu-overview.jpg",
+        "107-lgu-desktop-manila-plan-repair.jpg",
+        "108-lgu-desktop-manila-exports.jpg"
+      ],
+      "landing": "Accessibility console Problems people met on foot in your area, and the repairs you track. Area Cebu City sample (demo) Manila sample (demo) Overview Barriers and repairs Evidence files Demo area with test data. It is not a real place or office. What needs you in Cebu City sample 1 Confirmed barriers with no repair plan yet. 0 Repairs you planned that are not done yet. 0 Repairs walkers are checki",
+      "manilaCells": [
+        "In this area\nAbout 10 people met problems here. Most often: No curb ramp.",
+        "In this area\nAbout 5 people met problems here. Most often: Blocked sidewalk."
+      ],
+      "cebuCells": [
+        "In this area\nAbout 10 people met problems here. Most often: No curb ramp.",
+        "In this area\nAbout 5 people met problems here. Most often: Blocked sidewalk."
+      ],
+      "ok": true,
+      "measuredAt": "2026-12-20T06:42:16.911Z"
+    },
+    {
+      "persona": "wheelchair",
+      "city": "Cebu City",
+      "size": "phone",
+      "shots": [
+        "01-wheelchair-phone-cebu-plan.jpg",
+        "02-wheelchair-phone-cebu-walking.jpg",
+        "03-wheelchair-phone-cebu-pinned.jpg",
+        "04-wheelchair-phone-cebu-arrived.jpg",
+        "05-wheelchair-phone-cebu-report-ready.jpg",
+        "06-wheelchair-phone-cebu-report-sent.jpg"
+      ],
+      "route": "Easiest Avoids high curbs Via P. Burgos Street 8 min 450 m",
+      "signMid": "Get ready to turn left.",
+      "remainingMid": "350 m to go",
+      "pinStatus": "Pinned. Finish it after you arrive.",
+      "signs": [
+        "Finding your location…",
+        "Curb ahead.",
+        "Get ready to turn left."
+      ],
+      "sent": "Report sent Thanks for helping the next person who walks here. What happens now We'll ask people nearby to check it. Back to the map My reports You can see how it's going in My reports.",
+      "ok": true,
+      "measuredAt": "2026-12-20T06:49:57.801Z"
+    },
+    {
+      "persona": "wheelchair",
+      "city": "Cebu City",
+      "size": "desktop",
+      "shots": [
+        "07-wheelchair-desktop-cebu-plan.jpg",
+        "08-wheelchair-desktop-cebu-walking.jpg",
+        "09-wheelchair-desktop-cebu-pinned.jpg",
+        "10-wheelchair-desktop-cebu-arrived.jpg",
+        "11-wheelchair-desktop-cebu-report-ready.jpg",
+        "12-wheelchair-desktop-cebu-report-sent.jpg"
+      ],
+      "route": "Easiest Avoids high curbs Via P. Burgos Street 8 min 450 m",
+      "signMid": "Get ready to turn left.",
+      "remainingMid": "350 m to go",
+      "pinStatus": "Pinned. Finish it after you arrive.",
+      "signs": [
+        "Finding your location…",
+        "Curb ahead.",
+        "Get ready to turn left."
+      ],
+      "sent": "Report sent Thanks for helping the next person who walks here. What happens now We'll ask people nearby to check it. Back to the map My reports You can see how it's going in My reports.",
+      "ok": true,
+      "measuredAt": "2026-12-20T06:50:08.223Z"
+    }
+  ],
+  "checks": [
+    {
+      "label": "blind-phone-manila-plan",
+      "path": "/plan",
+      "overflow": false,
+      "primaryCount": 1,
+      "h1Count": 1,
+      "banned": [],
+      "axe": []
+    },
+    {
+      "label": "blind-phone-manila-ready",
+      "path": "/go",
+      "overflow": false,
+      "primaryCount": 1,
+      "h1Count": 1,
+      "banned": [],
+      "axe": []
+    },
+    {
+      "label": "blind-phone-manila-offline-walking",
+      "path": "/go",
+      "overflow": false,
+      "primaryCount": 0,
+      "h1Count": 1,
+      "banned": [],
+      "axe": []
+    },
+    {
+      "label": "blind-phone-manila-offline-arrived",
+      "path": "/go",
+      "overflow": false,
+      "primaryCount": 1,
+      "h1Count": 1,
+      "banned": [],
+      "axe": []
+    },
+    {
+      "label": "blind-desktop-manila-plan",
+      "path": "/plan",
+      "overflow": false,
+      "primaryCount": 1,
+      "h1Count": 1,
+      "banned": [],
+      "axe": []
+    },
+    {
+      "label": "blind-desktop-manila-ready",
+      "path": "/go",
+      "overflow": false,
+      "primaryCount": 1,
+      "h1Count": 1,
+      "banned": [],
+      "axe": []
+    },
+    {
+      "label": "blind-desktop-manila-offline-walking",
+      "path": "/go",
+      "overflow": false,
+      "primaryCount": 0,
+      "h1Count": 1,
+      "banned": [],
+      "axe": []
+    },
+    {
+      "label": "blind-desktop-manila-offline-arrived",
+      "path": "/go",
+      "overflow": false,
+      "primaryCount": 1,
+      "h1Count": 1,
+      "banned": [],
+      "axe": []
+    },
+    {
+      "label": "senior-phone-manila-station",
+      "path": "/station/lrt1-central-terminal",
+      "overflow": false,
+      "primaryCount": 1,
+      "h1Count": 1,
+      "banned": [],
+      "axe": []
+    },
+    {
+      "label": "senior-phone-manila-station-walk-here",
+      "path": "/station/lrt1-central-terminal",
+      "overflow": false,
+      "primaryCount": 0,
+      "h1Count": 1,
+      "banned": [],
+      "axe": []
+    },
+    {
+      "label": "senior-phone-manila-plan-200pct",
+      "path": "/plan",
+      "overflow": false,
+      "primaryCount": 1,
+      "h1Count": 1,
+      "banned": [],
+      "axe": []
+    },
+    {
+      "label": "senior-phone-manila-walking-200pct",
+      "path": "/go",
+      "overflow": false,
+      "primaryCount": 0,
+      "h1Count": 1,
+      "banned": [],
+      "axe": []
+    },
+    {
+      "label": "senior-phone-manila-arrived-200pct",
+      "path": "/go",
+      "overflow": false,
+      "primaryCount": 1,
+      "h1Count": 1,
+      "banned": [],
+      "axe": []
+    },
+    {
+      "label": "senior-desktop-manila-station",
+      "path": "/station/lrt1-central-terminal",
+      "overflow": false,
+      "primaryCount": 1,
+      "h1Count": 1,
+      "banned": [],
+      "axe": []
+    },
+    {
+      "label": "senior-desktop-manila-station-walk-here",
+      "path": "/station/lrt1-central-terminal",
+      "overflow": false,
+      "primaryCount": 0,
+      "h1Count": 1,
+      "banned": [],
+      "axe": []
+    },
+    {
+      "label": "senior-desktop-manila-plan-200pct",
+      "path": "/plan",
+      "overflow": false,
+      "primaryCount": 1,
+      "h1Count": 1,
+      "banned": [],
+      "axe": []
+    },
+    {
+      "label": "senior-desktop-manila-walking-200pct",
+      "path": "/go",
+      "overflow": false,
+      "primaryCount": 0,
+      "h1Count": 1,
+      "banned": [],
+      "axe": []
+    },
+    {
+      "label": "senior-desktop-manila-arrived-200pct",
+      "path": "/go",
+      "overflow": false,
+      "primaryCount": 1,
+      "h1Count": 1,
+      "banned": [],
+      "axe": []
+    },
+    {
+      "label": "night-shift-phone-cebu-plan",
+      "path": "/plan",
+      "overflow": false,
+      "primaryCount": 1,
+      "h1Count": 1,
+      "banned": [],
+      "axe": []
+    },
+    {
+      "label": "night-shift-phone-cebu-hatid-shared",
+      "path": "/hatid/new",
+      "overflow": false,
+      "primaryCount": 1,
+      "h1Count": 1,
+      "banned": [],
+      "axe": []
+    },
+    {
+      "label": "night-shift-phone-cebu-hatid-viewer",
+      "path": "/h/bPuICBnexNJvwQVZHN6C5g",
+      "overflow": false,
+      "primaryCount": 1,
+      "h1Count": 1,
+      "banned": [],
+      "axe": []
+    },
+    {
+      "label": "night-shift-phone-cebu-offline-walking",
+      "path": "/go",
+      "overflow": false,
+      "primaryCount": 0,
+      "h1Count": 1,
+      "banned": [],
+      "axe": []
+    },
+    {
+      "label": "night-shift-phone-cebu-arrived",
+      "path": "/go",
+      "overflow": false,
+      "primaryCount": 1,
+      "h1Count": 1,
+      "banned": [],
+      "axe": []
+    },
+    {
+      "label": "night-shift-phone-cebu-hatid-viewer-ended",
+      "path": "/h/bPuICBnexNJvwQVZHN6C5g",
+      "overflow": false,
+      "primaryCount": 0,
+      "h1Count": 1,
+      "banned": [],
+      "axe": []
+    },
+    {
+      "label": "night-shift-desktop-cebu-plan",
+      "path": "/plan",
+      "overflow": false,
+      "primaryCount": 1,
+      "h1Count": 1,
+      "banned": [],
+      "axe": []
+    },
+    {
+      "label": "night-shift-desktop-cebu-hatid-shared",
+      "path": "/hatid/new",
+      "overflow": false,
+      "primaryCount": 1,
+      "h1Count": 1,
+      "banned": [],
+      "axe": []
+    },
+    {
+      "label": "night-shift-desktop-cebu-hatid-viewer",
+      "path": "/h/vRZXqlGG7emZNqmtJRE_ZA",
+      "overflow": false,
+      "primaryCount": 1,
+      "h1Count": 1,
+      "banned": [],
+      "axe": []
+    },
+    {
+      "label": "night-shift-desktop-cebu-offline-walking",
+      "path": "/go",
+      "overflow": false,
+      "primaryCount": 0,
+      "h1Count": 1,
+      "banned": [],
+      "axe": []
+    },
+    {
+      "label": "night-shift-desktop-cebu-arrived",
+      "path": "/go",
+      "overflow": false,
+      "primaryCount": 1,
+      "h1Count": 1,
+      "banned": [],
+      "axe": []
+    },
+    {
+      "label": "night-shift-desktop-cebu-hatid-viewer-ended",
+      "path": "/h/vRZXqlGG7emZNqmtJRE_ZA",
+      "overflow": false,
+      "primaryCount": 0,
+      "h1Count": 1,
+      "banned": [],
+      "axe": []
+    },
+    {
+      "label": "caregiver-phone-manila-hatid-shared",
+      "path": "/hatid/new",
+      "overflow": false,
+      "primaryCount": 1,
+      "h1Count": 1,
+      "banned": [],
+      "axe": []
+    },
+    {
+      "label": "caregiver-phone-manila-hatid-viewer",
+      "path": "/h/wVZ_zrWeDfT6YdFQ9Tr14w",
+      "overflow": false,
+      "primaryCount": 1,
+      "h1Count": 1,
+      "banned": [],
+      "axe": []
+    },
+    {
+      "label": "caregiver-phone-manila-walking-shared",
+      "path": "/go",
+      "overflow": false,
+      "primaryCount": 0,
+      "h1Count": 1,
+      "banned": [],
+      "axe": []
+    },
+    {
+      "label": "caregiver-phone-manila-hatid-viewer-arrived",
+      "path": "/h/wVZ_zrWeDfT6YdFQ9Tr14w",
+      "overflow": false,
+      "primaryCount": 0,
+      "h1Count": 1,
+      "banned": [],
+      "axe": []
+    },
+    {
+      "label": "caregiver-desktop-manila-hatid-shared",
+      "path": "/hatid/new",
+      "overflow": false,
+      "primaryCount": 1,
+      "h1Count": 1,
+      "banned": [],
+      "axe": []
+    },
+    {
+      "label": "caregiver-desktop-manila-hatid-viewer",
+      "path": "/h/5xp6hrxIDamz8AlgXS-bxQ",
+      "overflow": false,
+      "primaryCount": 1,
+      "h1Count": 1,
+      "banned": [],
+      "axe": []
+    },
+    {
+      "label": "caregiver-desktop-manila-walking-shared",
+      "path": "/go",
+      "overflow": false,
+      "primaryCount": 0,
+      "h1Count": 1,
+      "banned": [],
+      "axe": []
+    },
+    {
+      "label": "caregiver-desktop-manila-hatid-viewer-arrived",
+      "path": "/h/5xp6hrxIDamz8AlgXS-bxQ",
+      "overflow": false,
+      "primaryCount": 0,
+      "h1Count": 1,
+      "banned": [],
+      "axe": []
+    },
+    {
+      "label": "lgu-phone-console-landing",
+      "path": "/console",
+      "overflow": false,
+      "primaryCount": 1,
+      "h1Count": 1,
+      "banned": [],
+      "axe": []
+    },
+    {
+      "label": "lgu-phone-manila-overview",
+      "path": "/console",
+      "overflow": false,
+      "primaryCount": 1,
+      "h1Count": 1,
+      "banned": [],
+      "axe": []
+    },
+    {
+      "label": "lgu-phone-cebu-overview",
+      "path": "/console",
+      "overflow": false,
+      "primaryCount": 1,
+      "h1Count": 1,
+      "banned": [],
+      "axe": []
+    },
+    {
+      "label": "lgu-phone-cebu-plan-repair",
+      "path": "/console/barriers",
+      "overflow": false,
+      "primaryCount": 0,
+      "h1Count": 1,
+      "banned": [],
+      "axe": []
+    },
+    {
+      "label": "lgu-phone-cebu-checking",
+      "path": "/console/barriers",
+      "overflow": false,
+      "primaryCount": 0,
+      "h1Count": 1,
+      "banned": [],
+      "axe": []
+    },
+    {
+      "label": "lgu-phone-cebu-exports",
+      "path": "/console/exports",
+      "overflow": false,
+      "primaryCount": 1,
+      "h1Count": 1,
+      "banned": [],
+      "axe": []
+    },
+    {
+      "label": "lgu-desktop-console-landing",
+      "path": "/console",
+      "overflow": false,
+      "primaryCount": 1,
+      "h1Count": 1,
+      "banned": [],
+      "axe": []
+    },
+    {
+      "label": "lgu-desktop-manila-overview",
+      "path": "/console",
+      "overflow": false,
+      "primaryCount": 1,
+      "h1Count": 1,
+      "banned": [],
+      "axe": []
+    },
+    {
+      "label": "lgu-desktop-cebu-overview",
+      "path": "/console",
+      "overflow": false,
+      "primaryCount": 1,
+      "h1Count": 1,
+      "banned": [],
+      "axe": []
+    },
+    {
+      "label": "lgu-desktop-manila-plan-repair",
+      "path": "/console/barriers",
+      "overflow": false,
+      "primaryCount": 0,
+      "h1Count": 1,
+      "banned": [],
+      "axe": []
+    },
+    {
+      "label": "lgu-desktop-manila-checking",
+      "path": "/console/barriers",
+      "overflow": false,
+      "primaryCount": 0,
+      "h1Count": 1,
+      "banned": [],
+      "axe": []
+    },
+    {
+      "label": "lgu-desktop-manila-exports",
+      "path": "/console/exports",
+      "overflow": false,
+      "primaryCount": 1,
+      "h1Count": 1,
+      "banned": [],
+      "axe": []
+    },
+    {
+      "label": "wheelchair-phone-cebu-plan",
+      "path": "/plan",
+      "overflow": false,
+      "primaryCount": 1,
+      "h1Count": 1,
+      "banned": [],
+      "axe": []
+    },
+    {
+      "label": "wheelchair-phone-cebu-walking",
+      "path": "/go",
+      "overflow": false,
+      "primaryCount": 0,
+      "h1Count": 1,
+      "banned": [],
+      "axe": []
+    },
+    {
+      "label": "wheelchair-phone-cebu-arrived",
+      "path": "/go",
+      "overflow": false,
+      "primaryCount": 1,
+      "h1Count": 1,
+      "banned": [],
+      "axe": []
+    },
+    {
+      "label": "wheelchair-phone-cebu-report-kind",
+      "path": "/report/pin/37e7b87d-95f8-427a-9ca3-894319657e9a",
+      "overflow": false,
+      "primaryCount": 0,
+      "h1Count": 1,
+      "banned": [],
+      "axe": []
+    },
+    {
+      "label": "wheelchair-phone-cebu-report-ready",
+      "path": "/report/pin/37e7b87d-95f8-427a-9ca3-894319657e9a",
+      "overflow": false,
+      "primaryCount": 1,
+      "h1Count": 1,
+      "banned": [],
+      "axe": []
+    },
+    {
+      "label": "wheelchair-phone-cebu-report-sent",
+      "path": "/report/pin/37e7b87d-95f8-427a-9ca3-894319657e9a",
+      "overflow": false,
+      "primaryCount": 1,
+      "h1Count": 1,
+      "banned": [],
+      "axe": []
+    },
+    {
+      "label": "wheelchair-desktop-cebu-plan",
+      "path": "/plan",
+      "overflow": false,
+      "primaryCount": 1,
+      "h1Count": 1,
+      "banned": [],
+      "axe": []
+    },
+    {
+      "label": "wheelchair-desktop-cebu-walking",
+      "path": "/go",
+      "overflow": false,
+      "primaryCount": 0,
+      "h1Count": 1,
+      "banned": [],
+      "axe": []
+    },
+    {
+      "label": "wheelchair-desktop-cebu-arrived",
+      "path": "/go",
+      "overflow": false,
+      "primaryCount": 1,
+      "h1Count": 1,
+      "banned": [],
+      "axe": []
+    },
+    {
+      "label": "wheelchair-desktop-cebu-report-kind",
+      "path": "/report/pin/c84c6cb2-9cf3-487f-9171-cdbfe35f3512",
+      "overflow": false,
+      "primaryCount": 0,
+      "h1Count": 1,
+      "banned": [],
+      "axe": []
+    },
+    {
+      "label": "wheelchair-desktop-cebu-report-ready",
+      "path": "/report/pin/c84c6cb2-9cf3-487f-9171-cdbfe35f3512",
+      "overflow": false,
+      "primaryCount": 1,
+      "h1Count": 1,
+      "banned": [],
+      "axe": []
+    },
+    {
+      "label": "wheelchair-desktop-cebu-report-sent",
+      "path": "/report/pin/c84c6cb2-9cf3-487f-9171-cdbfe35f3512",
+      "overflow": false,
+      "primaryCount": 1,
+      "h1Count": 1,
+      "banned": [],
+      "axe": []
+    }
+  ]
+}

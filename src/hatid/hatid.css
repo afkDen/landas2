@@ -11,7 +11,7 @@
 }
 .hatid-line:hover { background: var(--tayum-soft); }
 .hatid-line:focus-visible { outline: var(--focus-w) solid var(--focus); outline-offset: -4px; }
-.app-main-home ~ .hatid-line, .hatid-line:has(+ .app-main-home) {
+.hatid-bar:has(+ .app-main-home) .hatid-line {
   position: fixed; inset: var(--s16) var(--s4) auto; z-index: 30; border: 0; border-radius: var(--r-sm); box-shadow: var(--shadow-1);
   width: fit-content; margin-inline: auto;
 }

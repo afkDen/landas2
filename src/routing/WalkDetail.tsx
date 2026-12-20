@@ -75,10 +75,10 @@ export function HabiStrip({
 
   const safeIdx = Math.min(activeIdx, cells.length - 1);
   const activeCell = cells[safeIdx]!;
-  const where = m.planner_habi_where({
-    distance: formatDistance(activeCell.midM),
-    street: activeCell.street || m.atlas_trip_path(),
-  });
+  const distance = formatDistance(activeCell.midM);
+  const where = activeCell.street
+    ? m.planner_habi_where({ distance, street: activeCell.street })
+    : m.planner_habi_where_unnamed({ distance });
   const readout = `${where} ${habiDetail(activeCell)}`;
 
   const activate = (next: number) => {

@@ -74,9 +74,8 @@
 /* The rail: a row of tabs on phones (scrolls sideways when the text is large), a column on wide screens. */
 .console-rail {
   display: flex;
+  flex-wrap: wrap; /* every section stays in sight on a phone; a sideways scroll hid "Evidence files" */
   gap: var(--s1);
-  overflow-x: auto;
-  scrollbar-width: thin;
   padding-block-end: var(--s1);
 }
 .console-rail a {

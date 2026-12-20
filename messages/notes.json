@@ -1421,6 +1421,12 @@
       "street": "Taft Avenue"
     }
   },
+  "planner_habi_where_unnamed": {
+    "note": "Position part of the readout when the path at this point has no street name. distance = meters along the walk.",
+    "sample": {
+      "distance": "20 m"
+    }
+  },
   "planner_habi_flat": {
     "note": "Plain readout when slope and ground are smooth and level."
   },
@@ -1648,7 +1654,7 @@
   "hatid_ended_body": {"note": "After a share ends."},
   "hatid_chip_text": {"note": "Status line while sharing."},
   "hatid_chip_paused": {"note": "Status line while offline."},
-  "hatid_chip_aria": {"note": "Status line accessible name."},
+  "hatid_chip_aria": {"note": "Status line hint for screen readers, read after the visible status text."},
   "hatid_checkin_stop_title": {"note": "Check-in, unexpected stop."},
   "hatid_checkin_overdue_title": {"note": "Check-in, late.", "sample": {"time": "8:10 pm"}},
   "hatid_checkin_tell": {"note": "Check-in. When contacts are told.", "sample": {"time": "8:15 pm"}},
@@ -1928,11 +1934,11 @@
       "answer": "On one side only"
     }
   },
-  "console_roles_remove_ask": {"note": "Admin. Confirmation before removing a role.", "sample": {"handle": "brave_heron_42"}},
+  "console_roles_remove_ask": {"note": "Admin. Confirmation before removing a role.", "sample": {"handle": "brave_heron_42"}},
   "console_roles_keep_button": {"note": "Admin. Cancels removing a role."},
-  "console_log_place": {"note": "Admin. Log action."},
-  "console_log_photo": {"note": "Admin. Log action."},
-  "console_log_cleanup": {"note": "Admin. Log action by the scheduled job."},
-  "console_log_account": {"note": "Admin. Log action by a walker."},
+  "console_log_place": {"note": "Admin. Log action."},
+  "console_log_photo": {"note": "Admin. Log action."},
+  "console_log_cleanup": {"note": "Admin. Log action by the scheduled job."},
+  "console_log_account": {"note": "Admin. Log action by a walker."},
   "console_log_system": {"note": "Admin. Log row written by a scheduled job."}
 }

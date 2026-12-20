@@ -30,15 +30,15 @@ export function HatidStatus() {
   return (
     <>
       {!onSharePage && (
-        <Link
-          className="hatid-line"
-          data-paused={status.paused || undefined}
-          to="/hatid/new"
-          aria-label={m.hatid_chip_aria()}
-        >
-          <span className="hatid-line-mark" aria-hidden="true" />
-          <span>{status.paused ? m.hatid_chip_paused() : m.hatid_chip_text()}</span>
-        </Link>
+        // A landmark of its own, so screen-reader users can find it; the visible words are the link's name (WCAG
+        // 2.5.3), with the gloss shown, and the hint added for screen readers only.
+        <aside className="hatid-bar">
+          <Link className="hatid-line" data-paused={status.paused || undefined} to="/hatid/new">
+            <span className="hatid-line-mark" aria-hidden="true" />
+            <span>{status.paused ? m.hatid_chip_paused() : m.hatid_chip_text()}</span>
+            <span className="sr"> {m.hatid_chip_aria()}</span>
+          </Link>
+        </aside>
       )}
       {status.ask && <CheckIn kind={status.ask} deadlineAt={share.deadlineAt} tellAt={status.tellAt} told={status.told} />}
     </>

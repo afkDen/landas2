@@ -1,6 +1,7 @@
 // Usage: node scripts/check-walkthrough.mjs <dir>
 // Passes only when <dir>/README.md names all six personas, <dir> holds at least one screenshot per persona,
-// and every row of the findings table has a status of "fixed" or a task id (documentation, places, ...).
+// and every row of the findings table has a status of "fixed" or "planned" (tracked in the local task list; task numbers
+// stay out of committed files). A legacy task-id status is still accepted.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
@@ -58,7 +59,7 @@ if (headerIdx === -1) {
   if (rows.length === 0) errors.push('the findings table has no rows');
   rows.forEach((row, i) => {
     const status = (cells(row)[statusCol] ?? '').toLowerCase().replace(/[*_`]/g, '').trim();
-    if (!/^(fixed|t\d{3})$/.test(status)) errors.push(`findings row ${i + 1} has status "${status}" (must be "fixed" or a task id like places)`);
+    if (!/^(fixed|planned|t\d{3})$/.test(status)) errors.push(`findings row ${i + 1} has status "${status}" (must be "fixed" or "planned")`);
   });
 }
 

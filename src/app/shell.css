@@ -61,6 +61,11 @@ html[data-motion='off'] .btn:active { transform: none; }
   .folio-heading p { font-size: var(--fs-lead); margin-top: var(--s5); }
   .folio-body { grid-column: 2; grid-row: 1 / 3; }
   .folio-note { grid-column: 1; flex-direction: column; align-items: start; position: sticky; top: var(--s6); }
+  /* Twice-as-large text: a long word ("Terminal", "Downloaded") no longer fits the 300 px heading column and would
+     break mid-word, so the page stacks in one column, as it does on a phone. */
+  html[data-text='double'] .folio { grid-template-columns: minmax(0, 680px); grid-template-rows: none; }
+  html[data-text='double'] .folio-body, html[data-text='double'] .folio-note { grid-column: auto; grid-row: auto; }
+  html[data-text='double'] .folio-note { position: static; flex-direction: row; align-items: center; }
 }
 @media (prefers-reduced-motion: no-preference) {
   html:not([data-motion='off']) .folio-heading { animation: folio-open var(--t-panel) var(--ease-out); }
