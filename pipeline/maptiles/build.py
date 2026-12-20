@@ -4,8 +4,9 @@
     npm run pipeline:tiles            (from the app root; same thing)
 
 Outputs (data/build/tiles/, gitignored; publishing publishes them under data/v{n}/):
-  basemap.pmtiles      Protomaps daily build cut to the Philippines, z0-14 with detailed urban footprints
-  pedestrian.pmtiles   our Planetiler profile (pedestrian.yml), z12-15, names NFC-normalised afterwards
+  basemap.pmtiles      Protomaps daily build cut to the Philippines, z0-14; z14 buildings from buildings.yml
+                       (detailed footprints with height, 3 m per level where height is missing)
+  pedestrian.pmtiles   our Planetiler profile (pedestrian.yml), z14-16 (street detail at z16), names NFC-normalised
   flood.pmtiles        Project NOAH 5/25/100-year flood hazard, Tier 1-2 areas only, z10-14, ODbL, attributed
   packs/{id}/*.pmtiles, packs/{id}.json, packs/index.json   per-area offline packs with sizes and SHA-256
   manifest.json        SHA-256 and size of every published file, data_version (never goes down)
@@ -27,7 +28,7 @@ from pathlib import Path
 
 from . import areas as AREAS
 from . import footprints, mvt, packs, profile, tools
-from .props import BASELINE, STATE_ATTRS
+from .props import BASELINE, DETAIL_ZOOM, STATE_ATTRS
 
 APP = tools.PIPELINE.parent
 DEFAULT_OUT = APP / "data" / "build" / "tiles"
@@ -205,9 +206,10 @@ def step_pedestrian(ctx: dict) -> dict:
     meta = {
         "name": "LANDAS pedestrian layer",
         "license": "ODbL-1.0",
-        "landas": {"schema": "pedestrian", "schema_version": 1, "extract_date": ctx["extract_date"],
+        "landas": {"schema": "pedestrian", "schema_version": 2, "extract_date": ctx["extract_date"],
                    "absent_means": "unknown", "state_attributes": list(STATE_ATTRS), "baseline": BASELINE,
-                   "names": "NFC", "contract": "pipeline/maptiles/props.py"},
+                   "detail_zoom": DETAIL_ZOOM, "names": "NFC", "contract": "pipeline/maptiles/props.py",
+                   "doc": "docs/DATA.md"},
     }
     if "terrain" in ctx["sources"]:
         source = ctx["sources"]["terrain"]

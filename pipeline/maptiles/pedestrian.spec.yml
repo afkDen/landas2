@@ -9,8 +9,8 @@ examples:
   output:
   - layer: ways
     geometry: line
-    min_zoom: 12
-    at_zoom: 15
+    min_zoom: 14
+    at_zoom: 16
     allow_extra_tags: false
     tags:
       kind: footway
@@ -25,8 +25,8 @@ examples:
   output:
   - layer: ways
     geometry: line
-    min_zoom: 12
-    at_zoom: 15
+    min_zoom: 14
+    at_zoom: 16
     allow_extra_tags: false
     tags:
       kind: sidewalk
@@ -41,8 +41,8 @@ examples:
   output:
   - layer: ways
     geometry: line
-    min_zoom: 12
-    at_zoom: 15
+    min_zoom: 14
+    at_zoom: 16
     allow_extra_tags: false
     tags:
       kind: sidewalk
@@ -59,8 +59,8 @@ examples:
   output:
   - layer: ways
     geometry: line
-    min_zoom: 12
-    at_zoom: 15
+    min_zoom: 14
+    at_zoom: 16
     allow_extra_tags: false
     tags:
       kind: crossing
@@ -80,8 +80,8 @@ examples:
   output:
   - layer: ways
     geometry: line
-    min_zoom: 12
-    at_zoom: 15
+    min_zoom: 14
+    at_zoom: 16
     allow_extra_tags: false
     tags:
       kind: crossing
@@ -98,13 +98,14 @@ examples:
   output:
   - layer: ways
     geometry: line
-    min_zoom: 12
-    at_zoom: 15
+    min_zoom: 14
+    at_zoom: 16
     allow_extra_tags: false
     tags:
       kind: crossing
       crossing: unmarked
       crossing_state: bad
+      crossing_markings: 'no'
 - name: 'way: crossing prohibited'
   input:
     source: osm
@@ -116,8 +117,8 @@ examples:
   output:
   - layer: ways
     geometry: line
-    min_zoom: 12
-    at_zoom: 15
+    min_zoom: 14
+    at_zoom: 16
     allow_extra_tags: false
     tags:
       kind: crossing
@@ -133,8 +134,8 @@ examples:
   output:
   - layer: ways
     geometry: line
-    min_zoom: 12
-    at_zoom: 15
+    min_zoom: 14
+    at_zoom: 16
     allow_extra_tags: false
     tags:
       kind: crossing
@@ -148,8 +149,8 @@ examples:
   output:
   - layer: ways
     geometry: line
-    min_zoom: 12
-    at_zoom: 15
+    min_zoom: 14
+    at_zoom: 16
     allow_extra_tags: false
     tags:
       kind: crossing
@@ -166,8 +167,8 @@ examples:
   output:
   - layer: ways
     geometry: line
-    min_zoom: 12
-    at_zoom: 15
+    min_zoom: 14
+    at_zoom: 16
     allow_extra_tags: false
     tags:
       kind: pedestrian
@@ -187,8 +188,8 @@ examples:
   output:
   - layer: ways
     geometry: line
-    min_zoom: 12
-    at_zoom: 15
+    min_zoom: 14
+    at_zoom: 16
     allow_extra_tags: false
     tags:
       kind: steps
@@ -208,8 +209,8 @@ examples:
   output:
   - layer: ways
     geometry: line
-    min_zoom: 12
-    at_zoom: 15
+    min_zoom: 14
+    at_zoom: 16
     allow_extra_tags: false
     tags:
       kind: steps
@@ -226,8 +227,8 @@ examples:
   output:
   - layer: ways
     geometry: line
-    min_zoom: 12
-    at_zoom: 15
+    min_zoom: 14
+    at_zoom: 16
     allow_extra_tags: false
     tags:
       kind: corridor
@@ -244,8 +245,8 @@ examples:
   output:
   - layer: ways
     geometry: line
-    min_zoom: 12
-    at_zoom: 15
+    min_zoom: 14
+    at_zoom: 16
     allow_extra_tags: false
     tags:
       kind: elevator
@@ -262,8 +263,8 @@ examples:
   output:
   - layer: ways
     geometry: line
-    min_zoom: 12
-    at_zoom: 15
+    min_zoom: 14
+    at_zoom: 16
     allow_extra_tags: false
     tags:
       kind: elevator
@@ -280,8 +281,8 @@ examples:
   output:
   - layer: ways
     geometry: line
-    min_zoom: 12
-    at_zoom: 15
+    min_zoom: 14
+    at_zoom: 16
     allow_extra_tags: false
     tags:
       kind: platform
@@ -300,7 +301,7 @@ examples:
   - layer: ways
     geometry: line
     min_zoom: 14
-    at_zoom: 15
+    at_zoom: 16
     allow_extra_tags: false
     tags:
       kind: residential
@@ -311,6 +312,7 @@ examples:
       sidewalk_right: 'yes'
       sidewalk_state: ok
       inferred: surface
+      road_surface: paved
 - name: 'way: tertiary_link with sidewalk surface'
   input:
     source: osm
@@ -324,8 +326,8 @@ examples:
   output:
   - layer: ways
     geometry: line
-    min_zoom: 13
-    at_zoom: 15
+    min_zoom: 14
+    at_zoom: 16
     allow_extra_tags: false
     tags:
       kind: tertiary
@@ -336,6 +338,9 @@ examples:
       sidewalk_left: 'yes'
       sidewalk_right: 'no'
       sidewalk_state: ok
+      road_surface: paved
+      sidewalk_left_surface: paved
+      sidewalk_left_width: 120
 - name: 'way: primary sidewalk separate'
   input:
     source: osm
@@ -347,8 +352,8 @@ examples:
   output:
   - layer: ways
     geometry: line
-    min_zoom: 13
-    at_zoom: 15
+    min_zoom: 14
+    at_zoom: 16
     allow_extra_tags: false
     tags:
       kind: primary
@@ -368,8 +373,8 @@ examples:
   output:
   - layer: ways
     geometry: line
-    min_zoom: 13
-    at_zoom: 15
+    min_zoom: 14
+    at_zoom: 16
     allow_extra_tags: false
     tags:
       kind: trunk
@@ -389,8 +394,8 @@ examples:
   output:
   - layer: ways
     geometry: line
-    min_zoom: 13
-    at_zoom: 15
+    min_zoom: 14
+    at_zoom: 16
     allow_extra_tags: false
     tags:
       kind: secondary
@@ -399,6 +404,7 @@ examples:
       sidewalk_left: 'yes'
       sidewalk_right: 'no'
       sidewalk_state: ok
+      sidewalk_left_width: 200
 - name: 'way: secondary sidewalk=yes'
   input:
     source: osm
@@ -410,8 +416,8 @@ examples:
   output:
   - layer: ways
     geometry: line
-    min_zoom: 13
-    at_zoom: 15
+    min_zoom: 14
+    at_zoom: 16
     allow_extra_tags: false
     tags:
       kind: secondary
@@ -431,13 +437,14 @@ examples:
   - layer: ways
     geometry: line
     min_zoom: 14
-    at_zoom: 15
+    at_zoom: 16
     allow_extra_tags: false
     tags:
       kind: service
       access: restricted
       surface: unpaved
       surface_state: bad
+      road_surface: unpaved
 - name: 'way: track'
   input:
     source: osm
@@ -450,12 +457,13 @@ examples:
   - layer: ways
     geometry: line
     min_zoom: 14
-    at_zoom: 15
+    at_zoom: 16
     allow_extra_tags: false
     tags:
       kind: track
       surface: unpaved
       surface_state: bad
+      road_surface: unpaved
 - name: 'way: living street'
   input:
     source: osm
@@ -467,7 +475,7 @@ examples:
   - layer: ways
     geometry: line
     min_zoom: 14
-    at_zoom: 15
+    at_zoom: 16
     allow_extra_tags: false
     tags:
       kind: living_street
@@ -482,8 +490,8 @@ examples:
   output:
   - layer: ways
     geometry: line
-    min_zoom: 12
-    at_zoom: 15
+    min_zoom: 14
+    at_zoom: 16
     allow_extra_tags: false
     tags:
       kind: cycleway
@@ -498,8 +506,8 @@ examples:
   output:
   - layer: ways
     geometry: line
-    min_zoom: 12
-    at_zoom: 15
+    min_zoom: 14
+    at_zoom: 16
     allow_extra_tags: false
     tags:
       kind: sidewalk
@@ -513,8 +521,8 @@ examples:
   output:
   - layer: ways
     geometry: line
-    min_zoom: 13
-    at_zoom: 15
+    min_zoom: 14
+    at_zoom: 16
     allow_extra_tags: false
     tags:
       kind: other
@@ -528,8 +536,8 @@ examples:
   output:
   - layer: ways
     geometry: line
-    min_zoom: 13
-    at_zoom: 15
+    min_zoom: 14
+    at_zoom: 16
     allow_extra_tags: false
     tags:
       kind: motorway
@@ -544,8 +552,8 @@ examples:
   output:
   - layer: ways
     geometry: line
-    min_zoom: 12
-    at_zoom: 15
+    min_zoom: 14
+    at_zoom: 16
     allow_extra_tags: false
     tags:
       kind: footway
@@ -562,8 +570,8 @@ examples:
   output:
   - layer: ways
     geometry: line
-    min_zoom: 12
-    at_zoom: 15
+    min_zoom: 14
+    at_zoom: 16
     allow_extra_tags: false
     tags:
       kind: footway
@@ -580,8 +588,8 @@ examples:
   output:
   - layer: ways
     geometry: line
-    min_zoom: 12
-    at_zoom: 15
+    min_zoom: 14
+    at_zoom: 16
     allow_extra_tags: false
     tags:
       kind: footway
@@ -597,8 +605,8 @@ examples:
   output:
   - layer: ways
     geometry: line
-    min_zoom: 12
-    at_zoom: 15
+    min_zoom: 14
+    at_zoom: 16
     allow_extra_tags: false
     tags:
       kind: footway
@@ -614,8 +622,8 @@ examples:
   output:
   - layer: ways
     geometry: line
-    min_zoom: 12
-    at_zoom: 15
+    min_zoom: 14
+    at_zoom: 16
     allow_extra_tags: false
     tags:
       kind: footway
@@ -631,8 +639,8 @@ examples:
   output:
   - layer: ways
     geometry: line
-    min_zoom: 12
-    at_zoom: 15
+    min_zoom: 14
+    at_zoom: 16
     allow_extra_tags: false
     tags:
       kind: path
@@ -648,8 +656,8 @@ examples:
   output:
   - layer: ways
     geometry: line
-    min_zoom: 12
-    at_zoom: 15
+    min_zoom: 14
+    at_zoom: 16
     allow_extra_tags: false
     tags:
       kind: footway
@@ -665,8 +673,8 @@ examples:
   output:
   - layer: ways
     geometry: line
-    min_zoom: 12
-    at_zoom: 15
+    min_zoom: 14
+    at_zoom: 16
     allow_extra_tags: false
     tags:
       kind: footway
@@ -682,8 +690,8 @@ examples:
   output:
   - layer: ways
     geometry: line
-    min_zoom: 12
-    at_zoom: 15
+    min_zoom: 14
+    at_zoom: 16
     allow_extra_tags: false
     tags:
       kind: footway
@@ -699,8 +707,8 @@ examples:
   output:
   - layer: ways
     geometry: line
-    min_zoom: 12
-    at_zoom: 15
+    min_zoom: 14
+    at_zoom: 16
     allow_extra_tags: false
     tags:
       kind: footway
@@ -716,8 +724,8 @@ examples:
   output:
   - layer: ways
     geometry: line
-    min_zoom: 12
-    at_zoom: 15
+    min_zoom: 14
+    at_zoom: 16
     allow_extra_tags: false
     tags:
       kind: footway
@@ -731,8 +739,8 @@ examples:
   output:
   - layer: ways
     geometry: line
-    min_zoom: 12
-    at_zoom: 15
+    min_zoom: 14
+    at_zoom: 16
     allow_extra_tags: false
     tags:
       kind: footway
@@ -746,8 +754,8 @@ examples:
   output:
   - layer: ways
     geometry: line
-    min_zoom: 12
-    at_zoom: 15
+    min_zoom: 14
+    at_zoom: 16
     allow_extra_tags: false
     tags:
       kind: footway
@@ -763,8 +771,8 @@ examples:
   output:
   - layer: ways
     geometry: line
-    min_zoom: 12
-    at_zoom: 15
+    min_zoom: 14
+    at_zoom: 16
     allow_extra_tags: false
     tags:
       kind: footway
@@ -780,8 +788,8 @@ examples:
   output:
   - layer: ways
     geometry: line
-    min_zoom: 12
-    at_zoom: 15
+    min_zoom: 14
+    at_zoom: 16
     allow_extra_tags: false
     tags:
       kind: footway
@@ -797,8 +805,8 @@ examples:
   output:
   - layer: ways
     geometry: line
-    min_zoom: 12
-    at_zoom: 15
+    min_zoom: 14
+    at_zoom: 16
     allow_extra_tags: false
     tags:
       kind: path
@@ -814,8 +822,8 @@ examples:
   output:
   - layer: ways
     geometry: line
-    min_zoom: 12
-    at_zoom: 15
+    min_zoom: 14
+    at_zoom: 16
     allow_extra_tags: false
     tags:
       kind: footway
@@ -831,8 +839,8 @@ examples:
   output:
   - layer: ways
     geometry: line
-    min_zoom: 12
-    at_zoom: 15
+    min_zoom: 14
+    at_zoom: 16
     allow_extra_tags: false
     tags:
       kind: footway
@@ -848,8 +856,8 @@ examples:
   output:
   - layer: ways
     geometry: line
-    min_zoom: 12
-    at_zoom: 15
+    min_zoom: 14
+    at_zoom: 16
     allow_extra_tags: false
     tags:
       kind: footway
@@ -864,8 +872,8 @@ examples:
   output:
   - layer: ways
     geometry: line
-    min_zoom: 12
-    at_zoom: 15
+    min_zoom: 14
+    at_zoom: 16
     allow_extra_tags: false
     tags:
       kind: footway
@@ -880,8 +888,8 @@ examples:
   output:
   - layer: ways
     geometry: line
-    min_zoom: 12
-    at_zoom: 15
+    min_zoom: 14
+    at_zoom: 16
     allow_extra_tags: false
     tags:
       kind: footway
@@ -899,8 +907,8 @@ examples:
   output:
   - layer: ways
     geometry: line
-    min_zoom: 12
-    at_zoom: 15
+    min_zoom: 14
+    at_zoom: 16
     allow_extra_tags: false
     tags:
       kind: footway
@@ -917,8 +925,8 @@ examples:
   output:
   - layer: ways
     geometry: line
-    min_zoom: 12
-    at_zoom: 15
+    min_zoom: 14
+    at_zoom: 16
     allow_extra_tags: false
     tags:
       kind: footway
@@ -932,8 +940,8 @@ examples:
   output:
   - layer: ways
     geometry: line
-    min_zoom: 12
-    at_zoom: 15
+    min_zoom: 14
+    at_zoom: 16
     allow_extra_tags: false
     tags:
       kind: footway
@@ -948,8 +956,8 @@ examples:
   output:
   - layer: ways
     geometry: line
-    min_zoom: 12
-    at_zoom: 15
+    min_zoom: 14
+    at_zoom: 16
     allow_extra_tags: false
     tags:
       kind: footway
@@ -964,8 +972,8 @@ examples:
   output:
   - layer: ways
     geometry: line
-    min_zoom: 12
-    at_zoom: 15
+    min_zoom: 14
+    at_zoom: 16
     allow_extra_tags: false
     tags:
       kind: footway
@@ -981,8 +989,8 @@ examples:
   output:
   - layer: ways
     geometry: line
-    min_zoom: 12
-    at_zoom: 15
+    min_zoom: 14
+    at_zoom: 16
     allow_extra_tags: false
     tags:
       kind: footway
@@ -998,8 +1006,8 @@ examples:
   output:
   - layer: ways
     geometry: line
-    min_zoom: 12
-    at_zoom: 15
+    min_zoom: 14
+    at_zoom: 16
     allow_extra_tags: false
     tags:
       kind: footway
@@ -1015,8 +1023,8 @@ examples:
   output:
   - layer: ways
     geometry: line
-    min_zoom: 12
-    at_zoom: 15
+    min_zoom: 14
+    at_zoom: 16
     allow_extra_tags: false
     tags:
       kind: path
@@ -1034,13 +1042,497 @@ examples:
   output:
   - layer: ways
     geometry: line
-    min_zoom: 12
-    at_zoom: 15
+    min_zoom: 14
+    at_zoom: 16
     allow_extra_tags: false
     tags:
       kind: footway
       wheelchair: limited
       ramp: 'yes'
+- name: 'way: primary with lanes, turn lanes, speed, width'
+  input:
+    source: osm
+    geometry: line
+    tags: &id001
+      highway: primary
+      lanes: '4'
+      lanes:forward: '2'
+      lanes:backward: '2'
+      turn:lanes:forward: left|through|through;right
+      turn:lanes:backward: Through|right
+      width: 14 m
+      surface: asphalt
+      maxspeed: '60'
+      oneway: 'no'
+      name: Taft Avenue
+  output:
+  - layer: ways
+    geometry: line
+    min_zoom: 14
+    at_zoom: 16
+    allow_extra_tags: false
+    tags:
+      kind: primary
+      surface: paved
+      surface_state: ok
+      lanes: 4
+      lanes_forward: 2
+      lanes_backward: 2
+      turn_lanes_forward: left|through|through;right
+      turn_lanes_backward: through|right
+      road_width: 1400
+      road_surface: paved
+      maxspeed: 60
+      oneway: 'no'
+      name: Taft Avenue
+- name: 'way at z15: primary with lanes, turn lanes, speed, width'
+  input:
+    source: osm
+    geometry: line
+    tags: *id001
+  output:
+  - layer: ways
+    geometry: line
+    min_zoom: 14
+    at_zoom: 15
+    allow_extra_tags: false
+    tags:
+      kind: primary
+      surface: paved
+      surface_state: ok
+      name: Taft Avenue
+- name: 'way: trunk one way, speed in mph'
+  input:
+    source: osm
+    geometry: line
+    tags:
+      highway: trunk
+      oneway: 'yes'
+      maxspeed: 40 mph
+      lanes: '3'
+      turn:lanes: left||none
+  output:
+  - layer: ways
+    geometry: line
+    min_zoom: 14
+    at_zoom: 16
+    allow_extra_tags: false
+    tags:
+      kind: trunk
+      lanes: 3
+      turn_lanes: left||none
+      maxspeed: 64
+      oneway: 'yes'
+- name: 'way: tertiary reverse one way, km/h'
+  input:
+    source: osm
+    geometry: line
+    tags:
+      highway: tertiary
+      oneway: '-1'
+      maxspeed: 30 km/h
+  output:
+  - layer: ways
+    geometry: line
+    min_zoom: 14
+    at_zoom: 16
+    allow_extra_tags: false
+    tags:
+      kind: tertiary
+      maxspeed: 30
+      oneway: '-1'
+- name: 'way: roundabout implies one way'
+  input:
+    source: osm
+    geometry: line
+    tags:
+      highway: secondary
+      junction: roundabout
+  output:
+  - layer: ways
+    geometry: line
+    min_zoom: 14
+    at_zoom: 16
+    allow_extra_tags: false
+    tags:
+      kind: secondary
+      oneway: 'yes'
+- name: 'way: roundabout with explicit oneway=no'
+  input:
+    source: osm
+    geometry: line
+    tags:
+      highway: secondary
+      junction: roundabout
+      oneway: 'no'
+  output:
+  - layer: ways
+    geometry: line
+    min_zoom: 14
+    at_zoom: 16
+    allow_extra_tags: false
+    tags:
+      kind: secondary
+      oneway: 'no'
+- name: 'way: road detail that does not parse'
+  input:
+    source: osm
+    geometry: line
+    tags:
+      highway: residential
+      lanes: 2;3
+      lanes:forward: '0'
+      maxspeed: PH:urban
+      oneway: maybe
+      turn:lanes: left|1
+      width: wide
+      turn:lanes:backward: '|'
+  output:
+  - layer: ways
+    geometry: line
+    min_zoom: 14
+    at_zoom: 16
+    allow_extra_tags: false
+    tags:
+      kind: residential
+- name: 'way: road speed too high and lanes too many'
+  input:
+    source: osm
+    geometry: line
+    tags:
+      highway: primary
+      maxspeed: '300'
+      lanes: '25'
+  output:
+  - layer: ways
+    geometry: line
+    min_zoom: 14
+    at_zoom: 16
+    allow_extra_tags: false
+    tags:
+      kind: primary
+- name: 'way: road with estimated width only'
+  input:
+    source: osm
+    geometry: line
+    tags:
+      highway: service
+      est_width: '4'
+  output:
+  - layer: ways
+    geometry: line
+    min_zoom: 14
+    at_zoom: 16
+    allow_extra_tags: false
+    tags:
+      kind: service
+      inferred: road_width
+      road_width: 400
+- name: 'way: road surface unknown value'
+  input:
+    source: osm
+    geometry: line
+    tags:
+      highway: unclassified
+      surface: magic
+  output:
+  - layer: ways
+    geometry: line
+    min_zoom: 14
+    at_zoom: 16
+    allow_extra_tags: false
+    tags:
+      kind: unclassified
+      surface: other
+      road_surface: other
+- name: 'way: sidewalk sides with own detail'
+  input:
+    source: osm
+    geometry: line
+    tags: &id002
+      highway: secondary
+      sidewalk: both
+      sidewalk:left:surface: paving_stones
+      sidewalk:right:surface: dirt
+      sidewalk:left:width: '1.8'
+      sidewalk:right:smoothness: bad
+      sidewalk:left:kerb: lowered
+      sidewalk:right:kerb: regular
+  output:
+  - layer: ways
+    geometry: line
+    min_zoom: 14
+    at_zoom: 16
+    allow_extra_tags: false
+    tags:
+      kind: secondary
+      width: 180
+      width_state: ok
+      surface: unpaved
+      surface_state: bad
+      smoothness: bad
+      sidewalk_left: 'yes'
+      sidewalk_right: 'yes'
+      sidewalk_state: ok
+      sidewalk_left_surface: paved
+      sidewalk_left_width: 180
+      sidewalk_left_kerb: lowered
+      sidewalk_right_surface: unpaved
+      sidewalk_right_smoothness: bad
+      sidewalk_right_kerb: raised
+- name: 'way at z15: sidewalk sides with own detail'
+  input:
+    source: osm
+    geometry: line
+    tags: *id002
+  output:
+  - layer: ways
+    geometry: line
+    min_zoom: 14
+    at_zoom: 15
+    allow_extra_tags: false
+    tags:
+      kind: secondary
+      width: 180
+      width_state: ok
+      surface: unpaved
+      surface_state: bad
+      smoothness: bad
+      sidewalk_left: 'yes'
+      sidewalk_right: 'yes'
+      sidewalk_state: ok
+- name: 'way: sidewalk both detail applies to present sides only'
+  input:
+    source: osm
+    geometry: line
+    tags:
+      highway: tertiary
+      sidewalk:left: 'yes'
+      sidewalk:right: 'no'
+      sidewalk:both:surface: concrete
+      sidewalk:both:width: '2'
+      sidewalk:both:kerb: raised
+      sidewalk:both:smoothness: intermediate
+  output:
+  - layer: ways
+    geometry: line
+    min_zoom: 14
+    at_zoom: 16
+    allow_extra_tags: false
+    tags:
+      kind: tertiary
+      width: 200
+      width_state: ok
+      surface: paved
+      surface_state: ok
+      smoothness: intermediate
+      sidewalk_left: 'yes'
+      sidewalk_right: 'no'
+      sidewalk_state: ok
+      sidewalk_left_surface: paved
+      sidewalk_left_width: 200
+      sidewalk_left_smoothness: intermediate
+      sidewalk_left_kerb: raised
+- name: 'way: sidewalk unsided detail with sidewalk=yes stays combined'
+  input:
+    source: osm
+    geometry: line
+    tags:
+      highway: residential
+      sidewalk: 'yes'
+      sidewalk:surface: concrete
+      sidewalk:smoothness: good
+  output:
+  - layer: ways
+    geometry: line
+    min_zoom: 14
+    at_zoom: 16
+    allow_extra_tags: false
+    tags:
+      kind: residential
+      surface: paved
+      surface_state: ok
+      smoothness: good
+      sidewalk_left: some_side
+      sidewalk_right: some_side
+      sidewalk_state: ok
+- name: 'way: sidewalk unsided detail with sidewalk=right'
+  input:
+    source: osm
+    geometry: line
+    tags:
+      highway: residential
+      sidewalk: right
+      sidewalk:surface: concrete
+      sidewalk:kerb: 'yes'
+      sidewalk:width: '1.1'
+  output:
+  - layer: ways
+    geometry: line
+    min_zoom: 14
+    at_zoom: 16
+    allow_extra_tags: false
+    tags:
+      kind: residential
+      width: 110
+      width_state: bad
+      surface: paved
+      surface_state: ok
+      sidewalk_left: 'no'
+      sidewalk_right: 'yes'
+      sidewalk_state: ok
+      sidewalk_right_surface: paved
+      sidewalk_right_width: 110
+- name: 'way: zebra crossing way with signal detail'
+  input:
+    source: osm
+    geometry: line
+    tags: &id003
+      highway: footway
+      footway: crossing
+      crossing: traffic_signals
+      crossing:markings: zebra
+      crossing:signals: 'yes'
+      button_operated: only
+      traffic_signals:sound: 'yes'
+      traffic_signals:vibration: 'no'
+      traffic_signals:countdown: 'yes'
+  output:
+  - layer: ways
+    geometry: line
+    min_zoom: 14
+    at_zoom: 16
+    allow_extra_tags: false
+    tags:
+      kind: crossing
+      crossing: traffic_signals
+      crossing_state: ok
+      crossing_markings: zebra
+      crossing_signals: 'yes'
+      button: 'yes'
+      vibration: 'no'
+      countdown: 'yes'
+      audible: 'yes'
+- name: 'way at z15: zebra crossing way with signal detail'
+  input:
+    source: osm
+    geometry: line
+    tags: *id003
+  output:
+  - layer: ways
+    geometry: line
+    min_zoom: 14
+    at_zoom: 15
+    allow_extra_tags: false
+    tags:
+      kind: crossing
+      crossing: traffic_signals
+      crossing_state: ok
+- name: 'way: crossing way with stacked markings'
+  input:
+    source: osm
+    geometry: line
+    tags:
+      highway: footway
+      footway: crossing
+      crossing:markings: Zebra;dots
+      button_operated: 'no'
+  output:
+  - layer: ways
+    geometry: line
+    min_zoom: 14
+    at_zoom: 16
+    allow_extra_tags: false
+    tags:
+      kind: crossing
+      crossing: marked
+      crossing_state: ok
+      crossing_markings: zebra;dots
+      button: 'no'
+- name: 'way: crossing way with odd markings and sound'
+  input:
+    source: osm
+    geometry: line
+    tags:
+      highway: footway
+      footway: crossing
+      crossing:markings: rainbow
+      traffic_signals:sound: walk
+      crossing:signals: maybe
+      traffic_signals:countdown: '20'
+  output:
+  - layer: ways
+    geometry: line
+    min_zoom: 14
+    at_zoom: 16
+    allow_extra_tags: false
+    tags:
+      kind: crossing
+      crossing: marked
+      crossing_state: ok
+- name: 'way: signal detail on a plain footway is ignored'
+  input:
+    source: osm
+    geometry: line
+    tags:
+      highway: footway
+      button_operated: 'yes'
+      crossing:markings: zebra
+  output:
+  - layer: ways
+    geometry: line
+    min_zoom: 14
+    at_zoom: 16
+    allow_extra_tags: false
+    tags:
+      kind: footway
+- name: 'way: sidewalk with parent road name'
+  input:
+    source: osm
+    geometry: line
+    tags: &id004
+      highway: footway
+      footway: sidewalk
+      is_sidepath:of:name: ' Taft Avenue '
+  output:
+  - layer: ways
+    geometry: line
+    min_zoom: 14
+    at_zoom: 16
+    allow_extra_tags: false
+    tags:
+      kind: sidewalk
+      street_name: Taft Avenue
+- name: 'way at z15: sidewalk with parent road name'
+  input:
+    source: osm
+    geometry: line
+    tags: *id004
+  output:
+  - layer: ways
+    geometry: line
+    min_zoom: 14
+    at_zoom: 15
+    allow_extra_tags: false
+    tags:
+      kind: sidewalk
+- name: 'way: lanes on a footway are ignored'
+  input:
+    source: osm
+    geometry: line
+    tags:
+      highway: footway
+      lanes: '2'
+      maxspeed: '30'
+      oneway: 'yes'
+  output:
+  - layer: ways
+    geometry: line
+    min_zoom: 14
+    at_zoom: 16
+    allow_extra_tags: false
+    tags:
+      kind: footway
 - name: 'way: foot=no'
   input:
     source: osm
@@ -1069,7 +1561,7 @@ examples:
   - layer: ways
     geometry: line
     min_zoom: 14
-    at_zoom: 15
+    at_zoom: 16
     allow_extra_tags: false
     tags:
       kind: residential
@@ -1123,7 +1615,7 @@ examples:
   - layer: points
     geometry: point
     min_zoom: 14
-    at_zoom: 15
+    at_zoom: 16
     allow_extra_tags: false
     tags:
       kind: crossing
@@ -1144,7 +1636,7 @@ examples:
   - layer: points
     geometry: point
     min_zoom: 14
-    at_zoom: 15
+    at_zoom: 16
     allow_extra_tags: false
     tags:
       kind: crossing
@@ -1161,7 +1653,7 @@ examples:
   - layer: points
     geometry: point
     min_zoom: 14
-    at_zoom: 15
+    at_zoom: 16
     allow_extra_tags: false
     tags:
       kind: crossing
@@ -1177,7 +1669,7 @@ examples:
   - layer: points
     geometry: point
     min_zoom: 14
-    at_zoom: 15
+    at_zoom: 16
     allow_extra_tags: false
     tags:
       kind: crossing
@@ -1193,7 +1685,7 @@ examples:
   - layer: points
     geometry: point
     min_zoom: 14
-    at_zoom: 15
+    at_zoom: 16
     allow_extra_tags: false
     tags:
       kind: kerb
@@ -1211,7 +1703,7 @@ examples:
   - layer: points
     geometry: point
     min_zoom: 14
-    at_zoom: 15
+    at_zoom: 16
     allow_extra_tags: false
     tags:
       kind: kerb
@@ -1227,7 +1719,7 @@ examples:
   - layer: points
     geometry: point
     min_zoom: 14
-    at_zoom: 15
+    at_zoom: 16
     allow_extra_tags: false
     tags:
       kind: elevator
@@ -1244,7 +1736,7 @@ examples:
   - layer: points
     geometry: point
     min_zoom: 14
-    at_zoom: 15
+    at_zoom: 16
     allow_extra_tags: false
     tags:
       kind: barrier
@@ -1261,7 +1753,7 @@ examples:
   - layer: points
     geometry: point
     min_zoom: 14
-    at_zoom: 15
+    at_zoom: 16
     allow_extra_tags: false
     tags:
       kind: barrier
@@ -1277,19 +1769,343 @@ examples:
   - layer: points
     geometry: point
     min_zoom: 14
-    at_zoom: 15
+    at_zoom: 16
     allow_extra_tags: false
     tags:
       kind: other
       tactile: 'yes'
       tactile_state: ok
-- name: 'node: unrelated node'
+- name: 'node: bench node (street layer only)'
   input:
     source: osm
     geometry: point
     tags:
       amenity: bench
+      backrest: 'yes'
+      covered: roof
+  output:
+  - layer: street
+    geometry: point
+    min_zoom: 16
+    at_zoom: 16
+    allow_extra_tags: false
+    tags:
+      kind: bench
+      backrest: 'yes'
+      covered: 'yes'
+- name: 'node: unrelated node'
+  input:
+    source: osm
+    geometry: point
+    tags:
+      amenity: toilets
   output: []
+- name: 'node: zebra crossing node with signal detail'
+  input:
+    source: osm
+    geometry: point
+    tags: &id005
+      highway: crossing
+      crossing: traffic_signals
+      crossing:markings: zebra
+      crossing:signals: 'yes'
+      button_operated: 'yes'
+      traffic_signals:sound: 'no'
+      traffic_signals:vibration: 'yes'
+      traffic_signals:countdown: 'no'
+  output:
+  - layer: points
+    geometry: point
+    min_zoom: 14
+    at_zoom: 16
+    allow_extra_tags: false
+    tags:
+      kind: crossing
+      crossing: traffic_signals
+      crossing_state: ok
+      audible: 'no'
+      crossing_markings: zebra
+      crossing_signals: 'yes'
+      button: 'yes'
+      vibration: 'yes'
+      countdown: 'no'
+- name: 'node at z15: zebra crossing node with signal detail'
+  input:
+    source: osm
+    geometry: point
+    tags: *id005
+  output:
+  - layer: points
+    geometry: point
+    min_zoom: 14
+    at_zoom: 15
+    allow_extra_tags: false
+    tags:
+      kind: crossing
+      crossing: traffic_signals
+      crossing_state: ok
+      audible: 'no'
+- name: 'node: crossing node with markings=no'
+  input:
+    source: osm
+    geometry: point
+    tags:
+      highway: crossing
+      crossing:markings: 'no'
+      crossing:signals: 'no'
+  output:
+  - layer: points
+    geometry: point
+    min_zoom: 14
+    at_zoom: 16
+    allow_extra_tags: false
+    tags:
+      kind: crossing
+      crossing: unmarked
+      crossing_state: bad
+      crossing_markings: 'no'
+      crossing_signals: 'no'
+- name: 'node: traffic signals junction node'
+  input:
+    source: osm
+    geometry: point
+    tags:
+      highway: traffic_signals
+      button_operated: 'yes'
+      traffic_signals:sound: 'yes'
+      traffic_signals:vibration: 'no'
+      traffic_signals:countdown: 'yes'
+  output:
+  - layer: street
+    geometry: point
+    min_zoom: 16
+    at_zoom: 16
+    allow_extra_tags: false
+    tags:
+      kind: traffic_signals
+      button: 'yes'
+      vibration: 'no'
+      countdown: 'yes'
+      audible: 'yes'
+- name: 'node: traffic signals node without detail'
+  input:
+    source: osm
+    geometry: point
+    tags:
+      highway: traffic_signals
+  output:
+  - layer: street
+    geometry: point
+    min_zoom: 16
+    at_zoom: 16
+    allow_extra_tags: false
+    tags:
+      kind: traffic_signals
+- name: 'node: street lamp'
+  input:
+    source: osm
+    geometry: point
+    tags:
+      highway: street_lamp
+      lamp_mount: bent_mast
+  output:
+  - layer: street
+    geometry: point
+    min_zoom: 16
+    at_zoom: 16
+    allow_extra_tags: false
+    tags:
+      kind: street_lamp
+- name: 'node: main entrance with full detail'
+  input:
+    source: osm
+    geometry: point
+    tags:
+      entrance: main
+      wheelchair: 'yes'
+      door: sliding
+      automatic_door: motion
+      level: '0'
+      name: Main lobby
+      ref: A
+  output:
+  - layer: street
+    geometry: point
+    min_zoom: 16
+    at_zoom: 16
+    allow_extra_tags: false
+    tags:
+      kind: entrance
+      entrance: main
+      wheelchair: 'yes'
+      door: sliding
+      automatic_door: motion
+      level: '0'
+      name: Main lobby
+      ref: A
+- name: 'node: entrance with odd values'
+  input:
+    source: osm
+    geometry: point
+    tags:
+      entrance: Main Gate
+      door: hinged door
+      automatic_door: magic
+      level: ground
+      wheelchair: maybe
+  output:
+  - layer: street
+    geometry: point
+    min_zoom: 16
+    at_zoom: 16
+    allow_extra_tags: false
+    tags:
+      kind: entrance
+- name: 'node: entrance=no is not an entrance'
+  input:
+    source: osm
+    geometry: point
+    tags:
+      entrance: 'no'
+  output: []
+- name: 'node: staircase entrance claims no wheelchair value'
+  input:
+    source: osm
+    geometry: point
+    tags:
+      entrance: staircase
+      level: -1;0
+  output:
+  - layer: street
+    geometry: point
+    min_zoom: 16
+    at_zoom: 16
+    allow_extra_tags: false
+    tags:
+      kind: entrance
+      entrance: staircase
+      level: -1;0
+- name: 'node: entrance that is also a gate'
+  input:
+    source: osm
+    geometry: point
+    tags:
+      entrance: 'yes'
+      barrier: gate
+      door: 'no'
+  output:
+  - layer: points
+    geometry: point
+    min_zoom: 14
+    at_zoom: 16
+    allow_extra_tags: false
+    tags:
+      kind: barrier
+      barrier: gate
+  - layer: street
+    geometry: point
+    min_zoom: 16
+    at_zoom: 16
+    allow_extra_tags: false
+    tags:
+      kind: entrance
+      entrance: 'yes'
+      door: 'no'
+- name: 'node: subway entrance node'
+  input:
+    source: osm
+    geometry: point
+    tags:
+      railway: subway_entrance
+      entrance: 'yes'
+      wheelchair: 'no'
+  output:
+  - layer: street
+    geometry: point
+    min_zoom: 16
+    at_zoom: 16
+    allow_extra_tags: false
+    tags:
+      kind: entrance
+      entrance: 'yes'
+      wheelchair: 'no'
+- name: 'node: bench without detail'
+  input:
+    source: osm
+    geometry: point
+    tags:
+      amenity: bench
+      backrest: partial
+  output:
+  - layer: street
+    geometry: point
+    min_zoom: 16
+    at_zoom: 16
+    allow_extra_tags: false
+    tags:
+      kind: bench
+- name: 'node: shelter'
+  input:
+    source: osm
+    geometry: point
+    tags:
+      amenity: shelter
+      shelter_type: public_transport
+  output:
+  - layer: street
+    geometry: point
+    min_zoom: 16
+    at_zoom: 16
+    allow_extra_tags: false
+    tags:
+      kind: shelter
+      shelter_type: public_transport
+- name: 'node: shelter with odd type'
+  input:
+    source: osm
+    geometry: point
+    tags:
+      amenity: shelter
+      shelter_type: bus stop
+  output:
+  - layer: street
+    geometry: point
+    min_zoom: 16
+    at_zoom: 16
+    allow_extra_tags: false
+    tags:
+      kind: shelter
+- name: 'node: picnic table'
+  input:
+    source: osm
+    geometry: point
+    tags:
+      leisure: picnic_table
+      covered: 'no'
+  output:
+  - layer: street
+    geometry: point
+    min_zoom: 16
+    at_zoom: 16
+    allow_extra_tags: false
+    tags:
+      kind: picnic_table
+      covered: 'no'
+- name: 'node: tree'
+  input:
+    source: osm
+    geometry: point
+    tags:
+      natural: tree
+      species: Samanea saman
+  output:
+  - layer: street
+    geometry: point
+    min_zoom: 16
+    at_zoom: 16
+    allow_extra_tags: false
+    tags:
+      kind: tree
 - name: 'node: traffic signals with crossing tag'
   input:
     source: osm
@@ -1297,7 +2113,14 @@ examples:
     tags:
       highway: traffic_signals
       crossing: traffic_signals
-  output: []
+  output:
+  - layer: street
+    geometry: point
+    min_zoom: 16
+    at_zoom: 16
+    allow_extra_tags: false
+    tags:
+      kind: traffic_signals
 - name: 'area: pedestrian square'
   input:
     source: osm
@@ -1311,9 +2134,137 @@ examples:
   - layer: areas
     geometry: polygon
     min_zoom: 14
-    at_zoom: 15
+    at_zoom: 16
     allow_extra_tags: false
     tags:
       kind: area
       name: Plaza Miranda
       surface: paved
+- name: 'street area: shelter building'
+  input:
+    source: osm
+    geometry: polygon
+    tags:
+      amenity: shelter
+      building: 'yes'
+      shelter_type: weather_shelter
+  output:
+  - layer: street
+    geometry: point
+    min_zoom: 16
+    at_zoom: 16
+    allow_extra_tags: false
+    tags:
+      kind: shelter
+      shelter_type: weather_shelter
+- name: 'street area: long bench area'
+  input:
+    source: osm
+    geometry: polygon
+    tags:
+      amenity: bench
+      backrest: 'no'
+  output:
+  - layer: street
+    geometry: point
+    min_zoom: 16
+    at_zoom: 16
+    allow_extra_tags: false
+    tags:
+      kind: bench
+      backrest: 'no'
+- name: 'street area: picnic table area'
+  input:
+    source: osm
+    geometry: polygon
+    tags:
+      leisure: picnic_table
+  output:
+  - layer: street
+    geometry: point
+    min_zoom: 16
+    at_zoom: 16
+    allow_extra_tags: false
+    tags:
+      kind: picnic_table
+- name: 'street line: tree row'
+  input:
+    source: osm
+    geometry: line
+    tags:
+      natural: tree_row
+  output:
+  - layer: street
+    geometry: line
+    min_zoom: 16
+    at_zoom: 16
+    allow_extra_tags: false
+    tags:
+      kind: tree_row
+- name: 'road area: carriageway outline'
+  input:
+    source: osm
+    geometry: polygon
+    tags:
+      area:highway: primary
+      surface: asphalt
+  output:
+  - layer: road_areas
+    geometry: polygon
+    min_zoom: 16
+    at_zoom: 16
+    allow_extra_tags: false
+    tags:
+      kind: primary
+      surface: paved
+- name: 'road area: sidewalk outline'
+  input:
+    source: osm
+    geometry: polygon
+    tags:
+      area:highway: footway
+  output:
+  - layer: road_areas
+    geometry: polygon
+    min_zoom: 16
+    at_zoom: 16
+    allow_extra_tags: false
+    tags:
+      kind: footway
+- name: 'road area: traffic island'
+  input:
+    source: osm
+    geometry: polygon
+    tags:
+      area:highway: traffic_island
+      surface: grass
+  output:
+  - layer: road_areas
+    geometry: polygon
+    min_zoom: 16
+    at_zoom: 16
+    allow_extra_tags: false
+    tags:
+      kind: traffic_island
+      surface: unpaved
+- name: 'road area: odd value'
+  input:
+    source: osm
+    geometry: polygon
+    tags:
+      area:highway: Primary Road
+  output:
+  - layer: road_areas
+    geometry: polygon
+    min_zoom: 16
+    at_zoom: 16
+    allow_extra_tags: false
+    tags:
+      kind: other
+- name: 'road area: area:highway=no'
+  input:
+    source: osm
+    geometry: polygon
+    tags:
+      area:highway: 'no'
+  output: []

@@ -23,7 +23,8 @@ import { gunzipSync } from 'node:zlib';
 const MB = 1024 * 1024;
 export const PART_BYTES = 8 * MB;
 // Budgets: ARCHITECTURE section 4.1 and docs/DECISIONS.md. Site total is the 950 MB line under Pages' 1 GB.
-export const BUDGET = { 'basemap.pmtiles': 480 * MB, 'pedestrian.pmtiles': 170 * MB, 'flood.pmtiles': 120 * MB };
+// pedestrian: 300 MiB since the z16 street view (275 MiB measured 2026-12-20; docs/DECISIONS.md 2026-12-20).
+export const BUDGET = { 'basemap.pmtiles': 480 * MB, 'pedestrian.pmtiles': 300 * MB, 'flood.pmtiles': 120 * MB };
 export const BUDGET_GRAPH = 120 * MB;
 export const BUDGET_SEARCH = 60 * MB;
 export const BUDGET_PLACES = 5 * MB;

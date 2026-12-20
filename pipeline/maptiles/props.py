@@ -4,7 +4,9 @@ This is the *specification* the Planetiler YAML profile (`pedestrian.yml`, gener
 The test fixtures (`pedestrian.spec.yml`) are generated from these functions, and `planetiler verify` checks the YAML
 against them, so the map layer and the routing graph read OSM tags the same way.
 
-Property contract (layer `ways`, lines; `areas`, polygons; `points`, nodes). **An absent property means unknown.**
+Property contract (layer `ways`, lines; `areas`, polygons; `points`, nodes; plus the z16-only street detail at the end
+of this file: extra `ways` / `points` properties, layers `street` and `road_areas`, and basemap building heights).
+Every layer and property with its meaning is listed in docs/DATA.md. **An absent property means unknown.**
 Raw values (profile-independent, so a style can apply any profile's limits):
   kind            graph edge kind name (footway, sidewalk, crossing, steps, residential, ...) or node kind
   incline         per mille along the way (int), or "up" / "down" / "yes" when only the direction is tagged
@@ -24,6 +26,7 @@ recomputes those two states from `incline` and `width` in the style.
 Deliberate gaps against the graph (the router keeps them): crossing type inferred from crossing nodes (I3) needs the
 nodes of a way, and the inferred "no steps" (I1) on every other way is left out because it is never a known value.
 """
+import re
 from typing import Mapping
 
 from graph import attrs as A
@@ -141,14 +144,26 @@ def way_props(tags: Mapping[str, str]) -> dict | None:
     _put(out, "handrail", TRI_NAME.get(a.handrail))
     _put(out, "structure", STRUCTURE_NAME.get(a.structure))
     inferred = [s for s in ("surface", "width", "covered") if not explicit(s)]
+    if kind in A.ROAD_KINDS and A.parse_length_cm(tags.get("width")) is None \
+            and A.parse_length_cm(tags.get("est_width")) is not None:
+        inferred.append("road_width")  # the carriageway width (z16 `road_width`) is only an estimate
     if inferred:
         out["inferred"] = ",".join(inferred)
     return out
 
 
+def _without_entrance(tags: Mapping[str, str]) -> dict:
+    """The node's tags with the entrance tags taken out: entrances live in the `street` layer (raw, explicit values),
+    so `points` keeps the crossing / kerb / elevator / barrier / tactile kinds the YAML profile reads."""
+    out = {k: v for k, v in tags.items() if k != "entrance"}
+    if (out.get("railway") or "").strip().lower() in ("subway_entrance", "train_station_entrance"):
+        del out["railway"]
+    return out
+
+
 def node_props(tags: Mapping[str, str]) -> dict | None:
     """Properties of the `points` feature for a node's tags (None: not routing-relevant)."""
-    a = A.node_attrs(tags)
+    a = A.node_attrs(_without_entrance(tags))
     if a is None:
         return None
     out: dict = {"kind": _NODE_KIND_NAME[a.kind]}
@@ -158,4 +173,256 @@ def node_props(tags: Mapping[str, str]) -> dict | None:
         out["elevator_state"] = "bad" if a.wheelchair == A.WHEELCHAIR["no"] else "ok"
     _put(out, "barrier", BARRIER_NAME.get(a.barrier))
     _put(out, "audible", TRI_NAME.get(a.audible_signal))
+    return out
+
+
+# ---- street-level detail (map only; the routing graph does not read these) ----------------------------------------
+#
+# Everything below is emitted only in z16 tiles (`DETAIL_ZOOM`), the zoom of the street view, so the city-zoom tiles
+# keep their size. Same honesty rule as above: a value comes from an explicit tag that parses, or it is absent.
+# The only inferred values are listed in `inferred` (road_width from est_width, building height from levels).
+
+DETAIL_ZOOM = 16
+
+_INT = re.compile(r"^\s*([0-9]{1,3})\s*$")
+_SPEED = re.compile(r"^\s*([0-9]{1,3})\s*(km/h|kmh|kph|mph)?\s*$", re.I)
+_TURN_LANES = re.compile(r"^[a-z_;|]{1,120}$")
+_LEVEL = re.compile(r"^-?[0-9]{1,3}(?:\.[0-9])?(?:;-?[0-9]{1,3}(?:\.[0-9])?){0,5}$")
+_WORD = re.compile(r"^[a-z_]{1,32}$")
+_HEIGHT = re.compile(r"^\s*([0-9]{1,4}(?:\.[0-9]+)?)\s*(?:m)?\s*$")
+
+# crossing:markings: one documented pattern, or several stacked with ";" (taginfo, 2026-12-20: no 4.7 M, zebra 3.4 M,
+# yes 2.2 M, lines 0.83 M, ladder 0.34 M, dashes, dots, surface, ladder:skewed, ladder:paired, zebra:paired, ...).
+MARKINGS = ("yes", "no", "zebra", "lines", "ladder", "dashes", "dots", "surface", "pictograms", "ladder:skewed",
+            "ladder:paired", "zebra:paired", "zebra:bicolour", "zebra:double", "zebra:staggered", "zebra:skewed",
+            "lines:paired", "dots:bicolour")
+RE_MARKINGS = "^(?:" + "|".join(re.escape(m) for m in MARKINGS) + ")(?:;(?:" + "|".join(
+    re.escape(m) for m in MARKINGS) + "))*$"
+CROSSING_SIGNALS = ("yes", "no", "separate")
+ONEWAY = {"yes": "yes", "true": "yes", "1": "yes", "-1": "-1", "reverse": "-1", "no": "no", "false": "no", "0": "no",
+          "reversible": "reversible", "alternating": "alternating"}
+AUTOMATIC_DOOR = ("yes", "no", "motion", "button", "continuous", "slowdown_button", "floor", "infrared", "sensor")
+TRI2 = {"yes": "yes", "no": "no"}
+
+
+def _low(v: str | None) -> str:
+    return (v or "").strip().lower()
+
+
+def _int_in(v: str | None, lo: int, hi: int) -> int | None:
+    m = _INT.match(v or "")
+    return int(m.group(1)) if m and lo <= int(m.group(1)) <= hi else None
+
+
+def parse_maxspeed(v: str | None) -> int | None:
+    """km/h from a numeric maxspeed ("60", "60 km/h", "40 mph"); zone codes ("PH:urban"), "none", "walk": None."""
+    m = _SPEED.match(v or "")
+    if not m:
+        return None
+    n = int(m.group(1))
+    kmh = int(n * 1.609344 + 0.5) if (m.group(2) or "").lower() == "mph" else n
+    return kmh if 1 <= kmh <= 200 else None
+
+
+def parse_oneway(tags: Mapping[str, str]) -> str | None:
+    v = _low(tags.get("oneway"))
+    if v:
+        return ONEWAY.get(v)
+    # Roundabouts and circular junctions are one way by definition (OSM wiki Key:junction), not by guess.
+    return "yes" if _low(tags.get("junction")) in ("roundabout", "circular") else None
+
+
+def _turn_lanes(v: str | None) -> str | None:
+    s = _low(v)
+    return s if _TURN_LANES.match(s) and re.search("[a-z]", s) else None
+
+
+def signal_props(tags: Mapping[str, str], markings: bool) -> dict:
+    """Crossing and signal detail: markings style, signals, push button, sound, vibration, countdown."""
+    out: dict = {}
+    if markings:
+        m = _low(tags.get("crossing:markings"))
+        if re.match(RE_MARKINGS, m):
+            out["crossing_markings"] = m
+        s = _low(tags.get("crossing:signals"))
+        if s in CROSSING_SIGNALS:
+            out["crossing_signals"] = s
+    b = _low(tags.get("button_operated"))
+    _put(out, "button", "yes" if b in ("yes", "only") else "no" if b == "no" else None)
+    _put(out, "vibration", TRI2.get(_low(tags.get("traffic_signals:vibration"))))
+    _put(out, "countdown", TRI2.get(_low(tags.get("traffic_signals:countdown"))))
+    return out
+
+
+def _length(v: str | None) -> int | None:
+    return A.parse_length_cm(v) if v is not None else None
+
+
+def sidewalk_side_props(tags: Mapping[str, str]) -> dict:
+    """Per-side sidewalk detail of a road: `sidewalk_<side>_<surface|width|smoothness|kerb>`. A side-specific key
+    always counts; `sidewalk:both:*` and `sidewalk:*` count only for a side whose sidewalk is known to be there
+    (`sidewalk=yes` names no side, so those values stay on the road's combined `surface` / `width`)."""
+    out: dict = {}
+    left, right = A.parse_sidewalk(tags)
+    for side, presence in (("left", left), ("right", right)):
+        def val(suffix):
+            k = f"sidewalk:{side}:{suffix}"
+            if k in tags:
+                return tags[k]
+            if presence == A.SIDEWALK["yes"]:
+                return tags.get(f"sidewalk:both:{suffix}", tags.get(f"sidewalk:{suffix}"))
+            return None
+        s = A.parse_surface(val("surface"))
+        _put(out, f"sidewalk_{side}_surface", SURFACE_NAME.get(s))
+        _put(out, f"sidewalk_{side}_width", _length(val("width")))
+        _put(out, f"sidewalk_{side}_smoothness", SMOOTHNESS_NAME.get(A.parse_smoothness(val("smoothness"))))
+        _put(out, f"sidewalk_{side}_kerb", KERB_NAME.get(A.parse_kerb(val("kerb"))))
+    return out
+
+
+def road_props(tags: Mapping[str, str]) -> dict:
+    """Carriageway facts of a road way (lanes, turn lanes, width, surface, speed limit, one way)."""
+    out: dict = {}
+    _put(out, "lanes", _int_in(tags.get("lanes"), 1, 20))
+    _put(out, "lanes_forward", _int_in(tags.get("lanes:forward"), 1, 20))
+    _put(out, "lanes_backward", _int_in(tags.get("lanes:backward"), 1, 20))
+    for k in ("turn:lanes", "turn:lanes:forward", "turn:lanes:backward"):
+        _put(out, k.replace(":", "_"), _turn_lanes(tags.get(k)))
+    _put(out, "road_width", _length(tags.get("width")) or _length(tags.get("est_width")))
+    if _low(tags.get("surface")):
+        out["road_surface"] = SURFACE_NAME[A.parse_surface(tags["surface"])]
+    _put(out, "maxspeed", parse_maxspeed(tags.get("maxspeed")))
+    _put(out, "oneway", parse_oneway(tags))
+    out.update(sidewalk_side_props(tags))
+    return out
+
+
+def way_detail(tags: Mapping[str, str]) -> dict:
+    """The z16-only properties of a `ways` feature (merged into way_props by `way_props_at`)."""
+    kind = A.edge_kind(tags)
+    if kind is None or kind == A.K_AREA_OUTLINE:
+        return {}
+    out: dict = {}
+    if kind in A.ROAD_KINDS:
+        out.update(road_props(tags))
+    if kind == A.K_CROSSING:
+        out.update(signal_props(tags, markings=True))
+        _put(out, "audible", TRI_NAME.get(A._tri(tags.get("traffic_signals:sound"))))
+    if kind == A.K_SIDEWALK:
+        name = (tags.get("is_sidepath:of:name") or "").strip()
+        _put(out, "street_name", name or None)
+    return out
+
+
+def way_props_at(tags: Mapping[str, str], zoom: int) -> dict | None:
+    p = way_props(tags)
+    if p is not None and zoom >= DETAIL_ZOOM:
+        p.update(way_detail(tags))
+    return p
+
+
+def node_props_at(tags: Mapping[str, str], zoom: int) -> dict | None:
+    p = node_props(tags)
+    if p is not None and zoom >= DETAIL_ZOOM and p["kind"] == "crossing":
+        p.update(signal_props(tags, markings=True))
+    return p
+
+
+# `street` layer: what stands on the street. Points, except tree rows (lines).
+STREET_POINT_KINDS = ("street_lamp", "traffic_signals", "entrance", "bench", "shelter", "picnic_table", "tree")
+
+
+def street_kind(tags: Mapping[str, str]) -> str | None:
+    hw = tags.get("highway")
+    if hw == "street_lamp":
+        return "street_lamp"
+    if hw == "traffic_signals":
+        return "traffic_signals"
+    if _low(tags.get("entrance")) not in ("", "no"):
+        return "entrance"
+    amenity = tags.get("amenity")
+    if amenity in ("bench", "shelter"):
+        return amenity
+    if tags.get("leisure") == "picnic_table":
+        return "picnic_table"
+    if tags.get("natural") == "tree":
+        return "tree"
+    return None
+
+
+def street_props(tags: Mapping[str, str]) -> dict | None:
+    """Properties of a `street` point (node, or a point on the surface of a mapped bench / shelter / table area)."""
+    kind = street_kind(tags)
+    if kind is None:
+        return None
+    out: dict = {"kind": kind}
+    if kind == "traffic_signals":
+        out.update(signal_props(tags, markings=False))
+        _put(out, "audible", TRI_NAME.get(A._tri(tags.get("traffic_signals:sound"))))
+    if kind == "entrance":
+        e = _low(tags.get("entrance"))
+        _put(out, "entrance", e if _WORD.match(e) else None)
+        _put(out, "wheelchair", WHEELCHAIR_NAME.get(A.parse_wheelchair(tags.get("wheelchair"))))
+        d = _low(tags.get("door"))
+        _put(out, "door", d if _WORD.match(d) else None)
+        ad = _low(tags.get("automatic_door"))
+        _put(out, "automatic_door", ad if ad in AUTOMATIC_DOOR else None)
+        lv = (tags.get("level") or "").strip()
+        _put(out, "level", lv if _LEVEL.match(lv) else None)
+        _put(out, "name", (tags.get("name") or "").strip() or None)
+        _put(out, "ref", (tags.get("ref") or "").strip() or None)
+    if kind == "bench":
+        _put(out, "backrest", TRI2.get(_low(tags.get("backrest"))))
+    if kind == "shelter":
+        st = _low(tags.get("shelter_type"))
+        _put(out, "shelter_type", st if _WORD.match(st) else None)
+    if kind in ("bench", "picnic_table"):
+        c = A.parse_covered(tags.get("covered"))
+        _put(out, "covered", COVERED_NAME.get(c))
+    return out
+
+
+# `road_areas` layer: area:highway polygons (true outlines of carriageways, sidewalks, islands where mapped).
+def road_area_props(tags: Mapping[str, str]) -> dict | None:
+    v = _low(tags.get("area:highway"))
+    if v in ("", "no"):
+        return None
+    out: dict = {"kind": v if _WORD.match(v) else "other"}
+    if _low(tags.get("surface")):
+        out["surface"] = SURFACE_NAME[A.parse_surface(tags["surface"])]
+    return out
+
+
+# Basemap `buildings` (z14 footprints, buildings.yml): height in whole metres; 3 m per level where height is missing.
+LEVEL_M = 3
+
+
+def _metres(v: str | None) -> float | None:
+    m = _HEIGHT.match(v or "")
+    return float(m.group(1)) if m else None
+
+
+def building_props(tags: Mapping[str, str]) -> dict | None:
+    if "building" not in tags or tags["building"] == "no":
+        return None
+    out: dict = {"kind": "building"}
+    inferred = []
+    h = _metres(tags.get("height"))
+    if h is not None and 0 < h <= 1000:
+        out["height"] = int(h + 0.5)
+    else:
+        levels = _int_in(tags.get("building:levels"), 1, 200)
+        if levels is not None:
+            out["height"] = levels * LEVEL_M
+            inferred.append("height")
+    mh = _metres(tags.get("min_height"))
+    if mh is not None and mh <= 1000:
+        out["min_height"] = int(mh + 0.5)
+    else:
+        ml = _int_in(tags.get("building:min_level"), 0, 200)
+        if ml is not None:
+            out["min_height"] = ml * LEVEL_M
+            inferred.append("min_height")
+    if inferred:
+        out["inferred"] = ",".join(inferred)
     return out

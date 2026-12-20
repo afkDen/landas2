@@ -19,7 +19,7 @@ web app for screen-off guidance.
           ┌───────────── GitHub Actions (weekly + on demand) ─────────────┐
  Geofabrik PH PBF ─► pyosmium graph build ─► graph tiles (.bin)            │
  Protomaps daily ──► pmtiles extract ──────► basemap.pmtiles (PH z0–14)    │──► GitHub Pages (static data, CORS, ranges)
- PBF ─► Planetiler YAML profile ───────────► pedestrian.pmtiles (z12–15)   │      afkden.github.io/landas2/data/v{n}/…
+ PBF ─► Planetiler YAML profile ───────────► pedestrian.pmtiles (z14–16)   │      afkden.github.io/landas2/data/v{n}/…
  PBF + PSGC ─► search shards; coverage.json; area-pack manifests           │
  NOAH (HF mirror) ─► flood.pmtiles (Tier 1–2)                              │
           └────────────────────────────────────────────────────────────────┘
@@ -123,8 +123,8 @@ for the map; see DECISIONS 2026-12-14.
 
 | File | Contents | Size (measured / budget) |
 |---|---|---|
-| `basemap.pmtiles` | Protomaps PH extract z0–14 with OSM building polygons replacing generalized shapes at z14 before offline extraction | 446.7 MiB measured, cap 480 MiB within the existing 950 MiB site budget |
-| `pedestrian.pmtiles` | layers `ways`, `areas`, `points` with raw values and `<attr>_state` ok/bad (absent = unknown), z12–15; contract in `pipeline/maptiles/props.py` | 163.4 MB measured tiles (budget 170 MB, raised during review 2026-12-14) |
+| `basemap.pmtiles` | Protomaps PH extract z0–14 with OSM building polygons replacing generalized shapes at z14 before offline extraction; those z14 buildings carry `height` / `min_height` (3 m per level where height is missing, listed in `inferred`; `docs/DATA.md`) | 447.2 MiB measured 2026-12-20 (+0.4 MB for heights), cap 480 MiB within the existing 950 MiB site budget |
+| `pedestrian.pmtiles` | layers `ways`, `areas`, `points` with raw values and `<attr>_state` ok/bad (absent = unknown), plus z16-only street detail (lanes, speed, one way, carriageway width and surface, per-side sidewalk detail, crossing markings and signal detail) and layers `street` (lamps, signals, entrances, benches, shelters, picnic tables, trees) and `road_areas` (`area:highway`); z14–16; contract in `pipeline/maptiles/props.py`, every property in `docs/DATA.md` | 288.7 MB (275.3 MiB) measured 2026-12-20, budget 300 MiB (was 163.4 MB at z12–15; docs/DECISIONS.md 2026-12-20) |
 | `graph/{z}/{x}/{y}.bin` + `graph/tiles.json` | routing graph tiles, z12 grid split to z13+ where dense (format in ADR-3, `docs/graph-format.md`) | 81.8 MB measured by graph (§7) |
 | `search/gazetteer.json.gz` + `search/{z}-{x}-{y}.json.gz` | gzip columnar JSON. The gazetteer is national (regions, provinces, cities and towns, Manila districts, rail stations, curated landmarks, the place-word table, spelling shortcuts, stopwords, shard list `[z,x,y,bytes,count,sha16]`). Shards are an adaptive quadtree z8–z13 of names (`name`, `name:tl`, `alt_name`), PSGC barangays and OSM places with kind, plain area label and position (search, `pipeline/search/`) | 9.71 MB measured search (gazetteer 52 KB, 209 shards, max 141 KB) / budget 60 MB |
 | `coverage.json` | per city/barangay: tier, share of roads with sidewalk data, lit, crossings, checked level, extract date | < 1 MB (columnar tables) |
@@ -290,7 +290,7 @@ Map home (src/map, map)
   coverage.ts    coverage.json (columnar cities) → areaAt(lon, lat); when boxes overlap, loads
                  coverage-areas.json once and picks the city whose outline holds the point.
   data-url.ts    VITE_DATA_BASE_URL (default /data); asset base for /glyphs and /sprites.
-Data: {dataBase}/basemap.pmtiles (z0–14), pedestrian.pmtiles (z12–15), flood.pmtiles (z13–14), coverage.json.
+Data: {dataBase}/basemap.pmtiles (z0–14), pedestrian.pmtiles (z14–16), flood.pmtiles (z13–14), coverage.json.
 Dev/e2e: server/dev/data-files.ts serves data/build under /data with Range (Vite plugin apply:'serve' + serve:local).
 Static assets: public/fonts (woff2 + OFL), public/glyphs (SDF PBFs, scripts/build-glyphs.mjs).
 ```

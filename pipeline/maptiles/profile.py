@@ -13,15 +13,21 @@ import yaml
 
 from graph import attrs as A
 
-from .props import BASELINE
+from . import props as P
+from .props import BASELINE, DETAIL_ZOOM
 
 HERE = Path(__file__).resolve().parent
 PROFILE = HERE / "pedestrian.yml"
 SPEC = HERE / "pedestrian.spec.yml"
+BUILDINGS = HERE / "buildings.yml"
+BUILDINGS_SPEC = HERE / "buildings.spec.yml"
 
 ATTRIBUTION = ('<a href="https://www.openstreetmap.org/copyright" target="_blank">&copy; OpenStreetMap '
                'contributors</a>')
-MIN_ZOOM, MAX_ZOOM = 12, 15
+# z14-16 (docs/DECISIONS.md 2026-12-20). z16 is the street view (sidewalks, zebras, kerbs) and carries the detail-only
+# attributes; the map overzooms it beyond. z12-13 are not built: no map layer reads pedestrian tiles below z14, and
+# dropping them pays for part of z16 under the Pages size limit.
+MIN_ZOOM, MAX_ZOOM = 14, DETAIL_ZOOM
 
 ROADS = ["living_street", "residential", "service", "track", "unclassified", "tertiary", "tertiary_link",
          "secondary", "secondary_link", "primary", "primary_link", "trunk", "trunk_link"]
@@ -29,12 +35,6 @@ MOTORWAYS = ["motorway", "motorway_link"]
 FOOT_OK = sorted(A.FOOT_OK)
 WALKABLE = ["footway", "path", "pedestrian", "steps", "corridor", "elevator", "platform", "crossing", *ROADS,
             *MOTORWAYS, "cycleway", "bridleway", "busway", "road"]
-# Zoom by kind: dedicated walkways (footways, sidewalks, crossings, steps...) from z12; main roads (where the
-# sidewalk tags matter) from z13; minor roads from z14 (the basemap already draws them; measured 2026-12-13: drawing
-# them from z13 put the layer at 194 MB against its 150 MB budget).
-MAIN_ROADS = ["tertiary", "tertiary_link", "secondary", "secondary_link", "primary", "primary_link", "trunk",
-              "trunk_link", *MOTORWAYS, "bridleway", "busway", "road"]
-MINOR_ROADS = ["living_street", "residential", "service", "track", "unclassified"]
 
 
 # ---- CEL building blocks -----------------------------------------------------------------------------------------
@@ -326,8 +326,10 @@ STRUCTURE = ternary((BRIDGE, lit("bridge")), (TUNNEL, lit("tunnel")),
                     (any_of(f"{HW} == \"corridor\"", INDOOR), lit("indoor")), default=lit(""))
 STEP_COUNT_OK = all_of(f"{tag('step_count')}.matches(\"^\\\\s*[0-9]{{1,3}}\\\\s*$\")",
                        f"int({tag('step_count')}.trim()) > 0", f"int({tag('step_count')}.trim()) <= 255")
+ROAD_WIDTH_INFERRED = all_of(IS_ROAD, f"!{length_ok(tag('width'))}", length_ok(tag("est_width")))
 INFERRED_LIST = (f"[{SURFACE_INFERRED} ? \"surface\" : \"\", {WIDTH_INFERRED} ? \"width\" : \"\", "
-                 f"{COVERED_INFERRED} ? \"covered\" : \"\"].filter(x, x != \"\").join(\",\")")
+                 f"{COVERED_INFERRED} ? \"covered\" : \"\", {ROAD_WIDTH_INFERRED} ? \"road_width\" : \"\"]"
+                 ".filter(x, x != \"\").join(\",\")")
 WHEELCHAIR = mapped(WHEELCHAIR_MAP, tag("wheelchair"))
 
 
@@ -346,6 +348,255 @@ def attr(key: str, value: str, when: str | None = None, **extra) -> dict:
 def tri(key: str, k: str) -> dict:
     """graph.attrs._tri: exactly 'yes' or 'no'."""
     return attr(key, tag(k), f"{tag(k)} in [\"yes\", \"no\"]")
+
+
+# ---- street-level detail (props.road_props, signal_props, street_props, road_area_props, building_props) -------------
+
+def detail(key: str, value: str, when: str) -> dict:
+    """An attribute only in the z16 tiles (the street view): the city-zoom tiles keep their size."""
+    return attr(key, value, when, min_zoom=DETAIL_ZOOM)
+
+
+RE_INT = r"^\s*[0-9]{1,3}\s*$"
+
+
+def int_ok(v: str, lo: int, hi: int) -> str:
+    return all_of(f"{v}.matches({lit(RE_INT)})", f"int({v}.trim()) >= {lo}", f"int({v}.trim()) <= {hi}")
+
+
+def int_val(v: str) -> str:
+    return f"int({v}.trim())"
+
+
+RE_SPEED = r"(?i)^\s*([0-9]{1,3})\s*(km/h|kmh|kph|mph)?\s*$"
+
+
+def _kmh(v: str) -> str:
+    return ternary((f"{v}.replaceRegex({lit(RE_SPEED)}, \"$2\").lowerAscii() == \"mph\"",
+                    f"int(double({v}.replaceRegex({lit(RE_SPEED)}, \"$1\")) * 1.609344 + 0.5)"),
+                   default=f"int({v}.replaceRegex({lit(RE_SPEED)}, \"$1\"))")
+
+
+MAXSPEED = let(tag("maxspeed"), "ms", _kmh("ms"))
+MAXSPEED_OK = let(tag("maxspeed"), "ms", f"ms.matches({lit(RE_SPEED)}) && " + let(_kmh("ms"), "k", "k >= 1 && k <= 200"))
+ONEWAY = ternary((nonempty(low(tag("oneway"))), mapped(P.ONEWAY, tag("oneway"))),
+                 (f"{tag('junction')}.trim().lowerAscii() in [\"roundabout\", \"circular\"]", lit("yes")),
+                 default=lit(""))
+
+
+def turn_ok(v: str) -> str:
+    return all_of(f"{low(v)}.matches({lit(P._TURN_LANES.pattern)})", f"{low(v)}.matches(\".*[a-z].*\")")
+
+
+def side_value(side: str, suffix: str) -> str:
+    """props.sidewalk_side_props: the side's own key, else :both / unsided only where that side's sidewalk is 'yes'."""
+    own, both, any_ = f"sidewalk:{side}:{suffix}", f"sidewalk:both:{suffix}", f"sidewalk:{suffix}"
+    presence = LEFT if side == "left" else RIGHT
+    return let(presence, "sp", ternary((has(own), tag(own)), (f"sp == \"yes\" && {has(both)}", tag(both)),
+                                       (f"sp == \"yes\" && {has(any_)}", tag(any_)), default="\"\""))
+
+
+def road_detail() -> list[dict]:
+    out = [
+        detail("lanes", int_val(tag("lanes")), all_of(IS_ROAD, int_ok(tag("lanes"), 1, 20))),
+        detail("lanes_forward", int_val(tag("lanes:forward")), all_of(IS_ROAD, int_ok(tag("lanes:forward"), 1, 20))),
+        detail("lanes_backward", int_val(tag("lanes:backward")),
+               all_of(IS_ROAD, int_ok(tag("lanes:backward"), 1, 20))),
+    ]
+    for k in ("turn:lanes", "turn:lanes:forward", "turn:lanes:backward"):
+        out.append(detail(k.replace(":", "_"), low(tag(k)), all_of(IS_ROAD, turn_ok(tag(k)))))
+    out += [
+        detail("road_width", ternary((length_ok(tag("width")), length_cm(tag("width"))),
+                                     default=length_cm(tag("est_width"))),
+               all_of(IS_ROAD, any_of(length_ok(tag("width")), length_ok(tag("est_width"))))),
+        detail("road_surface", surface_of(tag("surface")), all_of(IS_ROAD, nonempty(low(tag("surface"))))),
+        detail("maxspeed", MAXSPEED, all_of(IS_ROAD, MAXSPEED_OK)),
+        detail("oneway", ONEWAY, all_of(IS_ROAD, nonempty(ONEWAY))),
+    ]
+    for side in ("left", "right"):
+        sv = {s: side_value(side, s) for s in ("surface", "width", "smoothness", "kerb")}
+        out += [
+            detail(f"sidewalk_{side}_surface", surface_of(sv["surface"]), all_of(IS_ROAD, nonempty(low(sv["surface"])))),
+            detail(f"sidewalk_{side}_width", length_cm(sv["width"]), all_of(IS_ROAD, length_ok(sv["width"]))),
+            detail(f"sidewalk_{side}_smoothness", low(sv["smoothness"]),
+                   all_of(IS_ROAD, f"{low(sv['smoothness'])} in {lst(SMOOTHNESS_VALUES)}")),
+            detail(f"sidewalk_{side}_kerb", mapped(KERB_MAP, sv["kerb"]), all_of(IS_ROAD, nonempty(mapped(KERB_MAP, sv["kerb"])))),
+        ]
+    return out
+
+
+RE_MARKINGS = P.RE_MARKINGS
+BUTTON = ternary((f"{low(tag('button_operated'))} in [\"yes\", \"only\"]", lit("yes")),
+                 (f"{low(tag('button_operated'))} == \"no\"", lit("no")), default=lit(""))
+
+
+def tri_low(k: str) -> str:
+    return f"{low(tag(k))} in [\"yes\", \"no\"]"
+
+
+def signal_detail(when: str, markings: bool, audible: bool) -> list[dict]:
+    out = []
+    if markings:
+        out += [detail("crossing_markings", low(tag("crossing:markings")),
+                       all_of(when, f"{low(tag('crossing:markings'))}.matches({lit(RE_MARKINGS)})")),
+                detail("crossing_signals", low(tag("crossing:signals")),
+                       all_of(when, f"{low(tag('crossing:signals'))} in {lst(P.CROSSING_SIGNALS)}"))]
+    out += [detail("button", BUTTON, all_of(when, nonempty(BUTTON))),
+            detail("vibration", low(tag("traffic_signals:vibration")), all_of(when, tri_low("traffic_signals:vibration"))),
+            detail("countdown", low(tag("traffic_signals:countdown")), all_of(when, tri_low("traffic_signals:countdown")))]
+    if audible:
+        s = tag("traffic_signals:sound")
+        out.append(detail("audible", s, all_of(when, f"{s} in [\"yes\", \"no\"]")))
+    return out
+
+
+RE_WORD = P._WORD.pattern
+STREET_KIND = ternary(
+    (f"{HW} == \"street_lamp\"", lit("street_lamp")),
+    (f"{HW} == \"traffic_signals\"", lit("traffic_signals")),
+    (f"!({low(tag('entrance'))} in [\"\", \"no\"])", lit("entrance")),
+    (f"{tag('amenity')} in [\"bench\", \"shelter\"]", tag("amenity")),
+    (f"{tag('leisure')} == \"picnic_table\"", lit("picnic_table")),
+    (f"{tag('natural')} == \"tree\"", lit("tree")),
+    default=lit(""))
+
+
+def word(k: str) -> tuple[str, str]:
+    return low(tag(k)), f"{low(tag(k))}.matches({lit(RE_WORD)})"
+
+
+def street_attributes() -> list[dict]:
+    is_ = lambda k: f"{STREET_KIND} == {lit(k)}"  # noqa: E731
+    ent, ent_ok = word("entrance")
+    door, door_ok = word("door")
+    shelter, shelter_ok = word("shelter_type")
+    covered = mapped(COVERED_MAP, tag("covered"))
+    s = tag("traffic_signals:sound")
+    return [
+        attr("kind", STREET_KIND),
+        *signal_detail(is_("traffic_signals"), markings=False, audible=False),
+        attr("audible", s, all_of(is_("traffic_signals"), f"{s} in [\"yes\", \"no\"]")),
+        attr("entrance", ent, all_of(is_("entrance"), ent_ok)),
+        attr("wheelchair", WHEELCHAIR, all_of(is_("entrance"), nonempty(WHEELCHAIR))),
+        attr("door", door, all_of(is_("entrance"), door_ok)),
+        attr("automatic_door", low(tag("automatic_door")),
+             all_of(is_("entrance"), f"{low(tag('automatic_door'))} in {lst(P.AUTOMATIC_DOOR)}")),
+        attr("level", f"{tag('level')}.trim()",
+             all_of(is_("entrance"), f"{tag('level')}.trim().matches({lit(P._LEVEL.pattern)})")),
+        attr("name", f"{tag('name')}.trim()", all_of(is_("entrance"), f"{tag('name')}.trim() != \"\"")),
+        attr("ref", f"{tag('ref')}.trim()", all_of(is_("entrance"), f"{tag('ref')}.trim() != \"\"")),
+        attr("backrest", low(tag("backrest")), all_of(is_("bench"), tri_low("backrest"))),
+        attr("shelter_type", shelter, all_of(is_("shelter"), shelter_ok)),
+        attr("covered", covered, all_of(f"{STREET_KIND} in [\"bench\", \"picnic_table\"]", nonempty(covered))),
+    ]
+
+
+def street_layer() -> dict:
+    """What stands on the street: lamps, signals, entrances, benches, shelters, picnic tables, trees; tree rows."""
+    sitting = {"amenity": ["bench", "shelter"], "leisure": "picnic_table"}
+    return {
+        "id": "street",
+        "features": [
+            {"source": "osm", "geometry": "point", "id": script("feature.id"), "min_zoom": DETAIL_ZOOM,
+             "include_when": {"__all__": [
+                 {"highway": ["street_lamp", "traffic_signals"], "entrance": "__any__", "natural": "tree", **sitting},
+                 script(nonempty(STREET_KIND))]},
+             "attributes": street_attributes()},
+            {"source": "osm", "geometry": "polygon_point_on_surface", "id": script("feature.id"),
+             "min_zoom": DETAIL_ZOOM, "include_when": sitting, "attributes": street_attributes()},
+            {"source": "osm", "geometry": "line", "id": script("feature.id"), "min_zoom": DETAIL_ZOOM,
+             "include_when": {"natural": "tree_row"}, "attributes": [{"key": "kind", "value": "tree_row"}]},
+        ],
+    }
+
+
+def road_areas_layer() -> dict:
+    """area:highway polygons: the true outline of a carriageway, sidewalk or island where it is mapped."""
+    v = low(tag("area:highway"))
+    return {
+        "id": "road_areas",
+        "features": [{
+            "source": "osm", "geometry": "polygon", "id": script("feature.id"), "min_zoom": DETAIL_ZOOM,
+            "include_when": {"area:highway": "__any__"},
+            "exclude_when": script(f"{v} in [\"\", \"no\"]"),
+            "attributes": [
+                attr("kind", ternary((f"{v}.matches({lit(RE_WORD)})", v), default=lit("other"))),
+                attr("surface", surface_of(tag("surface")), nonempty(low(tag("surface")))),
+            ],
+        }],
+    }
+
+
+RE_HEIGHT = P._HEIGHT.pattern
+
+
+def _metres(v: str) -> str:
+    return f"double({v}.replaceRegex({lit(RE_HEIGHT)}, \"$1\"))"
+
+
+H_TAG, MH_TAG = tag("height"), tag("min_height")
+HEIGHT_OK = all_of(f"{H_TAG}.matches({lit(RE_HEIGHT)})", f"{_metres(H_TAG)} > 0.0", f"{_metres(H_TAG)} <= 1000.0")
+LEVELS_OK = int_ok(tag("building:levels"), 1, 200)
+MIN_HEIGHT_OK = all_of(f"{MH_TAG}.matches({lit(RE_HEIGHT)})", f"{_metres(MH_TAG)} <= 1000.0")
+MIN_LEVEL_OK = int_ok(tag("building:min_level"), 0, 200)
+HEIGHT_FROM_LEVELS = all_of(f"!{HEIGHT_OK}", LEVELS_OK)
+MIN_FROM_LEVELS = all_of(f"!{MIN_HEIGHT_OK}", MIN_LEVEL_OK)
+
+
+def buildings_schema() -> dict:
+    """z14 building footprints that replace the Protomaps ones in basemap.pmtiles (footprints.py)."""
+    lvl = P.LEVEL_M
+    return {
+        "schema_name": "LANDAS building footprints",
+        "schema_description": ("OpenStreetMap building polygons for detailed street views, with height in whole "
+                               f"metres ({lvl} m per building:levels where height is missing; listed in inferred). "
+                               "Generated by pipeline/maptiles/profile.py; contract in props.building_props."),
+        "attribution": '<a href="https://www.openstreetmap.org/copyright">&copy; OpenStreetMap contributors</a>',
+        "version": "1.1.0",
+        "is_overlay": True,
+        "examples": BUILDINGS_SPEC.name,
+        "args": {"osm_path": {"description": "OpenStreetMap extract", "default": "data/raw/philippines-latest.osm.pbf"},
+                 "minzoom": 14, "maxzoom": 14},
+        "sources": {"osm": {"type": "osm", "local_path": script("args.osm_path")}},
+        "layers": [{"id": "buildings", "features": [{
+            "source": "osm", "geometry": "polygon",
+            "include_when": {"building": "__any__"},
+            "exclude_when": {"building": "no"},
+            "attributes": [
+                {"key": "kind", "value": "building"},
+                attr("height", ternary((HEIGHT_OK, f"int({_metres(H_TAG)} + 0.5)"),
+                                       default=f"{int_val(tag('building:levels'))} * {lvl}"),
+                     any_of(HEIGHT_OK, LEVELS_OK)),
+                attr("min_height", ternary((MIN_HEIGHT_OK, f"int({_metres(MH_TAG)} + 0.5)"),
+                                           default=f"{int_val(tag('building:min_level'))} * {lvl}"),
+                     any_of(MIN_HEIGHT_OK, MIN_LEVEL_OK)),
+                attr("inferred", f"[{HEIGHT_FROM_LEVELS} ? \"height\" : \"\", {MIN_FROM_LEVELS} ? \"min_height\" : \"\"]"
+                                 ".filter(x, x != \"\").join(\",\")", any_of(HEIGHT_FROM_LEVELS, MIN_FROM_LEVELS)),
+            ],
+        }]}],
+    }
+
+
+BUILDINGS_HEADER = ("# GENERATED by pipeline/maptiles/profile.py (python -m maptiles profile). Do not edit by hand.\n"
+                    "# Planetiler schema for the z14 building footprints in basemap.pmtiles; fixtures: "
+                    "buildings.spec.yml.\n")
+
+
+def render_buildings() -> str:
+    return BUILDINGS_HEADER + yaml.safe_dump(buildings_schema(), sort_keys=False, allow_unicode=True, width=10_000)
+
+
+def render_buildings_spec() -> str:
+    from . import cases
+    examples = []
+    for name, tags in cases.BUILDINGS:
+        p = P.building_props(tags)
+        out = [] if p is None else [{"layer": "buildings", "geometry": "polygon", "min_zoom": 14, "at_zoom": 14,
+                                     "allow_extra_tags": False, "tags": p}]
+        examples.append({"name": f"building: {name}", "input": {"source": "osm", "geometry": "polygon", "tags": tags},
+                         "output": out})
+    return ("# GENERATED by pipeline/maptiles/profile.py from maptiles/cases.py and maptiles/props.py. Do not edit.\n"
+            + yaml.safe_dump({"examples": examples}, sort_keys=False, allow_unicode=True, width=10_000))
 
 
 # ---- layers --------------------------------------------------------------------------------------------------------
@@ -396,7 +647,12 @@ def ways_layer() -> dict:
         tri("ramp", "ramp:wheelchair"),
         attr("handrail", HANDRAIL, nonempty(HANDRAIL)),
         attr("structure", STRUCTURE, nonempty(STRUCTURE)),
-        attr("inferred", INFERRED_LIST, any_of(SURFACE_INFERRED, WIDTH_INFERRED, COVERED_INFERRED)),
+        attr("inferred", INFERRED_LIST, any_of(SURFACE_INFERRED, WIDTH_INFERRED, COVERED_INFERRED,
+                                               ROAD_WIDTH_INFERRED)),
+        *road_detail(),
+        *signal_detail(kind_is("crossing"), markings=True, audible=True),
+        attr("street_name", f"{tag('is_sidepath:of:name')}.trim()",
+             all_of(kind_is("sidewalk"), f"{tag('is_sidepath:of:name')}.trim() != \"\""), min_zoom=DETAIL_ZOOM),
     ]
     not_foot_ok = {"__not__": {"foot": FOOT_OK}}
     return {
@@ -405,7 +661,7 @@ def ways_layer() -> dict:
             "source": "osm",
             "geometry": "line",
             "id": script("feature.id"),
-            "min_zoom": {"default_value": MIN_ZOOM, "overrides": {13: {"highway": MAIN_ROADS}, 14: {"highway": MINOR_ROADS}}},
+            "min_zoom": MIN_ZOOM,
             "include_when": {"highway": WALKABLE},
             "exclude_when": {"__any__": [
                 {"foot": ["no", "private", "use_sidepath"]},
@@ -488,6 +744,7 @@ def points_layer() -> dict:
              node_is("elevator")),
         attr("barrier", BARRIER, has("barrier")),
         tri("audible", "traffic_signals:sound"),
+        *signal_detail(node_is("crossing"), markings=True, audible=False),
     ]
     return {
         "id": "points",
@@ -512,9 +769,10 @@ def schema() -> dict:
         "schema_description": (
             "Walkable ways, pedestrian areas and crossings/curbs/elevators/barriers with three-state accessibility "
             "attributes (absent = unknown). Generated by pipeline/maptiles/profile.py from the rules in "
-            "pipeline/graph/attrs.py; property contract in pipeline/maptiles/props.py."),
+            "pipeline/graph/attrs.py; street-level detail (lanes, signals, lamps, entrances, benches, trees, road "
+            "areas) in z16 tiles only. Property contract in pipeline/maptiles/props.py and docs/DATA.md."),
         "attribution": ATTRIBUTION,
-        "version": "1.0.0",
+        "version": "1.1.0",
         "is_overlay": True,
         "examples": SPEC.name,
         "args": {
@@ -523,7 +781,7 @@ def schema() -> dict:
             "maxzoom": MAX_ZOOM,
         },
         "sources": {"osm": {"type": "osm", "local_path": script("args.osm_path")}},
-        "layers": [ways_layer(), areas_layer(), points_layer()],
+        "layers": [ways_layer(), areas_layer(), points_layer(), street_layer(), road_areas_layer()],
     }
 
 
@@ -542,40 +800,70 @@ def write_profile() -> Path:
 
 # ---- fixtures ------------------------------------------------------------------------------------------------------
 
-def _way_min_zoom(tags: dict) -> int:
-    hw = tags.get("highway")
-    return 14 if hw in MINOR_ROADS else 13 if hw in MAIN_ROADS else MIN_ZOOM
+def _way_out(tags: dict, zoom: int) -> list[dict]:
+    p = P.way_props_at(tags, zoom)
+    if p is None:
+        return []
+    if "name" in tags:
+        p["name"] = tags["name"]
+    return [{"layer": "ways", "geometry": "line", "min_zoom": MIN_ZOOM, "at_zoom": zoom,
+             "allow_extra_tags": False, "tags": p}]
+
+
+def _node_out(tags: dict, zoom: int) -> list[dict]:
+    out = []
+    p = P.node_props_at(tags, zoom)
+    if p is not None:
+        out.append({"layer": "points", "geometry": "point", "min_zoom": 14, "at_zoom": zoom, "allow_extra_tags": False,
+                    "tags": p})
+    s = P.street_props(tags)
+    if s is not None and zoom >= DETAIL_ZOOM:
+        out.append({"layer": "street", "geometry": "point", "min_zoom": DETAIL_ZOOM, "at_zoom": zoom,
+                    "allow_extra_tags": False, "tags": s})
+    return out
 
 
 def spec() -> dict:
-    """Test cases for `planetiler verify`, expected values from props.py (graph's rules)."""
+    """Test cases for `planetiler verify`, expected values from props.py (graph's rules plus the street detail).
+    Every case runs at z16; the cases in cases.AT_Z15 run again at z15, where the street detail must be absent."""
     from . import cases
-    from .props import node_props, way_props
 
     examples = []
     for name, tags in cases.WAYS:
-        p = way_props(tags)
-        out = []
-        if p is not None:
-            expected = dict(p)
-            if "name" in tags:
-                expected["name"] = tags["name"]
-            out = [{"layer": "ways", "geometry": "line", "min_zoom": _way_min_zoom(tags), "at_zoom": MAX_ZOOM,
-                    "allow_extra_tags": False, "tags": expected}]
         examples.append({"name": f"way: {name}", "input": {"source": "osm", "geometry": "line", "tags": tags},
-                         "output": out})
+                         "output": _way_out(tags, MAX_ZOOM)})
+        if name in cases.AT_Z15:
+            examples.append({"name": f"way at z15: {name}", "input": {"source": "osm", "geometry": "line", "tags": tags},
+                             "output": _way_out(tags, 15)})
     for name, tags in cases.NODES:
-        p = node_props(tags)
-        out = [] if p is None else [{"layer": "points", "geometry": "point", "min_zoom": 14, "at_zoom": MAX_ZOOM,
-                                     "allow_extra_tags": False, "tags": p}]
         examples.append({"name": f"node: {name}", "input": {"source": "osm", "geometry": "point", "tags": tags},
-                         "output": out})
+                         "output": _node_out(tags, MAX_ZOOM)})
+        if name in cases.AT_Z15:
+            examples.append({"name": f"node at z15: {name}",
+                             "input": {"source": "osm", "geometry": "point", "tags": tags},
+                             "output": _node_out(tags, 15)})
     examples.append({"name": "area: pedestrian square", "input": {
         "source": "osm", "geometry": "polygon",
         "tags": {"highway": "pedestrian", "area": "yes", "name": "Plaza Miranda", "surface": "concrete"}},
         "output": [{"layer": "areas", "geometry": "polygon", "min_zoom": 14, "at_zoom": MAX_ZOOM,
                     "allow_extra_tags": False,
                     "tags": {"kind": "area", "name": "Plaza Miranda", "surface": "paved"}}]})
+    for name, tags in cases.STREET_AREAS:
+        s = P.street_props(tags)
+        examples.append({"name": f"street area: {name}", "input": {"source": "osm", "geometry": "polygon", "tags": tags},
+                         "output": [] if s is None else [{"layer": "street", "geometry": "point",
+                                                          "min_zoom": DETAIL_ZOOM, "at_zoom": MAX_ZOOM,
+                                                          "allow_extra_tags": False, "tags": s}]})
+    examples.append({"name": "street line: tree row", "input": {
+        "source": "osm", "geometry": "line", "tags": {"natural": "tree_row"}},
+        "output": [{"layer": "street", "geometry": "line", "min_zoom": DETAIL_ZOOM, "at_zoom": MAX_ZOOM,
+                    "allow_extra_tags": False, "tags": {"kind": "tree_row"}}]})
+    for name, tags in cases.ROAD_AREAS:
+        r = P.road_area_props(tags)
+        examples.append({"name": f"road area: {name}", "input": {"source": "osm", "geometry": "polygon", "tags": tags},
+                         "output": [] if r is None else [{"layer": "road_areas", "geometry": "polygon",
+                                                          "min_zoom": DETAIL_ZOOM, "at_zoom": MAX_ZOOM,
+                                                          "allow_extra_tags": False, "tags": r}]})
     return {"examples": examples}
 
 
@@ -587,3 +875,9 @@ def render_spec() -> str:
 def write_spec() -> Path:
     SPEC.write_text(render_spec(), encoding="utf-8", newline="\n")
     return SPEC
+
+
+def write_buildings() -> tuple[Path, Path]:
+    BUILDINGS.write_text(render_buildings(), encoding="utf-8", newline="\n")
+    BUILDINGS_SPEC.write_text(render_buildings_spec(), encoding="utf-8", newline="\n")
+    return BUILDINGS, BUILDINGS_SPEC

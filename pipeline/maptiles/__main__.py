@@ -1,7 +1,7 @@
 """CLI (run from pipeline/):
   python -m maptiles build [options]      basemap, pedestrian, flood, packs, manifest (see build.py)
-  python -m maptiles profile              regenerate pedestrian.yml and pedestrian.spec.yml
-  python -m maptiles verify               run `planetiler verify` on the profile fixtures
+  python -m maptiles profile              regenerate pedestrian.yml, buildings.yml and their .spec.yml fixtures
+  python -m maptiles verify               run `planetiler verify` on both profiles' fixtures
   python -m maptiles areas <coverage.json>  refresh areas.json from graph's coverage.json
 """
 import sys
@@ -19,6 +19,7 @@ def main(argv=None) -> int:
         from . import profile
         print(profile.write_profile())
         print(profile.write_spec())
+        print(*profile.write_buildings(), sep="\n")
         return 0
     if cmd == "verify":
         from .verify import verify

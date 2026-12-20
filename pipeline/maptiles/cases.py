@@ -72,6 +72,49 @@ WAYS = [
     ("surface unknown value", {"highway": "footway", "surface": "magic"}),
     ("surface unpaved", {"highway": "path", "surface": "ground", "smoothness": "very_bad"}),
     ("wheelchair limited, ramp", {"highway": "footway", "wheelchair": "limited", "ramp:wheelchair": "yes"}),
+    # street-level detail (z16 only)
+    ("primary with lanes, turn lanes, speed, width", {
+        "highway": "primary", "lanes": "4", "lanes:forward": "2", "lanes:backward": "2",
+        "turn:lanes:forward": "left|through|through;right", "turn:lanes:backward": "Through|right",
+        "width": "14 m", "surface": "asphalt", "maxspeed": "60", "oneway": "no", "name": "Taft Avenue"}),
+    ("trunk one way, speed in mph", {"highway": "trunk", "oneway": "yes", "maxspeed": "40 mph", "lanes": "3",
+                                     "turn:lanes": "left||none"}),
+    ("tertiary reverse one way, km/h", {"highway": "tertiary", "oneway": "-1", "maxspeed": "30 km/h"}),
+    ("roundabout implies one way", {"highway": "secondary", "junction": "roundabout"}),
+    ("roundabout with explicit oneway=no", {"highway": "secondary", "junction": "roundabout", "oneway": "no"}),
+    ("road detail that does not parse", {"highway": "residential", "lanes": "2;3", "lanes:forward": "0",
+                                         "maxspeed": "PH:urban", "oneway": "maybe", "turn:lanes": "left|1",
+                                         "width": "wide", "turn:lanes:backward": "|"}),
+    ("road speed too high and lanes too many", {"highway": "primary", "maxspeed": "300", "lanes": "25"}),
+    ("road with estimated width only", {"highway": "service", "est_width": "4"}),
+    ("road surface unknown value", {"highway": "unclassified", "surface": "magic"}),
+    ("sidewalk sides with own detail", {
+        "highway": "secondary", "sidewalk": "both", "sidewalk:left:surface": "paving_stones",
+        "sidewalk:right:surface": "dirt", "sidewalk:left:width": "1.8", "sidewalk:right:smoothness": "bad",
+        "sidewalk:left:kerb": "lowered", "sidewalk:right:kerb": "regular"}),
+    ("sidewalk both detail applies to present sides only", {
+        "highway": "tertiary", "sidewalk:left": "yes", "sidewalk:right": "no", "sidewalk:both:surface": "concrete",
+        "sidewalk:both:width": "2", "sidewalk:both:kerb": "raised",
+        "sidewalk:both:smoothness": "intermediate"}),
+    ("sidewalk unsided detail with sidewalk=yes stays combined", {
+        "highway": "residential", "sidewalk": "yes", "sidewalk:surface": "concrete", "sidewalk:smoothness": "good"}),
+    ("sidewalk unsided detail with sidewalk=right", {
+        "highway": "residential", "sidewalk": "right", "sidewalk:surface": "concrete", "sidewalk:kerb": "yes",
+        "sidewalk:width": "1.1"}),
+    ("zebra crossing way with signal detail", {
+        "highway": "footway", "footway": "crossing", "crossing": "traffic_signals", "crossing:markings": "zebra",
+        "crossing:signals": "yes", "button_operated": "only", "traffic_signals:sound": "yes",
+        "traffic_signals:vibration": "no", "traffic_signals:countdown": "yes"}),
+    ("crossing way with stacked markings", {"highway": "footway", "footway": "crossing",
+                                            "crossing:markings": "Zebra;dots", "button_operated": "no"}),
+    ("crossing way with odd markings and sound", {"highway": "footway", "footway": "crossing",
+                                                  "crossing:markings": "rainbow", "traffic_signals:sound": "walk",
+                                                  "crossing:signals": "maybe", "traffic_signals:countdown": "20"}),
+    ("signal detail on a plain footway is ignored", {"highway": "footway", "button_operated": "yes",
+                                                     "crossing:markings": "zebra"}),
+    ("sidewalk with parent road name", {"highway": "footway", "footway": "sidewalk",
+                                        "is_sidepath:of:name": " Taft Avenue "}),
+    ("lanes on a footway are ignored", {"highway": "footway", "lanes": "2", "maxspeed": "30", "oneway": "yes"}),
     # not walkable (no output)
     ("foot=no", {"highway": "footway", "foot": "no"}),
     ("private road", {"highway": "residential", "access": "private"}),
@@ -95,6 +138,65 @@ NODES = [
     ("gate", {"barrier": "gate", "access": "private"}),
     ("bollard with width", {"barrier": "bollard", "maxwidth:physical": "0.9"}),
     ("tactile only", {"tactile_paving": "yes"}),
-    ("unrelated node", {"amenity": "bench"}),
+    ("bench node (street layer only)", {"amenity": "bench", "backrest": "yes", "covered": "roof"}),
+    ("unrelated node", {"amenity": "toilets"}),
+    ("zebra crossing node with signal detail", {
+        "highway": "crossing", "crossing": "traffic_signals", "crossing:markings": "zebra", "crossing:signals": "yes",
+        "button_operated": "yes", "traffic_signals:sound": "no", "traffic_signals:vibration": "yes",
+        "traffic_signals:countdown": "no"}),
+    ("crossing node with markings=no", {"highway": "crossing", "crossing:markings": "no",
+                                        "crossing:signals": "no"}),
+    ("traffic signals junction node", {"highway": "traffic_signals", "button_operated": "yes",
+                                       "traffic_signals:sound": "yes", "traffic_signals:vibration": "no",
+                                       "traffic_signals:countdown": "yes"}),
+    ("traffic signals node without detail", {"highway": "traffic_signals"}),
+    ("street lamp", {"highway": "street_lamp", "lamp_mount": "bent_mast"}),
+    ("main entrance with full detail", {"entrance": "main", "wheelchair": "yes", "door": "sliding",
+                                        "automatic_door": "motion", "level": "0", "name": "Main lobby", "ref": "A"}),
+    ("entrance with odd values", {"entrance": "Main Gate", "door": "hinged door", "automatic_door": "magic",
+                                  "level": "ground", "wheelchair": "maybe"}),
+    ("entrance=no is not an entrance", {"entrance": "no"}),
+    ("staircase entrance claims no wheelchair value", {"entrance": "staircase", "level": "-1;0"}),
+    ("entrance that is also a gate", {"entrance": "yes", "barrier": "gate", "door": "no"}),
+    ("subway entrance node", {"railway": "subway_entrance", "entrance": "yes", "wheelchair": "no"}),
+    ("bench without detail", {"amenity": "bench", "backrest": "partial"}),
+    ("shelter", {"amenity": "shelter", "shelter_type": "public_transport"}),
+    ("shelter with odd type", {"amenity": "shelter", "shelter_type": "bus stop"}),
+    ("picnic table", {"leisure": "picnic_table", "covered": "no"}),
+    ("tree", {"natural": "tree", "species": "Samanea saman"}),
     ("traffic signals with crossing tag", {"highway": "traffic_signals", "crossing": "traffic_signals"}),
+]
+
+# Cases that also run at z15: the street-level detail must be absent there (z16 only).
+AT_Z15 = {"primary with lanes, turn lanes, speed, width", "sidewalk sides with own detail",
+          "zebra crossing way with signal detail", "sidewalk with parent road name",
+          "zebra crossing node with signal detail"}
+
+# Polygons that become `street` points (a point on their surface).
+STREET_AREAS = [
+    ("shelter building", {"amenity": "shelter", "building": "yes", "shelter_type": "weather_shelter"}),
+    ("long bench area", {"amenity": "bench", "backrest": "no"}),
+    ("picnic table area", {"leisure": "picnic_table"}),
+]
+
+ROAD_AREAS = [
+    ("carriageway outline", {"area:highway": "primary", "surface": "asphalt"}),
+    ("sidewalk outline", {"area:highway": "footway"}),
+    ("traffic island", {"area:highway": "traffic_island", "surface": "grass"}),
+    ("odd value", {"area:highway": "Primary Road"}),
+    ("area:highway=no", {"area:highway": "no"}),
+]
+
+BUILDINGS = [
+    ("plain building", {"building": "yes"}),
+    ("height in metres", {"building": "yes", "height": "12.4"}),
+    ("height with unit", {"building": "commercial", "height": "45 m", "building:levels": "9"}),
+    ("levels only", {"building": "apartments", "building:levels": "4"}),
+    ("levels with min level", {"building": "yes", "building:levels": "6", "building:min_level": "2"}),
+    ("min height tag", {"building": "yes", "height": "20", "min_height": "6"}),
+    ("height that does not parse falls back to levels", {"building": "yes", "height": "tall", "building:levels": "3"}),
+    ("height in feet is not read", {"building": "yes", "height": "40 ft"}),
+    ("levels that do not parse", {"building": "yes", "building:levels": "3.5"}),
+    ("zero levels", {"building": "yes", "building:levels": "0"}),
+    ("building=no", {"building": "no", "height": "10"}),
 ]
