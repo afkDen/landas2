@@ -61,7 +61,7 @@ Screenshots are JPEGs at CSS pixel size, numbered by persona: 01-12 wheelchair, 
 - **Senior, Manila.**
   - [41](./41-senior-phone-manila-station.jpg), [44](./44-senior-desktop-manila-station.jpg) Station page at 200% text. On desktop the title is now whole ("Central / Terminal"). Before, it broke as "Centra / l / Termi / nal".
   - [42](./42-senior-phone-manila-station-walk-here.jpg), [45](./45-senior-desktop-manila-station-walk-here.jpg) The Walk here result: the time, "Parts are not checked yet", the stairs caution again and a sketch, but no way to start directions.
-  - [43](./43-senior-phone-manila-walking-200pct.jpg), [46](./46-senior-desktop-manila-walking-200pct.jpg) Directions at 200%: "Crossing. Markings unknown. Signal unknown." The icons inside the buttons stay small.
+  - [43](./43-senior-phone-manila-walking-200pct.jpg), [46](./46-senior-desktop-manila-walking-200pct.jpg) Directions at 200%: "Crossing. Markings unknown. Signal unknown." (now spoken and shown as "Crossing ahead. Traffic light not checked."). The icons inside the buttons stay small.
 - **Night-shift, Cebu.**
   - [61](./61-night-shift-phone-cebu-plan.jpg), [68](./68-night-shift-desktop-cebu-plan.jpg) Low-glare plan.
   - [62](./62-night-shift-phone-cebu-hatid-shared.jpg), [69](./69-night-shift-desktop-cebu-hatid-shared.jpg) "Your walk is shared", now with the gloss in the first line.
@@ -123,7 +123,7 @@ Screenshots are JPEGs at CSS pixel size, numbered by persona: 01-12 wheelchair, 
 | 9 | The station "Walk here" result is a dead end. It shows the time and a sketch but no way to start directions, and a separate "Plan a walk here" link competes. The stairs caution is printed twice. | senior Manila, both sizes | moderate | planned |
 | 10 | When the walker arrives, the share is deleted. The contact sees only "This walk is no longer shared.", never "Tatay arrived", and the walker's arrived screen does not say sharing stopped. | caregiver Manila, night-shift Cebu, both sizes | serious (caregiver worry) | planned |
 | 11 | On the contact's map, the walker's dot, the start ring and the destination dot look alike, with no label or key. | caregiver, night-shift, both sizes | moderate | planned |
-| 12 | The crossing prompt "Crossing. Markings unknown. Signal unknown." reads like data, not plain words (VOICE.md suggests "We don't know if this crossing has a traffic light."). | senior, blind, caregiver, Manila | minor (jargon) | planned |
+| 12 | The crossing prompt "Crossing. Markings unknown. Signal unknown." reads like data, not plain words (VOICE.md suggests "We don't know if this crossing has a traffic light."). | senior, blind, caregiver, Manila | minor (jargon) | fixed |
 | 13 | Icons inside buttons and the header stay at a fixed pixel size at 200% text and look tiny beside 32 px words. | senior Manila, both sizes | minor | planned |
 
 ## Results of the checks after fixing

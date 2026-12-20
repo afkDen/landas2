@@ -1127,28 +1127,28 @@
     "note": "Walking directions. barrier."
   },
   "guide_marked": {
-    "note": "Walking directions. marked."
+    "note": "Crossing sentence 1: a zebra crossing is mapped. Spoken at a crossing heads-up, then the signal sentence (docs/VOICE.md 11.3). Facts only, never permission to cross."
   },
   "guide_unmarked": {
-    "note": "Walking directions. unmarked."
+    "note": "Crossing sentence 1: the crossing is mapped with no markings. Spoken at a crossing heads-up, then the signal sentence (docs/VOICE.md 11.3). Facts only, never permission to cross."
   },
   "guide_unknown": {
-    "note": "Walking directions. unknown."
+    "note": "Crossing sentence 1: markings not mapped; say only that a crossing is ahead. Spoken at a crossing heads-up, then the signal sentence (docs/VOICE.md 11.3). Facts only, never permission to cross."
   },
   "guide_traffic": {
-    "note": "Walking directions. traffic."
+    "note": "Crossing sentence 2: traffic signals mapped, walk signal not known. Spoken at a crossing heads-up, then the signal sentence (docs/VOICE.md 11.3). Facts only, never permission to cross."
   },
   "guide_pedestrian": {
-    "note": "Walking directions. pedestrian."
+    "note": "Crossing sentence 2: traffic light with a walk signal mapped. Spoken at a crossing heads-up, then the signal sentence (docs/VOICE.md 11.3). Facts only, never permission to cross."
   },
   "guide_audible": {
-    "note": "Walking directions. audible."
+    "note": "Crossing sentence 2: walk signal with sound mapped. Spoken at a crossing heads-up, then the signal sentence (docs/VOICE.md 11.3). Facts only, never permission to cross."
   },
   "guide_none": {
-    "note": "Walking directions. none."
+    "note": "Crossing sentence 2: mapped as having no signal. Spoken at a crossing heads-up, then the signal sentence (docs/VOICE.md 11.3). Facts only, never permission to cross."
   },
   "guide_signal_unknown": {
-    "note": "Walking directions. signal unknown."
+    "note": "Crossing sentence 2: nobody has checked for a signal yet. Spoken at a crossing heads-up, then the signal sentence (docs/VOICE.md 11.3). Facts only, never permission to cross."
   },
   "guide_hazard": {
     "note": "Walking directions. hazard."

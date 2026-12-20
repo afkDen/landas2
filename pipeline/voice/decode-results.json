@@ -113,12 +113,12 @@
     },
     {
       "id": "crossing",
-      "seconds": 3.4083,
-      "peak": 0.7689,
-      "rms": 0.101,
-      "phrase": "Crossing recorded ahead. Check your surroundings.",
-      "bytes": 28046,
-      "sha256": "abac345acf02ebde02c75e691e0460f24f664d0ad15fc9e82bbb0c57a37924b3"
+      "seconds": 2.8626,
+      "peak": 0.7457,
+      "rms": 0.0928,
+      "phrase": "Crossing ahead. Check your surroundings.",
+      "bytes": 23657,
+      "sha256": "01f07f76705680372b3534436a5778930a41e48e8851de7c5b22313953bd787e"
     },
     {
       "id": "hazard",

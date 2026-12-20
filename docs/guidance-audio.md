@@ -8,7 +8,7 @@ earcons available. Cache the clips before relying on them offline.
 
 Use `prepare-*` for advance notice and the matching short ID for the immediate
 turn. The `kerb` cue uses the US spelling “curb” for pronunciation. Arrival
-describes proximity. Crossing says “Crossing recorded ahead. Check your
+describes proximity. Crossing says “Crossing ahead. Check your
 surroundings.” It gives no permission to cross and cannot announce live
 conditions, crossing type or signal details. Preserve any known details and
 unknowns in the full guidance flow. Interrupt reassurance for urgent cues.
