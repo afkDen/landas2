@@ -1,22 +1,117 @@
 {
-  "version": 1,
-  "generatedBy": "pipeline/brand/build-icons.mjs",
-  "design": "DESIGN.md section 6",
+  "version": 2,
+  "generatedBy": "docs/design/round2/icons/build-icons.mjs",
+  "design": "DESIGN.md section 6; docs/design/round2/DIRECTION.md section 9",
   "grid": 24,
   "strokes": {
-    "16": 2.4,
-    "24": 1.75,
-    "map": 2.4,
-    "mapHazard": 3
+    "regular": 2,
+    "bold": 2.25,
+    "map": 2.5
+  },
+  "forms": {
+    "line": {
+      "prefix": "i-",
+      "stroke": 2,
+      "use": "beside regular text, 20 to 24 px"
+    },
+    "bold": {
+      "prefix": "ib-",
+      "stroke": 2.25,
+      "use": "beside bold labels and at 16 px"
+    },
+    "twoTone": {
+      "prefix": "it-",
+      "stroke": 2,
+      "use": "row leading tiles: the secondary part in var(--icon-tint)",
+      "names": [
+        "locate",
+        "layers",
+        "share",
+        "settings",
+        "download",
+        "report",
+        "voice",
+        "pocket",
+        "camera",
+        "info",
+        "more-info",
+        "home",
+        "place",
+        "map",
+        "help-out",
+        "eye",
+        "profile-ligtas-night",
+        "layer-street-details",
+        "layer-flood-areas",
+        "lamp",
+        "bench",
+        "tree",
+        "shade",
+        "toilet",
+        "shelter",
+        "jeepney",
+        "bus",
+        "rail",
+        "station",
+        "elevator",
+        "crossing-signal",
+        "button-to-cross",
+        "beeps",
+        "tactile-paving",
+        "lanes",
+        "entrance",
+        "entrance-steps",
+        "entrance-step-free",
+        "landmark",
+        "sun",
+        "sunset",
+        "mode-night",
+        "mode-rain",
+        "mode-flood",
+        "report-open",
+        "arrive",
+        "hazard-blocked-sidewalk",
+        "hazard-broken-surface",
+        "hazard-construction",
+        "hazard-light-out",
+        "layer-lit-streets"
+      ]
+    },
+    "duotone": {
+      "prefix": "id-",
+      "grid": 16,
+      "use": "bottom navigation and feature tiles: accent currentColor, body var(--icon-duo-body) at var(--icon-duo-alpha)",
+      "names": [
+        "map",
+        "saved",
+        "help-out",
+        "you",
+        "profile-standard",
+        "profile-wheelchair",
+        "profile-cane",
+        "eye",
+        "profile-ligtas-night",
+        "report",
+        "check-street",
+        "mapathon",
+        "download",
+        "profile-low-vision"
+      ]
+    }
+  },
+  "aliases": {
+    "saved": "save",
+    "report-confirmed": "report-open"
   },
   "licence": {
-    "glyphs": "CC0-1.0",
+    "glyphs": "original LANDAS drawings",
+    "engine": "Kubai Icons License (source-available), see the notice in each file under docs/design/round2/icons/work",
     "masters25d": "CC-BY-4.0"
   },
   "budgets": {
-    "glyphGzipMax": 600,
-    "spriteGzipMax": 12288,
-    "mapSpriteTotalMax": 40960
+    "glyphGzipMax": 900,
+    "spriteGzipMax": 20480,
+    "mapSpriteTotalMax": 51200
   },
   "masterBudgets": {
     "webp96": 3072,
@@ -30,13 +125,9 @@
     "base": "public/sprites/landas",
     "url": "/sprites/landas",
     "images": [
-      "hazard-blocked-sidewalk",
-      "hazard-broken-surface",
-      "hazard-flooding",
-      "hazard-no-curb-ramp",
-      "hazard-construction",
-      "hazard-light-out",
+      "lamp",
       "bench",
+      "tree",
       "shade",
       "water",
       "toilet",
@@ -52,9 +143,22 @@
       "curb-ramp",
       "steps",
       "crossing",
-      "crossing-signal",
       "crossing-unmarked",
+      "crossing-signal",
+      "button-to-cross",
+      "beeps",
       "tactile-paving",
+      "lanes",
+      "entrance",
+      "entrance-steps",
+      "entrance-step-free",
+      "landmark",
+      "hazard-blocked-sidewalk",
+      "hazard-broken-surface",
+      "hazard-flooding",
+      "hazard-construction",
+      "hazard-light-out",
+      "hazard-no-curb-ramp",
       "plate",
       "badge-ok",
       "badge-problem",
@@ -76,7 +180,8 @@
       "glyph24": "src/ui/icons/glyphs/24/search.svg",
       "glyph16": "src/ui/icons/glyphs/16/search.svg",
       "symbol": "i-search",
-      "symbol16": "i16-search",
+      "symbol16": "ib-search",
+      "symbolTwoTone": "it-search",
       "master25d": null,
       "map": null
     },
@@ -88,7 +193,8 @@
       "glyph24": "src/ui/icons/glyphs/24/locate.svg",
       "glyph16": "src/ui/icons/glyphs/16/locate.svg",
       "symbol": "i-locate",
-      "symbol16": "i16-locate",
+      "symbol16": "ib-locate",
+      "symbolTwoTone": "it-locate",
       "master25d": null,
       "map": null
     },
@@ -100,7 +206,8 @@
       "glyph24": "src/ui/icons/glyphs/24/layers.svg",
       "glyph16": "src/ui/icons/glyphs/16/layers.svg",
       "symbol": "i-layers",
-      "symbol16": "i16-layers",
+      "symbol16": "ib-layers",
+      "symbolTwoTone": "it-layers",
       "master25d": null,
       "map": null
     },
@@ -112,7 +219,8 @@
       "glyph24": "src/ui/icons/glyphs/24/share.svg",
       "glyph16": "src/ui/icons/glyphs/16/share.svg",
       "symbol": "i-share",
-      "symbol16": "i16-share",
+      "symbol16": "ib-share",
+      "symbolTwoTone": "it-share",
       "master25d": null,
       "map": null
     },
@@ -124,7 +232,8 @@
       "glyph24": "src/ui/icons/glyphs/24/call.svg",
       "glyph16": "src/ui/icons/glyphs/16/call.svg",
       "symbol": "i-call",
-      "symbol16": "i16-call",
+      "symbol16": "ib-call",
+      "symbolTwoTone": "it-call",
       "master25d": null,
       "map": null
     },
@@ -136,7 +245,8 @@
       "glyph24": "src/ui/icons/glyphs/24/settings.svg",
       "glyph16": "src/ui/icons/glyphs/16/settings.svg",
       "symbol": "i-settings",
-      "symbol16": "i16-settings",
+      "symbol16": "ib-settings",
+      "symbolTwoTone": "it-settings",
       "master25d": null,
       "map": null
     },
@@ -148,7 +258,8 @@
       "glyph24": "src/ui/icons/glyphs/24/close.svg",
       "glyph16": "src/ui/icons/glyphs/16/close.svg",
       "symbol": "i-close",
-      "symbol16": "i16-close",
+      "symbol16": "ib-close",
+      "symbolTwoTone": "it-close",
       "master25d": null,
       "map": null
     },
@@ -160,7 +271,21 @@
       "glyph24": "src/ui/icons/glyphs/24/back.svg",
       "glyph16": "src/ui/icons/glyphs/16/back.svg",
       "symbol": "i-back",
-      "symbol16": "i16-back",
+      "symbol16": "ib-back",
+      "symbolTwoTone": "it-back",
+      "master25d": null,
+      "map": null
+    },
+    {
+      "id": "chevron-right",
+      "group": "actions",
+      "name": "Open",
+      "aria": "app_icon_chevron_right_aria",
+      "glyph24": "src/ui/icons/glyphs/24/chevron-right.svg",
+      "glyph16": "src/ui/icons/glyphs/16/chevron-right.svg",
+      "symbol": "i-chevron-right",
+      "symbol16": "ib-chevron-right",
+      "symbolTwoTone": "it-chevron-right",
       "master25d": null,
       "map": null
     },
@@ -172,7 +297,9 @@
       "glyph24": "src/ui/icons/glyphs/24/download.svg",
       "glyph16": "src/ui/icons/glyphs/16/download.svg",
       "symbol": "i-download",
-      "symbol16": "i16-download",
+      "symbol16": "ib-download",
+      "symbolTwoTone": "it-download",
+      "symbolDuotone": "id-download",
       "master25d": null,
       "map": null
     },
@@ -184,7 +311,9 @@
       "glyph24": "src/ui/icons/glyphs/24/report.svg",
       "glyph16": "src/ui/icons/glyphs/16/report.svg",
       "symbol": "i-report",
-      "symbol16": "i16-report",
+      "symbol16": "ib-report",
+      "symbolTwoTone": "it-report",
+      "symbolDuotone": "id-report",
       "master25d": null,
       "map": null
     },
@@ -196,7 +325,8 @@
       "glyph24": "src/ui/icons/glyphs/24/save.svg",
       "glyph16": "src/ui/icons/glyphs/16/save.svg",
       "symbol": "i-save",
-      "symbol16": "i16-save",
+      "symbol16": "ib-save",
+      "symbolTwoTone": "it-save",
       "master25d": null,
       "map": null
     },
@@ -208,7 +338,8 @@
       "glyph24": "src/ui/icons/glyphs/24/voice.svg",
       "glyph16": "src/ui/icons/glyphs/16/voice.svg",
       "symbol": "i-voice",
-      "symbol16": "i16-voice",
+      "symbol16": "ib-voice",
+      "symbolTwoTone": "it-voice",
       "master25d": null,
       "map": null
     },
@@ -220,7 +351,8 @@
       "glyph24": "src/ui/icons/glyphs/24/pocket.svg",
       "glyph16": "src/ui/icons/glyphs/16/pocket.svg",
       "symbol": "i-pocket",
-      "symbol16": "i16-pocket",
+      "symbol16": "ib-pocket",
+      "symbolTwoTone": "it-pocket",
       "master25d": null,
       "map": null
     },
@@ -232,7 +364,8 @@
       "glyph24": "src/ui/icons/glyphs/24/camera.svg",
       "glyph16": "src/ui/icons/glyphs/16/camera.svg",
       "symbol": "i-camera",
-      "symbol16": "i16-camera",
+      "symbol16": "ib-camera",
+      "symbolTwoTone": "it-camera",
       "master25d": null,
       "map": null
     },
@@ -244,7 +377,21 @@
       "glyph24": "src/ui/icons/glyphs/24/info.svg",
       "glyph16": "src/ui/icons/glyphs/16/info.svg",
       "symbol": "i-info",
-      "symbol16": "i16-info",
+      "symbol16": "ib-info",
+      "symbolTwoTone": "it-info",
+      "master25d": null,
+      "map": null
+    },
+    {
+      "id": "more-info",
+      "group": "actions",
+      "name": "More details",
+      "aria": "app_icon_more_info_aria",
+      "glyph24": "src/ui/icons/glyphs/24/more-info.svg",
+      "glyph16": "src/ui/icons/glyphs/16/more-info.svg",
+      "symbol": "i-more-info",
+      "symbol16": "ib-more-info",
+      "symbolTwoTone": "it-more-info",
       "master25d": null,
       "map": null
     },
@@ -256,7 +403,8 @@
       "glyph24": "src/ui/icons/glyphs/24/home.svg",
       "glyph16": "src/ui/icons/glyphs/16/home.svg",
       "symbol": "i-home",
-      "symbol16": "i16-home",
+      "symbol16": "ib-home",
+      "symbolTwoTone": "it-home",
       "master25d": null,
       "map": null
     },
@@ -268,7 +416,8 @@
       "glyph24": "src/ui/icons/glyphs/24/place.svg",
       "glyph16": "src/ui/icons/glyphs/16/place.svg",
       "symbol": "i-place",
-      "symbol16": "i16-place",
+      "symbol16": "ib-place",
+      "symbolTwoTone": "it-place",
       "master25d": null,
       "map": null
     },
@@ -280,8 +429,100 @@
       "glyph24": "src/ui/icons/glyphs/24/navigate.svg",
       "glyph16": "src/ui/icons/glyphs/16/navigate.svg",
       "symbol": "i-navigate",
-      "symbol16": "i16-navigate",
+      "symbol16": "ib-navigate",
+      "symbolTwoTone": "it-navigate",
       "master25d": null,
+      "map": null
+    },
+    {
+      "id": "swap",
+      "group": "actions",
+      "name": "Swap from and to",
+      "aria": "app_icon_swap_aria",
+      "glyph24": "src/ui/icons/glyphs/24/swap.svg",
+      "glyph16": "src/ui/icons/glyphs/16/swap.svg",
+      "symbol": "i-swap",
+      "symbol16": "ib-swap",
+      "symbolTwoTone": "it-swap",
+      "master25d": null,
+      "map": null
+    },
+    {
+      "id": "map",
+      "group": "nav",
+      "name": "Map",
+      "aria": "app_icon_map_aria",
+      "glyph24": "src/ui/icons/glyphs/24/map.svg",
+      "glyph16": "src/ui/icons/glyphs/16/map.svg",
+      "symbol": "i-map",
+      "symbol16": "ib-map",
+      "symbolTwoTone": "it-map",
+      "symbolDuotone": "id-map",
+      "master25d": null,
+      "map": null
+    },
+    {
+      "id": "you",
+      "group": "nav",
+      "name": "You",
+      "aria": "app_icon_you_aria",
+      "glyph24": "src/ui/icons/glyphs/24/you.svg",
+      "glyph16": "src/ui/icons/glyphs/16/you.svg",
+      "symbol": "i-you",
+      "symbol16": "ib-you",
+      "symbolTwoTone": "it-you",
+      "symbolDuotone": "id-you",
+      "master25d": null,
+      "map": null
+    },
+    {
+      "id": "help-out",
+      "group": "nav",
+      "name": "Help out",
+      "aria": "app_icon_help_out_aria",
+      "glyph24": "src/ui/icons/glyphs/24/help-out.svg",
+      "glyph16": "src/ui/icons/glyphs/16/help-out.svg",
+      "symbol": "i-help-out",
+      "symbol16": "ib-help-out",
+      "symbolTwoTone": "it-help-out",
+      "symbolDuotone": "id-help-out",
+      "master25d": null,
+      "map": null
+    },
+    {
+      "id": "profile-standard",
+      "group": "profiles",
+      "name": "Standard walking",
+      "aria": "app_icon_profile_standard_aria",
+      "glyph24": "src/ui/icons/glyphs/24/profile-standard.svg",
+      "glyph16": "src/ui/icons/glyphs/16/profile-standard.svg",
+      "symbol": "i-profile-standard",
+      "symbol16": "ib-profile-standard",
+      "symbolTwoTone": "it-profile-standard",
+      "symbolDuotone": "id-profile-standard",
+      "master25d": {
+        "light": {
+          "webp96": "src/ui/icons/masters/light/profile-standard-96.webp",
+          "webp192": "src/ui/icons/masters/light/profile-standard-192.webp",
+          "avif96": "src/ui/icons/masters/light/profile-standard-96.avif",
+          "avif192": "src/ui/icons/masters/light/profile-standard-192.avif",
+          "png192": "src/ui/icons/masters/light/profile-standard-192.png"
+        },
+        "dark": {
+          "webp96": "src/ui/icons/masters/dark/profile-standard-96.webp",
+          "webp192": "src/ui/icons/masters/dark/profile-standard-192.webp",
+          "avif96": "src/ui/icons/masters/dark/profile-standard-96.avif",
+          "avif192": "src/ui/icons/masters/dark/profile-standard-192.avif",
+          "png192": "src/ui/icons/masters/dark/profile-standard-192.png"
+        },
+        "night": {
+          "webp96": "src/ui/icons/masters/night/profile-standard-96.webp",
+          "webp192": "src/ui/icons/masters/night/profile-standard-192.webp",
+          "avif96": "src/ui/icons/masters/night/profile-standard-96.avif",
+          "avif192": "src/ui/icons/masters/night/profile-standard-192.avif",
+          "png192": "src/ui/icons/masters/night/profile-standard-192.png"
+        }
+      },
       "map": null
     },
     {
@@ -292,7 +533,9 @@
       "glyph24": "src/ui/icons/glyphs/24/profile-wheelchair.svg",
       "glyph16": "src/ui/icons/glyphs/16/profile-wheelchair.svg",
       "symbol": "i-profile-wheelchair",
-      "symbol16": "i16-profile-wheelchair",
+      "symbol16": "ib-profile-wheelchair",
+      "symbolTwoTone": "it-profile-wheelchair",
+      "symbolDuotone": "id-profile-wheelchair",
       "master25d": {
         "light": {
           "webp96": "src/ui/icons/masters/light/profile-wheelchair-96.webp",
@@ -326,7 +569,9 @@
       "glyph24": "src/ui/icons/glyphs/24/profile-cane.svg",
       "glyph16": "src/ui/icons/glyphs/16/profile-cane.svg",
       "symbol": "i-profile-cane",
-      "symbol16": "i16-profile-cane",
+      "symbol16": "ib-profile-cane",
+      "symbolTwoTone": "it-profile-cane",
+      "symbolDuotone": "id-profile-cane",
       "master25d": {
         "light": {
           "webp96": "src/ui/icons/masters/light/profile-cane-96.webp",
@@ -353,6 +598,20 @@
       "map": null
     },
     {
+      "id": "eye",
+      "group": "profiles",
+      "name": "Look",
+      "aria": "app_icon_eye_aria",
+      "glyph24": "src/ui/icons/glyphs/24/eye.svg",
+      "glyph16": "src/ui/icons/glyphs/16/eye.svg",
+      "symbol": "i-eye",
+      "symbol16": "ib-eye",
+      "symbolTwoTone": "it-eye",
+      "symbolDuotone": "id-eye",
+      "master25d": null,
+      "map": null
+    },
+    {
       "id": "profile-low-vision",
       "group": "profiles",
       "name": "Blind and low vision",
@@ -360,7 +619,9 @@
       "glyph24": "src/ui/icons/glyphs/24/profile-low-vision.svg",
       "glyph16": "src/ui/icons/glyphs/16/profile-low-vision.svg",
       "symbol": "i-profile-low-vision",
-      "symbol16": "i16-profile-low-vision",
+      "symbol16": "ib-profile-low-vision",
+      "symbolTwoTone": "it-profile-low-vision",
+      "symbolDuotone": "id-profile-low-vision",
       "master25d": {
         "light": {
           "webp96": "src/ui/icons/masters/light/profile-low-vision-96.webp",
@@ -394,7 +655,9 @@
       "glyph24": "src/ui/icons/glyphs/24/profile-ligtas-night.svg",
       "glyph16": "src/ui/icons/glyphs/16/profile-ligtas-night.svg",
       "symbol": "i-profile-ligtas-night",
-      "symbol16": "i16-profile-ligtas-night",
+      "symbol16": "ib-profile-ligtas-night",
+      "symbolTwoTone": "it-profile-ligtas-night",
+      "symbolDuotone": "id-profile-ligtas-night",
       "master25d": {
         "light": {
           "webp96": "src/ui/icons/masters/light/profile-ligtas-night-96.webp",
@@ -421,40 +684,6 @@
       "map": null
     },
     {
-      "id": "profile-standard",
-      "group": "profiles",
-      "name": "Standard walking",
-      "aria": "app_icon_profile_standard_aria",
-      "glyph24": "src/ui/icons/glyphs/24/profile-standard.svg",
-      "glyph16": "src/ui/icons/glyphs/16/profile-standard.svg",
-      "symbol": "i-profile-standard",
-      "symbol16": "i16-profile-standard",
-      "master25d": {
-        "light": {
-          "webp96": "src/ui/icons/masters/light/profile-standard-96.webp",
-          "webp192": "src/ui/icons/masters/light/profile-standard-192.webp",
-          "avif96": "src/ui/icons/masters/light/profile-standard-96.avif",
-          "avif192": "src/ui/icons/masters/light/profile-standard-192.avif",
-          "png192": "src/ui/icons/masters/light/profile-standard-192.png"
-        },
-        "dark": {
-          "webp96": "src/ui/icons/masters/dark/profile-standard-96.webp",
-          "webp192": "src/ui/icons/masters/dark/profile-standard-192.webp",
-          "avif96": "src/ui/icons/masters/dark/profile-standard-96.avif",
-          "avif192": "src/ui/icons/masters/dark/profile-standard-192.avif",
-          "png192": "src/ui/icons/masters/dark/profile-standard-192.png"
-        },
-        "night": {
-          "webp96": "src/ui/icons/masters/night/profile-standard-96.webp",
-          "webp192": "src/ui/icons/masters/night/profile-standard-192.webp",
-          "avif96": "src/ui/icons/masters/night/profile-standard-96.avif",
-          "avif192": "src/ui/icons/masters/night/profile-standard-192.avif",
-          "png192": "src/ui/icons/masters/night/profile-standard-192.png"
-        }
-      },
-      "map": null
-    },
-    {
       "id": "layer-street-details",
       "group": "layers",
       "name": "Street details",
@@ -462,19 +691,8 @@
       "glyph24": "src/ui/icons/glyphs/24/layer-street-details.svg",
       "glyph16": "src/ui/icons/glyphs/16/layer-street-details.svg",
       "symbol": "i-layer-street-details",
-      "symbol16": "i16-layer-street-details",
-      "master25d": null,
-      "map": null
-    },
-    {
-      "id": "layer-lit-streets",
-      "group": "layers",
-      "name": "Lit streets",
-      "aria": "app_icon_layer_lit_streets_aria",
-      "glyph24": "src/ui/icons/glyphs/24/layer-lit-streets.svg",
-      "glyph16": "src/ui/icons/glyphs/16/layer-lit-streets.svg",
-      "symbol": "i-layer-lit-streets",
-      "symbol16": "i16-layer-lit-streets",
+      "symbol16": "ib-layer-street-details",
+      "symbolTwoTone": "it-layer-street-details",
       "master25d": null,
       "map": null
     },
@@ -486,213 +704,23 @@
       "glyph24": "src/ui/icons/glyphs/24/layer-flood-areas.svg",
       "glyph16": "src/ui/icons/glyphs/16/layer-flood-areas.svg",
       "symbol": "i-layer-flood-areas",
-      "symbol16": "i16-layer-flood-areas",
+      "symbol16": "ib-layer-flood-areas",
+      "symbolTwoTone": "it-layer-flood-areas",
       "master25d": null,
       "map": null
     },
     {
-      "id": "hazard-blocked-sidewalk",
-      "group": "hazards",
-      "name": "Blocked sidewalk",
-      "aria": "app_icon_hazard_blocked_sidewalk_aria",
-      "glyph24": "src/ui/icons/glyphs/24/hazard-blocked-sidewalk.svg",
-      "glyph16": "src/ui/icons/glyphs/16/hazard-blocked-sidewalk.svg",
-      "symbol": "i-hazard-blocked-sidewalk",
-      "symbol16": "i16-hazard-blocked-sidewalk",
-      "master25d": {
-        "light": {
-          "webp96": "src/ui/icons/masters/light/hazard-blocked-sidewalk-96.webp",
-          "webp192": "src/ui/icons/masters/light/hazard-blocked-sidewalk-192.webp",
-          "avif96": "src/ui/icons/masters/light/hazard-blocked-sidewalk-96.avif",
-          "avif192": "src/ui/icons/masters/light/hazard-blocked-sidewalk-192.avif",
-          "png192": "src/ui/icons/masters/light/hazard-blocked-sidewalk-192.png"
-        },
-        "dark": {
-          "webp96": "src/ui/icons/masters/dark/hazard-blocked-sidewalk-96.webp",
-          "webp192": "src/ui/icons/masters/dark/hazard-blocked-sidewalk-192.webp",
-          "avif96": "src/ui/icons/masters/dark/hazard-blocked-sidewalk-96.avif",
-          "avif192": "src/ui/icons/masters/dark/hazard-blocked-sidewalk-192.avif",
-          "png192": "src/ui/icons/masters/dark/hazard-blocked-sidewalk-192.png"
-        },
-        "night": {
-          "webp96": "src/ui/icons/masters/night/hazard-blocked-sidewalk-96.webp",
-          "webp192": "src/ui/icons/masters/night/hazard-blocked-sidewalk-192.webp",
-          "avif96": "src/ui/icons/masters/night/hazard-blocked-sidewalk-96.avif",
-          "avif192": "src/ui/icons/masters/night/hazard-blocked-sidewalk-192.avif",
-          "png192": "src/ui/icons/masters/night/hazard-blocked-sidewalk-192.png"
-        }
-      },
-      "map": "hazard"
-    },
-    {
-      "id": "hazard-broken-surface",
-      "group": "hazards",
-      "name": "Broken surface",
-      "aria": "app_icon_hazard_broken_surface_aria",
-      "glyph24": "src/ui/icons/glyphs/24/hazard-broken-surface.svg",
-      "glyph16": "src/ui/icons/glyphs/16/hazard-broken-surface.svg",
-      "symbol": "i-hazard-broken-surface",
-      "symbol16": "i16-hazard-broken-surface",
-      "master25d": {
-        "light": {
-          "webp96": "src/ui/icons/masters/light/hazard-broken-surface-96.webp",
-          "webp192": "src/ui/icons/masters/light/hazard-broken-surface-192.webp",
-          "avif96": "src/ui/icons/masters/light/hazard-broken-surface-96.avif",
-          "avif192": "src/ui/icons/masters/light/hazard-broken-surface-192.avif",
-          "png192": "src/ui/icons/masters/light/hazard-broken-surface-192.png"
-        },
-        "dark": {
-          "webp96": "src/ui/icons/masters/dark/hazard-broken-surface-96.webp",
-          "webp192": "src/ui/icons/masters/dark/hazard-broken-surface-192.webp",
-          "avif96": "src/ui/icons/masters/dark/hazard-broken-surface-96.avif",
-          "avif192": "src/ui/icons/masters/dark/hazard-broken-surface-192.avif",
-          "png192": "src/ui/icons/masters/dark/hazard-broken-surface-192.png"
-        },
-        "night": {
-          "webp96": "src/ui/icons/masters/night/hazard-broken-surface-96.webp",
-          "webp192": "src/ui/icons/masters/night/hazard-broken-surface-192.webp",
-          "avif96": "src/ui/icons/masters/night/hazard-broken-surface-96.avif",
-          "avif192": "src/ui/icons/masters/night/hazard-broken-surface-192.avif",
-          "png192": "src/ui/icons/masters/night/hazard-broken-surface-192.png"
-        }
-      },
-      "map": "hazard"
-    },
-    {
-      "id": "hazard-flooding",
-      "group": "hazards",
-      "name": "Flooding",
-      "aria": "app_icon_hazard_flooding_aria",
-      "glyph24": "src/ui/icons/glyphs/24/hazard-flooding.svg",
-      "glyph16": "src/ui/icons/glyphs/16/hazard-flooding.svg",
-      "symbol": "i-hazard-flooding",
-      "symbol16": "i16-hazard-flooding",
-      "master25d": {
-        "light": {
-          "webp96": "src/ui/icons/masters/light/hazard-flooding-96.webp",
-          "webp192": "src/ui/icons/masters/light/hazard-flooding-192.webp",
-          "avif96": "src/ui/icons/masters/light/hazard-flooding-96.avif",
-          "avif192": "src/ui/icons/masters/light/hazard-flooding-192.avif",
-          "png192": "src/ui/icons/masters/light/hazard-flooding-192.png"
-        },
-        "dark": {
-          "webp96": "src/ui/icons/masters/dark/hazard-flooding-96.webp",
-          "webp192": "src/ui/icons/masters/dark/hazard-flooding-192.webp",
-          "avif96": "src/ui/icons/masters/dark/hazard-flooding-96.avif",
-          "avif192": "src/ui/icons/masters/dark/hazard-flooding-192.avif",
-          "png192": "src/ui/icons/masters/dark/hazard-flooding-192.png"
-        },
-        "night": {
-          "webp96": "src/ui/icons/masters/night/hazard-flooding-96.webp",
-          "webp192": "src/ui/icons/masters/night/hazard-flooding-192.webp",
-          "avif96": "src/ui/icons/masters/night/hazard-flooding-96.avif",
-          "avif192": "src/ui/icons/masters/night/hazard-flooding-192.avif",
-          "png192": "src/ui/icons/masters/night/hazard-flooding-192.png"
-        }
-      },
-      "map": "hazard"
-    },
-    {
-      "id": "hazard-no-curb-ramp",
-      "group": "hazards",
-      "name": "No curb ramp",
-      "aria": "app_icon_hazard_no_curb_ramp_aria",
-      "glyph24": "src/ui/icons/glyphs/24/hazard-no-curb-ramp.svg",
-      "glyph16": "src/ui/icons/glyphs/16/hazard-no-curb-ramp.svg",
-      "symbol": "i-hazard-no-curb-ramp",
-      "symbol16": "i16-hazard-no-curb-ramp",
-      "master25d": {
-        "light": {
-          "webp96": "src/ui/icons/masters/light/hazard-no-curb-ramp-96.webp",
-          "webp192": "src/ui/icons/masters/light/hazard-no-curb-ramp-192.webp",
-          "avif96": "src/ui/icons/masters/light/hazard-no-curb-ramp-96.avif",
-          "avif192": "src/ui/icons/masters/light/hazard-no-curb-ramp-192.avif",
-          "png192": "src/ui/icons/masters/light/hazard-no-curb-ramp-192.png"
-        },
-        "dark": {
-          "webp96": "src/ui/icons/masters/dark/hazard-no-curb-ramp-96.webp",
-          "webp192": "src/ui/icons/masters/dark/hazard-no-curb-ramp-192.webp",
-          "avif96": "src/ui/icons/masters/dark/hazard-no-curb-ramp-96.avif",
-          "avif192": "src/ui/icons/masters/dark/hazard-no-curb-ramp-192.avif",
-          "png192": "src/ui/icons/masters/dark/hazard-no-curb-ramp-192.png"
-        },
-        "night": {
-          "webp96": "src/ui/icons/masters/night/hazard-no-curb-ramp-96.webp",
-          "webp192": "src/ui/icons/masters/night/hazard-no-curb-ramp-192.webp",
-          "avif96": "src/ui/icons/masters/night/hazard-no-curb-ramp-96.avif",
-          "avif192": "src/ui/icons/masters/night/hazard-no-curb-ramp-192.avif",
-          "png192": "src/ui/icons/masters/night/hazard-no-curb-ramp-192.png"
-        }
-      },
-      "map": "hazard"
-    },
-    {
-      "id": "hazard-construction",
-      "group": "hazards",
-      "name": "Construction",
-      "aria": "app_icon_hazard_construction_aria",
-      "glyph24": "src/ui/icons/glyphs/24/hazard-construction.svg",
-      "glyph16": "src/ui/icons/glyphs/16/hazard-construction.svg",
-      "symbol": "i-hazard-construction",
-      "symbol16": "i16-hazard-construction",
-      "master25d": {
-        "light": {
-          "webp96": "src/ui/icons/masters/light/hazard-construction-96.webp",
-          "webp192": "src/ui/icons/masters/light/hazard-construction-192.webp",
-          "avif96": "src/ui/icons/masters/light/hazard-construction-96.avif",
-          "avif192": "src/ui/icons/masters/light/hazard-construction-192.avif",
-          "png192": "src/ui/icons/masters/light/hazard-construction-192.png"
-        },
-        "dark": {
-          "webp96": "src/ui/icons/masters/dark/hazard-construction-96.webp",
-          "webp192": "src/ui/icons/masters/dark/hazard-construction-192.webp",
-          "avif96": "src/ui/icons/masters/dark/hazard-construction-96.avif",
-          "avif192": "src/ui/icons/masters/dark/hazard-construction-192.avif",
-          "png192": "src/ui/icons/masters/dark/hazard-construction-192.png"
-        },
-        "night": {
-          "webp96": "src/ui/icons/masters/night/hazard-construction-96.webp",
-          "webp192": "src/ui/icons/masters/night/hazard-construction-192.webp",
-          "avif96": "src/ui/icons/masters/night/hazard-construction-96.avif",
-          "avif192": "src/ui/icons/masters/night/hazard-construction-192.avif",
-          "png192": "src/ui/icons/masters/night/hazard-construction-192.png"
-        }
-      },
-      "map": "hazard"
-    },
-    {
-      "id": "hazard-light-out",
-      "group": "hazards",
-      "name": "Street light out",
-      "aria": "app_icon_hazard_light_out_aria",
-      "glyph24": "src/ui/icons/glyphs/24/hazard-light-out.svg",
-      "glyph16": "src/ui/icons/glyphs/16/hazard-light-out.svg",
-      "symbol": "i-hazard-light-out",
-      "symbol16": "i16-hazard-light-out",
-      "master25d": {
-        "light": {
-          "webp96": "src/ui/icons/masters/light/hazard-light-out-96.webp",
-          "webp192": "src/ui/icons/masters/light/hazard-light-out-192.webp",
-          "avif96": "src/ui/icons/masters/light/hazard-light-out-96.avif",
-          "avif192": "src/ui/icons/masters/light/hazard-light-out-192.avif",
-          "png192": "src/ui/icons/masters/light/hazard-light-out-192.png"
-        },
-        "dark": {
-          "webp96": "src/ui/icons/masters/dark/hazard-light-out-96.webp",
-          "webp192": "src/ui/icons/masters/dark/hazard-light-out-192.webp",
-          "avif96": "src/ui/icons/masters/dark/hazard-light-out-96.avif",
-          "avif192": "src/ui/icons/masters/dark/hazard-light-out-192.avif",
-          "png192": "src/ui/icons/masters/dark/hazard-light-out-192.png"
-        },
-        "night": {
-          "webp96": "src/ui/icons/masters/night/hazard-light-out-96.webp",
-          "webp192": "src/ui/icons/masters/night/hazard-light-out-192.webp",
-          "avif96": "src/ui/icons/masters/night/hazard-light-out-96.avif",
-          "avif192": "src/ui/icons/masters/night/hazard-light-out-192.avif",
-          "png192": "src/ui/icons/masters/night/hazard-light-out-192.png"
-        }
-      },
-      "map": "hazard"
+      "id": "lamp",
+      "group": "facilities",
+      "name": "Street light",
+      "aria": "app_icon_lamp_aria",
+      "glyph24": "src/ui/icons/glyphs/24/lamp.svg",
+      "glyph16": "src/ui/icons/glyphs/16/lamp.svg",
+      "symbol": "i-lamp",
+      "symbol16": "ib-lamp",
+      "symbolTwoTone": "it-lamp",
+      "master25d": null,
+      "map": "plate"
     },
     {
       "id": "bench",
@@ -702,7 +730,8 @@
       "glyph24": "src/ui/icons/glyphs/24/bench.svg",
       "glyph16": "src/ui/icons/glyphs/16/bench.svg",
       "symbol": "i-bench",
-      "symbol16": "i16-bench",
+      "symbol16": "ib-bench",
+      "symbolTwoTone": "it-bench",
       "master25d": {
         "light": {
           "webp96": "src/ui/icons/masters/light/bench-96.webp",
@@ -729,6 +758,19 @@
       "map": "plate"
     },
     {
+      "id": "tree",
+      "group": "rest",
+      "name": "Tree",
+      "aria": "app_icon_tree_aria",
+      "glyph24": "src/ui/icons/glyphs/24/tree.svg",
+      "glyph16": "src/ui/icons/glyphs/16/tree.svg",
+      "symbol": "i-tree",
+      "symbol16": "ib-tree",
+      "symbolTwoTone": "it-tree",
+      "master25d": null,
+      "map": "plate"
+    },
+    {
       "id": "shade",
       "group": "rest",
       "name": "Shade",
@@ -736,7 +778,8 @@
       "glyph24": "src/ui/icons/glyphs/24/shade.svg",
       "glyph16": "src/ui/icons/glyphs/16/shade.svg",
       "symbol": "i-shade",
-      "symbol16": "i16-shade",
+      "symbol16": "ib-shade",
+      "symbolTwoTone": "it-shade",
       "master25d": {
         "light": {
           "webp96": "src/ui/icons/masters/light/shade-96.webp",
@@ -770,7 +813,8 @@
       "glyph24": "src/ui/icons/glyphs/24/water.svg",
       "glyph16": "src/ui/icons/glyphs/16/water.svg",
       "symbol": "i-water",
-      "symbol16": "i16-water",
+      "symbol16": "ib-water",
+      "symbolTwoTone": "it-water",
       "master25d": {
         "light": {
           "webp96": "src/ui/icons/masters/light/water-96.webp",
@@ -804,7 +848,8 @@
       "glyph24": "src/ui/icons/glyphs/24/toilet.svg",
       "glyph16": "src/ui/icons/glyphs/16/toilet.svg",
       "symbol": "i-toilet",
-      "symbol16": "i16-toilet",
+      "symbol16": "ib-toilet",
+      "symbolTwoTone": "it-toilet",
       "master25d": {
         "light": {
           "webp96": "src/ui/icons/masters/light/toilet-96.webp",
@@ -838,7 +883,8 @@
       "glyph24": "src/ui/icons/glyphs/24/shelter.svg",
       "glyph16": "src/ui/icons/glyphs/16/shelter.svg",
       "symbol": "i-shelter",
-      "symbol16": "i16-shelter",
+      "symbol16": "ib-shelter",
+      "symbolTwoTone": "it-shelter",
       "master25d": {
         "light": {
           "webp96": "src/ui/icons/masters/light/shelter-96.webp",
@@ -872,7 +918,8 @@
       "glyph24": "src/ui/icons/glyphs/24/jeepney.svg",
       "glyph16": "src/ui/icons/glyphs/16/jeepney.svg",
       "symbol": "i-jeepney",
-      "symbol16": "i16-jeepney",
+      "symbol16": "ib-jeepney",
+      "symbolTwoTone": "it-jeepney",
       "master25d": null,
       "map": "plate"
     },
@@ -884,7 +931,8 @@
       "glyph24": "src/ui/icons/glyphs/24/bus.svg",
       "glyph16": "src/ui/icons/glyphs/16/bus.svg",
       "symbol": "i-bus",
-      "symbol16": "i16-bus",
+      "symbol16": "ib-bus",
+      "symbolTwoTone": "it-bus",
       "master25d": null,
       "map": "plate"
     },
@@ -896,7 +944,8 @@
       "glyph24": "src/ui/icons/glyphs/24/rail.svg",
       "glyph16": "src/ui/icons/glyphs/16/rail.svg",
       "symbol": "i-rail",
-      "symbol16": "i16-rail",
+      "symbol16": "ib-rail",
+      "symbolTwoTone": "it-rail",
       "master25d": null,
       "map": "plate"
     },
@@ -908,7 +957,8 @@
       "glyph24": "src/ui/icons/glyphs/24/station.svg",
       "glyph16": "src/ui/icons/glyphs/16/station.svg",
       "symbol": "i-station",
-      "symbol16": "i16-station",
+      "symbol16": "ib-station",
+      "symbolTwoTone": "it-station",
       "master25d": null,
       "map": "plate"
     },
@@ -920,7 +970,8 @@
       "glyph24": "src/ui/icons/glyphs/24/elevator.svg",
       "glyph16": "src/ui/icons/glyphs/16/elevator.svg",
       "symbol": "i-elevator",
-      "symbol16": "i16-elevator",
+      "symbol16": "ib-elevator",
+      "symbolTwoTone": "it-elevator",
       "master25d": null,
       "map": "plate"
     },
@@ -932,7 +983,8 @@
       "glyph24": "src/ui/icons/glyphs/24/escalator.svg",
       "glyph16": "src/ui/icons/glyphs/16/escalator.svg",
       "symbol": "i-escalator",
-      "symbol16": "i16-escalator",
+      "symbol16": "ib-escalator",
+      "symbolTwoTone": "it-escalator",
       "master25d": null,
       "map": "plate"
     },
@@ -944,7 +996,8 @@
       "glyph24": "src/ui/icons/glyphs/24/ramp.svg",
       "glyph16": "src/ui/icons/glyphs/16/ramp.svg",
       "symbol": "i-ramp",
-      "symbol16": "i16-ramp",
+      "symbol16": "ib-ramp",
+      "symbolTwoTone": "it-ramp",
       "master25d": null,
       "map": "plate"
     },
@@ -956,7 +1009,8 @@
       "glyph24": "src/ui/icons/glyphs/24/curb-high.svg",
       "glyph16": "src/ui/icons/glyphs/16/curb-high.svg",
       "symbol": "i-curb-high",
-      "symbol16": "i16-curb-high",
+      "symbol16": "ib-curb-high",
+      "symbolTwoTone": "it-curb-high",
       "master25d": null,
       "map": "bare"
     },
@@ -968,7 +1022,8 @@
       "glyph24": "src/ui/icons/glyphs/24/curb-ramp.svg",
       "glyph16": "src/ui/icons/glyphs/16/curb-ramp.svg",
       "symbol": "i-curb-ramp",
-      "symbol16": "i16-curb-ramp",
+      "symbol16": "ib-curb-ramp",
+      "symbolTwoTone": "it-curb-ramp",
       "master25d": null,
       "map": "bare"
     },
@@ -980,7 +1035,8 @@
       "glyph24": "src/ui/icons/glyphs/24/steps.svg",
       "glyph16": "src/ui/icons/glyphs/16/steps.svg",
       "symbol": "i-steps",
-      "symbol16": "i16-steps",
+      "symbol16": "ib-steps",
+      "symbolTwoTone": "it-steps",
       "master25d": null,
       "map": "bare"
     },
@@ -992,19 +1048,8 @@
       "glyph24": "src/ui/icons/glyphs/24/crossing.svg",
       "glyph16": "src/ui/icons/glyphs/16/crossing.svg",
       "symbol": "i-crossing",
-      "symbol16": "i16-crossing",
-      "master25d": null,
-      "map": "bare"
-    },
-    {
-      "id": "crossing-signal",
-      "group": "facilities",
-      "name": "Crossing with lights",
-      "aria": "app_icon_crossing_signal_aria",
-      "glyph24": "src/ui/icons/glyphs/24/crossing-signal.svg",
-      "glyph16": "src/ui/icons/glyphs/16/crossing-signal.svg",
-      "symbol": "i-crossing-signal",
-      "symbol16": "i16-crossing-signal",
+      "symbol16": "ib-crossing",
+      "symbolTwoTone": "it-crossing",
       "master25d": null,
       "map": "bare"
     },
@@ -1016,7 +1061,47 @@
       "glyph24": "src/ui/icons/glyphs/24/crossing-unmarked.svg",
       "glyph16": "src/ui/icons/glyphs/16/crossing-unmarked.svg",
       "symbol": "i-crossing-unmarked",
-      "symbol16": "i16-crossing-unmarked",
+      "symbol16": "ib-crossing-unmarked",
+      "symbolTwoTone": "it-crossing-unmarked",
+      "master25d": null,
+      "map": "bare"
+    },
+    {
+      "id": "crossing-signal",
+      "group": "facilities",
+      "name": "Crossing with lights",
+      "aria": "app_icon_crossing_signal_aria",
+      "glyph24": "src/ui/icons/glyphs/24/crossing-signal.svg",
+      "glyph16": "src/ui/icons/glyphs/16/crossing-signal.svg",
+      "symbol": "i-crossing-signal",
+      "symbol16": "ib-crossing-signal",
+      "symbolTwoTone": "it-crossing-signal",
+      "master25d": null,
+      "map": "bare"
+    },
+    {
+      "id": "button-to-cross",
+      "group": "facilities",
+      "name": "Button to cross",
+      "aria": "app_icon_button_to_cross_aria",
+      "glyph24": "src/ui/icons/glyphs/24/button-to-cross.svg",
+      "glyph16": "src/ui/icons/glyphs/16/button-to-cross.svg",
+      "symbol": "i-button-to-cross",
+      "symbol16": "ib-button-to-cross",
+      "symbolTwoTone": "it-button-to-cross",
+      "master25d": null,
+      "map": "bare"
+    },
+    {
+      "id": "beeps",
+      "group": "facilities",
+      "name": "Beeps when safe",
+      "aria": "app_icon_beeps_aria",
+      "glyph24": "src/ui/icons/glyphs/24/beeps.svg",
+      "glyph16": "src/ui/icons/glyphs/16/beeps.svg",
+      "symbol": "i-beeps",
+      "symbol16": "ib-beeps",
+      "symbolTwoTone": "it-beeps",
       "master25d": null,
       "map": "bare"
     },
@@ -1028,9 +1113,114 @@
       "glyph24": "src/ui/icons/glyphs/24/tactile-paving.svg",
       "glyph16": "src/ui/icons/glyphs/16/tactile-paving.svg",
       "symbol": "i-tactile-paving",
-      "symbol16": "i16-tactile-paving",
+      "symbol16": "ib-tactile-paving",
+      "symbolTwoTone": "it-tactile-paving",
       "master25d": null,
       "map": "bare"
+    },
+    {
+      "id": "lanes",
+      "group": "facilities",
+      "name": "Lanes",
+      "aria": "app_icon_lanes_aria",
+      "glyph24": "src/ui/icons/glyphs/24/lanes.svg",
+      "glyph16": "src/ui/icons/glyphs/16/lanes.svg",
+      "symbol": "i-lanes",
+      "symbol16": "ib-lanes",
+      "symbolTwoTone": "it-lanes",
+      "master25d": null,
+      "map": "bare"
+    },
+    {
+      "id": "entrance",
+      "group": "facilities",
+      "name": "Entrance",
+      "aria": "app_icon_entrance_aria",
+      "glyph24": "src/ui/icons/glyphs/24/entrance.svg",
+      "glyph16": "src/ui/icons/glyphs/16/entrance.svg",
+      "symbol": "i-entrance",
+      "symbol16": "ib-entrance",
+      "symbolTwoTone": "it-entrance",
+      "master25d": null,
+      "map": "plate"
+    },
+    {
+      "id": "entrance-steps",
+      "group": "facilities",
+      "name": "Entrance with steps",
+      "aria": "app_icon_entrance_steps_aria",
+      "glyph24": "src/ui/icons/glyphs/24/entrance-steps.svg",
+      "glyph16": "src/ui/icons/glyphs/16/entrance-steps.svg",
+      "symbol": "i-entrance-steps",
+      "symbol16": "ib-entrance-steps",
+      "symbolTwoTone": "it-entrance-steps",
+      "master25d": null,
+      "map": "plate"
+    },
+    {
+      "id": "entrance-step-free",
+      "group": "facilities",
+      "name": "Step-free entrance",
+      "aria": "app_icon_entrance_step_free_aria",
+      "glyph24": "src/ui/icons/glyphs/24/entrance-step-free.svg",
+      "glyph16": "src/ui/icons/glyphs/16/entrance-step-free.svg",
+      "symbol": "i-entrance-step-free",
+      "symbol16": "ib-entrance-step-free",
+      "symbolTwoTone": "it-entrance-step-free",
+      "master25d": null,
+      "map": "plate"
+    },
+    {
+      "id": "landmark",
+      "group": "places",
+      "name": "Landmark",
+      "aria": "app_icon_landmark_aria",
+      "glyph24": "src/ui/icons/glyphs/24/landmark.svg",
+      "glyph16": "src/ui/icons/glyphs/16/landmark.svg",
+      "symbol": "i-landmark",
+      "symbol16": "ib-landmark",
+      "symbolTwoTone": "it-landmark",
+      "master25d": null,
+      "map": "plate"
+    },
+    {
+      "id": "sun",
+      "group": "light",
+      "name": "Daylight",
+      "aria": "app_icon_sun_aria",
+      "glyph24": "src/ui/icons/glyphs/24/sun.svg",
+      "glyph16": "src/ui/icons/glyphs/16/sun.svg",
+      "symbol": "i-sun",
+      "symbol16": "ib-sun",
+      "symbolTwoTone": "it-sun",
+      "master25d": null,
+      "map": null
+    },
+    {
+      "id": "sunset",
+      "group": "light",
+      "name": "Sunset light",
+      "aria": "app_icon_sunset_aria",
+      "glyph24": "src/ui/icons/glyphs/24/sunset.svg",
+      "glyph16": "src/ui/icons/glyphs/16/sunset.svg",
+      "symbol": "i-sunset",
+      "symbol16": "ib-sunset",
+      "symbolTwoTone": "it-sunset",
+      "master25d": null,
+      "map": null
+    },
+    {
+      "id": "moon",
+      "group": "light",
+      "name": "Night",
+      "aria": "app_icon_moon_aria",
+      "glyph24": "src/ui/icons/glyphs/24/moon.svg",
+      "glyph16": "src/ui/icons/glyphs/16/moon.svg",
+      "symbol": "i-moon",
+      "symbol16": "ib-moon",
+      "symbolTwoTone": "it-moon",
+      "master25d": null,
+      "map": null
     },
     {
       "id": "mode-night",
@@ -1040,7 +1230,8 @@
       "glyph24": "src/ui/icons/glyphs/24/mode-night.svg",
       "glyph16": "src/ui/icons/glyphs/16/mode-night.svg",
       "symbol": "i-mode-night",
-      "symbol16": "i16-mode-night",
+      "symbol16": "ib-mode-night",
+      "symbolTwoTone": "it-mode-night",
       "master25d": {
         "light": {
           "webp96": "src/ui/icons/masters/light/mode-night-96.webp",
@@ -1074,7 +1265,8 @@
       "glyph24": "src/ui/icons/glyphs/24/mode-rain.svg",
       "glyph16": "src/ui/icons/glyphs/16/mode-rain.svg",
       "symbol": "i-mode-rain",
-      "symbol16": "i16-mode-rain",
+      "symbol16": "ib-mode-rain",
+      "symbolTwoTone": "it-mode-rain",
       "master25d": {
         "light": {
           "webp96": "src/ui/icons/masters/light/mode-rain-96.webp",
@@ -1108,7 +1300,8 @@
       "glyph24": "src/ui/icons/glyphs/24/mode-flood.svg",
       "glyph16": "src/ui/icons/glyphs/16/mode-flood.svg",
       "symbol": "i-mode-flood",
-      "symbol16": "i16-mode-flood",
+      "symbol16": "ib-mode-flood",
+      "symbolTwoTone": "it-mode-flood",
       "master25d": {
         "light": {
           "webp96": "src/ui/icons/masters/light/mode-flood-96.webp",
@@ -1142,7 +1335,8 @@
       "glyph24": "src/ui/icons/glyphs/24/state-ok.svg",
       "glyph16": "src/ui/icons/glyphs/16/state-ok.svg",
       "symbol": "i-state-ok",
-      "symbol16": "i16-state-ok",
+      "symbol16": "ib-state-ok",
+      "symbolTwoTone": "it-state-ok",
       "master25d": null,
       "map": null
     },
@@ -1154,7 +1348,8 @@
       "glyph24": "src/ui/icons/glyphs/24/state-problem.svg",
       "glyph16": "src/ui/icons/glyphs/16/state-problem.svg",
       "symbol": "i-state-problem",
-      "symbol16": "i16-state-problem",
+      "symbol16": "ib-state-problem",
+      "symbolTwoTone": "it-state-problem",
       "master25d": null,
       "map": null
     },
@@ -1166,7 +1361,8 @@
       "glyph24": "src/ui/icons/glyphs/24/state-unknown.svg",
       "glyph16": "src/ui/icons/glyphs/16/state-unknown.svg",
       "symbol": "i-state-unknown",
-      "symbol16": "i16-state-unknown",
+      "symbol16": "ib-state-unknown",
+      "symbolTwoTone": "it-state-unknown",
       "master25d": null,
       "map": null
     },
@@ -1178,7 +1374,8 @@
       "glyph24": "src/ui/icons/glyphs/24/checked-partly.svg",
       "glyph16": "src/ui/icons/glyphs/16/checked-partly.svg",
       "symbol": "i-checked-partly",
-      "symbol16": "i16-checked-partly",
+      "symbol16": "ib-checked-partly",
+      "symbolTwoTone": "it-checked-partly",
       "master25d": null,
       "map": null
     },
@@ -1190,19 +1387,8 @@
       "glyph24": "src/ui/icons/glyphs/24/report-open.svg",
       "glyph16": "src/ui/icons/glyphs/16/report-open.svg",
       "symbol": "i-report-open",
-      "symbol16": "i16-report-open",
-      "master25d": null,
-      "map": null
-    },
-    {
-      "id": "report-confirmed",
-      "group": "status",
-      "name": "Problem confirmed",
-      "aria": "app_icon_report_confirmed_aria",
-      "glyph24": "src/ui/icons/glyphs/24/report-confirmed.svg",
-      "glyph16": "src/ui/icons/glyphs/16/report-confirmed.svg",
-      "symbol": "i-report-confirmed",
-      "symbol16": "i16-report-confirmed",
+      "symbol16": "ib-report-open",
+      "symbolTwoTone": "it-report-open",
       "master25d": null,
       "map": null
     },
@@ -1214,7 +1400,8 @@
       "glyph24": "src/ui/icons/glyphs/24/turn-left.svg",
       "glyph16": "src/ui/icons/glyphs/16/turn-left.svg",
       "symbol": "i-turn-left",
-      "symbol16": "i16-turn-left",
+      "symbol16": "ib-turn-left",
+      "symbolTwoTone": "it-turn-left",
       "master25d": null,
       "map": null
     },
@@ -1226,7 +1413,8 @@
       "glyph24": "src/ui/icons/glyphs/24/turn-right.svg",
       "glyph16": "src/ui/icons/glyphs/16/turn-right.svg",
       "symbol": "i-turn-right",
-      "symbol16": "i16-turn-right",
+      "symbol16": "ib-turn-right",
+      "symbolTwoTone": "it-turn-right",
       "master25d": null,
       "map": null
     },
@@ -1238,7 +1426,8 @@
       "glyph24": "src/ui/icons/glyphs/24/turn-slight-left.svg",
       "glyph16": "src/ui/icons/glyphs/16/turn-slight-left.svg",
       "symbol": "i-turn-slight-left",
-      "symbol16": "i16-turn-slight-left",
+      "symbol16": "ib-turn-slight-left",
+      "symbolTwoTone": "it-turn-slight-left",
       "master25d": null,
       "map": null
     },
@@ -1250,7 +1439,8 @@
       "glyph24": "src/ui/icons/glyphs/24/turn-slight-right.svg",
       "glyph16": "src/ui/icons/glyphs/16/turn-slight-right.svg",
       "symbol": "i-turn-slight-right",
-      "symbol16": "i16-turn-slight-right",
+      "symbol16": "ib-turn-slight-right",
+      "symbolTwoTone": "it-turn-slight-right",
       "master25d": null,
       "map": null
     },
@@ -1262,7 +1452,8 @@
       "glyph24": "src/ui/icons/glyphs/24/straight.svg",
       "glyph16": "src/ui/icons/glyphs/16/straight.svg",
       "symbol": "i-straight",
-      "symbol16": "i16-straight",
+      "symbol16": "ib-straight",
+      "symbolTwoTone": "it-straight",
       "master25d": null,
       "map": null
     },
@@ -1274,7 +1465,8 @@
       "glyph24": "src/ui/icons/glyphs/24/u-turn.svg",
       "glyph16": "src/ui/icons/glyphs/16/u-turn.svg",
       "symbol": "i-u-turn",
-      "symbol16": "i16-u-turn",
+      "symbol16": "ib-u-turn",
+      "symbolTwoTone": "it-u-turn",
       "master25d": null,
       "map": null
     },
@@ -1286,9 +1478,279 @@
       "glyph24": "src/ui/icons/glyphs/24/arrive.svg",
       "glyph16": "src/ui/icons/glyphs/16/arrive.svg",
       "symbol": "i-arrive",
-      "symbol16": "i16-arrive",
+      "symbol16": "ib-arrive",
+      "symbolTwoTone": "it-arrive",
+      "master25d": null,
+      "map": null
+    },
+    {
+      "id": "hazard-blocked-sidewalk",
+      "group": "hazards",
+      "name": "Blocked sidewalk",
+      "aria": "app_icon_hazard_blocked_sidewalk_aria",
+      "glyph24": "src/ui/icons/glyphs/24/hazard-blocked-sidewalk.svg",
+      "glyph16": "src/ui/icons/glyphs/16/hazard-blocked-sidewalk.svg",
+      "symbol": "i-hazard-blocked-sidewalk",
+      "symbol16": "ib-hazard-blocked-sidewalk",
+      "symbolTwoTone": "it-hazard-blocked-sidewalk",
+      "master25d": {
+        "light": {
+          "webp96": "src/ui/icons/masters/light/hazard-blocked-sidewalk-96.webp",
+          "webp192": "src/ui/icons/masters/light/hazard-blocked-sidewalk-192.webp",
+          "avif96": "src/ui/icons/masters/light/hazard-blocked-sidewalk-96.avif",
+          "avif192": "src/ui/icons/masters/light/hazard-blocked-sidewalk-192.avif",
+          "png192": "src/ui/icons/masters/light/hazard-blocked-sidewalk-192.png"
+        },
+        "dark": {
+          "webp96": "src/ui/icons/masters/dark/hazard-blocked-sidewalk-96.webp",
+          "webp192": "src/ui/icons/masters/dark/hazard-blocked-sidewalk-192.webp",
+          "avif96": "src/ui/icons/masters/dark/hazard-blocked-sidewalk-96.avif",
+          "avif192": "src/ui/icons/masters/dark/hazard-blocked-sidewalk-192.avif",
+          "png192": "src/ui/icons/masters/dark/hazard-blocked-sidewalk-192.png"
+        },
+        "night": {
+          "webp96": "src/ui/icons/masters/night/hazard-blocked-sidewalk-96.webp",
+          "webp192": "src/ui/icons/masters/night/hazard-blocked-sidewalk-192.webp",
+          "avif96": "src/ui/icons/masters/night/hazard-blocked-sidewalk-96.avif",
+          "avif192": "src/ui/icons/masters/night/hazard-blocked-sidewalk-192.avif",
+          "png192": "src/ui/icons/masters/night/hazard-blocked-sidewalk-192.png"
+        }
+      },
+      "map": "hazard"
+    },
+    {
+      "id": "hazard-broken-surface",
+      "group": "hazards",
+      "name": "Broken surface",
+      "aria": "app_icon_hazard_broken_surface_aria",
+      "glyph24": "src/ui/icons/glyphs/24/hazard-broken-surface.svg",
+      "glyph16": "src/ui/icons/glyphs/16/hazard-broken-surface.svg",
+      "symbol": "i-hazard-broken-surface",
+      "symbol16": "ib-hazard-broken-surface",
+      "symbolTwoTone": "it-hazard-broken-surface",
+      "master25d": {
+        "light": {
+          "webp96": "src/ui/icons/masters/light/hazard-broken-surface-96.webp",
+          "webp192": "src/ui/icons/masters/light/hazard-broken-surface-192.webp",
+          "avif96": "src/ui/icons/masters/light/hazard-broken-surface-96.avif",
+          "avif192": "src/ui/icons/masters/light/hazard-broken-surface-192.avif",
+          "png192": "src/ui/icons/masters/light/hazard-broken-surface-192.png"
+        },
+        "dark": {
+          "webp96": "src/ui/icons/masters/dark/hazard-broken-surface-96.webp",
+          "webp192": "src/ui/icons/masters/dark/hazard-broken-surface-192.webp",
+          "avif96": "src/ui/icons/masters/dark/hazard-broken-surface-96.avif",
+          "avif192": "src/ui/icons/masters/dark/hazard-broken-surface-192.avif",
+          "png192": "src/ui/icons/masters/dark/hazard-broken-surface-192.png"
+        },
+        "night": {
+          "webp96": "src/ui/icons/masters/night/hazard-broken-surface-96.webp",
+          "webp192": "src/ui/icons/masters/night/hazard-broken-surface-192.webp",
+          "avif96": "src/ui/icons/masters/night/hazard-broken-surface-96.avif",
+          "avif192": "src/ui/icons/masters/night/hazard-broken-surface-192.avif",
+          "png192": "src/ui/icons/masters/night/hazard-broken-surface-192.png"
+        }
+      },
+      "map": "hazard"
+    },
+    {
+      "id": "hazard-flooding",
+      "group": "hazards",
+      "name": "Flooding",
+      "aria": "app_icon_hazard_flooding_aria",
+      "glyph24": "src/ui/icons/glyphs/24/hazard-flooding.svg",
+      "glyph16": "src/ui/icons/glyphs/16/hazard-flooding.svg",
+      "symbol": "i-hazard-flooding",
+      "symbol16": "ib-hazard-flooding",
+      "symbolTwoTone": "it-hazard-flooding",
+      "master25d": {
+        "light": {
+          "webp96": "src/ui/icons/masters/light/hazard-flooding-96.webp",
+          "webp192": "src/ui/icons/masters/light/hazard-flooding-192.webp",
+          "avif96": "src/ui/icons/masters/light/hazard-flooding-96.avif",
+          "avif192": "src/ui/icons/masters/light/hazard-flooding-192.avif",
+          "png192": "src/ui/icons/masters/light/hazard-flooding-192.png"
+        },
+        "dark": {
+          "webp96": "src/ui/icons/masters/dark/hazard-flooding-96.webp",
+          "webp192": "src/ui/icons/masters/dark/hazard-flooding-192.webp",
+          "avif96": "src/ui/icons/masters/dark/hazard-flooding-96.avif",
+          "avif192": "src/ui/icons/masters/dark/hazard-flooding-192.avif",
+          "png192": "src/ui/icons/masters/dark/hazard-flooding-192.png"
+        },
+        "night": {
+          "webp96": "src/ui/icons/masters/night/hazard-flooding-96.webp",
+          "webp192": "src/ui/icons/masters/night/hazard-flooding-192.webp",
+          "avif96": "src/ui/icons/masters/night/hazard-flooding-96.avif",
+          "avif192": "src/ui/icons/masters/night/hazard-flooding-192.avif",
+          "png192": "src/ui/icons/masters/night/hazard-flooding-192.png"
+        }
+      },
+      "map": "hazard"
+    },
+    {
+      "id": "hazard-construction",
+      "group": "hazards",
+      "name": "Construction",
+      "aria": "app_icon_hazard_construction_aria",
+      "glyph24": "src/ui/icons/glyphs/24/hazard-construction.svg",
+      "glyph16": "src/ui/icons/glyphs/16/hazard-construction.svg",
+      "symbol": "i-hazard-construction",
+      "symbol16": "ib-hazard-construction",
+      "symbolTwoTone": "it-hazard-construction",
+      "master25d": {
+        "light": {
+          "webp96": "src/ui/icons/masters/light/hazard-construction-96.webp",
+          "webp192": "src/ui/icons/masters/light/hazard-construction-192.webp",
+          "avif96": "src/ui/icons/masters/light/hazard-construction-96.avif",
+          "avif192": "src/ui/icons/masters/light/hazard-construction-192.avif",
+          "png192": "src/ui/icons/masters/light/hazard-construction-192.png"
+        },
+        "dark": {
+          "webp96": "src/ui/icons/masters/dark/hazard-construction-96.webp",
+          "webp192": "src/ui/icons/masters/dark/hazard-construction-192.webp",
+          "avif96": "src/ui/icons/masters/dark/hazard-construction-96.avif",
+          "avif192": "src/ui/icons/masters/dark/hazard-construction-192.avif",
+          "png192": "src/ui/icons/masters/dark/hazard-construction-192.png"
+        },
+        "night": {
+          "webp96": "src/ui/icons/masters/night/hazard-construction-96.webp",
+          "webp192": "src/ui/icons/masters/night/hazard-construction-192.webp",
+          "avif96": "src/ui/icons/masters/night/hazard-construction-96.avif",
+          "avif192": "src/ui/icons/masters/night/hazard-construction-192.avif",
+          "png192": "src/ui/icons/masters/night/hazard-construction-192.png"
+        }
+      },
+      "map": "hazard"
+    },
+    {
+      "id": "hazard-light-out",
+      "group": "hazards",
+      "name": "Street light out",
+      "aria": "app_icon_hazard_light_out_aria",
+      "glyph24": "src/ui/icons/glyphs/24/hazard-light-out.svg",
+      "glyph16": "src/ui/icons/glyphs/16/hazard-light-out.svg",
+      "symbol": "i-hazard-light-out",
+      "symbol16": "ib-hazard-light-out",
+      "symbolTwoTone": "it-hazard-light-out",
+      "master25d": {
+        "light": {
+          "webp96": "src/ui/icons/masters/light/hazard-light-out-96.webp",
+          "webp192": "src/ui/icons/masters/light/hazard-light-out-192.webp",
+          "avif96": "src/ui/icons/masters/light/hazard-light-out-96.avif",
+          "avif192": "src/ui/icons/masters/light/hazard-light-out-192.avif",
+          "png192": "src/ui/icons/masters/light/hazard-light-out-192.png"
+        },
+        "dark": {
+          "webp96": "src/ui/icons/masters/dark/hazard-light-out-96.webp",
+          "webp192": "src/ui/icons/masters/dark/hazard-light-out-192.webp",
+          "avif96": "src/ui/icons/masters/dark/hazard-light-out-96.avif",
+          "avif192": "src/ui/icons/masters/dark/hazard-light-out-192.avif",
+          "png192": "src/ui/icons/masters/dark/hazard-light-out-192.png"
+        },
+        "night": {
+          "webp96": "src/ui/icons/masters/night/hazard-light-out-96.webp",
+          "webp192": "src/ui/icons/masters/night/hazard-light-out-192.webp",
+          "avif96": "src/ui/icons/masters/night/hazard-light-out-96.avif",
+          "avif192": "src/ui/icons/masters/night/hazard-light-out-192.avif",
+          "png192": "src/ui/icons/masters/night/hazard-light-out-192.png"
+        }
+      },
+      "map": "hazard"
+    },
+    {
+      "id": "hazard-no-curb-ramp",
+      "group": "hazards",
+      "name": "No curb ramp",
+      "aria": "app_icon_hazard_no_curb_ramp_aria",
+      "glyph24": "src/ui/icons/glyphs/24/hazard-no-curb-ramp.svg",
+      "glyph16": "src/ui/icons/glyphs/16/hazard-no-curb-ramp.svg",
+      "symbol": "i-hazard-no-curb-ramp",
+      "symbol16": "ib-hazard-no-curb-ramp",
+      "symbolTwoTone": "it-hazard-no-curb-ramp",
+      "master25d": {
+        "light": {
+          "webp96": "src/ui/icons/masters/light/hazard-no-curb-ramp-96.webp",
+          "webp192": "src/ui/icons/masters/light/hazard-no-curb-ramp-192.webp",
+          "avif96": "src/ui/icons/masters/light/hazard-no-curb-ramp-96.avif",
+          "avif192": "src/ui/icons/masters/light/hazard-no-curb-ramp-192.avif",
+          "png192": "src/ui/icons/masters/light/hazard-no-curb-ramp-192.png"
+        },
+        "dark": {
+          "webp96": "src/ui/icons/masters/dark/hazard-no-curb-ramp-96.webp",
+          "webp192": "src/ui/icons/masters/dark/hazard-no-curb-ramp-192.webp",
+          "avif96": "src/ui/icons/masters/dark/hazard-no-curb-ramp-96.avif",
+          "avif192": "src/ui/icons/masters/dark/hazard-no-curb-ramp-192.avif",
+          "png192": "src/ui/icons/masters/dark/hazard-no-curb-ramp-192.png"
+        },
+        "night": {
+          "webp96": "src/ui/icons/masters/night/hazard-no-curb-ramp-96.webp",
+          "webp192": "src/ui/icons/masters/night/hazard-no-curb-ramp-192.webp",
+          "avif96": "src/ui/icons/masters/night/hazard-no-curb-ramp-96.avif",
+          "avif192": "src/ui/icons/masters/night/hazard-no-curb-ramp-192.avif",
+          "png192": "src/ui/icons/masters/night/hazard-no-curb-ramp-192.png"
+        }
+      },
+      "map": "hazard"
+    },
+    {
+      "id": "layer-lit-streets",
+      "group": "layers",
+      "name": "Lit streets",
+      "aria": "app_icon_layer_lit_streets_aria",
+      "glyph24": "src/ui/icons/glyphs/24/layer-lit-streets.svg",
+      "glyph16": "src/ui/icons/glyphs/16/layer-lit-streets.svg",
+      "symbol": "i-layer-lit-streets",
+      "symbol16": "ib-layer-lit-streets",
+      "symbolTwoTone": "it-layer-lit-streets",
+      "master25d": null,
+      "map": null
+    },
+    {
+      "id": "saved",
+      "group": "nav",
+      "name": "Saved",
+      "aria": "app_icon_saved_aria",
+      "glyph24": "src/ui/icons/glyphs/24/saved.svg",
+      "glyph16": "src/ui/icons/glyphs/16/saved.svg",
+      "symbol": "i-saved",
+      "symbol16": "ib-saved",
+      "symbolTwoTone": "it-saved",
+      "symbolDuotone": "id-saved",
+      "aliasOf": "save",
+      "master25d": null,
+      "map": null
+    },
+    {
+      "id": "report-confirmed",
+      "group": "status",
+      "name": "Problem confirmed",
+      "aria": "app_icon_report_confirmed_aria",
+      "glyph24": "src/ui/icons/glyphs/24/report-confirmed.svg",
+      "glyph16": "src/ui/icons/glyphs/16/report-confirmed.svg",
+      "symbol": "i-report-confirmed",
+      "symbol16": "ib-report-confirmed",
+      "symbolTwoTone": "it-report-confirmed",
+      "aliasOf": "report-open",
       "master25d": null,
       "map": null
     }
-  ]
+  ],
+  "duotoneOnly": [
+    "check-street",
+    "mapathon"
+  ],
+  "decals": {
+    "shell-pattern": {
+      "file": "src/ui/icons/decals/shell-pattern.svg",
+      "use": "alpha mask over a theme colour, once per content page in the hero card, never behind text or on map screens"
+    }
+  },
+  "emptyStates": {
+    "saved": "saved",
+    "reports": "report",
+    "offline": "download",
+    "streetChecks": "check-street",
+    "mapathons": "mapathon"
+  }
 }

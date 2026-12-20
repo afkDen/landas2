@@ -1,0 +1,6 @@
+# self-check output and scratch renders: regenerate with node check.mjs
+check-out/
+index.html
+*/check-out/
+*/index.html
+map-cells/

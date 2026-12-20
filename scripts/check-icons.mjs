@@ -1,7 +1,7 @@
 // The LANDAS icon set and brand files hold their contract (DESIGN.md sections 6, 13 and 15). Run: node scripts/check-icons.mjs
 //
 // Checks, from src/ui/icons/manifest.json:
-//   1. every icon has its flat 24 and 16 glyph files and both sprite symbols; every icon marked for a 2.5D brand master
+//   1. every icon has its flat 24 and 16 glyph files and every sprite symbol it names (i-, ib-, it-, id-); every icon marked for a 2.5D brand master
 //      has its render in every theme (light, dark, night) as WebP and AVIF at 96 and 192 px and a PNG fallback at 192,
 //      each a real image of that size with an alpha channel (pipeline/brand/build-icon-masters.mjs). None may be pending.
 //   2. budgets: each glyph and the whole UI sprite (gzip), each 2.5D master file (bytes), the map sprite PNGs
@@ -38,7 +38,9 @@ function hygiene(label, text, { flat }) {
   for (const [re, what] of forbidden) if (re.test(text)) fail(`${label}: contains ${what}`);
   if (flat) {
     if (/Gradient\b/.test(text)) fail(`${label}: gradient in a flat glyph`);
-    const colours = text.match(/(?:fill|stroke)="(?!none|currentColor)[^"]*"/g);
+    // mask contents are cut-outs (white keeps, black removes), never visible colour
+    const visible = text.replace(/<mask\b[\s\S]*?<\/mask>/g, '');
+    const colours = visible.match(/(?:fill|stroke)="(?!none|currentColor)[^"]*"/g);
     if (colours) fail(`${label}: hardcoded colour ${colours[0]}`);
   }
 }
@@ -59,7 +61,8 @@ for (const icon of manifest.icons) {
     hygiene(p, text, { flat: true });
     if (gz(Buffer.from(text)) > B.glyphGzipMax) fail(`${p}: ${gz(Buffer.from(text))} B gzip > ${B.glyphGzipMax}`);
   }
-  for (const sym of [icon.symbol, icon.symbol16]) if (!sprite.includes(`<symbol id="${sym}"`)) fail(`${icon.id}: sprite has no symbol ${sym}`);
+  // i- regular, ib- bold (also the 16 px form), it- two-tone, id- duotone (only the icons drawn in the duotone family)
+  for (const sym of [icon.symbol, icon.symbol16, icon.symbolTwoTone, icon.symbolDuotone].filter(Boolean)) if (!sprite.includes(`<symbol id="${sym}"`)) fail(`${icon.id}: sprite has no symbol ${sym}`);
   counts.flat++;
   if (icon.master25d === null || icon.master25d === undefined) continue;
   if (typeof icon.master25d !== 'object') { counts.pending++; fail(`${icon.id}: 2.5D master is "${icon.master25d}", not rendered`); continue; }

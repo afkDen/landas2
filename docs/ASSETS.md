@@ -41,23 +41,27 @@ Hyperlegible Next Medium (pinned commit 7925f50f, hash-checked); both SIL OFL 1.
 
 ## Icon set
 
-Licence: flat glyphs and map sprites **CC0 1.0**; the 2.5D brand masters will be CC BY 4.0 like the mascot.
-Rules: `DESIGN.md` §7; manifest `src/ui/icons/manifest.json`; contact sheet `docs/brand/icons/index.html`; map test
-`docs/brand/icons/map-test.html`. Rebuild: `node pipeline/brand/build-icons.mjs`; screenshots:
-`node pipeline/brand/shoot-icons.mjs`; verify: `node scripts/check-icons.mjs`. Tool: Node + Playwright Chromium (no
-Blender, no new dependency).
+Licence: the drawings, flat glyphs, UI sprite and map sprites are original LANDAS work. The drawing engines that render
+them are copies of kubai-line and kubai-duotone under the Kubai Icons License (source-available; terms and how they are
+met in `docs/design/round2/icons/work/NOTICE.md`). The 2.5D brand masters will be CC BY 4.0 like the mascot.
+Rules: `DESIGN.md` and `docs/design/round2/DIRECTION.md`; manifest `src/ui/icons/manifest.json`; specimen
+`docs/design/round2/icons/specimen.html`. Rebuild: `node docs/design/round2/icons/build-icons.mjs` (the old
+`node pipeline/brand/build-icons.mjs` forwards to it); screenshots: `node docs/design/round2/icons/shoot.mjs`; verify:
+`node scripts/check-icons.mjs` and `src/ui/icons/icons.test.ts`. Tool: Node + Playwright Chromium (no Blender, no new
+dependency).
 
 | Asset | Source | Tool and command | Output | Size (raw / gzip) | Use |
 |---|---|---|---|---|---|
-| 67 flat glyphs, 24 px master | `pipeline/brand/icons-def.mjs`, stroke 1.75 | `node pipeline/brand/build-icons.mjs` | `src/ui/icons/glyphs/24/*.svg` | 0.2–0.5 KB / max 262 B each gzip | UI at 20–32 px, `currentColor` |
-| 67 flat glyphs, 16 px master | same drawing, stroke 2.4, `x16` parts dropped | same | `src/ui/icons/glyphs/16/*.svg` | similar | UI at 16–19 px |
-| UI sprite | same | same | `src/ui/icons/sprite.svg` (`i-<id>`, `i16-<id>`) | ~37.8 KB / ~3.9 KB | inline sprite; tree-shake to the icons a screen uses (budget 12 KB gzip) |
-| Icon manifest | same | same | `src/ui/icons/manifest.json` | — | ids, groups, name keys, map use, 2.5D master file paths per theme and their byte budgets |
+| 85 line drawings (87 names with 2 aliases), 24 grid | `docs/design/round2/icons/work/line/icons.mjs` | `node docs/design/round2/icons/build-icons.mjs` | `src/ui/icons/glyphs/24/*.svg` (stroke 2), `glyphs/16/*.svg` (stroke 2.25) | max 900 B each gzip | UI icons, `currentColor`, sized in rem so they grow with text |
+| 14 duotone drawings, 16 grid | `docs/design/round2/icons/work/duotone/icons.mjs` | same | sprite `id-<name>` | in the sprite | bottom bar and rail tabs, feature tiles, empty states |
+| UI sprite | both families | same | `src/ui/icons/sprite.svg`: `i-` regular, `ib-` bold, `it-` two-tone, `id-` duotone; 275 symbols | 18.3 KB gzip (budget 20 KB) | one request; masks and theme variables work through the external reference |
+| Icon manifest | same | same | `src/ui/icons/manifest.json` (version 2) | — | names, forms, aliases, map use, decal, empty-state objects, budgets, 2.5D master paths |
+| Shell decal | `src/ui/icons/decals/shell-pattern.svg` | hand drawn | used as a CSS mask | — | once per hero card on Help out and Saved; never on map screens or behind text |
 | 19 2.5D brand masters | each icon's 16 drawing inflated into soft tubes (some parts solid) on a family plate; rules in `pipeline/brand/icon-masters-def.mjs` | `node pipeline/brand/build-icon-masters.mjs` (Chromium samples the paths; Blender 5.2 headless, isolated profile, Cycles CPU 48 samples + denoise, 384 px, about 5 s an icon, one run per theme; sharp encodes) | `src/ui/icons/masters/{light,dark,night}/<id>-{96,192}.{webp,avif}`, `<id>-192.png` | per file max: WebP 2.6 / 5.8 KB, AVIF 1.7 / 3.0 KB, PNG 10.4 KB (budgets 3 / 7 / 2.5 / 4 / 14 KB); 1.1 MB for all 285 files, one 2-6 KB file per icon reaches a phone | brand placements at 32 px and up (profile and rest-stop choices, mode cards, store and docs); flat glyphs stay at 16-24 px; not precached, not yet imported by a screen |
-| Accessible names | same | same (writes `app_icon_*_aria` keys only when a name changed, in place) | `messages/en.json` | 67 keys | `aria-label` text |
-| MapLibre sprite 1x | same + map shapes in `build-icons.mjs` | same (Chromium raster, 8x oversampled SDF, in-repo PNG writer) | `public/sprites/landas.png`, `.json` | 9.7 KB + 2.7 KB | 32 SDF images + 3 flood hatch patterns |
-| MapLibre sprite 2x | same | same | `public/sprites/landas@2x.png`, `@2x.json` | 22.6 KB + 2.8 KB | retina |
-| Contact sheet and map screenshots | `docs/brand/icons/index.html`, `map-test.html` | `node pipeline/brand/shoot-icons.mjs` | `docs/brand/icons/shots/*.png` | — | evidence (light, dark, night; 1280 and 390) |
+| Accessible names | manifest | added by hand in `messages/en.json` and `fil.json`, checked by `check-icons` | `messages/*.json` | one `app_icon_<name>_aria` key per icon | `aria-label` text |
+| MapLibre sprite 1x | line drawings + map shapes in `docs/design/round2/icons/build-icons.mjs` | same (Chromium raster, 8x oversampled SDF, in-repo PNG writer) | `public/sprites/landas.png`, `.json` | 47.7 KB for 1x and 2x together (budget 50 KB) | 41 SDF images (new: lamp, tree, entrances, landmark, button to cross, beeps, lanes) + 3 flood hatch patterns |
+| MapLibre sprite 2x | same | same | `public/sprites/landas@2x.png`, `@2x.json` | see 1x | retina |
+| Specimen screenshots | `docs/design/round2/icons/specimen.html` | `node docs/design/round2/icons/shoot.mjs` | `docs/design/round2/icons/shots/*` | — | evidence (light and night, phone and desktop, 200% text, before and after) |
 
 ## Search test data
 

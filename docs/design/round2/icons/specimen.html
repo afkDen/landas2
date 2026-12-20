@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LANDAS icons, map symbols and decal</title>
+<!--
+  The specimen of the LANDAS icon system. Serve the app folder over http and open
+  /docs/design/round2/icons/specimen.html (shoot.mjs next to this file does that and saves the
+  screenshots). Query: ?theme=light|night and ?text=double (the app's 200% text setting).
+  Everything here comes from the shipped files: src/ui/icons/sprite.svg, manifest.json, the
+  decal and public/sprites/landas@2x.png (drawn the way MapLibre draws SDF icons).
+-->
+<style>
+  @font-face { font-family: "Atkinson Hyperlegible Next"; src: url(/public/fonts/atkinson-hyperlegible-next-latin.woff2) format("woff2"); font-weight: 200 800; font-display: block; }
+  @font-face { font-family: "Fraunces"; src: url(/public/fonts/fraunces-latin-wght.woff2) format("woff2"); font-weight: 100 900; font-display: block; }
+  :root, [data-theme="light"] {
+    --canvas:#EEEFEA; --card:#FFFFFF; --card-line:#E2E1DA; --surface:#FAFAF7; --surface-2:#EEEEE8;
+    --ink:#1A1C23; --ink-2:#4C4F58; --ink-3:#7D7F86; --line:#DAD8CF;
+    --tayum:#2F3E9E; --tayum-soft:#E4E7F6; --jade:#1F6B60; --jade-soft:#DCEDE8;
+    --fits:#2F3E9E; --blocked:#B4411B; --blocked-soft:#F6E2D9; --unknown:#77736A; --unknown-soft:#E8E6E0;
+    --luyang:#A87400; --luyang-soft:#F7EBCB;
+    --map-land:#EEEDE7; --map-road:#FFFFFF; --map-casing:#C4BEB1; --map-bldg:#E3DFD5; --map-park:#E3E5D4; --map-water:#CDD8D8;
+    --mascot: url(/src/ui/mascot/pawikan-rest-light-256.png);
+  }
+  [data-theme="night"] {
+    --canvas:#080B14; --card:#111727; --card-line:#1C2232; --surface:#0F1422; --surface-2:#151B2C;
+    --ink:#D8D3C6; --ink-2:#A39E91; --ink-3:#636A7E; --line:#1C2232;
+    --tayum:#8E98E6; --tayum-soft:#1B2146; --jade:#6FA99D; --jade-soft:#0F241F;
+    --fits:#8E98E6; --blocked:#E37B56; --blocked-soft:#2E1A14; --unknown:#7E7A72; --unknown-soft:#171C2A;
+    --luyang:#D9A441; --luyang-soft:#2C2314;
+    --map-land:#0A0F1C; --map-road:#151C2F; --map-casing:#25304A; --map-bldg:#10172A; --map-park:#0B1619; --map-water:#071423;
+    --mascot: url(/src/ui/mascot/pawikan-rest-dark-256.png);
+  }
+  html[data-text="double"] { font-size: 200%; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--canvas); color: var(--ink); font: 400 1rem/1.5 "Atkinson Hyperlegible Next", system-ui, sans-serif; }
+  .icon { width: var(--icon, 1.5rem); height: var(--icon, 1.5rem); flex: none; display: block; }
+  main { max-width: 72rem; margin: 0 auto; padding: 2rem 1.25rem 4rem; display: grid; gap: 1.25rem; }
+  header { position: relative; overflow: hidden; padding: 2rem 1.5rem; border-radius: 1.5rem; background: var(--card); border: 1px solid var(--card-line); }
+  header::after { content: ""; position: absolute; inset: 0 0 auto auto; width: min(24rem, 46%); aspect-ratio: 360 / 220; background: var(--tayum);
+    -webkit-mask: url(/src/ui/icons/decals/shell-pattern.svg) top right / 100% auto no-repeat; mask: url(/src/ui/icons/decals/shell-pattern.svg) top right / 100% auto no-repeat; opacity: .13; pointer-events: none; }
+  h1 { font: 600 clamp(1.75rem, 4vw, 2.5rem)/1.1 Fraunces, Georgia, serif; margin: 0 0 .5rem; letter-spacing: -.01em; max-width: 22ch; position: relative; }
+  h2 { font-size: 1.25rem; margin: 0 0 .25rem; }
+  p { margin: 0; color: var(--ink-2); max-width: 60ch; }
+  main > *, section > * { min-width: 0; }
+  section { background: var(--card); border: 1px solid var(--card-line); border-radius: 1.25rem; padding: 1.25rem; display: grid; gap: 1rem; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(6.5rem, 100%), 1fr)); gap: .25rem; }
+  .cell { display: grid; justify-items: center; gap: .375rem; padding: .75rem .25rem; border-radius: .75rem; text-align: center; font-size: .75rem; color: var(--ink-2); line-height: 1.2; overflow-wrap: anywhere; }
+  .cell .icon { color: var(--ink); }
+  .group { font-size: .8125rem; font-weight: 700; color: var(--ink-3); text-transform: uppercase; letter-spacing: .06em; margin-top: .5rem; }
+  .row { display: flex; align-items: center; gap: .75rem; min-height: 4rem; padding: .5rem .75rem; border-radius: 1rem; background: var(--surface); }
+  .rows { display: grid; gap: .5rem; grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr)); }
+  .tile { width: 2.5rem; height: 2.5rem; border-radius: .75rem; display: grid; place-items: center; background: var(--tayum-soft); color: var(--ink); --icon-tint: var(--tayum); flex: none; }
+  .tile.jade { background: var(--jade-soft); --icon-tint: var(--jade); }
+  .row b { display: block; } .row small { color: var(--ink-2); font-size: .875rem; }
+  .text-pair { display: flex; flex-wrap: wrap; gap: 1.5rem 2.5rem; align-items: center; }
+  .text-pair span { display: inline-flex; align-items: center; gap: .5rem; }
+  .btn { display: inline-flex; align-items: center; gap: .5rem; min-height: 3rem; padding: 0 1.25rem; border-radius: 999px; background: var(--tayum); color: var(--card); font-weight: 700; }
+  [data-theme="night"] .btn { color: #080B14; }
+  .status { display: flex; flex-wrap: wrap; gap: .75rem; }
+  .chip { display: inline-flex; align-items: center; gap: .5rem; padding: .5rem .875rem .5rem .625rem; border-radius: 999px; font-weight: 700; }
+  .nav { display: flex; flex-wrap: wrap; justify-content: space-around; background: var(--surface); border-radius: 1.25rem; padding: .5rem; max-width: 30rem; }
+  .tab { display: grid; justify-items: center; gap: .25rem; font-size: .8125rem; color: var(--ink-2); min-width: 4rem;
+    --icon-duo-body: var(--ink-2); --icon-duo-alpha: .32; }
+  .tab .pill { width: 3.5rem; height: 2rem; border-radius: 999px; display: grid; place-items: center; }
+  .tab[aria-current] { color: var(--ink); font-weight: 700; }
+  .tab[aria-current] .pill { background: var(--tayum-soft); color: var(--tayum); --icon-duo-body: var(--tayum); --icon-duo-alpha: .38; }
+  .feature { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(9.5rem, 100%), 1fr)); gap: .75rem; }
+  .feature div { border-radius: 1.25rem; padding: 1rem; background: var(--jade-soft); color: var(--jade); display: grid; gap: .75rem; --icon: 2.5rem; --icon-duo-alpha: .34; }
+  .feature div.indigo { background: var(--tayum-soft); color: var(--tayum); }
+  .feature b { color: var(--ink); }
+  .empty { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr)); gap: .75rem; }
+  .empty div { display: grid; justify-items: center; gap: .5rem; text-align: center; padding: 1.25rem 1rem; background: var(--surface); border-radius: 1.25rem; }
+  .empty .pair { display: flex; align-items: end; gap: .25rem; }
+  .empty .turtle { width: min(5.5rem, 34vw); height: min(5.5rem, 34vw); background: var(--mascot) center / contain no-repeat; }
+  .empty .obj { color: var(--tayum); --icon: min(4.5rem, 28vw); --icon-duo-alpha: .3; }
+  .maps { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(20rem, 100%), 1fr)); gap: .75rem; }
+  canvas { width: 100%; border-radius: 1rem; display: block; }
+  .sizes { display: flex; gap: 1rem; flex-wrap: wrap; align-items: end; }
+  .sizes span { display: grid; justify-items: center; gap: .25rem; font-size: .75rem; color: var(--ink-3); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>One family of icons, from the tab bar to the map</h1>
+    <p>Line icons for the interface, two-tone line icons in row tiles, duotone for the tab bar and feature tiles, solid symbols on the map. Every drawing is original to LANDAS. Icons are sized in rem, so they grow with the text setting.</p>
+  </header>
+
+  <section>
+    <div><h2>Line icons</h2><p>Stroke 2 beside regular text. Each name the app uses, in its group.</p></div>
+    <div id="line"></div>
+  </section>
+
+  <section>
+    <div><h2>Beside text</h2><p>Stroke 2 beside regular text, 2.25 beside bold labels and at 16 px.</p></div>
+    <div class="text-pair" id="pairs"></div>
+  </section>
+
+  <section>
+    <div><h2>Row tiles</h2><p>Two-tone line icons in a soft 40 px tile: the main part in ink, the helper part in the tile's colour.</p></div>
+    <div class="rows" id="rows"></div>
+  </section>
+
+  <section>
+    <div><h2>Status</h2><p>Shape and colour say the same thing, so colour is never the only signal.</p></div>
+    <div class="status" id="status"></div>
+  </section>
+
+  <section>
+    <div><h2>Tab bar and feature tiles</h2><p>Duotone: a soft body and one strong accent. The active tab fills with the brand colour.</p></div>
+    <nav class="nav" id="nav"></nav>
+    <div class="feature" id="feature"></div>
+  </section>
+
+  <section>
+    <div><h2>Empty states</h2><p>The turtle with one object that says what will appear here.</p></div>
+    <div class="empty" id="empty"></div>
+  </section>
+
+  <section>
+    <div><h2>Map symbols</h2><p>The map sprite as the map draws it: solid symbols on plates, problems on the yellow sign, step-free badges on stations. Sizes follow zoom.</p></div>
+    <div class="maps"><canvas id="map1"></canvas><canvas id="map2"></canvas></div>
+    <div class="sizes" id="sizes"></div>
+  </section>
+</main>
+<script type="module">
+const q = new URLSearchParams(location.search);
+document.documentElement.dataset.theme = q.get('theme') ?? 'light';
+if (q.get('text')) document.documentElement.dataset.text = q.get('text');
+const SPRITE = q.get('sprite') ?? '/src/ui/icons/sprite.svg';
+const manifest = await (await fetch('/src/ui/icons/manifest.json')).json();
+const icon = (name, { form = 'i', box = 24, size } = {}) =>
+  `<svg class="icon" viewBox="0 0 ${box} ${box}" aria-hidden="true"${size ? ` style="--icon:${size / 16}rem"` : ''}><use href="${SPRITE}#${form}-${name}"/></svg>`;
+const $ = (id) => document.getElementById(id);
+
+// line icons by group
+const GROUP = { nav: 'Tab bar', actions: 'Actions', profiles: 'Walking needs', layers: 'Map layers', light: 'Light', hazards: 'Problems', rest: 'Rest stops', transit: 'Transit', facilities: 'Street details', places: 'Places', modes: 'Modes', status: 'Status', turns: 'Turns' };
+const groups = {};
+for (const i of manifest.icons) (groups[i.group] ??= []).push(i);
+$('line').innerHTML = Object.keys(GROUP).filter((g) => groups[g]).map((g) =>
+  `<div class="group">${GROUP[g]}</div><div class="grid">${groups[g].map((i) => `<div class="cell">${icon(i.id)}<span>${i.name}</span></div>`).join('')}</div>`).join('');
+
+// beside text
+$('pairs').innerHTML = [
+  ['search', 'Search places', false], ['locate', 'Show where I am', false], ['share', 'Share', false],
+  ['navigate', 'Start walking', true], ['save', 'Save place', true], ['report', 'Report a barrier', true]
+].map(([n, t, b]) => b ? `<span class="btn">${icon(n, { form: 'ib' })}${t}</span>` : `<span>${icon(n)}${t}</span>`).join('')
+  + `<span style="font-size:.875rem;color:var(--ink-2)">${icon('state-ok', { form: 'ib', size: 16 })}Fits you, at 16 px</span>`;
+
+// rows
+$('rows').innerHTML = [
+  ['download', 'Offline areas', 'Use the map without signal', ''], ['profile-wheelchair', 'Walking needs', 'Wheelchair and stroller', ''],
+  ['layer-street-details', 'Check a street', 'Tell others what you see', 'jade'], ['report-open', 'Report a problem', 'Blocked, broken or flooded', 'jade'],
+  ['settings', 'Settings', 'Text size, sound, theme', ''], ['call', 'Call for help', 'Your trusted contacts', ''],
+  ['bench', 'Rest stops', 'Benches, shade and water', 'jade'], ['crossing-signal', 'Crossings', 'Lights, buttons and beeps', '']
+].map(([n, t, s, c]) => `<div class="row"><span class="tile ${c}">${icon(n, { form: 'it' })}</span><span><b>${t}</b><small>${s}</small></span></div>`).join('');
+
+// status
+$('status').innerHTML = [
+  ['state-ok', 'Fits you', 'var(--fits)', 'var(--tayum-soft)'], ['state-problem', 'Blocked for you', 'var(--blocked)', 'var(--blocked-soft)'],
+  ['state-unknown', 'Not checked yet', 'var(--unknown)', 'var(--unknown-soft)'], ['checked-partly', 'Partly checked', 'var(--fits)', 'var(--tayum-soft)'],
+  ['report-confirmed', 'Problem confirmed', 'var(--luyang)', 'var(--luyang-soft)']
+].map(([n, t, c, b]) => `<span class="chip" style="color:${c};background:${b}">${icon(n)}<span style="color:var(--ink)">${t}</span></span>`).join('');
+
+// tab bar and feature tiles
+$('nav').innerHTML = [['map', 'Map', true], ['saved', 'Saved'], ['help-out', 'Help out'], ['you', 'You']]
+  .map(([n, t, on]) => `<span class="tab"${on ? ' aria-current="page"' : ''}><span class="pill">${icon(n, { form: 'id', box: 16 })}</span>${t}</span>`).join('');
+$('feature').innerHTML = [['report', 'Report a problem', ''], ['check-street', 'Check a street', ''], ['mapathon', 'Join a mapathon', 'indigo'],
+  ['download', 'Save for offline', 'indigo'], ['profile-wheelchair', 'Wheelchair', 'indigo'], ['profile-ligtas-night', 'Ligtas night', 'indigo']]
+  .map(([n, t, c]) => `<div class="${c}">${icon(n, { form: 'id', box: 16 })}<b>${t}</b></div>`).join('');
+
+// empty states
+$('empty').innerHTML = [['saved', 'No saved places yet', 'Tap Save on any place to keep it here.'], ['report', 'No reports yet', 'Problems you report show up here.'],
+  ['download', 'No offline areas', 'Save your area to walk without signal.'], ['mapathon', 'No mapathons near you', 'Start one with friends or your barangay.']]
+  .map(([n, t, s]) => `<div><span class="pair"><span class="turtle"></span><span class="obj">${icon(n, { form: 'id', box: 16 })}</span></span><b>${t}</b><p style="font-size:.875rem">${s}</p></div>`).join('');
+
+// ---------------------------------------------------------------- map symbols (SDF, drawn like MapLibre)
+const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const index = await (await fetch('/public/sprites/landas@2x.json')).json();
+const sheet = await new Promise((res) => { const im = new Image(); im.onload = () => res(im); im.src = '/public/sprites/landas@2x.png'; });
+const sc = document.createElement('canvas'); sc.width = sheet.width; sc.height = sheet.height;
+const sctx = sc.getContext('2d'); sctx.drawImage(sheet, 0, 0);
+const alpha = sctx.getImageData(0, 0, sc.width, sc.height).data;
+const hex = (c) => { const m = c.match(/^#(..)(..)(..)$/); return m ? m.slice(1).map((h) => parseInt(h, 16)) : [0, 0, 0]; };
+const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+// one SDF image at css size `px` (the cell is 30/24 of it), centred at x, y
+function sdf(ctx, name, x, y, px, color, halo, haloW, dpr) {
+  const c = index[name]; const k = px / 24; const out = Math.round(30 * k * dpr);
+  const img = ctx.createImageData(out, out); const f = hex(color), h = halo ? hex(halo) : null;
+  const g = 0.105 / (k * dpr) * 1.2;
+  for (let j = 0; j < out; j++) for (let i = 0; i < out; i++) {
+    const sx = c.x + (i + 0.5) / out * c.width - 0.5, sy = c.y + (j + 0.5) / out * c.height - 0.5;
+    const x0 = Math.max(c.x, Math.floor(sx)), y0 = Math.max(c.y, Math.floor(sy)), x1 = Math.min(c.x + c.width - 1, x0 + 1), y1 = Math.min(c.y + c.height - 1, y0 + 1);
+    const fx = sx - x0, fy = sy - y0, A = (xx, yy) => alpha[(yy * sc.width + xx) * 4 + 3] / 255;
+    const d = (A(x0, y0) * (1 - fx) + A(x1, y0) * fx) * (1 - fy) + (A(x0, y1) * (1 - fx) + A(x1, y1) * fx) * fy;
+    const fa = smooth(0.75 - g, 0.75 + g, d);
+    const ha = h ? smooth(0.75 - haloW / (8 * k) - g, 0.75 - haloW / (8 * k) + g, d) : 0;
+    const a = fa + ha * (1 - fa); const o = (j * out + i) * 4;
+    if (a <= 0) continue;
+    for (let ch = 0; ch < 3; ch++) img.data[o + ch] = h ? (f[ch] * fa + h[ch] * ha * (1 - fa)) / a : f[ch];
+    img.data[o + 3] = a * 255;
+  }
+  const t = document.createElement('canvas'); t.width = t.height = out; t.getContext('2d').putImageData(img, 0, 0);
+  ctx.drawImage(t, x * dpr - out / 2, y * dpr - out / 2);
+}
+function street(canvas, draw) {
+  const dpr = 2, w = canvas.clientWidth, hgt = Math.round(w * 0.62);
+  canvas.width = w * dpr; canvas.height = hgt * dpr; canvas.style.height = hgt + 'px';
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = css('--map-land'); ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.save(); ctx.scale(dpr, dpr);
+  ctx.fillStyle = css('--map-park'); ctx.fillRect(w * 0.62, hgt * 0.55, w * 0.4, hgt * 0.5);
+  ctx.fillStyle = css('--map-bldg');
+  for (let i = 0; i < 9; i++) for (let j = 0; j < 4; j++) if ((i * 7 + j * 3) % 5) ctx.fillRect(10 + i * w / 9, 8 + j * hgt / 4, w / 9 - 18, hgt / 4 - 28);
+  for (const [x0, y0, x1, y1, wd] of [[0, hgt * 0.42, w, hgt * 0.48, 16], [w * 0.34, 0, w * 0.3, hgt, 12], [w * 0.75, 0, w * 0.8, hgt, 9]]) {
+    ctx.lineCap = 'butt'; ctx.strokeStyle = css('--map-casing'); ctx.lineWidth = wd + 2; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+    ctx.strokeStyle = css('--map-road'); ctx.lineWidth = wd; ctx.stroke();
+  }
+  ctx.restore();
+  draw(ctx, w, hgt, dpr);
+}
+const plate = (ctx, name, x, y, px, dpr) => { sdf(ctx, 'plate', x, y, px * 1.3, css('--surface'), css('--ink-3'), 1, dpr); sdf(ctx, name, x, y, px, css('--ink'), null, 0, dpr); };
+const hazard = (ctx, name, x, y, px, confirmed, dpr) => {
+  sdf(ctx, confirmed ? 'report-tri' : 'report-ring', x, y, px, css('--luyang'), css('--map-land'), 1, dpr);
+  sdf(ctx, name, x, y + px * 0.13, px * 0.48, confirmed ? css('--card') : css('--luyang'), confirmed ? null : css('--map-land'), 1, dpr);
+};
+const station = (ctx, x, y, px, badge, color, dpr) => { plate(ctx, 'station', x, y, px, dpr); sdf(ctx, badge, x + px * 0.62, y + px * 0.62, px * 0.6, color, css('--surface'), 1.5, dpr); };
+street($('map1'), (ctx, w, h, dpr) => {
+  plate(ctx, 'bench', w * 0.12, h * 0.25, 17, dpr); plate(ctx, 'shade', w * 0.22, h * 0.7, 17, dpr); plate(ctx, 'water', w * 0.5, h * 0.2, 17, dpr);
+  plate(ctx, 'toilet', w * 0.88, h * 0.22, 17, dpr); plate(ctx, 'jeepney', w * 0.56, h * 0.62, 17, dpr); plate(ctx, 'bus', w * 0.12, h * 0.6, 17, dpr);
+  plate(ctx, 'shelter', w * 0.9, h * 0.78, 17, dpr); plate(ctx, 'lamp', w * 0.68, h * 0.3, 17, dpr); plate(ctx, 'tree', w * 0.74, h * 0.82, 17, dpr);
+  station(ctx, w * 0.42, h * 0.84, 18, 'badge-ok', css('--fits'), dpr);
+});
+street($('map2'), (ctx, w, h, dpr) => {
+  hazard(ctx, 'hazard-blocked-sidewalk', w * 0.14, h * 0.3, 24, true, dpr); hazard(ctx, 'hazard-flooding', w * 0.5, h * 0.25, 24, true, dpr);
+  hazard(ctx, 'hazard-broken-surface', w * 0.85, h * 0.3, 20, false, dpr); hazard(ctx, 'hazard-construction', w * 0.2, h * 0.78, 24, true, dpr);
+  hazard(ctx, 'hazard-no-curb-ramp', w * 0.55, h * 0.75, 22, false, dpr); hazard(ctx, 'hazard-light-out', w * 0.88, h * 0.8, 24, true, dpr);
+  station(ctx, w * 0.33, h * 0.56, 18, 'badge-problem', css('--blocked'), dpr); station(ctx, w * 0.7, h * 0.56, 18, 'badge-unknown', css('--unknown'), dpr);
+});
+// every map image at 16, 20 and 24 px on the land colour
+const names = Object.keys(index).filter((n) => index[n].sdf && !['plate', 'report-tri', 'report-ring'].includes(n));
+$('sizes').innerHTML = names.map((n) => `<span><canvas data-n="${n}" style="width:5.5rem;height:2.25rem"></canvas>${n}</span>`).join('');
+for (const c of document.querySelectorAll('#sizes canvas')) {
+  const dpr = 2; c.width = 88 * dpr; c.height = 36 * dpr; const ctx = c.getContext('2d');
+  ctx.fillStyle = css('--map-land'); ctx.fillRect(0, 0, c.width, c.height);
+  [16, 20, 24].forEach((px, i) => sdf(ctx, c.dataset.n, 14 + i * 29, 18, px, css('--ink'), css('--map-land'), 1, dpr));
+}
+document.body.dataset.ready = '1';
+</script>
+</body>
+</html>
