@@ -18,6 +18,7 @@ export function Component() {
 function Pin({ id }: { id: string }) {
   const [pin, setPin] = useState<QueuedReport | null>();
   const [sent, setSent] = useState(false);
+  const [expired, setExpired] = useState(false);
   useEffect(() => {
     let live = true;
     getPin(id).then(
@@ -29,7 +30,7 @@ function Pin({ id }: { id: string }) {
     };
   }, [id]);
 
-  const drafting = pin && !pin.publisher;
+  const drafting = pin && !pin.publisher && !expired;
   return (
     <Civic
       title={sent ? m.report_done_title() : drafting ? m.report_flow_title() : m.route_report()}
@@ -45,7 +46,7 @@ function Pin({ id }: { id: string }) {
       {pin === undefined ? (
         <p role="status">{m.app_loading()}</p>
       ) : drafting ? (
-        <ReportFlow pin={pin} onSent={() => setSent(true)} />
+        <ReportFlow pin={pin} onSent={() => setSent(true)} onExpired={() => setExpired(true)} />
       ) : (
         <Queue id={id} />
       )}

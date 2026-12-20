@@ -7,7 +7,7 @@ const banned = bannedRules(JSON.parse(readFileSync('src/i18n/banned-terms.json',
 async function evidence(page: Page, info: TestInfo, screen: string) {
   await page.evaluate(() => document.fonts.ready.then(() => true));
   expect(bannedHits(await page.locator('main').innerText(), ['walker'], banned)).toEqual([]);
-  expect(await page.locator('.btn-primary:visible').count()).toBeLessThanOrEqual(1);
+  expect(await page.locator(':is(.btn-primary, .r2-btn-primary):visible').count()).toBeLessThanOrEqual(1);
   const results = await new AxeBuilder({ page }).analyze();
   expect(results.violations).toEqual([]);
   await page.screenshot({ path: `docs/evidence/profiles/${screen}-${info.project.name}.png`, fullPage: true });
@@ -39,7 +39,7 @@ test('@profiles welcome, local limits, planning and switching', async ({ page },
   await radio(/^Skip streets/).check();
   await evidence(page, info, 'limits');
   await button('Save and use').click();
-  await expect(page.locator('.status-profile')).toHaveText('Family', { timeout: 15000 });
+  await expect(page.locator('.r2-needs .text > b')).toHaveText('Family', { timeout: 15000 });
   await page.goto('/plan?profile=standard');
   await page.getByRole('link', { name: /Family/ }).click();
   await expect(radio(/^Family/)).toBeChecked();

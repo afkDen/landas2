@@ -25,11 +25,14 @@ export interface FitState {
   fitMaxKerb: number;
   fitCritical: string;
   fitCheckSteps: boolean;
+  /** The profile has limits, so the map tints checked walk lines that fit (DIRECTION.md §6.3: Standard shows none). */
+  fitTint: boolean;
 }
 
 export const DEFAULT_FIT_STATE: FitState = {
   fitStairs: true, fitMaxIncline: -1, fitInclineMatters: false, fitMinWidth: -1, fitSurfaceMatters: false,
   fitLitMatters: false, fitWheelchair: false, fitMaxKerb: -1, fitCritical: '', fitCheckSteps: false,
+  fitTint: false,
 };
 
 /** The style's global state for a profile (limits and the preferences that make a detail matter). */
@@ -46,6 +49,8 @@ export function fitStateFor(p: Profile): FitState {
     fitMaxKerb: l.maxKerbMm.value ?? -1,
     fitCritical: p.missingData === 'cautious' ? p.safetyCritical.join(',') : '',
     fitCheckSteps: p.safetyCritical.includes('steps'),
+    fitTint: p.base !== 'standard' || !l.stairsAllowed.value || l.maxInclinePermille.value !== null
+      || l.minWidthCm.value !== null || l.maxKerbMm.value !== null,
   };
 }
 

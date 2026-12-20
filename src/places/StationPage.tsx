@@ -5,6 +5,7 @@ import { Disclosure } from '../account/Disclosure';
 import { m } from '../i18n';
 import { formatClock, formatDayMonth, formatLongDate, formatMonthYear } from '../i18n/format';
 import { Icon } from '../ui/Icon';
+import { MapCard } from '../map/MapCard';
 import { loadStations } from './data';
 import { StaffPanel, facilityLabel } from './StaffPanel';
 import type { Known, Station, StationFacility, StationsData } from './stations-types';
@@ -205,10 +206,6 @@ export function Component() {
 
         <div className="plc-links">
           <PlanLink place={{ id: station.id, name: station.name, kind: 'station', lon: station.lon, lat: station.lat }} />
-          <Link className="plc-link" to={`/#18/${target.lat.toFixed(5)}/${target.lon.toFixed(5)}`}>
-            <Icon name="place" size={20} />
-            {m.place_show_on_map_link()}
-          </Link>
         </div>
         <h2 className="plc-h2 t-title">{m.station_section_lifts_title()}</h2>
         {lifts.length ? (
@@ -319,6 +316,9 @@ export function Component() {
           </ul>
         </Disclosure>
       </div>
+      <aside className="folio-note plc-map">
+        <MapCard lon={target.lon} lat={target.lat} linkText={m.place_show_on_map_link()} />
+      </aside>
     </section>
   );
 }

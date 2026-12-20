@@ -40,7 +40,7 @@ async function checkScreen(page: Page) {
   expect(await page.locator('h1').count()).toBe(1);
   const text = await page.locator('main').innerText();
   expect(text).not.toMatch(jargon);
-  expect(await page.locator('main .btn-primary:visible').count()).toBeLessThanOrEqual(1);
+  expect(await page.locator('main :is(.btn-primary, .r2-btn-primary):visible').count()).toBeLessThanOrEqual(1);
 }
 
 async function theme(page: Page, value: 'light' | 'dark') {

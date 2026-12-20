@@ -38,7 +38,7 @@ const ROUTES: { path: string; scopes: string[]; wait: (page: Page) => Promise<vo
     path: '/',
     scopes: ['walker'],
     wait: async (page) => {
-      await expect(page.getByRole('heading', { level: 1, name: 'Where are you going?' })).toBeVisible();
+      await expect(page.getByRole('heading', { level: 1, name: 'Where to?' })).toBeVisible();
     },
   },
   {
@@ -190,7 +190,7 @@ test.describe('@a11y gate and non-visual map twin', () => {
   test('@a11y high-contrast mode keeps map twin legible with zero axe violations', async ({ page }, info: TestInfo) => {
     await openManilaMap(page, { theme: 'light', highContrast: true });
     await expect(page.locator('html')).toHaveAttribute('data-contrast', 'high');
-    await page.getByRole('button', { name: 'Nearby' }).click();
+    await page.getByRole('button', { name: 'Nearby', exact: true }).click();
     const twin = page.getByRole('region', { name: 'Around this map' });
     await expect(twin).toBeVisible();
     await twin.getByRole('button', { name: 'Describe area' }).click();
@@ -208,7 +208,7 @@ test.describe('@a11y gate and non-visual map twin', () => {
     await openManilaMap(page, { theme: 'light' });
     await expectMinTargets(page, '.map-side button');
 
-    await page.getByRole('button', { name: 'Nearby' }).click();
+    await page.getByRole('button', { name: 'Nearby', exact: true }).click();
     await expect(page.locator('.map-twin-list a').first()).toBeVisible({ timeout: 15_000 });
     await expectMinTargets(page, '.map-twin button, .map-twin a');
 
@@ -268,7 +268,7 @@ test.describe('@a11y gate and non-visual map twin', () => {
     await page.keyboard.press('+');
     await expect(live).toHaveText('Zoomed in to street view.');
 
-    const nearbyBtn = page.getByRole('button', { name: 'Nearby' });
+    const nearbyBtn = page.getByRole('button', { name: 'Nearby', exact: true });
     await nearbyBtn.click();
     const twin = page.getByRole('region', { name: 'Around this map' });
     await expect(twin).toBeVisible();
@@ -332,7 +332,7 @@ test.describe('@a11y gate and non-visual map twin', () => {
       navigator.geolocation.clearWatch = () => undefined;
     });
     await openManilaMap(page, { theme: 'light' });
-    await page.getByRole('button', { name: 'Nearby' }).click();
+    await page.getByRole('button', { name: 'Nearby', exact: true }).click();
     const twin = page.getByRole('region', { name: 'Around this map' });
     await expect(twin.locator('.map-twin-list a').first()).toBeVisible({ timeout: 15_000 });
     await twin.getByRole('button', { name: 'Around me' }).click();
@@ -398,12 +398,15 @@ test.describe('@a11y gate and non-visual map twin', () => {
       });
       expect(clipped, `${label} fits`).toBe(false);
     }
+    // Planning hides the bottom bar; on a page that shows it, the four tabs stay on one row at 200% text.
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     if (info.project.name === 'phone') {
-      const rows = await page.locator('.app-header nav > a').evaluateAll(
+      await expect(page.getByRole('navigation', { name: 'Main' })).toBeHidden();
+      await page.goto('/settings');
+      const rows = await page.locator('.app-nav-tab').evaluateAll(
         (links) => new Set(links.map((a) => Math.round((a.getBoundingClientRect().top + a.getBoundingClientRect().bottom) / 32))).size,
       );
-      expect(rows, 'header links share one row').toBe(1);
+      expect(rows, 'tabs share one row').toBe(1);
     }
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   });
 });

@@ -32,7 +32,7 @@ async function expectCleanNotice(page: Page) {
   await expect(link).toHaveAttribute('target', '_blank');
   await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
 
-  expect(await page.locator('.btn-primary:visible').count()).toBeLessThanOrEqual(1);
+  expect(await page.locator(':is(.btn-primary, .r2-btn-primary):visible').count()).toBeLessThanOrEqual(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 
   const text = await walkerText(page);

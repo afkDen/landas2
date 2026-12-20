@@ -39,10 +39,11 @@ async function walkerText(page: Page): Promise<string> {
 async function plainAndAccessible(page: Page) {
   const text = await walkerText(page);
   expect(bannedHits(text, ['walker'], banned), text).toEqual([]);
-  // Numbers on walker screens are sizes only ("Pateros: about 4.2 MB", "1.2 of 4.2 MB"), never percentages, ids or dates.
-  for (const line of text.split('\n')) if (/\d/.test(line)) expect(line, 'only sizes carry numbers').toMatch(/\bMB\b|\bGB\b|^\d+ reports? /);
+  // Numbers on walker screens are sizes only ("Pateros: about 4.2 MB", "1.2 of 4.2 MB") and the report steps
+  // ("Step 3 of 3"), never percentages, ids or dates.
+  for (const line of text.split('\n')) if (/\d/.test(line)) expect(line, 'only sizes and steps carry numbers').toMatch(/\bMB\b|\bGB\b|^\d+ reports? |^Step \d of \d$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
-  expect(await page.locator('.btn-primary:visible').count()).toBeLessThanOrEqual(1);
+  expect(await page.locator(':is(.btn-primary, .r2-btn-primary):visible').count()).toBeLessThanOrEqual(1);
   const axe = await new AxeBuilder({ page }).exclude('.maplibregl-canvas').analyze();
   expect(axe.violations).toEqual([]);
 }
@@ -101,7 +102,7 @@ test.describe('@offline offline and install', () => {
 
     await context.setOffline(true);
     await page.reload();
-    await expect(page.getByRole('link', { name: 'Where are you going?' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Search for a place' })).toBeVisible();
     await page.goto('/offline');
     await expect(page.getByRole('heading', { level: 1, name: 'Downloaded areas' })).toBeVisible();
     await expect(page.getByText('No signal. Your downloaded areas still work.')).toBeVisible();
@@ -234,13 +235,13 @@ test.describe('@offline offline and install', () => {
     await page.getByRole('radio', { name: 'Construction' }).check();
     await page.getByRole('button', { name: 'Pin it' }).click();
     await page.getByRole('link', { name: 'Review pin' }).click();
-    const send = page.getByRole('button', { name: 'Send pin' });
+    const send = page.getByRole('button', { name: 'Send report' });
     await expect(send).toBeDisabled();
     await page.getByRole('link', { name: 'My reports' }).click();
     await expect(page.getByText(/Draft .* Only on this device/)).toHaveCount(2);
     await snap('saved-pins');
     await page.getByRole('link', { name: 'Blocked sidewalk' }).click();
-    await expect(page.getByRole('heading', { level: 1, name: 'Report', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Finish your report' })).toBeVisible();
     await expect(send).toBeDisabled();
     await context.setOffline(false);
     await expect(send).toBeEnabled();
@@ -255,17 +256,20 @@ test.describe('@offline offline and install', () => {
     await expect(send).toBeEnabled();
     expect(checks).toBe(1);
     await send.click();
-    const retry = page.getByRole('button', { name: 'Retry send' });
-    await expect(retry).toBeEnabled();
-    await expect(page.getByText(/Delivery isn/)).toBeVisible();
+    // The receipt was lost: the page says so and keeps the pin, with the same button to try again.
+    await expect(page.getByText(/We couldn.t send your report. Your pin is still saved/)).toBeVisible();
+    await expect(send).toBeEnabled();
     expect(received).toHaveLength(1);
     await plainAndAccessible(page);
     await snap('unconfirmed');
     await context.setOffline(true);
-    await expect(retry).toBeDisabled();
+    await expect(send).toBeDisabled();
     await context.setOffline(false);
     await expect.poll(() => received.length).toBe(2);
-    await expect(retry).toHaveCount(0);
+    // It went out by itself when the signal came back: no stale error and nothing left to send.
+    await expect(page.getByRole('heading', { level: 1, name: 'Report sent' })).toBeVisible();
+    await expect(send).toHaveCount(0);
+    await expect(page.getByText(/We couldn.t send your report/)).toHaveCount(0);
     await expect(page.getByText('Your report was sent.')).toBeVisible();
     await expect(page.getByText(/Try again with the account/)).toHaveCount(0);
     await snap('receipt');
@@ -300,11 +304,11 @@ test.describe('@offline offline and install', () => {
     await page.getByRole('radio', { name: 'Flooding' }).check();
     await page.getByRole('button', { name: 'Pin it' }).click();
     await page.getByRole('link', { name: 'Review pin' }).click();
-    await expect(page.getByRole('button', { name: 'Send pin' })).toBeEnabled();
+    await expect(page.getByRole('button', { name: 'Send report' })).toBeEnabled();
     await page.clock.setFixedTime(new Date(Date.now() + 4 * 3600000));
     await page.evaluate(() => window.dispatchEvent(new Event('focus')));
     await expect(page.getByText(/Too old to send/)).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Send pin' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Send report' })).toHaveCount(0);
     await plainAndAccessible(page);
     await page.screenshot({ path: 'docs/evidence/queue/expired-' + info.project.name + '.png', fullPage: true });
     await page.getByRole('button', { name: 'Discard pin' }).click();

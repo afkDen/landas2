@@ -56,7 +56,7 @@ async function checkScreen(page: Page, opts: { console?: boolean } = {}) {
   expect(bannedHits(walker, [], rules)).toEqual([]);
   if (!opts.console) expect(walker).not.toMatch(technical);
   expect(bannedHits(consoleText, ['console'], rules)).toEqual([]);
-  expect(await page.locator('main .btn-primary:visible').count()).toBeLessThanOrEqual(1);
+  expect(await page.locator('main :is(.btn-primary, .r2-btn-primary):visible').count()).toBeLessThanOrEqual(1);
 }
 
 async function theme(page: Page, t: 'light' | 'night') {

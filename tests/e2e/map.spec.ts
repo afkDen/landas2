@@ -48,7 +48,8 @@ test.describe('@map home', () => {
     await page.waitForTimeout(1000);
     expect(mapCode, 'no map code or tiles before the walker reaches for the map').toEqual([]);
 
-    await preview.click();
+    // On a phone the sheet covers the lower half: reach for the map where it shows, near the top.
+    await preview.click({ position: { x: 120, y: 200 } });
     await expect(page.locator('[data-testid=map][data-idle=true]')).toBeVisible({ timeout: 30_000 });
     await expect(page.locator('.maplibregl-ctrl-attrib')).toContainText('OpenStreetMap');
     expect(await page.evaluate(() => localStorage.getItem('landas.map.seen.v1'))).toBe('1');
@@ -68,8 +69,8 @@ test.describe('@map home', () => {
     });
     await openMap(page, '?theme=light');
 
-    await expect(page.getByRole('heading', { level: 1, name: 'Where are you going?' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'LANDAS', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Where to?' })).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
     await expect(page.locator('.maplibregl-ctrl-attrib')).toContainText('OpenStreetMap');
     await expect(page.getByRole('button', { name: /^Map status, .*Zoom in for details$/ })).toBeVisible();
     const zoom = Number(new URL(page.url()).hash.slice(1).split('/')[0]);
@@ -83,7 +84,17 @@ test.describe('@map home', () => {
     await toggle.click();
     const layers = page.getByRole('region', { name: 'Map layers' });
     await expect(layers.getByRole('checkbox', { name: 'Streets that fit you' })).toBeChecked();
-    await expect(layers.getByRole('checkbox')).toHaveCount(4);
+    // Quiet by default: train stations on, bus and jeepney stops off; rest stops on because this profile plans around them.
+    await expect(layers.getByRole('checkbox')).toHaveCount(5);
+    await expect(layers.getByRole('checkbox', { name: 'Flood areas' })).not.toBeChecked();
+    await expect(layers.getByRole('checkbox', { name: 'Train stations' })).toBeChecked();
+    await expect(layers.getByRole('checkbox', { name: 'Bus and jeepney stops' })).not.toBeChecked();
+    const rest = layers.getByRole('checkbox', { name: 'Rest stops' });
+    await expect(rest).toBeChecked();
+    await expect(rest).toHaveAccessibleDescription(/your needs include places to sit and rest/);
+    // A choice is kept on this device.
+    await layers.getByRole('checkbox', { name: 'Bus and jeepney stops' }).check();
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('landas.map.layers.v1') ?? '{}').stops)).toBe(true);
     await page.keyboard.press('Escape');
     await expect(layers).toBeHidden();
     await expect(toggle).toBeFocused();
@@ -94,20 +105,23 @@ test.describe('@map home', () => {
     }
   });
 
-  test('@map You opens planning and personal links and returns focus on close', async ({ page }) => {
+  test('@map the main navigation reaches Saved, Help out and You, and the map home offers planning', async ({ page }) => {
     await page.goto('/');
-    const you = page.getByRole('button', { name: 'You', exact: true });
-    await you.click();
-    const menu = page.getByRole('dialog', { name: 'You' });
-    for (const [name, href] of [['Plan a walk', '/plan'], ['Your needs', '/profiles'], ['Downloaded areas', '/offline'], ['Settings', '/settings']] as const) {
-      await expect(menu.getByRole('link', { name })).toHaveAttribute('href', href);
+    const nav = page.getByRole('navigation', { name: 'Main' });
+    await expect(nav.getByRole('link', { name: 'Map', exact: true })).toHaveAttribute('aria-current', 'page');
+    await expect(page.getByRole('main').getByRole('link', { name: /^Plan a walk/ })).toHaveAttribute('href', '/plan');
+    await expect(page.locator('main a[href="/console"]')).toHaveCount(0);
+    await nav.getByRole('link', { name: 'You', exact: true }).click();
+    await expect(page).toHaveURL(/\/you$/);
+    await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
+    for (const [name, href] of [['Settings', '/settings'], ['Downloaded areas', '/offline']] as const) {
+      await expect(page.getByRole('main').getByRole('link', { name: new RegExp(`^${name}`) })).toHaveAttribute('href', href);
     }
-    await expect(menu.locator('a[href="/console"]')).toHaveCount(0);
-    await page.keyboard.press('Escape');
-    await expect(you).toBeFocused();
-    await you.click();
-    await menu.getByRole('link', { name: 'Plan a walk' }).click();
-    await expect(page).toHaveURL(/\/plan$/);
+    await page.goBack();
+    await expect(page).toHaveURL(/\/(#.*)?$/);
+    await nav.getByRole('link', { name: 'Help out' }).click();
+    await expect(page).toHaveURL(/\/help$/);
+    await expect(nav.getByRole('link', { name: 'Help out' })).toHaveAttribute('aria-current', 'page');
   });
 
   test('@map Manila shows a plain checked note with details behind More info', async ({ page }) => {
@@ -155,7 +169,7 @@ test.describe('@map home', () => {
 
   test('@map a search entry opens /search, by tap and by the / key', async ({ page }, info) => {
     await openMap(page, '?theme=light');
-    await page.getByRole('link', { name: 'Where are you going?' }).click();
+    await page.getByRole('link', { name: 'Search for a place' }).click();
     await expect(page).toHaveURL(/\/search$/);
     if (info.project.name === 'desktop') {
       await page.goBack();
@@ -172,7 +186,7 @@ test.describe('@map home', () => {
       expect(bannedHits(text, ['walker'], banned), text).toEqual([]);
       expect(text, 'no numbers on the walker screen').not.toMatch(/\d/);
       await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
-      expect(await page.locator('.btn-primary:visible').count()).toBeLessThanOrEqual(1);
+      expect(await page.locator(':is(.btn-primary, .r2-btn-primary):visible').count()).toBeLessThanOrEqual(1);
       const results = await new AxeBuilder({ page }).exclude('.maplibregl-canvas').analyze();
       expect(results.violations).toEqual([]);
     });

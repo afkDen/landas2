@@ -3,8 +3,9 @@ import { Layout } from './Layout';
 import { localized, withLocale } from '../i18n/reactive';
 import { ErrorPage, LoadingFallback, NotFoundPage } from './RouteStates';
 
-// Every screen is a lazy route: its code loads only when the walker opens it.
-// Each module exports `Component`; feature tasks replace the placeholders.
+// Every screen is a lazy route: its code loads only when the walker opens it. Each module exports `Component`.
+// The four tabs (DIRECTION.md §2): Map `/`, Saved `/saved`, Help out `/help`, You `/you`. The Saved, Help out and You
+// pages in ./hubs are the shell's placeholders that link to today's screens; their waves swap the element here.
 export const appRoutes: RouteObject[] = [
   {
     element: <Layout />,
@@ -12,6 +13,9 @@ export const appRoutes: RouteObject[] = [
     HydrateFallback: LoadingFallback,
     children: [
       { index: true, lazy: localized(() => import('../map/HomePage')) },
+      { path: 'saved', lazy: localized(() => import('./hubs/SavedPage')) },
+      { path: 'help', lazy: localized(() => import('./hubs/HelpPage')) },
+      { path: 'you', lazy: localized(() => import('./hubs/YouPage')) },
       { path: 'search', lazy: localized(() => import('../search/SearchPage')) },
       { path: 'plan', lazy: localized(() => import('../routing/PlanPage')) },
       { path: 'go', lazy: localized(() => import('../guidance/NavigatePage')) },

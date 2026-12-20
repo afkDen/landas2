@@ -108,7 +108,7 @@ export function Live({
   const [pocket, lock] = useState(false);
   const [awake, setAwake] = useState(true);
   const [pins, setPins] = useState<string[]>([]);
-  const [pinSaving, setPinSaving] = useState(false);
+  const pinSaving = useRef(false);
   const [pinError, setPinError] = useState('');
   const session = useRef<ReturnType<typeof watchWalk> | null>(null);
   // Where this walk went, for the post-trip questions. It lives in the walk's memory and goes with it.
@@ -127,9 +127,9 @@ export function Live({
    * direction is never cut off (AC14). The walker says what the problem was after arriving.
    */
   async function pin() {
-    if (pinSaving) return;
+    if (pinSaving.current) return;
     const at = session.current?.position() ?? walk.from;
-    setPinSaving(true);
+    pinSaving.current = true;
     setPinError('');
     try {
       const saved = await queueReport({ lon: at.lon, lat: at.lat, fromWalk: true });
@@ -138,7 +138,7 @@ export function Live({
     } catch {
       setPinError(m.atlas_needs_pin_error());
     } finally {
-      setPinSaving(false);
+      pinSaving.current = false;
     }
   }
   const { guide, routing, denied } = snapshot;
@@ -279,7 +279,8 @@ export function Live({
             {m.guide_repeat()}
           </button>
         )}
-        <button type="button" className="btn btn-secondary" disabled={pinSaving} onClick={() => void pin()}>
+        {/* Never disabled while saving: that would drop keyboard and switch focus mid-walk. pin() ignores a second tap. */}
+        <button type="button" className="btn btn-secondary" onClick={() => void pin()}>
           <Icon name="report" />
           {m.guide_pin_button()}
         </button>

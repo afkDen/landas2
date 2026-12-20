@@ -2,7 +2,8 @@ import type { Map as MapLibreMap } from 'maplibre-gl';
 import { Suspense, lazy, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useActiveProfile } from '../app/active-profile';
-import { useDisplay } from '../app/display';
+import { useLayerChoice } from './layer-choice';
+import { setDisplay, useDisplay, type SkyChoice } from '../app/display';
 import { useOnline } from '../app/offline/online';
 import { m } from '../i18n';
 import { isLowData } from '../offline/low-data';
@@ -21,6 +22,10 @@ import { MapPreview } from './MapPreview';
 import { MapTextTwin } from './a11y/MapTextTwin';
 import { ReportCard, type ReportPick } from './ReportCard';
 import { parseMapHash, prefersReducedMotion } from './motion';
+import { useSky } from './sky';
+import { Panel } from '../ui/Panel';
+import { Sheet } from '../ui/Sheet';
+import { useWide } from '../ui/media';
 import './map.css';
 
 // The map library is most of this screen's code. On a first visit the home shows MapPreview and loads it only when
@@ -66,10 +71,14 @@ function afterPaint(fn: () => void): () => void {
   };
 }
 
-/** Map home (DESIGN.md §11.1): the real map, the walker's fit layer, a plain checked note and one way onward. */
+/**
+ * Map home (DIRECTION.md §2): the map fills the screen; the task surface is a sheet above the bottom bar on the phone
+ * and a panel beside the map on the desktop. Map controls ride above the sheet; the chip says what the map is showing.
+ */
 export function Component() {
   const navigate = useNavigate();
   const display = useDisplay();
+  const wide = useWide();
   const profile = useActiveProfile();
   // Night, rain and flood modes: night shows lit streets, rain the flood areas, and reported floods as closed.
   const modes = useModes();
@@ -86,8 +95,9 @@ export function Component() {
   const reportId = useId();
   const dataBase = useMemo(() => dataBaseUrl(), []);
   const assetBase = useMemo(() => assetBaseUrl(), []);
-  const [layers, setLayers] = useState({ fit: true, flood: false, rest: true, transit: true });
+  const { choice, set: setLayer, layers, restFromProfile } = useLayerChoice(profile);
   const [view, setView] = useState<MapViewState | null>(null);
+  const sky = useSky(view && view.zoom >= 10 ? view : null);
   const [coverage, setCoverage] = useState<CoverageIndex | null>(null);
   /** City outlines: undefined until loaded, null when they cannot be had (the badge then goes by the smallest box). */
   const [outlines, setOutlines] = useState<CoverageOutlines | null | undefined>(undefined);
@@ -202,8 +212,11 @@ export function Component() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
-      if (t?.closest('dialog') || (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))) return;
-      if (e.key === '/') {
+      // Typing fields keep their keys; a switch or radio in the Layers panel still closes it on Escape.
+      const typing = t && (t.isContentEditable || /^(TEXTAREA|SELECT)$/.test(t.tagName)
+        || (t.tagName === 'INPUT' && !/^(checkbox|radio)$/.test((t as HTMLInputElement).type)));
+      if (t?.closest('dialog') || typing) return;
+      if (e.key === '/' && t?.tagName !== 'INPUT') {
         e.preventDefault();
         void navigate('/search');
       } else if (e.key === 'Escape') {
@@ -354,12 +367,16 @@ export function Component() {
     old: modes.reports.length > 0 && (!online || modes.reportsFreshness === 'old'),
   };
 
+  const skyChoices: Array<[SkyChoice, string]> = [['sun', m.shell_time_sun()], ['day', m.shell_time_day()], ['night', m.shell_time_night()]];
+  const body = <HomePanel wide={wide} area={area} />;
+
   return (
-    <div className="home" data-theme-resolved={display.resolved}>
-      <HomePanel />
+    <div className="map-shell home" data-theme-resolved={display.resolved}>
+      {wide && <Panel label={m.shell_home_title()}>{body}</Panel>}
 
       {/* Reaching for the map (a touch, a scroll, a key or focus) loads the real one on a first visit. */}
-      <div className="home-map" onPointerDownCapture={wakeMap} onWheelCapture={wakeMap} onKeyDownCapture={wakeMap} onFocusCapture={wakeMap}>
+      <div className="map-shell-map home-map" role="region" aria-label={m.map_canvas_aria()}
+        onPointerDownCapture={wakeMap} onWheelCapture={wakeMap} onKeyDownCapture={wakeMap} onFocusCapture={wakeMap}>
         <MapPreview ref={previewRef} interactive={!mapWanted} />
         <p id={hintId} className="sr">
           {m.map_twin_keyboard_hint()}
@@ -384,6 +401,8 @@ export function Component() {
               onPlace={(pick) => void navigate(placePath(pick), { state: pickState(pick) })}
               onReport={openReport}
               modes={mapModes}
+              sun={sky.sun}
+              dusk={display.dusk}
             />
           </Suspense>
         )}
@@ -393,13 +412,22 @@ export function Component() {
           </p>
         )}
 
-        <MapStatus area={area} coverage={coverage} zoomedOut={zoomedOut} profile={profile} floodLegend={floodLegend}
-          reportedLegend={reportedLegend} reportsLegend={reportsLegend} />
+        <div className="map-shell-chip">
+          <MapStatus area={area} coverage={coverage} zoomedOut={zoomedOut} profile={profile} floodLegend={floodLegend}
+            reportedLegend={reportedLegend} reportsLegend={reportsLegend} />
+          {/* Night already shows in the status card above; the chip names only the evening light it does not. */}
+          {mapWanted && !zoomedOut && sky.phase === 'dusk' && (
+            <p className="r2-mapchip" data-testid="map-sky">
+              <Icon name="layer-lit-streets" weight="bold" />
+              {m.shell_map_dusk()}
+            </p>
+          )}
+        </div>
 
-        <div className="map-side">
+        <div className="map-shell-fabs map-side">
           <button
             type="button"
-            className="btn btn-icon"
+            className="r2-fab"
             ref={layersButton}
             aria-label={m.map_layers_button()}
             aria-expanded={layersOpen}
@@ -416,7 +444,7 @@ export function Component() {
           </button>
           <button
             type="button"
-            className="btn map-twin-trigger"
+            className="r2-mapchip map-twin-trigger"
             ref={twinButton}
             aria-expanded={twinOpen}
             aria-controls={twinId}
@@ -428,20 +456,22 @@ export function Component() {
               });
             }}
           >
-            <Icon name="place" />
+            <Icon name="place" weight="bold" />
             <span>{m.map_twin_button()}</span>
           </button>
-          <button type="button" className="btn btn-icon" aria-label={m.map_locate_button()} onClick={locate}>
+          <button type="button" className="r2-fab" aria-label={m.map_locate_button()} onClick={locate}>
             <Icon name="locate" />
           </button>
-          <span className="desktop-only map-zoom">
-            <button type="button" className="btn btn-icon" aria-label={m.map_zoom_in_button()} onClick={() => zoomBy(1)}>
-              <svg className="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14" /></svg>
-            </button>
-            <button type="button" className="btn btn-icon" aria-label={m.map_zoom_out_button()} onClick={() => zoomBy(-1)}>
-              <svg className="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14" /></svg>
-            </button>
-          </span>
+          {wide && (
+            <span className="map-zoom">
+              <button type="button" className="r2-fab" aria-label={m.map_zoom_in_button()} onClick={() => zoomBy(1)}>
+                <svg className="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
+              </button>
+              <button type="button" className="r2-fab" aria-label={m.map_zoom_out_button()} onClick={() => zoomBy(-1)}>
+                <svg className="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round"><path d="M5 12h14" /></svg>
+              </button>
+            </span>
+          )}
         </div>
 
         {twinOpen && (
@@ -461,7 +491,7 @@ export function Component() {
         )}
 
         {layersOpen && (
-          <section id={layersId} className="card layers-card" role="region" aria-labelledby={`${layersId}-t`}>
+          <section id={layersId} className="r2-card layers-card" role="region" aria-labelledby={`${layersId}-t`}>
             <div className="card-head">
               <h2 id={`${layersId}-t`}>{m.map_layers_title()}</h2>
               <button type="button" className="btn-icon-quiet" aria-label={m.map_layers_close_aria()} onClick={() => { setLayersOpen(false); layersButton.current?.focus(); }}>
@@ -469,26 +499,45 @@ export function Component() {
               </button>
             </div>
             <label className="toggle">
-              <input type="checkbox" checked={layers.fit} onChange={(e) => setLayers((l) => ({ ...l, fit: e.target.checked }))} />
+              <input type="checkbox" checked={choice.fit} onChange={(e) => setLayer({ fit: e.target.checked })} />
               <Icon name="layer-street-details" />
               <span>{m.map_layer_fit_label()}</span>
             </label>
             <label className="toggle">
-              <input type="checkbox" checked={layers.flood} onChange={(e) => setLayers((l) => ({ ...l, flood: e.target.checked }))} />
+              <input type="checkbox" checked={choice.flood} onChange={(e) => setLayer({ flood: e.target.checked })} />
               <Icon name="layer-flood-areas" />
               <span>{m.map_layer_flood_label()}</span>
             </label>
             <label className="toggle">
-              <input type="checkbox" checked={layers.rest} onChange={(e) => setLayers((l) => ({ ...l, rest: e.target.checked }))} />
-              <Icon name="bench" />
-              <span>{m.place_layer_rest_label()}</span>
+              <input type="checkbox" checked={choice.stations} onChange={(e) => setLayer({ stations: e.target.checked })} />
+              <span className="layer-key layer-key-station" aria-hidden="true"><Icon name="station" weight="bold" /></span>
+              <span>{m.map_layer_stations_label()}</span>
             </label>
             <label className="toggle">
-              <input type="checkbox" checked={layers.transit} onChange={(e) => setLayers((l) => ({ ...l, transit: e.target.checked }))} />
-              <Icon name="station" />
-              <span>{m.place_layer_transit_label()}</span>
+              <input type="checkbox" checked={choice.stops} onChange={(e) => setLayer({ stops: e.target.checked })} />
+              <span className="layer-key layer-key-transit" aria-hidden="true"><Icon name="jeepney" weight="bold" /></span>
+              <span>{m.map_layer_stops_label()}</span>
             </label>
-
+            <label className="toggle">
+              <input type="checkbox" checked={layers.rest} aria-describedby={restFromProfile ? `${layersId}-rest` : undefined}
+                onChange={(e) => setLayer({ rest: e.target.checked })} />
+              <span className="layer-key layer-key-rest" aria-hidden="true"><Icon name="bench" weight="bold" /></span>
+              <span>{m.place_layer_rest_label()}</span>
+            </label>
+            {restFromProfile && <p id={`${layersId}-rest`} className="r2-sub layers-note">{m.map_layer_rest_profile_note()}</p>}
+            <fieldset className="layers-sky">
+              <legend>{m.shell_time_title()}</legend>
+              <p className="r2-sub">{m.shell_time_hint()}</p>
+              <div className="layers-sky-options">
+                {skyChoices.map(([value, label]) => (
+                  <label key={value}>
+                    <input type="radio" name={`${layersId}-sky`} value={value} checked={sky.choice === value}
+                      onChange={() => setDisplay({ sky: value })} />
+                    <span>{label}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
             <Link to="/offline" className="btn btn-quiet layers-offline">
               <Icon name="download" />
               {m.offline_title()}
@@ -511,6 +560,8 @@ export function Component() {
           </div>
         )}
       </div>
+
+      {!wide && <Sheet label={m.shell_home_title()}>{body}</Sheet>}
     </div>
   );
 }

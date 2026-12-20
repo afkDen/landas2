@@ -26,7 +26,7 @@ async function checkScreen(page: Page) {
   await page.evaluate(() => document.fonts.ready.then(() => true));
   const text = await walkerText(page);
   expect(bannedHits(text.replace(/\b\d+\.\d+ km\b/g, ''), ['walker'], banned), text).toEqual([]);
-  expect(await page.locator('.btn-primary:visible').count()).toBeLessThanOrEqual(1);
+  expect(await page.locator(':is(.btn-primary, .r2-btn-primary):visible').count()).toBeLessThanOrEqual(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   const axe = await new AxeBuilder({ page }).analyze();
   expect(axe.violations.map((v) => [v.id, v.nodes.map((n) => n.target)])).toEqual([]);

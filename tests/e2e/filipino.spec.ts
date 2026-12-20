@@ -22,7 +22,7 @@ declare global {
 async function assertAccessibleAndNoOverflow(page: Page) {
   await page.evaluate(() => document.fonts.ready);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-  expect(await page.locator('.btn-primary:visible').count()).toBeLessThanOrEqual(1);
+  expect(await page.locator(':is(.btn-primary, .r2-btn-primary):visible').count()).toBeLessThanOrEqual(1);
   const axe = await new AxeBuilder({ page }).exclude('.maplibregl-canvas').analyze();
   expect(axe.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
 }
@@ -67,7 +67,7 @@ test.describe('@filipino switching, core routes, and clear-device reset', () => 
     await expect(page.locator('html')).toHaveAttribute('lang', 'fil');
     await expect(filRadio).toBeFocused();
     await expect(page.getByRole('heading', { level: 1, name: 'Mga setting' })).toBeVisible();
-    await expect(page.locator('.app-header nav').getByRole('link', { name: 'Mapa' })).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Pangunahin' }).getByRole('link', { name: 'Mapa', exact: true })).toBeVisible();
     await expect(page.locator('legend', { hasText: 'Wika' })).toBeVisible();
     await expect(page.locator('legend', { hasText: 'Tema' })).toBeVisible();
 
@@ -82,13 +82,13 @@ test.describe('@filipino switching, core routes, and clear-device reset', () => 
     await expect(page.getByRole('radio', { name: 'Filipino' })).toBeChecked();
     await expect(page.getByRole('heading', { level: 1, name: 'Mga setting' })).toBeVisible();
 
-    // Navigate from Settings to Home via header link and confirm live Filipino rendering.
-    await page.locator('.app-header nav').getByRole('link', { name: 'Mapa' }).click();
+    // Navigate from Settings to Home via the main navigation and confirm live Filipino rendering.
+    await page.getByRole('navigation', { name: 'Pangunahin' }).getByRole('link', { name: 'Mapa', exact: true }).click();
     await expect(page).toHaveURL(/\/$/);
     await expect(page.locator('html')).toHaveAttribute('lang', 'fil');
     await expect(page.getByRole('heading', { level: 1, name: 'Saan ka pupunta?' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Ikaw' })).toBeVisible();
-    await expect(page.locator('.home-plan')).toContainText('Magplano ng lakad');
+    await expect(page.getByRole('navigation', { name: 'Pangunahin' }).getByRole('link', { name: 'Ikaw' })).toBeVisible();
+    await expect(page.getByRole('link', { name: /Magplano ng lakad/ })).toBeVisible();
     if (info.project.name === 'phone') {
       await saveEvidence(page, 'home-fil-phone.png');
     } else {

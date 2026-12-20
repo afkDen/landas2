@@ -5,6 +5,7 @@ import { m } from '../i18n';
 import { formatLongDate } from '../i18n/format';
 import { kindIcon, kindLabel } from '../search/kinds';
 import { Icon } from '../ui/Icon';
+import { MapCard } from '../map/MapCard';
 import { STOP_KINDS, type StopKind, loadStations, loadStops, matchStation } from './data';
 import type { PlaceHint } from './links';
 import { PlanLink } from '../routing/PlaceOptions';
@@ -166,10 +167,6 @@ export function Component() {
         <WalkHere to={{ lon: place.lon, lat: place.lat }} placeName={title} />
         <div className="plc-links">
           <PlanLink place={{ ...place, name: title }} />
-          <Link className="plc-link" to={`/#18/${place.lat.toFixed(5)}/${place.lon.toFixed(5)}`}>
-            <Icon name="place" size={20} />
-            {m.place_show_on_map_link()}
-          </Link>
         </div>
         <Disclosure label={m.place_more_button()}>
           <p>{m.place_more_source_body()}</p>
@@ -178,6 +175,9 @@ export function Component() {
           )}
         </Disclosure>
       </div>
+      <aside className="folio-note plc-map">
+        <MapCard lon={place.lon} lat={place.lat} linkText={m.place_show_on_map_link()} />
+      </aside>
     </section>
   );
 }

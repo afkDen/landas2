@@ -12,6 +12,9 @@ import { parseMapHash, prefersReducedMotion } from './motion';
 import { readPalette } from './palette';
 import { type PlacePick, attachPlaceLayers } from '../places/map-layers';
 import { drawLamp } from './lamp';
+import { drawPin } from './pins';
+import { reapplyLayers, setLayerMap } from './layers';
+import type { SunPosition } from '../modes/sun';
 import { FIT_LAYERS, REPORT_LAYERS, ROAD_LAYERS, STREET_ZOOM, buildStyle, type MapModes } from './style';
 import type { ReportPick } from './ReportCard';
 
@@ -34,7 +37,7 @@ export interface MapViewProps {
   theme: ResolvedTheme;
   highContrast: boolean;
   fitState: FitState;
-  layers: { fit: boolean; flood: boolean; rest?: boolean; transit?: boolean };
+  layers: { fit: boolean; flood: boolean; rest?: boolean; transit?: boolean; stations?: boolean };
   archives: MapArchives;
   assetBase: string;
   onView: (v: MapViewState) => void;
@@ -50,6 +53,13 @@ export interface MapViewProps {
   onPlace?: (pick: PlacePick) => void;
   /** A reported-problem mark was tapped. */
   onReport?: (pick: ReportPick) => void;
+  /** The sun at the map's place (sky.ts): the map's light, and dusk colours when `dusk` is set. */
+  sun?: SunPosition;
+  dusk?: boolean;
+  /** A fixed first view (a map card): the address hash is then neither read nor written. */
+  center?: { lon: number; lat: number; zoom: number };
+  /** A picture of the map, not a control: no panning, zooming or keyboard, hidden from screen readers. */
+  still?: boolean;
 }
 
 /** The street name drawn closest to a point on screen (labels first, then the street lines), if any. */
@@ -115,7 +125,11 @@ export function MapView(props: MapViewProps) {
   const pedestrianFailed = useRef(false);
   const placesRef = useRef<ReturnType<typeof attachPlaceLayers> | null>(null);
   // Read the address's map position once: removing a map clears the hash, which would lose it on a remount.
-  const [startView] = useState(() => parseMapHash(window.location.hash));
+  const [startView] = useState(() =>
+    props.center
+      ? { center: [props.center.lon, props.center.lat] as [number, number], zoom: props.center.zoom }
+      : parseMapHash(window.location.hash),
+  );
 
   const styleFor = (p: MapViewProps) =>
     buildStyle({
@@ -125,6 +139,7 @@ export function MapView(props: MapViewProps) {
       assetBase: p.assetBase,
       layers: p.layers,
       modes: p.modes,
+      sun: p.sun,
       credits: {
         osm: `<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">${m.app_credit_osm()}</a>`,
         flood: `<a href="/about/data">${m.app_credit_flood()}</a>`,
@@ -144,7 +159,8 @@ export function MapView(props: MapViewProps) {
       center: startView?.center,
       zoom: startView?.zoom,
       fitBoundsOptions: { padding: 16 },
-      hash: true,
+      hash: !p.center,
+      interactive: !p.still,
       minZoom: 4,
       maxZoom: 20,
       maxBounds: [[108, -2], [136, 27]],
@@ -161,19 +177,26 @@ export function MapView(props: MapViewProps) {
     });
     // Lamp marks are drawn from the live tokens the first time a theme needs them (lamp.ts).
     map.setMissingStyleImageResolver((id) => {
-      const lamp = drawLamp(id);
-      if (lamp && !map.hasImage(id)) map.addImage(id, lamp.data, { pixelRatio: lamp.pixelRatio });
+      const image = drawLamp(id) ?? drawPin(id, map);
+      if (image && !map.hasImage(id)) map.addImage(id, image.data, { pixelRatio: image.pixelRatio });
     });
     map.touchZoomRotate.disableRotation();
     map.keyboard.disableRotation();
     map.keyboard.disable();
     map.addControl(new AttributionControl({ compact: false }), 'bottom-right');
     const canvas = map.getCanvas();
-    canvas.setAttribute('aria-label', m.map_canvas_aria());
-    canvas.setAttribute('role', 'application');
-    if (p.describedBy) canvas.setAttribute('aria-describedby', p.describedBy);
+    if (p.still) {
+      // The picture is hidden from screen readers; the attribution links beside it stay reachable.
+      canvas.setAttribute('aria-hidden', 'true');
+      canvas.tabIndex = -1;
+    } else {
+      canvas.setAttribute('aria-label', m.map_canvas_aria());
+      canvas.setAttribute('role', 'application');
+      if (p.describedBy) canvas.setAttribute('aria-describedby', p.describedBy);
+    }
     mapRef.current = map;
     p.onMap?.(map);
+    setLayerMap(map);
     placesRef.current = attachPlaceLayers(map, () => latest.current.layers, (pick) => latest.current.onPlace?.(pick));
     if (import.meta.env.DEV) (window as unknown as { __landasMap?: MapLibreMap }).__landasMap = map;
     const onReport = (e: MapLayerMouseEvent) => {
@@ -294,6 +317,7 @@ export function MapView(props: MapViewProps) {
     return () => {
       el.removeEventListener('keydown', onKeyDown);
       latest.current.onMap?.(null);
+      setLayerMap(null);
       placesRef.current?.detach();
       placesRef.current = null;
       mapRef.current = null;
@@ -304,6 +328,8 @@ export function MapView(props: MapViewProps) {
 
   // Theme, contrast and layer visibility: a diffed style update (paint and layout changes only).
   const { theme, highContrast, layers, fitState, modes } = props;
+  // The light moves with the sun's bearing in 10° steps, so a restyle happens a few times an hour at most.
+  const sunKey = props.sun ? `${props.sun.phase}|${Math.round(props.sun.azimuth / 10)}` : '';
   const modesKey = modes
     ? `${modes.rain}|${modes.floods.join(';')}|${(modes.reports ?? []).map((r) => `${r.id}${r.confirmed ? '+' : '-'}`).join(';')}`
     : '';
@@ -320,8 +346,9 @@ export function MapView(props: MapViewProps) {
       map.getContainer().dataset.reports = String(latest.current.modes?.reports?.length ?? 0);
       applyFitState(map, latest.current.fitState);
       placesRef.current?.refresh();
+      reapplyLayers(map);
     });
-  }, [theme, highContrast, layers.fit, layers.flood, layers.rest, layers.transit, modesKey]);
+  }, [theme, highContrast, layers.fit, layers.flood, layers.rest, layers.transit, layers.stations, modesKey, props.dusk, sunKey]);
 
   // Profile: global state only, so the tiles stay as they are.
   useEffect(() => {

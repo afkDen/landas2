@@ -1950,5 +1950,11 @@
   "console_log_photo": {"note": "Admin. Log action."},
   "console_log_cleanup": {"note": "Admin. Log action by the scheduled job."},
   "console_log_account": {"note": "Admin. Log action by a walker."},
-  "console_log_system": {"note": "Admin. Log row written by a scheduled job."}
+  "console_log_system": {"note": "Admin. Log row written by a scheduled job."},
+  "shell_saved_trip": {"note": "Saved screen. A recent walk, from one place to another.", "sample": {"from": "Home", "to": "Recto Station"}},
+  "map_layer_stations_label": {"note": "Map layers sheet. Switch that shows train stations on the map."},
+  "map_layer_stops_label": {"note": "Map layers sheet. Switch that shows bus and jeepney stops on the map."},
+  "map_layer_rest_profile_note": {"note": "Map layers sheet, under the Rest stops switch, when the need profile turned it on."},
+  "route_hatid_new": {"note": "Home and Help out row, and the page title, for sharing a walk live with someone you trust. Do not promise safety."},
+  "shell_sub_hatid": {"note": "Line under Share your walk. The person you choose can follow the walk on a map."}
 }

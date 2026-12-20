@@ -52,7 +52,7 @@ async function plainAndCalm(page: Page) {
   expect(bannedHits(text, ['walker'], banned), text).toEqual([]);
   expect(text).not.toMatch(/\blift\b/i);
   expect(text).not.toMatch(/\d+\s?%|\b\d{4}-\d{2}-\d{2}\b|\bOSM\b|OpenStreetMap/);
-  expect(await page.locator('.btn-primary:visible').count()).toBeLessThanOrEqual(1);
+  expect(await page.locator(':is(.btn-primary, .r2-btn-primary):visible').count()).toBeLessThanOrEqual(1);
   const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
   expect(axe.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
 }

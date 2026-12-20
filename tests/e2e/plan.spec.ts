@@ -11,7 +11,7 @@ async function proof(page: Page, info: TestInfo, name: string, folder = 'plan') 
     .replace(await page.locator('.trip-credit').innerText(), '')
     .replace(/\b\d+\.\d+ km\b/g, '');
   expect(bannedHits(copy, ['walker'], banned)).toEqual([]);
-  expect(await page.locator('.btn-primary:visible').count()).toBeLessThanOrEqual(1);
+  expect(await page.locator(':is(.btn-primary, .r2-btn-primary):visible').count()).toBeLessThanOrEqual(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.screenshot({ path: `docs/evidence/${folder}/${name}-${info.project.name}.png`, fullPage: true });
   const results = await new AxeBuilder({ page }).analyze();

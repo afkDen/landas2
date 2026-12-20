@@ -40,7 +40,7 @@ export function MapStatus({ area, coverage, zoomedOut, profile, floodLegend, rep
   const { night, rain } = useModes();
   const { resolved } = useDisplay();
   const fit = fitStateFor(profile);
-  const [icon, baseName] = profiles[profile.base];
+  const [, baseName] = profiles[profile.base];
   const name = savedName(profile) ?? baseName();
   const badge = area ? {
     well: m.map_checked_badge_well,
@@ -51,26 +51,27 @@ export function MapStatus({ area, coverage, zoomedOut, profile, floodLegend, rep
   const lamps = resolved === 'night' || night.on || profile.prefs.night;
   const lampNote = lamps && !zoomedOut;
   const checkIcon = area?.level === 'well' ? 'state-ok' : area?.level === 'partly' ? 'checked-partly' : 'state-unknown';
+  // Quiet by default (DIRECTION §0.1): the chip shows only what changes the walk now (a reported flood, rain, night and
+  // its lamp dots). The profile and the area's checked level are in the sheet; all of it is one tap away here.
+  const acting = reportedLegend || rain.on || night.on;
 
   return (
     <>
-      <button type="button" className="atlas-status" data-testid="map-status" aria-haspopup="dialog"
+      <button type="button" className={acting ? 'atlas-status' : 'atlas-status atlas-status-quiet'} data-testid="map-status" aria-haspopup="dialog"
         aria-expanded={open} onClick={() => { setHeight('half'); setOpen(true); }}>
         <span className="sr">{[m.atlas_status_title(), name, reportedLegend && m.mode_flood_chip(),
           rain.on && rainLabel(rain), night.on && m.atlas_status_night(), badge, lampNote && m.atlas_status_lamps()]
           .filter(Boolean).join(', ')}</span>
-        <span className="status-items" aria-hidden="true">
-          <span className="status-profile"><Icon name={icon} size={20} /><span>{name}</span></span>
+        {acting && <span className="status-items" aria-hidden="true">
           {reportedLegend && <span className="status-flood"><Icon name="mode-flood" size={20} />
             <span>{m.atlas_status_flood()}</span></span>}
           {rain.on && <span className="status-rain"><Icon name="mode-rain" size={20} />
             <span>{m.atlas_status_rain()}</span></span>}
           {night.on && <span className="status-night"><Icon name="mode-night" size={20} />
             <span>{m.atlas_status_dark()}</span></span>}
-          <span className="status-area"><Icon name={checkIcon} size={20} /><span>{badge}</span></span>
           {lampNote && <span className="status-lamps"><LampDots /><span>{m.atlas_status_lamps()}</span></span>}
-        </span>
-        <Icon name="info" size={20} />
+        </span>}
+        <Icon name={acting ? 'info' : 'more-info'} size={acting ? 20 : 24} />
       </button>
       <Sheet title={m.atlas_status_title()} open={open} onClose={() => setOpen(false)} height={height}
         onHeightChange={setHeight} expandLabel={m.atlas_status_expand()} shrinkLabel={m.atlas_status_shrink()}>

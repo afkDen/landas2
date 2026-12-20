@@ -49,7 +49,7 @@ async function checkScreen(page: Page) {
   expect(text).not.toMatch(technical);
   // No times, dates or long numbers on walker screens.
   expect(text).not.toMatch(/\d{1,2}:\d{2}|\b20\d\d\b|[0-9a-f]{8}-[0-9a-f]{4}/i);
-  expect(await page.locator('main .btn-primary:visible').count()).toBeLessThanOrEqual(1);
+  expect(await page.locator('main :is(.btn-primary, .r2-btn-primary):visible').count()).toBeLessThanOrEqual(1);
 }
 
 async function theme(page: Page, value: 'light' | 'night') {

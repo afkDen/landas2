@@ -2,101 +2,73 @@
 .map-canvas, .map-canvas.maplibregl-map { position: absolute; inset: 0; }
 .map-canvas canvas:focus-visible { outline: var(--focus-w) solid var(--focus); outline-offset: calc(-1 * var(--focus-w) - 2px); }
 
-/* right edge, lower half: layers, nearby and locate (48 px, 12 px apart) */
-.map-side { position: absolute; z-index: 3; right: var(--s3); bottom: calc(var(--s12) + var(--s4)); display: grid; justify-items: end; gap: var(--s3); }
+/* Map home in the round 2 shell (src/app/shell.css: .map-shell, .map-shell-map, .map-shell-fabs, .map-shell-chip). */
 .map-zoom { display: grid; gap: var(--s3); }
+.map-shell-fabs .map-twin-trigger { min-height: var(--tap); }
+.map-shell-chip { display: grid; justify-items: start; gap: var(--s2); }
+.map-shell-chip .r2-mapchip { margin: 0; }
+.home[data-sheet='full'] .map-shell-fabs { visibility: hidden; }
+
 .layers-card {
-  position: absolute; z-index: 4; right: calc(var(--s3) * 2 + var(--tap)); bottom: calc(var(--s12) + var(--s4));
-  width: min(20rem, calc(100% - var(--s3) * 3 - var(--tap))); display: grid; gap: var(--s1);
+  position: absolute; z-index: 25; right: calc(var(--s4) * 2 + var(--tap)); top: var(--s5);
+  width: min(22rem, calc(100% - var(--s4) * 3 - var(--tap))); max-height: calc(100% - var(--s10)); overflow-y: auto;
+  display: grid; gap: var(--s1); padding: var(--s3) var(--s4) var(--s2); box-shadow: var(--shadow-1); border: 0;
 }
+.layers-card .card-head h2 { font-size: var(--fs-section); }
 .toggle { display: flex; align-items: center; gap: var(--s3); min-height: var(--tap); font-weight: 600; font-size: var(--fs-label); cursor: pointer; }
-.toggle input { width: 24px; height: 24px; margin: 0; accent-color: var(--tayum); flex: none; }
+.toggle input { width: 1.5rem; height: 1.5rem; margin: 0; accent-color: var(--tayum); flex: none; }
+/* Map key: each place switch shows its pin as drawn on the map (pins.ts): stops a circle, rest stops a rounded square, stations a ringed square. */
+.layer-key {
+  display: inline-grid; place-items: center; flex: none; width: 1.75rem; height: 1.75rem; --icon: 1.05rem;
+  border-radius: 50%; background: var(--tayum); color: var(--on-tayum); box-shadow: 0 0 0 1.5px var(--surface);
+}
+.layer-key-rest { border-radius: .45rem; background: var(--jade); color: var(--on-jade); }
+.layer-key-station { border-radius: .5rem; background: var(--surface); color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink); --icon: 1.15rem; }
+.layers-note { margin: calc(var(--s1) * -1) 0 var(--s1) calc(1.5rem + var(--s3)); }
+.layers-sky { border: 0; border-top: 1px solid var(--card-line); margin: var(--s2) 0 0; padding: var(--s3) 0 var(--s1); min-width: 0; }
+.layers-sky legend { padding: 0; font-weight: 700; font-size: var(--fs-row); }
+.layers-sky-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(6rem, 100%), 1fr)); gap: var(--s2); margin-top: var(--s2); }
+.layers-sky-options label {
+  display: flex; align-items: center; gap: var(--s2); min-height: var(--tap); padding: 0 var(--s3); border: 1px solid var(--line-strong);
+  border-radius: var(--r-ctl); font-weight: 600; font-size: var(--fs-sub); cursor: pointer;
+}
+.layers-sky-options label:has(:checked) { background: var(--tayum-soft); border-color: var(--tayum); box-shadow: inset 0 0 0 1px var(--tayum); }
+.layers-sky-options input { margin: 0; accent-color: var(--tayum); }
 
 .map-notice {
-  position: absolute; z-index: 3; left: var(--s3); right: calc(var(--s3) * 2 + var(--tap)); bottom: calc(var(--s10) + var(--s1));
-  display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); width: fit-content; max-width: calc(100% - var(--s3) * 3 - var(--tap));
-  padding: var(--s3) var(--s4); border-radius: var(--r-md); background: var(--surface); color: var(--ink); box-shadow: var(--shadow-1);
-  font-weight: 600; font-size: var(--fs-label);
+  position: absolute; z-index: 16; left: var(--s4); bottom: calc(var(--sheet-h, 50%) + var(--nav-h) + var(--s4) + env(safe-area-inset-bottom));
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); width: fit-content; max-width: calc(100% - var(--s4) * 3 - var(--tap));
+  padding: var(--s3) var(--s4); border-radius: var(--r-ctl); background: var(--panel); color: var(--ink); box-shadow: var(--shadow-1);
+  font-weight: 600; font-size: var(--fs-label); transition: bottom var(--t-snap) var(--ease-sheet);
 }
+.home[data-sheet='full'] .map-notice { visibility: hidden; }
 
 /* map credit: the one data-source name on walker screens, required by the ODbL (DESIGN §10) */
 .home .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib {
-  margin: 0; padding: 0 var(--s2); border-radius: var(--r-sm) 0 0 0; background: var(--surface); color: var(--ink-2);
+  margin: 0; padding: 0 var(--s2); border-radius: var(--r-sm) 0 0 0; background: var(--panel); color: var(--ink-2);
   font: 400 var(--fs-cap)/1.35 var(--font-ui);
 }
 .home .maplibregl-ctrl-attrib a { display: inline-flex; align-items: center; min-height: 32px; color: var(--ink-2); text-decoration: underline; text-underline-offset: 0.2em; }
 .home .maplibregl-ctrl-attrib-inner { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--s1); }
-
-.home { position: relative; display: flex; flex-direction: column-reverse; height: 100vh; height: 100dvh; overflow: hidden; background: var(--map-land); }
-.home-map { position: relative; flex: 1; min-width: 0; min-height: 0; isolation: isolate; }
-.home-panel { flex: none; background: var(--surface); }
-.home-mast { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); }
-.home-brand { position: relative; }
-.home-brand a { display: flex; align-items: center; gap: var(--s2); color: var(--ink); text-decoration: none; font: 600 var(--fs-num)/1 var(--font-title); letter-spacing: var(--tr-title); }
-.home-brand small { display: none; font: 500 var(--fs-cap)/1.3 var(--font-ui); color: var(--ink-2); letter-spacing: normal; }
-.home-you { padding: 0 var(--s4); background: var(--surface-2); color: var(--ink); }
-.home-ask { display: grid; gap: var(--s2); }
-.home .home-plan, .home-ask h1 > span, .search-entry span:last-of-type, .search-entry kbd, .home-shortcuts, .home-shore, .map-zoom { display: none; }
-.home .search-entry { min-height: var(--tap-ask); width: 100%; justify-content: start; padding: var(--s2) var(--s4); gap: var(--s3); letter-spacing: normal; text-align: start; }
-.search-entry span:first-of-type { font: var(--wt-title) clamp(1.25rem,6.5vw,var(--fs-ask))/var(--lh-tight) var(--font-title); letter-spacing: var(--tr-title); }
-.home-recent { display: flex; gap: var(--s2); overflow-x: auto; padding: var(--s1); }
-.home-recent a { color: var(--ink); background: var(--surface-2); display: flex; gap: var(--s1); align-items: center; padding: 0 var(--s3); border-radius: var(--r-sm); flex: none; max-width: 75%; min-height: var(--tap); text-decoration: none; font-size: var(--fs-label); }
-.home-recent span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.home-recent .icon { width: var(--s5); color: var(--tayum); }
-.home-menu h3 { margin-top: var(--s6); padding-bottom: var(--s2); font-size: var(--fs-label); color: var(--tayum); border-bottom: 1px solid var(--line-strong); }
-.home-menu a, .home-shortcuts a { display: flex; gap: var(--s4); align-items: center; min-height: calc(var(--tap) + var(--s2)); color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--line); }
-.home-menu a .icon, .home-shortcuts .icon:last-child { margin-left: auto; transform: rotate(180deg); width: var(--s5); color: var(--ink-2); }
-.home-shortcuts a { padding: var(--s4) var(--s1); font-size: var(--fs-lead); font-weight: 700; line-height: 1.2; }
-.home-shortcuts small { display: block; margin-top: var(--s1); font-size: var(--fs-label); font-weight: 400; color: var(--ink-2); }
-.home-shortcuts .icon:first-child { width: var(--s8); height: var(--s8); color: var(--tayum); }
-.home-shore { position: relative; margin-top: auto; padding-top: var(--s4); color: var(--pawikan);
-  --shore-far: color-mix(in srgb, var(--pawikan) 14%,var(--surface));
-  --shore-mid: color-mix(in srgb, var(--pawikan) 27%,var(--surface));
-  --shore-near: color-mix(in srgb, var(--pawikan) 44%,var(--surface)); }
-.home-shore > svg:first-of-type { display: block; width: 100%; }
-.home-shore p { position: absolute; top: var(--s8); left: var(--s8); font-size: var(--fs-title); }
-.home-shore .pawikan { position: absolute; bottom: 0; right: var(--s6); }
-.home .layers-card { max-height: calc(100% - var(--s16) - var(--s4)); overflow-y: auto; }
-@media (hover:hover) {
-  .home-shortcuts a:hover, .home-menu a:hover { background: var(--surface-2); }
-  .home .home-you:hover, .home-recent a:hover { background: var(--tayum-soft); }
-}
-@media (width < 1024px) {
-  .home-mast { position: absolute; z-index: 2; inset: calc(var(--s3) + env(safe-area-inset-top)) var(--s3) auto; pointer-events: none; }
-  .home-mast > * { pointer-events: auto; background: var(--surface); box-shadow: var(--shadow-1); border-radius: var(--r-sm); min-height: var(--tap); padding-inline: var(--s3); }
-  .home-map .atlas-status { top: calc(84px + env(safe-area-inset-top)); }
-  .home-brand a { min-height: var(--tap); }
-  .home-brand img { width: 36px; height: 36px; }
-  .home-ask { position: relative; z-index: 1; padding: var(--s3) var(--s4) calc(var(--s3) + env(safe-area-inset-bottom)); box-shadow: var(--shadow-2); }
-  .home-ask { grid-template-columns: minmax(0, 1fr) minmax(0, 0.65fr); }
-  .home-recent { grid-column: 1 / -1; }
-  .home .home-plan { display: flex; color: var(--tayum); background: var(--tayum-soft); }
-  .home .home-plan, .home .search-entry { padding-inline: var(--s2); gap: var(--s2); white-space: normal; }
-  .home .search-entry span:first-of-type { font-size: var(--fs-lead); }
-  .home .layers-card { position: absolute; z-index: 5; top: calc(72px + env(safe-area-inset-top)); right: var(--s3); bottom: auto; width: min(22rem,100% - var(--s6)); }
+@media (max-width: 1023.98px) {
+  /* The map (and the country preview) end at the sheet's top edge, tucked under its rounded corners: the map's centre,
+     a shared link's place and a flight's end all land where the walker can see them. MapLibre resizes once per rest
+     point (the sheet's drag changes only its own height). */
+  .home .home-map > .map-canvas {
+    bottom: min(calc(var(--sheet-h, 50%) + var(--nav-h) + env(safe-area-inset-bottom) - var(--r-sheet)), calc(100% - 8rem));
+  }
+  .home .maplibregl-ctrl-bottom-right { bottom: var(--r-sheet); }
+  /* On a phone Layers opens as its own sheet over the home sheet, above the tab bar: every switch and its note shows in
+     full (it scrolls at twice-as-large text) and the map above stays in view to show each change. */
+  .layers-card {
+    top: auto; left: 0; right: 0; bottom: calc(var(--nav-h) + env(safe-area-inset-bottom)); width: auto; z-index: 30;
+    max-height: calc(100% - var(--nav-h) - env(safe-area-inset-bottom) - env(safe-area-inset-top) - 6rem);
+    padding: var(--s4) calc(var(--s5) + env(safe-area-inset-right)) var(--s4) calc(var(--s5) + env(safe-area-inset-left));
+    border-radius: var(--r-sheet) var(--r-sheet) 0 0; box-shadow: var(--shadow-2); overscroll-behavior: contain;
+  }
 }
 @media (min-width: 1024px) {
-  .home { flex-direction: row; }
-  .home-panel { display: flex; flex-direction: column; width: var(--panel-w); overflow-y: auto; border-right: 1px solid var(--line-strong); }
-  .home-mast { margin-inline: var(--s8); padding-block: var(--s6); border-bottom: 2px solid var(--ink); }
-  .home-brand a { font-size: var(--fs-ask); gap: var(--s3); padding-bottom: var(--s5); }
-  .home-brand img { transform: translateY(var(--s2)); }
-  .home-brand small { position: absolute; bottom: 0; left: 52px; white-space: nowrap; }
-  .home-brand small, .home-shortcuts, .home-shore, .search-entry span:last-of-type { display: block; }
-  .home-ask { margin: clamp(var(--s6),5vh,var(--s12)) var(--s8) var(--s6); }
-  .home-ask h1 > span { display: block; margin-bottom: var(--s6); font-size: var(--fs-page-lg); max-width: 12ch; letter-spacing: var(--tr-title-lg); }
-  .search-entry span:first-of-type { display: none; }
-  .search-entry kbd { display: block; margin-left: auto; font: 600 var(--fs-label)/1 var(--font-ui); padding: var(--s1) var(--s2); border-radius: var(--r-xs); border: 1px solid currentColor; }
-  .home-shortcuts { margin: 0 var(--s8); }
-  .map-zoom { display: grid; }
-  .map-side, .layers-card { bottom: var(--s12); }
-  .home-panel .atlas-sheet { inset: 0 auto 0 0; margin: 0; max-width: var(--panel-w); max-height: 100dvh; border-radius: 0; --inset: var(--s8); }
-}
-@media (min-width: 1024px) and (max-height: 800px) {
-  .home-mast { padding-block: var(--s4); }
-  .home-ask { margin-block: var(--s5) var(--s3); }
-  .home-shortcuts a { padding-block: var(--s3); }
-  .home-ask h1 > span { margin-bottom: var(--s4); font-size: var(--fs-display); }
+  .map-notice { bottom: var(--s10); left: var(--s5); }
 }
 
 .map-preview {
@@ -128,19 +100,17 @@
 }
 
 @media (width < 480px) {
-  .home .map-side { bottom: var(--s10); }
-  .preview-city:nth-child(5) span { transform: translateY(-1em); }
+    .preview-city:nth-child(5) span { transform: translateY(-1em); }
 }
-@media (max-height: 520px) and (width < 1024px) {
-  .home-map .atlas-status { max-width: calc(100% - 92px); }
-  .home .map-side { bottom: var(--s10); }
-  .home .layers-card { top: var(--s1); max-height: 100%; }
+@media (width < 1024px) {
+  /* The country preview clears the status card at the top. */
+  .home .preview-frame { top: calc(var(--s16) + var(--s4)); bottom: calc(var(--r-sheet) + var(--s2)); }
 }
 
 /* A reported problem's short summary (ReportCard.tsx): over the map, beside the map tools. */
 .report-card {
   /* Left of the map, clear of the map tools on the right (the Nearby button is wider than one tap target). */
-  position: absolute; z-index: 5; left: var(--s4); bottom: calc(var(--s12) + var(--s4));
+  position: absolute; z-index: 25; left: var(--s4); bottom: var(--s10);
   width: min(22rem, calc(100% - var(--s3) * 3 - var(--tap))); max-height: calc(100% - var(--s16)); overflow-y: auto;
   display: grid; gap: var(--s2); border-top: 4px solid var(--luyang);
 }
@@ -164,5 +134,23 @@
 .report-card-actions { display: grid; gap: var(--s2); margin-top: var(--s1); }
 .report-card-actions .btn { justify-self: start; }
 @media (width < 1024px) {
-  .home .report-card { left: var(--s3); right: var(--s3); width: auto; bottom: calc(var(--s3) + env(safe-area-inset-bottom)); max-height: 70%; }
+  .home .report-card { z-index: 30; left: var(--s3); right: var(--s3); width: auto; bottom: calc(var(--nav-h) + var(--s3) + env(safe-area-inset-bottom)); max-height: 70%; }
+}
+/* "Nearby" list (a11y/MapTextTwin): over the map and the sheet, clear of the bottom bar. */
+.home .map-twin { z-index: 30; }
+@media (width < 1024px) {
+  .home .map-twin { top: calc(var(--s4) + env(safe-area-inset-top)); max-height: calc(100% - var(--nav-h) - var(--s8) - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
+}
+/* The status card (until the map-home wave replaces it with the needs row and the area row) sits in the chip stack. */
+.map-shell-chip .atlas-status { position: static; max-width: 100%; border-color: var(--card-line); border-radius: var(--r-ctl); background: var(--panel); }
+
+/* Twice-as-large text on a phone: the status card keeps the walking profile and modes; the area and lamp lines (also in
+   the sheet and the More info card) would cover the map. */
+@media (max-width: 1023.98px) {
+  html[data-text='double'] .map-shell-chip .atlas-status :is(.status-area, .status-lamps) { display: none; }
+}
+
+/* Quiet map status (DIRECTION §0.1): with nothing changing the walk, the status is one round key button. */
+.map-shell-chip .atlas-status.atlas-status-quiet {
+  width: var(--tap); height: var(--tap); min-height: var(--tap); padding: 0; justify-content: center; border-radius: 50%;
 }

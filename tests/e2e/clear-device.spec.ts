@@ -11,7 +11,7 @@ async function checkAccessibilityAndPlainCopy(page: Page) {
   await page.evaluate(() => document.fonts.ready);
   const text = await page.evaluate(() => document.body.innerText);
   expect(bannedHits(text, ['walker'], banned), text).toEqual([]);
-  expect(await page.locator('.btn-primary:visible').count()).toBeLessThanOrEqual(1);
+  expect(await page.locator(':is(.btn-primary, .r2-btn-primary):visible').count()).toBeLessThanOrEqual(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   const results = await new AxeBuilder({ page }).analyze();
   expect(results.violations).toEqual([]);

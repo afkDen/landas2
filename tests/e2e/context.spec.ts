@@ -28,7 +28,7 @@ for (const { city, center, start, end } of cities) {
 
       if (city === 'Manila' && theme === 'light') {
         await page.goto('/?theme=light&profile=wheelchair');
-        await expect(page.locator('.status-area')).toContainText('Zoom in for details', { timeout: 30000 });
+        await expect(page.getByTestId('map-status')).toContainText('Zoom in for details', { timeout: 30000 });
         await expect(page.locator('[data-testid=map][data-idle=true]')).toBeVisible({ timeout: 30000 });
         await capture('country');
       }
@@ -37,11 +37,11 @@ for (const { city, center, start, end } of cities) {
         await page.goto('about:blank');
         await page.goto(`/?${query}&profile=wheelchair#${zoom}/${center}`);
         await expect(page.locator('[data-testid=map][data-idle=true]')).toBeVisible({ timeout: 30000 });
-        for (const label of ['.status-profile', '.status-area']) {
-          const text = page.locator(label + ' > span');
-          await expect(text).toBeVisible();
-          expect(await text.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
-        }
+        // The needs in use show beside the map; the area's checked level is one tap away in the status chip.
+        const needs = page.locator('.r2-needs .text > b');
+        await expect(needs).toHaveText('Wheelchair and stroller');
+        expect(await needs.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+        await expect(page.getByTestId('map-status')).toHaveAccessibleName(new RegExp('^Map status, .*' + city));
         if (view === 'street') {
           const [actualZoom, lat, lon] = new URL(page.url()).hash.slice(1).split('/').map(Number);
           expect(actualZoom).toBe(zoom);

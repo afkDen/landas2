@@ -84,3 +84,51 @@ export function nextSunChange(at: Date, lat: number, lon: number): Date {
   const tomorrow = sunTimes(new Date(at.getTime() + DAY_MS), lat, lon);
   return tomorrow?.sunrise ?? new Date(at.getTime() + DAY_MS);
 }
+
+/** Day (sun above 6°), dusk or dawn (between -6° and 6°) and night (below -6°, past civil twilight). */
+export type SkyPhase = 'day' | 'dusk' | 'night';
+
+export interface SunPosition {
+  /** Degrees above the horizon (negative below). */
+  altitude: number;
+  /** Degrees clockwise from north. */
+  azimuth: number;
+  phase: SkyPhase;
+}
+
+const RAD = Math.PI / 180;
+
+/**
+ * Where the sun stands at a place and time (NOAA simplified solar position; well under a degree, which is all a map's
+ * light needs). Drives the map's time of day (DIRECTION.md §6.6).
+ */
+export function sunPosition(lon: number, lat: number, date: Date): SunPosition {
+  const n = date.getTime() / DAY_MS + 2440587.5 - 2451545.0;
+  const L = (280.46 + 0.9856474 * n) % 360;
+  const g = ((357.528 + 0.9856003 * n) % 360) * RAD;
+  const lambda = (L + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g)) * RAD;
+  const eps = (23.439 - 0.0000004 * n) * RAD;
+  const dec = Math.asin(Math.sin(eps) * Math.sin(lambda));
+  const ra = Math.atan2(Math.cos(eps) * Math.sin(lambda), Math.cos(lambda));
+  const gmst = (18.697374558 + 24.06570982441908 * n) % 24;
+  const ha = (gmst * 15 + lon) * RAD - ra;
+  const phi = lat * RAD;
+  const alt = Math.asin(Math.sin(phi) * Math.sin(dec) + Math.cos(phi) * Math.cos(dec) * Math.cos(ha));
+  const az = Math.atan2(-Math.sin(ha), Math.tan(dec) * Math.cos(phi) - Math.sin(phi) * Math.cos(ha));
+  const altitude = alt / RAD;
+  const azimuth = (az / RAD + 360) % 360;
+  const phase: SkyPhase = altitude < -6 ? 'night' : altitude < 6 ? 'dusk' : 'day';
+  return { altitude, azimuth, phase };
+}
+
+/** MapLibre root `light` for the sun: anchored to the map, from the sun's bearing, warmer and lower near the horizon. */
+export function mapLight(sun: SunPosition) {
+  if (sun.phase === 'night') return { anchor: 'map' as const, position: [1.2, 210, 40] as [number, number, number], color: '#9AA6D6', intensity: 0.25 };
+  const polar = Math.max(15, Math.min(80, 90 - Math.max(sun.altitude, 10)));
+  return {
+    anchor: 'map' as const,
+    position: [1.3, sun.azimuth, polar] as [number, number, number],
+    color: sun.phase === 'dusk' ? '#FFD2A1' : '#FFFFFF',
+    intensity: sun.phase === 'dusk' ? 0.45 : 0.35,
+  };
+}

@@ -37,7 +37,7 @@ async function checkScreen(page: Page) {
   await page.evaluate(() => document.fonts.ready.then(() => true));
   const text = await walkerText(page);
   expect(bannedHits(text.replace(/\b\d+\.\d+ km\b/g, ''), ['walker'], banned), text).toEqual([]);
-  expect(await page.locator('.btn-primary:visible').count()).toBeLessThanOrEqual(1);
+  expect(await page.locator(':is(.btn-primary, .r2-btn-primary):visible').count()).toBeLessThanOrEqual(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   const axe = await new AxeBuilder({ page }).analyze();
   expect(axe.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
@@ -136,29 +136,20 @@ test.describe('@walk-places mid-walk pin a problem', () => {
     const pinBox = await pinButton.boundingBox();
     expect(pinBox!.height).toBeGreaterThanOrEqual(44);
 
-    // Escape closes the dialog without disturbing the walk or wake lock.
-    await pinButton.click();
-    const dialog = page.getByRole('dialog', { name: 'Pin a problem' });
-    await expect(dialog).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(dialog).toBeHidden();
+    // One tap saves the place on this phone: no dialog and no speech, so the next direction is never cut off. The
+    // walker says what the problem was after arriving.
+    await pinButton.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page.getByRole('status').filter({ hasText: 'Pinned. Finish it after you arrive.' })).toBeVisible();
+    // Keyboard and switch users keep their place on the button.
     await expect(pinButton).toBeFocused();
     expect(await page.evaluate(() => [window.wpWatches, window.wpReleaseCount])).toEqual([1, 0]);
-
-    // Open again, audit accessibility while open, and pick a hazard.
-    await pinButton.click();
-    await expect(dialog).toBeVisible();
     await checkScreen(page);
-    await dialog.getByRole('button', { name: 'Blocked sidewalk' }).click();
-
-    await expect(dialog).toBeHidden();
-    await expect(pinButton).toBeFocused();
-    await expect(page.getByRole('status').filter({ hasText: 'Problem saved on this device' })).toBeVisible();
-    expect(await page.evaluate(() => [window.wpWatches, window.wpReleaseCount])).toEqual([1, 0]);
 
     const queued = await page.evaluate(
       () =>
-        new Promise<Array<{ hazard: string; kind: string; lon: number; lat: number }>>((resolve, reject) => {
+        new Promise<Array<{ id: string; hazard: string; kind: string; lon: number; lat: number }>>((resolve, reject) => {
           const req = indexedDB.open('landas-offline', 1);
           req.onsuccess = () => {
             const db = req.result;
@@ -178,7 +169,7 @@ test.describe('@walk-places mid-walk pin a problem', () => {
     );
     expect(queued).toHaveLength(1);
     expect(queued[0]!.kind).toBe('quick_pin');
-    expect(queued[0]!.hazard).toBe('blocked_sidewalk');
+    expect(queued[0]!.hazard).toBe('');
     expect(queued[0]!.lon).toBeCloseTo(currentCoord[0], 5);
     expect(queued[0]!.lat).toBeCloseTo(currentCoord[1], 5);
 
@@ -217,10 +208,12 @@ test.describe('@walk-places mid-walk pin a problem', () => {
     }, halfIdx);
 
     await expect(page.getByRole('heading', { level: 1, name: 'You’ve arrived.' })).toBeVisible();
+    // The pin waits as a draft: finishing the report is the main action, ending the walk the second.
+    await expect(page.getByText('You pinned a problem on the way.')).toBeVisible();
+    const finishPin = page.getByRole('link', { name: 'Finish your report' });
+    await expect(finishPin).toBeVisible();
+    await expect(finishPin).toHaveAttribute('href', '/report/' + encodeURIComponent(queued[0]!.id));
     await expect(page.getByRole('button', { name: 'Finish walk' })).toBeVisible();
-    const finishPins = page.getByRole('link', { name: 'Finish pinned problems' });
-    await expect(finishPins).toBeVisible();
-    await expect(finishPins).toHaveAttribute('href', '/me/reports');
     await checkScreen(page);
   });
 });
@@ -341,7 +334,7 @@ test.describe('@walk-places hollow unknown entrance and clean station action', (
     await expect(walkHereStation).toBeVisible();
     await expect(planLinkStation).toBeVisible();
     await expect(mapLinkStation).toBeVisible();
-    expect(await page.locator('.btn-primary:visible').count()).toBe(1);
+    expect(await page.locator(':is(.btn-primary, .r2-btn-primary):visible').count()).toBe(1);
     expect((await planLinkStation.boundingBox())!.y).toBeGreaterThan((await walkHereStation.boundingBox())!.y);
 
     await checkScreen(page);

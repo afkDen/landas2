@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { isNight, nextSunChange, sunTimes, sunTimesOn } from './sun';
+import { isNight, nextSunChange, sunPosition, sunTimes, sunTimesOn } from './sun';
 
 // Rizal Park, Manila. Reference times: timeanddate.com, Manila sun tables for June and December 2026 (PHT, UTC+8).
 const MANILA = { lat: 14.5826, lon: 120.9787 };
@@ -44,5 +44,24 @@ describe('sunrise and sunset (NOAA general solar position)', () => {
     expect(minutesApart(noon, pht('2026-12-14T17:28:00'))).toBeLessThanOrEqual(2);
     const evening = nextSunChange(pht('2026-12-14T20:00:00'), MANILA.lat, MANILA.lon);
     expect(minutesApart(evening, pht('2026-12-15T06:12:00'))).toBeLessThanOrEqual(3);
+  });
+});
+
+describe('sun position for the map light', () => {
+  // Manila, 20 December 2026: sunrise about 06:15, sunset about 17:30 (UTC+8).
+  const at = (hhmm: string) => new Date(`2026-12-20T${hhmm}:00+08:00`);
+  test('high at noon, dusk near sunset, night after dark', () => {
+    expect(sunPosition(120.98, 14.6, at('12:00')).phase).toBe('day');
+    expect(sunPosition(120.98, 14.6, at('12:00')).altitude).toBeGreaterThan(45);
+    expect(sunPosition(120.98, 14.6, at('17:35')).phase).toBe('dusk');
+    expect(sunPosition(120.98, 14.6, at('21:00')).phase).toBe('night');
+  });
+  test('the morning sun is in the east, the afternoon sun in the west', () => {
+    const morning = sunPosition(120.98, 14.6, at('08:00')).azimuth;
+    const afternoon = sunPosition(120.98, 14.6, at('16:00')).azimuth;
+    expect(morning).toBeGreaterThan(90);
+    expect(morning).toBeLessThan(180);
+    expect(afternoon).toBeGreaterThan(180);
+    expect(afternoon).toBeLessThan(270);
   });
 });

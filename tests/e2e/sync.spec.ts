@@ -49,7 +49,7 @@ async function evidence(page: Page, info: TestInfo, name: string) {
     return clone.innerText;
   });
   expect(bannedHits(text, ['walker'], banned)).toEqual([]);
-  expect(await page.locator('main .btn-primary:visible').count()).toBeLessThanOrEqual(1);
+  expect(await page.locator('main :is(.btn-primary, .r2-btn-primary):visible').count()).toBeLessThanOrEqual(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({ path: `${evidenceDir}/${name}-${info.project.name}.png`, fullPage: true });
 }

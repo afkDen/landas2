@@ -107,7 +107,7 @@ async function checkScreen(page: Page) {
     return clone.innerText;
   });
   expect(text).not.toMatch(technical);
-  expect(await page.locator('main .btn-primary:visible').count()).toBeLessThanOrEqual(1);
+  expect(await page.locator('main :is(.btn-primary, .r2-btn-primary):visible').count()).toBeLessThanOrEqual(1);
 }
 
 async function makeAccount(page: Page) {

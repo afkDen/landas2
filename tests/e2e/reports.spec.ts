@@ -109,7 +109,7 @@ async function checkScreen(page: Page) {
   });
   expect(text).not.toMatch(technical);
   // At most one primary action on a screen.
-  expect(await page.locator('main .btn-primary:visible').count()).toBeLessThanOrEqual(1);
+  expect(await page.locator('main :is(.btn-primary, .r2-btn-primary):visible').count()).toBeLessThanOrEqual(1);
 }
 
 const handleOf = async (p: Page) => (await p.getByTestId('handle').innerText()).trim();

@@ -346,3 +346,5 @@ New names: `swap` (from / to), `saved` (tab), `help-out` (tab, flag with heart o
    accepted list (grouped cards inside the phone sheet read as "nested cards" because the sheet floats with a shadow over the map, the iOS inset-grouped pattern; the zebra legend swatch is a picture of a crossing, not decoration; "monotonous spacing" on the shell is an open item for W1). Desktop panel: no shadow, so no nested cards (
    fixed in the lab).
 6. Evidence under `docs/evidence/round2/<wave>/`; `npm run verify` green.
+7. Defaults (DIRECTION §0.1): the evidence README lists each default the wave sets and why. The first-visit screenshot
+   shows nothing the persona did not ask for, and every feature the wave touches can be reached in one or two taps.

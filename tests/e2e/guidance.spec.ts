@@ -322,6 +322,7 @@ test('@guidance repeat looks ahead after a turn and navigation away releases the
   const width = info.project.name === 'phone' ? 360 : 768;
   await page.setViewportSize({ width, height: 840 });
   await evidence(page, info, 'after-turn-' + width);
-  await page.getByRole('link', { name: 'Settings' }).click();
+  // Walking hides the main navigation; the browser's back button leaves the walk without stopping it first.
+  await page.goBack();
   await expect.poll(() => page.evaluate(() => [window.watches, window.releaseCount])).toEqual([0, 1]);
 });

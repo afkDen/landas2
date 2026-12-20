@@ -5,7 +5,7 @@ const source = readFileSync(new URL('./routes.tsx', import.meta.url), 'utf8');
 const messages = JSON.parse(readFileSync(new URL('../../messages/en.json', import.meta.url), 'utf8')) as Record<string, string>;
 
 const expected = [
-  'search', 'plan', 'go', 'report/new', 'report/:id', 'me/reports', 'place/:id', 'station/:id',
+  'saved', 'help', 'you', 'search', 'plan', 'go', 'report/new', 'report/:id', 'me/reports', 'place/:id', 'station/:id',
   'hatid/new', 'h/:id', 'offline', 'profiles', 'settings', 'community', 'mapathon/:id', 'audit/:taskId',
   'console/*', 'about/coverage', 'about/data', 'privacy', 'safety', 'signin', 'signin/recovery', 'account',
 ];

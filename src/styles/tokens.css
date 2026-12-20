@@ -1,30 +1,41 @@
-/* Design tokens, design system v2: Papel (paper atlas) with a night map. DESIGN.md is the decision of record; this file
-   is the code of record (the old specimen block is retired). Themes on <html data-theme>: light (default), dark,
-   night (low glare, automatic after sunset); "auto" follows the system. data-contrast="high" adds the high-contrast
+/* Design tokens: round 2 "Street level" (DESIGN.md R2, docs/design/round2/DIRECTION.md) on the Papel palette with a
+   night map. DESIGN.md is the decision of record; this file is the code of record. Round 2 added the shell geometry,
+   the task type scale, surface tokens (canvas, panel, card), jade and the street-level map colours to every theme.
+   Themes on <html data-theme>: light (default), dark, night (low glare, automatic after sunset); "auto" follows the
+   system. data-contrast="high" adds the high-contrast
    overrides at the end. Keep each theme block on the "selector{...}" form: src/map/style.test.ts reads it. */
 :root{
-  /* type: Atkinson reads everything; Fraunces speaks titles of 24 px and up only (never numbers, buttons, map labels) */
+  /* type: Atkinson carries every task screen, titles included; Fraunces is kept for brand moments (hero titles on
+     content pages, first run, the wordmark), never numbers, buttons, rows or map labels */
   --font-sans:"Atkinson Hyperlegible Next","Atkinson Hyperlegible Next Fallback",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-  --font-title:"Fraunces","Fraunces Fallback",Georgia,"Times New Roman",serif;
-  --wt-title:560; --tr-title:-0.02em; --tr-title-lg:-0.03em;
+  --font-brand:"Fraunces","Fraunces Fallback",Georgia,"Times New Roman",serif;
+  --wt-brand:560; --tr-brand:-0.02em;
+  /* --font-title is an alias kept for screens not yet rebuilt: titles now read in Atkinson; brand moments use --font-brand */
+  --font-title:var(--font-sans);
+  --wt-title:700; --tr-title:-0.01em; --tr-title-lg:-0.015em;
   /* scale, rem (base 16 px; body 18 px on every screen except the console) */
   --fs-cap:.875rem; --fs-label:1rem; --fs-body:1.125rem; --fs-lead:1.25rem;
   --fs-title:1.5rem; --fs-head:2rem; --fs-display:2.75rem; --fs-guide:2.5rem;
   --fs-ask:1.625rem; --fs-ask-lg:2.375rem; --fs-page:2.25rem; --fs-page-lg:3.5rem;
   --fs-num:1.375rem; --fs-num-lg:1.75rem; --fs-num-xl:2rem;
+  --fs-screen:1.75rem; --fs-section:1.25rem; --fs-row:1.0625rem; --fs-sub:.9375rem; --fs-brand:2.5rem; --fs-tab:.8125rem;
   --lh-tight:1.15; --lh-title:1.08; --lh-body:1.5;
   /* space: counted 4 px grid */
   --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:20px; --s6:24px; --s8:32px; --s10:40px; --s12:48px; --s16:64px;
-  /* radius: printed, not pill-shaped */
-  --r-xs:4px; --r-sm:10px; --r-md:12px; --r-lg:16px; --r-sheet:18px; --r-pill:999px; --r-cell:2px;
-  /* layout */
-  --panel-w:480px; --page-max:1180px; --measure:36em;
+  /* radius: hierarchy, not one radius on everything (controls 12, cards 16, sheet 22, chips and tabs pill) */
+  --r-xs:4px; --r-sm:10px; --r-md:12px; --r-lg:16px; --r-sheet:22px; --r-pill:999px; --r-cell:2px;
+  --r-ctl:12px; --r-card:16px; --r-chip:999px;
+  /* shell geometry, in rem so it grows with the reader's text size (phone bar, desktop rail, task panel, sheet) */
+  --nav-h:4.5rem; --rail-w:5.5rem; --panel-w:clamp(420px, 26.25rem, 50vw); --sheet-peek:14.75rem;
+  --content-max:1200px; --page-max:var(--content-max); --gutter:24px; --measure:36em; --focus-card:30rem;
+  /* sizes that follow text: icons, row tiles, the active tab pill */
+  --icon:1.5rem; --icon-sm:1.375rem; --tile:2.5rem; --row-h:4rem; --pill-w:3.5rem; --pill-h:2rem; --search-h:3.5rem;
   /* targets */
   --tap:48px; --tap-quiet:48px; --tap-primary:60px; --tap-ask:64px; --tap-guide:72px;
   /* motion */
   --ease-out:cubic-bezier(.23,1,.32,1); --ease-move:cubic-bezier(.32,.72,0,1); --ease-sheet:cubic-bezier(.32,.72,0,1);
   --ease-in-out:cubic-bezier(.77,0,.175,1); --ease-ink:cubic-bezier(.33,1,.68,1);
-  --t-press:140ms; --t-ui:180ms; --t-panel:220ms; --t-sheet:280ms; --t-card:320ms; --t-card-step:50ms;
+  --t-press:120ms; --t-ui:180ms; --t-panel:220ms; --t-sheet:280ms; --t-snap:260ms; --t-camera:600ms; --t-card:320ms; --t-card-step:50ms;
   --t-ink:900ms; --t-ink-delay:250ms; --t-breath:4s;
   --focus-w:3px;
 }
@@ -42,7 +53,15 @@
   --route:#2F3E9E; --route-edge:#1A1C23; --route-casing:#FAFAF7; --route-glow:transparent; --route-alt:#4C4F58; --route-done:#A9A79F;
   --rail:#8C877C;
   --pawikan:#2F5E5C;--pawikan-shell:#4C7B76;--pawikan-eye:#FAFAF7;--pawikan-ground:#E4E4DD;
-  --map-land:#EFEEE8; --map-road:#FDFCF8; --map-casing:#C4BEB1; --map-water:#CDD8D8; --map-park:#E3E5D4; --map-bldg:#E8E4DA; --map-label:#4C4F58; --lit:transparent;
+  --canvas:#EEEFEA; --panel:#FBFBF8; --card:#FFFFFF; --card-line:#E2E1DA; --hover:#F3F3EE;
+  --nav-bg:#FBFBF8; --nav-active:#E4E7F6;
+  /* icons (src/ui/Icon.tsx): the second part in row tiles; the tab duotone body and its fill, inactive */
+  --icon-tint:var(--tayum); --icon-duo-body:var(--ink-2); --icon-duo-alpha:.32;
+  --jade:#1F6B60; --jade-soft:#DCEDE8; --on-jade:#FFFFFF;
+  --map-land:#EEEDE7; --map-road:#FFFFFF; --map-casing:#C4BEB1; --map-water:#CDD8D8; --map-park:#E3E5D4; --map-bldg:#E3DFD5; --map-label:#4C4F58; --lit:transparent;
+  --map-bldg-edge:#D2CCBF; --map-bldg-top:#ECE8DF; --map-road-edge:#CFC9BC; --map-asphalt:#DCD9D1; --map-asphalt-edge:#C6C1B5;
+  --map-walk:#FFFFFF; --map-walk-edge:#8E887C; --map-zebra:#FFFFFF; --map-zebra-ground:#8E8A80;
+  --map-oneway:#7D786E; --map-cover:rgb(31 107 96/.16); --map-tactile:#956B00; --map-steps:#4C4F58; --map-fit-walk:#3949B0; --map-sky:#DCE6EA;
   --focus:#1A1C23; --focus-halo:#FAFAF7;
   --guide-bg:#2F3E9E; --guide-ink:#FFFFFF; --guide-icon:#FFFFFF;
   --scrim:rgb(240 240 235/.55);
@@ -64,7 +83,14 @@
     --route:#ECEEFF; --route-edge:#5563E0; --route-casing:#0B1020; --route-glow:#7C88F5; --route-alt:#7A86A8; --route-done:#3A4566;
     --rail:#3A4769;
     --pawikan:#8DC2B8;--pawikan-shell:#6FA49A;--pawikan-eye:#0B1020;--pawikan-ground:#080C18;
-    --map-land:#0E1427; --map-road:#182139; --map-casing:#2C3858; --map-water:#091A30; --map-park:#0F1D24; --map-bldg:#141C33; --map-label:#8E99B6; --lit:rgb(255 176 72/.28);
+    --canvas:#0B1020; --panel:#10172A; --card:#151D33; --card-line:#243050; --hover:#1A2440;
+    --nav-bg:#10172A; --nav-active:#232C5C;
+    --icon-tint:var(--tayum); --icon-duo-body:var(--ink-2); --icon-duo-alpha:.32;
+    --jade:#7CC4B5; --jade-soft:#123029; --on-jade:#0B1020;
+    --map-land:#0E1427; --map-road:#1A2340; --map-casing:#2C3858; --map-water:#091A30; --map-park:#0F1D24; --map-bldg:#151D35; --map-label:#8E99B6; --lit:rgb(255 176 72/.28);
+    --map-bldg-edge:#202B4A; --map-bldg-top:#1B2541; --map-road-edge:#2C3858; --map-asphalt:#1E2846; --map-asphalt-edge:#2E3A5C;
+    --map-walk:#34416A; --map-walk-edge:#5A6CA6; --map-zebra:#AEB6CC; --map-zebra-ground:#1E2846;
+    --map-oneway:#7884A6; --map-cover:rgb(124 196 181/.14); --map-tactile:#F2B640; --map-steps:#AAB4CB; --map-fit-walk:#A3ADFF; --map-sky:#0B1020;
     --focus:#FFC062; --focus-halo:#0B1020;
     --guide-bg:#1A2440; --guide-ink:#E6EAF2; --guide-icon:#A3ADFF;
     --scrim:rgb(11 16 32/.55);
@@ -86,7 +112,14 @@
   --route:#ECEEFF; --route-edge:#5563E0; --route-casing:#0B1020; --route-glow:#7C88F5; --route-alt:#7A86A8; --route-done:#3A4566;
   --rail:#3A4769;
   --pawikan:#8DC2B8;--pawikan-shell:#6FA49A;--pawikan-eye:#0B1020;--pawikan-ground:#080C18;
-  --map-land:#0E1427; --map-road:#182139; --map-casing:#2C3858; --map-water:#091A30; --map-park:#0F1D24; --map-bldg:#141C33; --map-label:#8E99B6; --lit:rgb(255 176 72/.28);
+  --canvas:#0B1020; --panel:#10172A; --card:#151D33; --card-line:#243050; --hover:#1A2440;
+  --nav-bg:#10172A; --nav-active:#232C5C;
+  --icon-tint:var(--tayum); --icon-duo-body:var(--ink-2); --icon-duo-alpha:.32;
+  --jade:#7CC4B5; --jade-soft:#123029; --on-jade:#0B1020;
+  --map-land:#0E1427; --map-road:#1A2340; --map-casing:#2C3858; --map-water:#091A30; --map-park:#0F1D24; --map-bldg:#151D35; --map-label:#8E99B6; --lit:rgb(255 176 72/.28);
+  --map-bldg-edge:#202B4A; --map-bldg-top:#1B2541; --map-road-edge:#2C3858; --map-asphalt:#1E2846; --map-asphalt-edge:#2E3A5C;
+  --map-walk:#34416A; --map-walk-edge:#5A6CA6; --map-zebra:#AEB6CC; --map-zebra-ground:#1E2846;
+  --map-oneway:#7884A6; --map-cover:rgb(124 196 181/.14); --map-tactile:#F2B640; --map-steps:#AAB4CB; --map-fit-walk:#A3ADFF; --map-sky:#0B1020;
   --focus:#FFC062; --focus-halo:#0B1020;
   --guide-bg:#1A2440; --guide-ink:#E6EAF2; --guide-icon:#A3ADFF;
   --scrim:rgb(11 16 32/.55);
@@ -108,13 +141,25 @@
   --route:#D3D7F2; --route-edge:#4350B8; --route-casing:#080B14; --route-glow:#5E6AD0; --route-alt:#646F8E; --route-done:#2C3348;
   --rail:#2A3350;
   --pawikan:#6F9A92;--pawikan-shell:#58807A;--pawikan-eye:#080B14;--pawikan-ground:#05070E;
-  --map-land:#0A0F1C; --map-road:#131A2B; --map-casing:#25304A; --map-water:#071423; --map-park:#0B1619; --map-bldg:#101727; --map-label:#8A8C99; --lit:rgb(232 174 85/.24);
+  --canvas:#080B14; --panel:#0C111E; --card:#111727; --card-line:#1C2232; --hover:#151B2C;
+  --nav-bg:#0C111E; --nav-active:#1B2146;
+  --icon-tint:var(--tayum); --icon-duo-body:var(--ink-2); --icon-duo-alpha:.32;
+  --jade:#6FA99D; --jade-soft:#0F241F; --on-jade:#080B14;
+  --map-land:#0A0F1C; --map-road:#151C2F; --map-casing:#25304A; --map-water:#071423; --map-park:#0B1619; --map-bldg:#10172A; --map-label:#8A8C99; --lit:rgb(232 174 85/.24);
+  --map-bldg-edge:#1A2238; --map-bldg-top:#141C31; --map-road-edge:#25304A; --map-asphalt:#171F34; --map-asphalt-edge:#27324E;
+  --map-walk:#2E3A5E; --map-walk-edge:#52619A; --map-zebra:#8E94A8; --map-zebra-ground:#171F34;
+  --map-oneway:#68728F; --map-cover:rgb(111 169 157/.12); --map-tactile:#D9A441; --map-steps:#A39E91; --map-fit-walk:#8E98E6; --map-sky:#080B14;
   --focus:#E8AE55; --focus-halo:#080B14;
   --guide-bg:#151B2C; --guide-ink:#D8D3C6; --guide-icon:#8E98E6;
   --scrim:rgb(8 11 20/.6);
   --shadow-1:0 1px 0 rgb(0 0 0/.40),0 6px 18px -6px rgb(0 0 0/.65);
   --shadow-2:0 -1px 0 rgb(142 152 230/.05),0 -12px 36px -12px rgb(0 0 0/.75);
   --shadow-primary:0 1px 0 rgb(0 0 0/.40),0 8px 18px -10px rgb(0 0 0/.80);
+}
+/* Dusk and dawn: the day map with warmer, dimmer ground, set from the sun at the map's location (src/modes/sun.ts). */
+:root[data-sky="dusk"]:not([data-theme="dark"]):not([data-theme="night"]){
+  --map-land:#E7E1D6; --map-bldg:#DAD2C4; --map-bldg-edge:#C8BDAA; --map-road:#F7F2E8; --map-asphalt:#D3CDC1;
+  --map-walk:#FBF6EC; --map-sky:#E9D9C6;
 }
 /* High contrast (Display and sound setting): stronger secondary text, control edges, labels and map lines. */
 [data-contrast="high"]:is([data-theme="light"],[data-theme="auto"]){

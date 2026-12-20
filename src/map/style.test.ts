@@ -17,6 +17,8 @@ function paletteFromTokens(theme: MapTheme): MapPalette {
     theme, land: v('map-land'), water: v('map-water'), park: v('map-park'), bldg: v('map-bldg'), road: v('map-road'),
     casing: v('map-casing'), label: v('map-label'), ink: v('ink'), ink2: v('ink-2'), ink3: v('ink-3'), fits: v('fits'),
     blocked: v('blocked'), unknown: v('unknown'), luyang: v('luyang'), lit: v('lit'), sunk: v('sunk'), surface: v('surface'),
+    roadEdge: v('map-road-edge'), asphalt: v('map-asphalt'), asphaltEdge: v('map-asphalt-edge'), bldgEdge: v('map-bldg-edge'),
+    walk: v('map-walk'), walkEdge: v('map-walk-edge'), fitWalk: v('map-fit-walk'),
   };
 }
 
@@ -26,7 +28,7 @@ const style = (theme: MapTheme, highContrast = false) =>
     layers: { fit: true, flood: false }, credits: { osm: '© OpenStreetMap', flood: 'Flood map' },
   });
 
-describe('the Papel map style', () => {
+describe('the street-level map style', () => {
   test.each(['light', 'dark', 'night'] as const)('the %s style is valid', (theme) => {
     expect(validateStyleMin(style(theme))).toEqual([]);
     expect(validateStyleMin(style(theme, true))).toEqual([]);
@@ -42,10 +44,21 @@ describe('the Papel map style', () => {
     expect(paletteFromTokens('night').lit).toBe('rgba(232,174,85,0.24)');
   });
 
-  test('stays inside the layer budget (≤ 45 layers, pedestrian ≤ 12)', () => {
+  test('stays inside the layer budget (≤ 45 layers, pedestrian ≤ 13: ten street layers, road areas, trees, street detail)', () => {
     const s = style('light');
     expect(s.layers.length).toBeLessThanOrEqual(45);
-    expect(s.layers.filter((l) => 'source' in l && l.source === 'pedestrian').length).toBeLessThanOrEqual(12);
+    expect(s.layers.filter((l) => 'source' in l && l.source === 'pedestrian').length).toBeLessThanOrEqual(13);
+  });
+
+  test('pedestrian data is z14–16 and no layer asks for it below z14 (z16-only layers start at 16)', () => {
+    const s = style('light');
+    const src = s.sources.pedestrian as { minzoom?: number; maxzoom?: number };
+    expect([src.minzoom, src.maxzoom]).toEqual([14, 16]);
+    for (const l of s.layers.filter((x) => 'source' in x && x.source === 'pedestrian')) {
+      expect(l.minzoom ?? 0, l.id).toBeGreaterThanOrEqual(14);
+      const sl = (l as { 'source-layer'?: string })['source-layer'];
+      if (sl === 'street' || sl === 'road_areas') expect(l.minzoom ?? 0, l.id).toBeGreaterThanOrEqual(16);
+    }
   });
 
   test('the street states differ by width and dash as well as colour', () => {
@@ -54,13 +67,67 @@ describe('the Papel map style', () => {
     expect(FIT_LAYERS.every((id) => byId(id))).toBe(true);
     expect(byId('ped-fits').paint?.['line-dasharray']).toBeUndefined();
     expect(byId('ped-blocked-line').paint?.['line-dasharray']).toEqual(['literal', [1, 1]]);
-    expect(byId('ped-likely').paint?.['line-dasharray']).toBeUndefined();
-    expect(byId('ped-likely').paint?.['line-width']).not.toEqual(byId('ped-fits').paint?.['line-width']);
     expect(byId('ped-blocked-bars').paint?.['line-dasharray']).toEqual(['literal', [0.25, 0.75]]);
-    // Unchecked paths blend into the base streets.
-    expect(byId('ped-unknown-core').paint?.['line-color']).toBe(paletteFromTokens('light').road);
-    // Blocked core is thinner than the fit strip.
-    expect(JSON.stringify(byId('ped-blocked-core').paint?.['line-width'])).not.toBe(JSON.stringify(byId('ped-fits').paint?.['line-width']));
+    // Blocked core is thinner than its bars.
+    expect(JSON.stringify(byId('ped-blocked-core').paint?.['line-width'])).not.toBe(JSON.stringify(byId('ped-blocked-bars').paint?.['line-width']));
+  });
+
+  test('colour shows exceptions only: no fit tint for a profile without limits, no colour for unchecked streets', () => {
+    const layers = style('light').layers;
+    const fits = layers.find((l) => l.id === 'ped-fits') as LineLayerSpecification;
+    expect(JSON.stringify(fits.filter)).toContain('["global-state","fitTint"]');
+    expect(layers.some((l) => /unknown|likely/.test(l.id))).toBe(false);
+    // The paper-white walks and every road read against the land, never the old navy network.
+    const walk = layers.find((l) => l.id === 'ped-walk') as LineLayerSpecification;
+    expect(walk.paint?.['line-color']).toBe(paletteFromTokens('light').walk);
+  });
+
+  test('labels sit above every line and data layer', () => {
+    const ids = style('light').layers.map((l) => l.id);
+    const firstLabel = style('light').layers.findIndex((l) => l.type === 'symbol' && l.id.startsWith('label-'));
+    for (const id of ['road', 'road-edge', 'ped-walk', 'ped-fits', 'ped-blocked-bars']) expect(ids.indexOf(id)).toBeLessThan(firstLabel);
+  });
+
+  test('map icons sit above every text label, block labels, and the walker\'s own mark stays on top', () => {
+    for (const theme of ['light', 'night'] as const) {
+      const s = style(theme);
+      const lay = (l: (typeof s.layers)[number]) => (l as { layout?: Record<string, unknown> }).layout ?? {};
+      const icons = s.layers.map((l, i) => ({ l, i })).filter(({ l }) => l.type === 'symbol' && lay(l)['icon-image'] && !lay(l)['text-field'] && !['street-tree', 'ped-lamp'].includes(l.id));
+      const texts = s.layers.map((l, i) => ({ l, i })).filter(({ l }) => l.type === 'symbol' && lay(l)['text-field'] && !lay(l)['icon-image']);
+      expect(icons.length).toBeGreaterThan(4);
+      expect(Math.min(...icons.map((x) => x.i))).toBeGreaterThan(Math.max(...texts.map((x) => x.i)));
+      for (const { l } of icons) expect(lay(l)['icon-ignore-placement'], l.id).toBe(false);
+      // Scenery (street trees, lamp dots) sits under every label and gives way to names.
+      for (const id of ['street-tree', 'ped-lamp']) {
+        const i = s.layers.findIndex((l) => l.id === id);
+        expect(i, id).toBeGreaterThan(-1);
+        expect(i, id).toBeLessThan(Math.min(...texts.map((x) => x.i)));
+      }
+      expect(lay(s.layers.find((l) => l.id === 'ped-lamp')!)['icon-allow-overlap']).toBe(false);
+      for (const { l } of texts) expect(lay(l)['text-allow-overlap'], l.id).toBe(false);
+      expect(s.layers.at(-1)!.id).toBe('me');
+      // Reported problems win a collision with stations and stops, which win over street detail.
+      const at = (id: string) => s.layers.findIndex((l) => l.id === id);
+      expect(at('report-glyph')).toBeGreaterThan(at('stations-icon'));
+      expect(at('stations-icon')).toBeGreaterThan(at('stops-icon'));
+      expect(at('stops-icon')).toBeGreaterThan(at('street-detail'));
+    }
+  });
+
+  test('numbered barangays are not labelled at district zoom', () => {
+    const place = style('light').layers.find((l) => l.id === 'label-place') as { filter: unknown };
+    expect(JSON.stringify(place.filter)).toContain('"Barangay "');
+  });
+
+  test('the light follows the sun when the map knows it', () => {
+    const lit = buildStyle({
+      palette: paletteFromTokens('light'), highContrast: false, archives: flatArchives('https://example.test/data'), assetBase: 'https://app.test',
+      layers: { fit: true, flood: false }, credits: { osm: '© OpenStreetMap', flood: 'Flood map' },
+      sun: { altitude: 3, azimuth: 250, phase: 'dusk' },
+    });
+    expect(validateStyleMin(lit)).toEqual([]);
+    expect(lit.light?.position).toEqual([1.3, 250, 80]);
+    expect(lit.light?.color).toBe('#FFD2A1');
   });
 
   test('every request stays on our own origins: data root, glyphs and sprite', () => {

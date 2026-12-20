@@ -304,15 +304,18 @@ test.describe('@offline-walk signal lost during walking directions', () => {
     });
 
     const expectBrandMark = async () => {
-      const mark = page.locator('img[src="/icons/mark.svg"]');
-      await expect(mark).toBeVisible();
+      // The mark shows in the desktop rail; on a phone it stays in the page (hidden) and must still load offline.
+      const mark = page.locator('img[src="/icons/mark.svg"]').first();
+      await expect(mark).toBeAttached();
       await expect.poll(() => mark.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBe(true);
     };
 
     await context.setOffline(true);
     expect(await page.evaluate(() => navigator.onLine)).toBe(false);
 
-    // 1. Full reload of /: maplibre worker, places/stops.json, and /icons/mark.svg all work offline.
+    // 1. Full reload of /: maplibre worker, places/stops.json, and /icons/mark.svg all work offline. Bus and jeepney
+    // stops are off until the walker turns them on, so turn them on first, with no signal.
+    await page.evaluate(() => localStorage.setItem('landas.map.layers.v1', JSON.stringify({ stops: true })));
     await page.reload();
     await expect(page.locator('[data-testid=map][data-idle=true]')).toBeVisible({ timeout: 30_000 });
     await expect(page.getByText('The map did not load')).toHaveCount(0);

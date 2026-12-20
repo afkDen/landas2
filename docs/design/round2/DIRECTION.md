@@ -17,6 +17,26 @@ Build plan: `SCREENS.md`.
 5. **Atkinson for every word you act on; Fraunces only for brand moments.** Indigo means "this is for you / do this";
    jade (the turtle's shell) marks community and help; structure comes from grouped cards, not ink rules.
 
+### 0.1 Quiet by default, everything one tap away (owner, 2026-12-21)
+
+Every feature stays, but a first visit shows only what most walkers need. Everything else waits behind a clear switch,
+"More info" or a layer toggle, and once turned on it stays on.
+
+- **Map layers.** On by default: the base street picture, route fit, train stations (few, and they carry the step-free
+  badge) and reports near you. Off by default: bus and jeepney stops, rest stops (benches, shade, water, toilets,
+  shelters) and flood areas. A need profile may turn on what it relies on (for example rest stops for a senior or
+  cane profile) and says so in plain words. Choices are saved on the device.
+- **Map symbols** are told apart by plate colour and shape, not by glyph alone: transit is a circle, rest is a
+  rounded square, a station is the larger plate with its badge, reports and hazards are the warning triangle, and
+  street detail (lamps, trees, entrances, beeping crossings) is small and has no plate. Symbols always draw above
+  labels, and labels give way to them.
+- **Banners and chips** appear only when they change what the walker should do now (night, rain, flood, a report on
+  the route). A standing status ("Partly checked") lives one tap away, not on top of the map.
+- **Settings** start at the choice a tired first-time user would pick. Every default is listed with its reason in
+  the wave's evidence README.
+- **The test** for every screen: is anything shown here that this person didn't ask for and doesn't need right now?
+  If so, move it behind a tap. Is anything they need missing or hard to find? If so, bring it forward.
+
 ## 1. Why round 1 failed, and how this avoids it
 
 | Round 1 | Effect | Round 2 rule |

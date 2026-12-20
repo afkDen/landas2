@@ -37,10 +37,11 @@ describe('mode layers on the map', () => {
     const src = s.sources['reported-floods'] as GeoJSONSourceSpecification;
     expect((src.data as { features: unknown[] }).features).toHaveLength(1);
     for (const id of REPORTED_FLOOD_LAYERS) expect(s.layers.some((l) => l.id === id)).toBe(true);
-    // Drawn above the street lines, below the labels.
+    // The area sits above the street lines; the signs are map icons, so they sit above every label (style.ts iconsOnTop).
     const ids = s.layers.map((l) => l.id);
     expect(ids.indexOf('flood-report-area')).toBeGreaterThan(ids.indexOf('ped-fits'));
-    for (const id of REPORT_LAYERS) expect(ids.indexOf(id)).toBeLessThan(ids.indexOf('label-road'));
+    expect(ids.indexOf('flood-report-area')).toBeLessThan(ids.indexOf('label-road'));
+    for (const id of REPORT_LAYERS) expect(ids.indexOf(id)).toBeGreaterThan(ids.indexOf('label-road'));
   });
 
   test('every reported problem kind is drawn, outlined until confirmed and filled after', () => {

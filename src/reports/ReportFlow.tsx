@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { useOnline } from '../app/offline/online';
 import { m } from '../i18n';
 import type { QueuedReport } from '../offline/db';
-import { listOutbox, publishOutbox, updatePin } from '../offline/outbox';
+import { getPin, listOutbox, publishOutbox, updatePin } from '../offline/outbox';
 import { Icon } from '../ui/Icon';
 import { HAZARD_UI, hazardUi } from './hazards';
 import type { Box } from './photo/boxes';
@@ -21,7 +21,7 @@ type PhotoCheckType = Awaited<ReturnType<typeof photoTools>>[2]['PhotoCheck'];
  * Finishing a pin (AC14): what is in the way, an optional photo with the required cover check, then send.
  * Each answer is saved on the phone at once, so leaving half-way loses nothing.
  */
-export function ReportFlow({ pin: initial, onSent }: { pin: QueuedReport; onSent?: () => void }) {
+export function ReportFlow({ pin: initial, onSent, onExpired }: { pin: QueuedReport; onSent?: () => void; onExpired?: () => void }) {
   const online = useOnline();
   const [pin, setPin] = useState(initial);
   const [step, setStep] = useState<Step>(() => (isHazard(initial.hazard) ? 'send' : 'kind'));
@@ -35,7 +35,18 @@ export function ReportFlow({ pin: initial, onSent }: { pin: QueuedReport; onSent
   const file = useRef<HTMLInputElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const first = useRef(true);
-  const [now] = useState(() => Date.now());
+  // The clock moves while the page is open (a pin can pass its sending deadline here), so read it again on return and
+  // every half minute.
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const tick = () => setNow(Date.now());
+    const timer = window.setInterval(tick, 30_000);
+    window.addEventListener('focus', tick);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener('focus', tick);
+    };
+  }, []);
 
   // Move focus to the new step's heading so a screen reader hears where it is (never on first load).
   useEffect(() => {
@@ -88,6 +99,27 @@ export function ReportFlow({ pin: initial, onSent }: { pin: QueuedReport; onSent
     }
   }
 
+  async function finished(photoState: Sent['photo']) {
+    setProblem('');
+    setSent({ photo: photoState });
+    const rest = (await listOutbox()).filter((p) => p.id !== pin.id && !p.publisher);
+    setNext(rest.find((p) => !p.hazard) ?? rest[0]);
+    setStep('done');
+    onSent?.();
+  }
+
+  // A send that failed here goes out by itself when the signal returns (OfflineStatus). Say so instead of keeping the
+  // old error and a button that has nothing left to send. The photo's result is not known here, so nothing is said of it.
+  const resent = useEffectEvent(async () => {
+    if (busy || step !== 'send' || (await getPin(pin.id).catch(() => pin))) return;
+    await finished('none');
+  });
+  useEffect(() => {
+    const settled = () => void resent();
+    window.addEventListener('landas-outbox-settled', settled);
+    return () => window.removeEventListener('landas-outbox-settled', settled);
+  }, []);
+
   async function send() {
     setBusy('sending');
     setProblem('');
@@ -95,11 +127,7 @@ export function ReportFlow({ pin: initial, onSent }: { pin: QueuedReport; onSent
     try {
       const result = await publishOutbox([pin.id]);
       if (result.sent === 1) {
-        setSent({ photo: !pin.photo ? 'none' : result.photoFailed ? 'failed' : 'review' });
-        const rest = (await listOutbox()).filter((p) => p.id !== pin.id && !p.publisher);
-        setNext(rest.find((p) => !p.hazard) ?? rest[0]);
-        setStep('done');
-        onSent?.();
+        await finished(!pin.photo ? 'none' : result.photoFailed ? 'failed' : 'review');
       } else if (result.needsSignIn) setSignin(true);
       else setProblem(online ? m.report_send_failed() : m.queue_failed());
     } catch {
@@ -112,6 +140,11 @@ export function ReportFlow({ pin: initial, onSent }: { pin: QueuedReport; onSent
   const kind = hazardUi(pin.hazard);
   const tooOld = isHazard(pin.hazard) && sendDeadline(pin.hazard, pin.createdAt) <= now;
   const stepNo = step === 'kind' ? 1 : step === 'send' ? 3 : 2;
+  // Too old to send: hand over to the saved-pin view, which explains why and offers to discard it.
+  const expiredNow = tooOld && step === 'send' && !busy;
+  useEffect(() => {
+    if (expiredNow) onExpired?.();
+  }, [expiredNow, onExpired]);
 
   if (step === 'done' && sent)
     return (

@@ -1,6 +1,6 @@
 /**
  * Rest stops, transit stops and the LRT/MRT stations on the map home (SPEC AC22, DESIGN.md §6 map sprite: a
- * rounded-square plate with the glyph; stations carry a step-free badge). The layers are declared in style.ts with
+ * plate whose colour and shape tell the kind apart (map-style.ts); stations carry a step-free badge). The layers are declared in style.ts with
  * empty sources; this module fills them when a layer is on and the view is close enough, and keeps them filled
  * across theme changes (a diffed setStyle would otherwise reset the data to the style's empty value).
  */
@@ -11,8 +11,8 @@ import type { StationsData } from './stations-types';
 export const STOPS_SOURCE = 'places-stops';
 export const STATIONS_SOURCE = 'places-stations';
 /** Layers a walker can tap. */
-export const STOP_TAP_LAYERS = ['stops-plate', 'stops-icon'];
-export const STATION_TAP_LAYERS = ['stations-plate', 'stations-icon'];
+export const STOP_TAP_LAYERS = ['stops-icon'];
+export const STATION_TAP_LAYERS = ['stations-icon'];
 /** Stops appear from this zoom (DESIGN §6: stops z16, stations z14; loaded a little earlier so they are ready). */
 export const STOPS_LOAD_ZOOM = 15;
 
@@ -20,7 +20,7 @@ export type PlacePick =
   | { type: 'station'; id: string }
   | { type: 'stop'; ref: string; kind: string; name: string; lon: number; lat: number; step: string };
 
-type Layers = { rest?: boolean; transit?: boolean };
+type Layers = { rest?: boolean; transit?: boolean; stations?: boolean };
 
 export function attachPlaceLayers(map: MapLibreMap, layers: () => Layers, onPick: (p: PlacePick) => void) {
   let stations: ReturnType<typeof stationsGeoJSON> | null = null;
@@ -47,7 +47,7 @@ export function attachPlaceLayers(map: MapLibreMap, layers: () => Layers, onPick
 
   const want = () => {
     const l = layers();
-    if (gone || !(l.rest || l.transit)) return;
+    if (gone || !(l.rest || l.transit || l.stations)) return;
     if (!stationsData) {
       void loadStations().then((d) => {
         stationsData = d;
@@ -55,7 +55,7 @@ export function attachPlaceLayers(map: MapLibreMap, layers: () => Layers, onPick
         apply();
       });
     }
-    if (!stops && !loadingStops && map.getZoom() >= STOPS_LOAD_ZOOM) {
+    if ((l.rest || l.transit) && !stops && !loadingStops && map.getZoom() >= STOPS_LOAD_ZOOM) {
       loadingStops = true;
       void Promise.all([loadStops(), loadStations()]).then(([idx, d]) => {
         loadingStops = false;

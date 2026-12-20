@@ -1,5 +1,5 @@
 /**
- * Map colours come from the design tokens (src/styles/tokens.css, copied from the specimen), read from the live
+ * Map colours come from the design tokens (src/styles/tokens.css), read from the live
  * CSS custom properties of the active theme, so the map and the interface can never drift apart.
  */
 export type MapTheme = 'light' | 'dark' | 'night';
@@ -23,9 +23,21 @@ export interface MapPalette {
   lit: string;
   sunk: string;
   surface: string;
+  /** Street-level colours (round 2). Optional so a hand-made palette (tests) still builds; the style falls back. */
+  roadEdge?: string;
+  asphalt?: string;
+  asphaltEdge?: string;
+  bldgEdge?: string;
+  walk?: string;
+  walkEdge?: string;
+  fitWalk?: string;
+  /** Street trees and other living things on the street. */
+  jade?: string;
 }
 
 const TOKENS: Record<Exclude<keyof MapPalette, 'theme'>, string> = {
+  roadEdge: '--map-road-edge', asphalt: '--map-asphalt', asphaltEdge: '--map-asphalt-edge', bldgEdge: '--map-bldg-edge', jade: '--jade',
+  walk: '--map-walk', walkEdge: '--map-walk-edge', fitWalk: '--map-fit-walk',
   land: '--map-land', water: '--map-water', park: '--map-park', bldg: '--map-bldg', road: '--map-road',
   casing: '--map-casing', label: '--map-label', ink: '--ink', ink2: '--ink-2', ink3: '--ink-3', fits: '--fits',
   blocked: '--blocked', unknown: '--unknown', luyang: '--luyang', lit: '--lit', sunk: '--sunk', surface: '--surface',
