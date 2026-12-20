@@ -420,7 +420,7 @@ All built from the tokens; one family each. Every interactive element is at leas
 > Icon family superseded by R2 item 10 (kubai-line and kubai-duotone; sizes in rem). The state grammar and "a word with every icon" stand.
 
 
-Own glyphs on a 24 grid (`src/ui/icons/`, from `pipeline/brand/icons-def.mjs`): **1.75 px stroke** (down from 2, to match
+Own glyphs on a 24 grid (`src/ui/icons/`, now drawn in `docs/design/round2/icons/work/` and built by `docs/design/round2/icons/build-icons.mjs`): **1.75 px stroke** (down from 2, to match
 Atkinson's stem at 18 px), round caps and joins, outline only, `currentColor`, one colour per icon. Filled only for
 "selected" (the ticked route) and "confirmed" (report triangle). Sizes: 20 inline with 16–18 px text, 24 default, 32 on
 rails and tiles, 64 for guidance turn glyphs. State shapes keep v1's grammar (check in a circle, bar in a square, ? in a

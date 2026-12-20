@@ -4,7 +4,8 @@
 //
 //   node docs/design/round2/icons/build-icons.mjs
 //
-// pipeline/brand/icons-def.mjs stays because build-icon-masters.mjs still reads it for the 2.5D masters.
+// The retired drawings (pipeline/brand/icons-def.mjs) are gone: the 2.5D masters (build-icon-masters.mjs) read the
+// round 2 drawings too.
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';

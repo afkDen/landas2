@@ -1,6 +1,7 @@
-// icon masters: the 2.5D brand renders of the icons that icons-def.mjs marks `master25d` (DESIGN.md section 7).
+// icon masters: the 2.5D brand renders of the icons listed in MASTERS (DESIGN.md section 7).
 //
-// Each master is the icon's own small-size drawing (the 16 render: fine parts dropped) inflated into soft round tubes,
+// Each master is the icon's own line drawing (docs/design/round2/icons/work/line/icons.mjs, the drawing the flat
+// sprite is built from, laid out at stroke GEOM_STROKE) inflated into soft round tubes,
 // set on a matte plate whose shape says which family it belongs to, in the round 3 matte material, light rig and
 // soft contact shadow of the pawikan render (pipeline/brand/pawikan3_blender.py). One render per theme.
 //
@@ -11,6 +12,21 @@
 //
 // Colours are sRGB hex before lighting (rasters cannot read CSS variables). They were tuned by eye on the rendered
 // contact sheet so the plate reads at the token's tone in each theme; see docs/DECISIONS.md.
+
+// the icons that have a master, and the family (plate and palette) each belongs to
+export const MASTERS = {
+  'profile-standard': 'profiles', 'profile-wheelchair': 'profiles', 'profile-cane': 'profiles',
+  'profile-low-vision': 'profiles', 'profile-ligtas-night': 'profiles',
+  bench: 'rest', shade: 'rest', water: 'rest', toilet: 'rest', shelter: 'rest',
+  'mode-night': 'modes', 'mode-rain': 'modes', 'mode-flood': 'modes',
+  'hazard-blocked-sidewalk': 'hazards', 'hazard-broken-surface': 'hazards', 'hazard-flooding': 'hazards',
+  'hazard-construction': 'hazards', 'hazard-light-out': 'hazards', 'hazard-no-curb-ramp': 'hazards',
+};
+
+// The drawings place outlines by their outer edge, so the stroke they are laid out at sets where a tube's centre
+// runs. Laid out a little heavier than the bold UI stroke (2.25), so the tubes (TUBE in icon_master_blender.py)
+// keep the drawing's gaps between parts.
+export const GEOM_STROKE = 2.75;
 
 export const THEMES = ['light', 'dark', 'night'];
 export const SIZES = [96, 192];         // shipped widths: 96 (48 CSS px at 2x, 96 at 1x), 192 (96 CSS px at 2x)
@@ -45,12 +61,17 @@ export const PALETTE = {
   },
 };
 
-// Parts (index into the icon's 16 render) drawn as a solid soft slab instead of a tube. Inflated outlines of a
-// bench back or a tree crown read as letters at 32 px (the bench read as a Hangul syllable in the first pass); solid
-// they read as the object. Shapes with sharp tips (the moons) stay tubes, which round the tips.
-export const SOLID = { bench: [0], shade: [0], water: [0], toilet: [0], 'hazard-construction': [0, 1] };
-// Parts that take the accent colour; an accented icon without an entry takes it on every part
-export const ACCENT_PARTS = { 'profile-ligtas-night': [3] };
+// Layers (by their name in the drawing) drawn as a solid soft slab instead of a tube. Inflated outlines of a bench
+// board, a canopy or a figure read as letters at 32 px; solid they read as the object. Layers the drawing itself
+// fills (heads, the moon in the shield, the star) are always solid: round ones become soft spheres.
+export const SOLID = { bench: ['back', 'seat'], shade: ['canopy'], water: ['drop'], toilet: ['man', 'woman'], 'mode-flood': ['house'], 'hazard-construction': ['cone'], 'hazard-light-out': ['head'] };
+// Thinner tubes (a share of the standard radius) where the drawing packs short waves: a tube wider than a crest's
+// curve pinches into beads
+export const TUBE_SCALE = { 'mode-flood': 0.74, 'hazard-flooding': 0.74, 'hazard-light-out': 0.85 };
+// Layers left out of the master: a mark that would vanish into a solid slab of the same colour
+export const DROP = { 'hazard-construction': ['band'] };
+// Layers that take the accent colour; an accented icon without an entry takes it on every layer
+export const ACCENT_PARTS = { 'profile-ligtas-night': ['moon'] };
 
 // byte budgets per shipped file (checked by scripts/check-icons.mjs)
 export const BUDGET = { webp96: 3072, webp192: 7168, avif96: 2560, avif192: 4096, png192: 14336 };

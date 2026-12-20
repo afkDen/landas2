@@ -5,7 +5,8 @@
 # shadow-catcher floor and capped soft contact shadow as pipeline/brand/pawikan3_blender.py, so the icons sit beside
 # the turtle as one family.
 #
-# Driven by pipeline/brand/build-icon-masters.mjs, which writes the geometry (polylines and dots on the 24 grid).
+# Driven by pipeline/brand/build-icon-masters.mjs, which writes the geometry (polylines, slabs and dots on the 24
+# grid, sampled from the round 2 line drawings).
 # One run renders every icon of one theme. From the app root (Git Bash), never attached to a running Blender:
 #   BLENDER_USER_RESOURCES="$PWD/data/build/blender-profile" \
 #   "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --factory-startup --python-exit-code 1 \
@@ -109,9 +110,11 @@ def outline(kind):
         return rounded_polygon(v, 0.30 - BEV, seg=18)
     raise SystemExit("unknown plate " + kind)
 
-# glyph scale (plate units per 24-grid unit) and offset per plate
-FIT = {"disc": (0.070, (0.0, 0.0)), "square": (0.071, (0.0, 0.0)), "triangle": (0.064, (0.0, -0.22))}
-TUBE = 1.42      # tube radius in grid units (a 2.84 stroke: heavier than the flat 16 master, so it reads at 32 px)
+# glyph scale (plate units per 24-grid unit) and offset per plate. The round 2 drawings fill the 24 grid edge to edge
+# (live area 22), so they are set a little smaller than the first set (live area 20) to keep the same margin.
+FIT = {"disc": (0.0625, (0.0, 0.0)), "square": (0.064, (0.0, 0.0)), "triangle": (0.056, (0.0, -0.24))}
+TUBE = 1.5       # tube radius in grid units (a 3.0 stroke, so the glyph reads at 32 px; drawn at stroke 2.75)
+LIFT = 0.8       # how far a part the drawing sets in front (a clear band round it) is raised, in tube radii
 
 def plate(kind, color):
     cu = bpy.data.curves.new("plate", "CURVE"); cu.dimensions = "2D"; cu.fill_mode = "BOTH"
@@ -134,7 +137,7 @@ def sphere(name, r, loc, mat, squash=1.0):
 
 def glyph(icon, color, accent, kind):
     s, (ox, oy) = FIT[kind]
-    rt = TUBE * s
+    rt = TUBE * s * icon.get("tube", 1)
     z = TOP + rt * 0.45
     base = matte("glyph", color, sss=0.10)
     acc = matte("accent", accent, sss=0.10) if accent else None
@@ -142,20 +145,23 @@ def glyph(icon, color, accent, kind):
     def mat_for(part):
         if acc is None: return base
         return acc if (parts is None or part in parts) else base
-    P = lambda q: Vector(((q[0] - 12) * s + ox, -(q[1] - 12) * s + oy, z))
+    P = lambda q, dz=0.0: Vector(((q[0] - 12) * s + ox, -(q[1] - 12) * s + oy, z + dz))
     for line in icon["lines"]:
         mat = mat_for(line["part"])
-        pts = [P(q) for q in line["pts"]]
-        if line["part"] in icon["solid"]:
-            # a solid soft slab: the outline filled, its edge rounded by most of the tube radius (it grows outward by
-            # that much, like the flat glyph's stroke does). Only for shapes without sharp tips: an offset inward to
-            # round tips left stubs (tried on the moons, rejected), so the moons stay tubes.
+        dz = rt * LIFT if line["lift"] else 0.0
+        pts = [P(q, dz) for q in line["pts"]]
+        if line["slab"]:
+            # a solid soft slab, its edge rounded by most of the tube radius. A shell given by its centre line grows
+            # outward by that much, like the flat glyph's stroke does; a filled part given by its outer edge is first
+            # offset inward by the same amount, so it keeps its drawn size.
+            bev = rt * 0.85
             cu = bpy.data.curves.new("slab", "CURVE"); cu.dimensions = "2D"; cu.fill_mode = "BOTH"
-            cu.extrude = rt * 0.15; cu.bevel_depth = rt * 0.85; cu.bevel_resolution = 6
+            cu.extrude = rt * 0.15; cu.bevel_depth = bev; cu.bevel_resolution = 6
+            if line["slab"] == "edge": cu.offset = -bev
             sp = cu.splines.new("POLY"); sp.points.add(len(pts) - 1)
             for p, co in zip(sp.points, pts): p.co = (co.x, co.y, 0, 1)
             sp.use_cyclic_u = True; sp.use_smooth = True
-            o = link(bpy.data.objects.new("slab", cu)); o.location = (0, 0, z); o.data.materials.append(mat)
+            o = link(bpy.data.objects.new("slab", cu)); o.location = (0, 0, z + dz); o.data.materials.append(mat)
             continue
         cu = bpy.data.curves.new("tube", "CURVE"); cu.dimensions = "3D"
         cu.bevel_depth = rt; cu.bevel_resolution = 6; cu.use_fill_caps = True
@@ -173,7 +179,7 @@ def glyph(icon, color, accent, kind):
             if a.length > 1e-6 and b.length > 1e-6 and a.normalized().dot(b.normalized()) < 0.87:
                 sphere("join", rt, pts[i], mat)
     for d in icon["dots"]:
-        sphere("dot", d["r"] * s * 1.12, P((d["x"], d["y"])), mat_for(d["part"]), squash=0.8)
+        sphere("dot", d["r"] * s * 1.05, P((d["x"], d["y"]), rt * LIFT if d["lift"] else 0.0), mat_for(d["part"]), squash=0.8)
 
 # ---------- floor, camera, light ----------
 fme = bpy.data.meshes.new("floor"); fme.from_pydata([(-20, -20, 0), (20, -20, 0), (20, 20, 0), (-20, 20, 0)], [], [(0, 1, 2, 3)])

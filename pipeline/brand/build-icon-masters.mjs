@@ -3,21 +3,24 @@
 //   node pipeline/brand/build-icon-masters.mjs --encode     # encode only, from the render cache
 //   node pipeline/brand/build-icon-masters.mjs --theme light [--only bench,shade]   # a partial render, for tuning
 //
-// 1. Geometry: each master icon's 16 render (icons-def.mjs, `x16` parts dropped) is sampled into polylines in
-//    Chromium (SVGGeometryElement.getPointAtLength, so arcs and relative commands are exact), filled dots kept as
-//    discs. Written to data/build/icon-masters/geom.json.
+// 1. Geometry: each master icon's round 2 line drawing (docs/design/round2/icons/work/line/icons.mjs, the drawing
+//    build-icons.mjs makes the flat sprite from) is laid out at GEOM_STROKE by the line engine's own layersOf, and
+//    each layer is sampled into polylines in Chromium (SVGGeometryElement.getPointAtLength, so arcs and relative
+//    commands are exact). Filled round parts (heads) are kept as discs. Written to data/build/icon-masters/geom.json.
 // 2. Render: pipeline/brand/icon_master_blender.py, one Blender run per theme, Blender 5.2 headless with
 //    --factory-startup and BLENDER_USER_RESOURCES=data/build/blender-profile (never attached to a running Blender).
 //    384 px RGBA PNGs in data/build/icon-masters/<theme>/ (gitignored).
 // 3. Encode (sharp): WebP and AVIF at 96 and 192 px, a palette PNG at 192 px, into src/ui/icons/masters/<theme>/.
-// 4. Manifest: src/ui/icons/manifest.json `master25d` gets the file paths (build-icons.mjs writes the same).
+// 4. Manifest: src/ui/icons/manifest.json `master25d` gets the file paths and `masterBudgets` the budgets; every
+//    other field is left as build-icons.mjs wrote it (that script carries both fields over when it rebuilds).
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync, readFileSync, existsSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { chromium } from 'playwright';
 import sharp from 'sharp';
-import { ICONS } from './icons-def.mjs';
-import { THEMES, SIZES, PNG_SIZE, RENDER, OUT, PLATE, PALETTE, BUDGET, SOLID, ACCENT_PARTS, masterFiles } from './icon-masters-def.mjs';
+import { ICONS as LINE, ALIASES } from '../../docs/design/round2/icons/work/line/icons.mjs';
+import { layersOf } from '../../docs/design/round2/icons/work/line/kit.mjs';
+import { MASTERS as FAMILY, GEOM_STROKE, THEMES, SIZES, PNG_SIZE, RENDER, OUT, PLATE, PALETTE, BUDGET, SOLID, DROP, TUBE_SCALE, ACCENT_PARTS, masterFiles } from './icon-masters-def.mjs';
 
 const root = process.cwd();
 const BLENDER = 'C:/Program Files/Blender Foundation/Blender 5.2/blender.exe';
@@ -28,53 +31,61 @@ const opt = (n) => (argv.includes(n) ? argv[argv.indexOf(n) + 1] : null);
 const encodeOnly = argv.includes('--encode');
 const themes = opt('--theme') ? [opt('--theme')] : THEMES;
 const only = opt('--only') ? opt('--only').split(',') : null;
-const MASTERS = ICONS.filter((i) => i.master25d && (!only || only.includes(i.id)));
+const MASTERS = Object.entries(FAMILY).filter(([id]) => !only || only.includes(id)).map(([id, group]) => ({ id, group }));
+for (const { id } of MASTERS) if (!LINE[ALIASES[id] ?? id]) throw new Error(`no round 2 drawing for ${id}`);
 
 // ---------------------------------------------------------------------------------------------------- 1. geometry
 async function geometry() {
-  const parts = MASTERS.map((i) => ({
-    id: i.id, group: i.group,
-    els: i.parts.filter((el) => !el.includes('data-x16="1"')).map((el) => el.replace(' data-x16="1"', '')),
+  // the drawing's layers, back to front; `lift` marks a part the flat icon sets in front of others with a clear band
+  const parts = MASTERS.map(({ id, group }) => ({
+    id, group,
+    layers: layersOf(LINE[ALIASES[id] ?? id], GEOM_STROKE, 'outline')
+      .map((l, i) => ({ name: l.n ?? String(i), k: l.k, d: l.d, tf: l.tf ?? null, lift: !!(l.gap || l.occ || l.cut || l.cutD) }))
+      .filter((l) => !(DROP[id] ?? []).includes(l.name)),
   }));
   const browser = await chromium.launch();
   const page = await browser.newPage();
-  await page.setContent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" id="s"></svg>');
-  const out = await page.evaluate((parts) => {
+  await page.setContent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" id="s"></svg>');
+  const out = await page.evaluate(({ parts, SOLID }) => {
     const svg = document.getElementById('s');
     const STEP = 0.2, JUMP = 0.9;
-    return parts.map(({ id, group, els }) => {
+    return parts.map(({ id, group, layers }) => {
       const lines = [], dots = [];
-      for (const [part, markup] of els.entries()) {
-        svg.innerHTML = markup;
+      for (const l of layers) {
+        svg.innerHTML = `<path d="${l.d}"${l.tf ? ` transform="${l.tf}"` : ''}/>`;
         const el = svg.firstElementChild;
-        if (el.getAttribute('data-f') === '1' && el.tagName === 'circle') {
-          dots.push({ part, x: +el.getAttribute('cx'), y: +el.getAttribute('cy'), r: +el.getAttribute('r') });
-          continue;
-        }
+        const m = l.tf ? el.transform.baseVal.consolidate().matrix : null;
         const len = el.getTotalLength();
         const n = Math.max(2, Math.ceil(len / STEP));
-        let cur = [];
-        let prev = null;
+        const runs = [];
+        let cur = [], prev = null;
         for (let k = 0; k <= n; k++) {
-          const p = el.getPointAtLength((len * k) / n);
+          let p = el.getPointAtLength((len * k) / n);
+          if (m) p = new DOMPoint(p.x, p.y).matrixTransform(m);
           const q = [Math.round(p.x * 1000) / 1000, Math.round(p.y * 1000) / 1000];
-          if (prev && Math.hypot(q[0] - prev[0], q[1] - prev[1]) > JUMP) { lines.push({ part, pts: cur }); cur = []; }
+          if (prev && Math.hypot(q[0] - prev[0], q[1] - prev[1]) > JUMP) { runs.push(cur); cur = []; }
           if (!prev || Math.hypot(q[0] - prev[0], q[1] - prev[1]) > 1e-3) cur.push(q);
           prev = q;
         }
-        lines.push({ part, pts: cur });
-      }
-      return {
-        id, group,
-        lines: lines.filter((l) => l.pts.length > 1).map(({ part, pts }) => {
+        runs.push(cur);
+        // a solid slab: a layer the drawing fills (its outer edge given), or a shell listed in SOLID (centre line)
+        const slab = l.k === 'solid' ? 'edge' : (SOLID[id] ?? []).includes(l.name) ? 'centre' : null;
+        for (const pts of runs.filter((r) => r.length > 1)) {
           const a = pts[0], b = pts[pts.length - 1];
           const closed = Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.35;
-          return { part, closed, pts: closed ? pts.slice(0, -1) : pts };
-        }),
-        dots,
-      };
+          const ring = closed ? pts.slice(0, -1) : pts;
+          if (slab === 'edge' && closed) {
+            // a round filled part (a head) becomes a soft sphere
+            const cx = ring.reduce((t, p) => t + p[0], 0) / ring.length, cy = ring.reduce((t, p) => t + p[1], 0) / ring.length;
+            const rs = ring.map((p) => Math.hypot(p[0] - cx, p[1] - cy)), r = rs.reduce((t, v) => t + v, 0) / rs.length;
+            if (rs.every((v) => Math.abs(v - r) < 0.08 * r)) { dots.push({ part: l.name, x: cx, y: cy, r, lift: l.lift }); continue; }
+          }
+          lines.push({ part: l.name, closed, slab: closed ? slab : null, lift: l.lift, pts: ring });
+        }
+      }
+      return { id, group, lines, dots };
     });
-  }, parts);
+  }, { parts, SOLID });
   await browser.close();
   return out;
 }
@@ -92,7 +103,7 @@ function blender(args) {
 if (!encodeOnly) {
   mkdirSync(CACHE, { recursive: true });
   const geom = await geometry();
-  const icons = geom.map((g) => ({ ...g, plate: PLATE[g.group], solid: SOLID[g.id] ?? [], accentParts: ACCENT_PARTS[g.id] ?? null }));
+  const icons = geom.map((g) => ({ ...g, plate: PLATE[g.group], tube: TUBE_SCALE[g.id] ?? 1, accentParts: ACCENT_PARTS[g.id] ?? null }));
   writeFileSync(`${CACHE}/geom.json`, JSON.stringify({ icons, palette: PALETTE, size: RENDER }));
   for (const t of themes) {
     mkdirSync(`${CACHE}/${t}`, { recursive: true });
@@ -125,8 +136,7 @@ for (const t of themes) {
 const mp = 'src/ui/icons/manifest.json';
 const manifest = JSON.parse(readFileSync(mp, 'utf8'));
 for (const entry of manifest.icons) {
-  const def = ICONS.find((i) => i.id === entry.id);
-  if (!def?.master25d) continue;
+  if (!FAMILY[entry.id]) continue;
   const files = masterFiles(entry.id);
   if (THEMES.every((t) => Object.values(files[t]).every((p) => existsSync(p)))) entry.master25d = files;
 }

@@ -494,18 +494,18 @@ const CORE = {
     allow: { optical: 'the lamp hangs to the right of its pole, as it does on the street' }
   },
   bench: {
-    label: 'Bench', key: 'landscape', anchor: 'base',
-    plan: 'primary: the seat and its back; secondary: the legs',
-    weights: { [P]: 0.78, [S]: 0.22 },
+    label: 'Bench', key: 'square', anchor: 'base',
+    plan: 'primary: a park bench seen from the side, the backrest a board leaning back above one end of the seat (a barrier is seen from the front and has no back); secondary: the legs',
+    weights: { [P]: 0.8, [S]: 0.2 },
     draw(g) {
-      const { h } = g;
+      const { h } = g, foot = 23 - h;
       return [
-        shell(g.box(2.5, 3, 19, 6, 2.25), { n: 'back', role: P }),
-        line(g.seg(1 + h, 14, 23 - h, 14), { n: 'seat', role: P }),
-        line(g.seg(5, 14, 5, 21 - h) + g.seg(19, 14, 19, 21 - h), { n: 'legs', role: S })
+        shell(g.polygon([[3 + h, 1 + h], [7 - h, 1 + h], [9.5 - h, 9.5 - h], [5.5 + h, 9.5 - h]], [1, 1, 0.75, 0.75]), { n: 'back', role: P }),
+        shell(g.box(4, 11, 18, 4, 1.25), { n: 'seat', role: P, part: 'bench' }),
+        line(g.seg(7, 15, 7, foot) + g.seg(19, 15, 19, foot), { n: 'legs', role: S, part: 'bench' })
       ];
     },
-    allow: { pixel: 'the backrest is centred over the seat' }
+    allow: { keyline: 'a bench from the side: the back rises at one end, the seat runs to the other', optical: 'the backrest weighs the left side, as on a real bench', pixel: 'the backrest leans back' }
   },
   tree: {
     label: 'Tree', key: 'portrait', fit: 'y', anchor: 'base',
