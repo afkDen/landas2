@@ -176,6 +176,7 @@ known for hard limits.
 | `mapathons` / `audit_tasks` / `audits` | area geom, organiser; task segment_key (`w{way}:{fromSeq}-{toSeq}`) + status (open, one, agreed, disputed, resolved); answers jsonb (`{kind:'check', client_id, answers}` per person, `{kind:'decision'}` for a moderator's ruling) | the first two checks decide: agree → agreed, differ on a definite answer → disputed → moderator; a third person is refused |
 | `hatid_sessions` | id (128-bit random), owner_id, ciphertext, iv, updated_at, deadline_at, grace_s, snooze_until, status, expires_at | **latest ciphertext only, no history; deleted at end** |
 | `hatid_push` | session_id, endpoint, p256dh, auth | deleted with the session |
+| `hatid_ended` | id (the share's), reason (arrived, stopped, expired), ended_at, name_ciphertext, purge_at | **no owner, position or route; kept 24 h after the end** so the contact reads "Ana arrived at 6:42 pm"; purged by the Hatid sweep and daily retention |
 | `weather_overrides` | psgc_code or geom, mode (rain/typhoon/flood), source, set_by, until | moderator/LGU |
 | `rate_limits` | key, window_start, count | Postgres token bucket (no Redis account) |
 | `sync_consents` | user_id (PK), version, consented_at, last_sync_at | the yes to backup of needs and places (AC5); deleting it deletes every item |
@@ -268,7 +269,8 @@ with plain Node (`scripts/check-functions.mjs`), and each production deploy ends
 
 **Hatid crypto:** the walker's device creates a random AES-GCM-256 key; the share link is `/h/{id}#k={base64url key}`
 (the fragment never reaches the server). Positions are encrypted on the device and `PUT` as ciphertext (overwriting the
-last one). The server sees only the session id, timing and deadline — needed to send overdue push messages — never
+last one). The walker's name is also sealed on its own (label `name`) and kept, still sealed, with the 24-hour note of
+how the share ended. The server sees only the session id, timing and deadline — needed to send overdue push messages — never
 positions.
 
 **Map home** (`src/map`):

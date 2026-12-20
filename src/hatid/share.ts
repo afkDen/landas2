@@ -203,7 +203,13 @@ export async function startShare(input: StartInput): Promise<ActiveShare> {
     arriveBy: input.arriveBy,
     distanceM: Math.round(input.distanceM),
   };
-  const body = { id, arrive_by: input.arriveBy, route: await seal(key, id, 'route', route) };
+  // The name is also sealed on its own, so contacts still see who arrived after the route is deleted.
+  const body = {
+    id,
+    arrive_by: input.arriveBy,
+    route: await seal(key, id, 'route', route),
+    name: await seal(key, id, 'name', { name: input.name }),
+  };
   type Started = { id: string; token: string; expires_at: number };
   let started: Started;
   try {

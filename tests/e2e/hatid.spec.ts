@@ -6,14 +6,15 @@ import { existsSync, mkdirSync } from 'node:fs';
 /**
  * Hatid safe walk in real browsers (SPEC AC20, AC30) @hatid
  * A signed-in walker plans a walk and shares it; a second browser with no account opens the link, sees the walk and
- * the walker's dot move; the walker stops sharing and the contact sees that it ended. Positions are checked to leave
+ * the walker's dot move; the walker stops sharing, or walks to the end, and the contact reads which, with the time,
+ * while the server keeps no position. Positions are checked to leave
  * the walker's browser sealed, and the link key never reaches the server. Needs the Neon dev branch and a build.
  */
 type Point = [number, number];
 declare global {
   interface Window {
     trail: Point[];
-    walkTo: (points: Point[]) => void;
+    walkTo: (points: Point[], interval?: number) => void;
     sentBodies: string[];
     requested: string[];
   }
@@ -65,9 +66,12 @@ async function prepareWalker(page: Page) {
     navigator.geolocation.clearWatch = (id) => {
       watchers[id - 1] = () => {};
     };
-    window.walkTo = (points) => {
+    // `interval` keeps each fix's time after the last one (ms), so guidance takes every step in order.
+    let clock = 0;
+    window.walkTo = (points, interval = 0) => {
       for (const [longitude, latitude] of points) {
-        last = { timestamp: Date.now(), coords: { longitude, latitude, accuracy: 6, speed: 1.2 } } as GeolocationPosition;
+        clock = Math.max(Date.now(), clock + interval);
+        last = { timestamp: clock, coords: { longitude, latitude, accuracy: 6, speed: 1.2 } } as GeolocationPosition;
         for (const w of watchers) w(last);
       }
     };
@@ -240,13 +244,95 @@ test('a walker shares a walk, a contact follows it live with no account, and see
     await expect(page.getByRole('heading', { name: 'Hatid is off' })).toBeVisible({ timeout: 20_000 });
     await checkScreen(page);
     await shot(page, info, '05-stopped');
-    if (sql) expect((await sql`select count(*)::int as n from hatid_sessions where id = ${sid}`)[0]!.n).toBe(0);
-    await expect(viewer.getByRole('heading', { name: 'This walk is no longer shared.' })).toBeVisible({ timeout: 40_000 });
+    if (sql) {
+      expect((await sql`select count(*)::int as n from hatid_sessions where id = ${sid}`)[0]!.n).toBe(0);
+      const [kept] = await sql`select reason from hatid_ended where id = ${sid}`;
+      expect(kept?.reason).toBe('stopped');
+    }
+    // The contact is told the walker turned it off, and when; LANDAS does not claim to know more.
+    await expect(viewer.getByRole('heading', { name: /^Ana stopped sharing the walk at \d{1,2}:\d{2} [ap]m\.$/ })).toBeVisible({
+      timeout: 40_000,
+    });
+    await expect(viewer.getByText('LANDAS does not know how the walk ended.')).toBeVisible();
     await checkScreen(viewer);
     await shot(viewer, info, '06-viewer-ended');
+    if (sql) await sql`delete from hatid_ended where id = ${sid}`;
     await context.close();
   } finally {
     if (sql && handle) await sql`delete from users where handle = ${handle}`;
+  }
+});
+
+test('the walker arrives; a contact watching in another browser is told the time, and the walker that sharing stopped @hatid', async ({
+  page,
+  browser,
+}, info) => {
+  test.setTimeout(240_000);
+  await prepareWalker(page);
+  await sizeFor(page, info);
+  let handle = '';
+  let sid = '';
+  try {
+    handle = await makeAccount(page);
+    await planWalk(page);
+    const trail = await page.evaluate(() => window.trail);
+    await page.evaluate((p) => window.walkTo([p]), trail[0]!);
+    await page.getByRole('link', { name: 'Share with Hatid' }).click();
+    await page.getByLabel('Your name').fill('Tatay');
+    await page.getByRole('button', { name: 'Share my walk' }).click();
+    await expect(page.getByRole('heading', { name: 'Your walk is shared' })).toBeVisible({ timeout: 20_000 });
+    const link = await page.getByLabel('Your Hatid link').inputValue();
+    sid = link.split('/h/')[1]!.split('#')[0]!;
+
+    const { viewer, context } = await openViewer(browser, link, info);
+    await expect(viewer.getByRole('heading', { name: 'Tatay is walking to Quiapo Church.' })).toBeVisible({ timeout: 20_000 });
+
+    // Back to the walk, directions on, and the whole way to the door: a fix about every 5 meters, then a last one
+    // at the door a moment later (guidance waits a second there before it says the walk is done).
+    await page.getByRole('link', { name: 'Back to your walk' }).click();
+    await page.getByText('Start directions').click();
+    await expect(page.getByText(/to go$/)).toBeVisible({ timeout: 20_000 });
+    await page.evaluate(() => {
+      const fixes: Array<[number, number]> = [];
+      for (const [i, [x, y]] of window.trail.entries()) {
+        const [a, b] = window.trail[i - 1] ?? [x, y];
+        const n = Math.ceil((Math.hypot(x - a, y - b) * 110000) / 5);
+        for (let j = 1; j <= n; j++) fixes.push([a + ((x - a) * j) / n, b + ((y - b) * j) / n]);
+      }
+      fixes.push(window.trail.at(-1)!);
+      window.walkTo(fixes, 1);
+    });
+    await page.waitForTimeout(1500);
+    await page.evaluate(() => window.walkTo([window.trail.at(-1)!], 1));
+    await expect(page.getByText('You’ve arrived.')).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByText('Hatid (safe-walk sharing) is off. People with your link now see that you arrived.')).toBeVisible({
+      timeout: 20_000,
+    });
+
+    // The contact, still on the page, is told the walker arrived and when: not "no longer shared".
+    await expect(viewer.getByRole('heading', { name: /^Tatay arrived at \d{1,2}:\d{2} [ap]m\.$/ })).toBeVisible({ timeout: 40_000 });
+    await expect(viewer.getByText('Sharing stopped at the end of the walk. You can close this page.')).toBeVisible();
+    await expect(viewer.getByRole('heading', { name: 'This walk is no longer shared.' })).toHaveCount(0);
+    await checkScreen(viewer);
+
+    // Someone who opens the link only now (from the arrival message) reads the same, with the name.
+    const late = await context.newPage();
+    await late.goto(link);
+    await expect(late.getByRole('heading', { name: /^Tatay arrived at \d{1,2}:\d{2} [ap]m\.$/ })).toBeVisible({ timeout: 20_000 });
+    await late.close();
+
+    // The server holds the end only: no share row, no position, no route.
+    if (sql) {
+      expect((await sql`select count(*)::int as n from hatid_sessions where id = ${sid}`)[0]!.n).toBe(0);
+      const [kept] = await sql`select * from hatid_ended where id = ${sid}`;
+      expect(kept?.reason).toBe('arrived');
+      expect(Object.keys(kept!).sort()).toEqual(['ended_at', 'id', 'name_ciphertext', 'purge_at', 'reason']);
+      expect(JSON.stringify(kept)).not.toMatch(/120\.98|Quiapo|Tatay/);
+    }
+    await context.close();
+  } finally {
+    if (sql && handle) await sql`delete from users where handle = ${handle}`;
+    if (sql && sid) await sql`delete from hatid_ended where id = ${sid}`;
   }
 });
 

@@ -9,6 +9,7 @@
  * - segment_checks has no user_id at all (§7.3);
  * - audit_log has no foreign key to users, so deleting a user never has to touch it (C8);
  * - hatid_sessions keeps only the latest ciphertext and is capped at 12 h (H1, H3, §7.7).
+ * - hatid_ended keeps only how and when a share ended (no position), for 24 h (H1, H8).
  */
 import { sql } from 'drizzle-orm';
 import {
@@ -506,6 +507,8 @@ export const hatidSessions = pgTable(
     iv: text('iv'),
     /** Encrypted route and arrival time, uploaded once (bounded). */
     routeCiphertext: text('route_ciphertext'),
+    /** The walker's display name alone, sealed under label `name` (`iv.ct`). Copied to hatid_ended at the end. */
+    nameCiphertext: text('name_ciphertext'),
     lastSeq: integer('last_seq').notNull().default(0),
     viewerCount: integer('viewer_count').notNull().default(0),
     status: text('status').notNull().default('active'),
@@ -533,6 +536,7 @@ export const hatidSessions = pgTable(
     check('hatid_sessions_cap_12h', sql`${t.expiresAt} <= ${t.createdAt} + interval '12 hours'`),
     check('hatid_sessions_route_len', sql`${t.routeCiphertext} is null or length(${t.routeCiphertext}) <= 44000`),
     check('hatid_sessions_ct_len', sql`${t.ciphertext} is null or length(${t.ciphertext}) <= 2800`),
+    check('hatid_sessions_name_len', sql`${t.nameCiphertext} is null or length(${t.nameCiphertext}) <= 600`),
     check('hatid_sessions_viewers_cap', sql`cardinality(${t.viewers}) <= 20`),
   ],
 );
@@ -556,6 +560,32 @@ export const hatidPush = pgTable(
     uniqueIndex('hatid_push_session_endpoint_key').on(t.sessionId, t.endpoint),
     check('hatid_push_role', sql`${t.role} in ('contact', 'walker')`),
     check('hatid_push_endpoint_https', sql`${t.endpoint} like 'https://%' and length(${t.endpoint}) <= 1024`),
+  ],
+);
+
+/**
+ * How a share ended, kept for 24 hours after its row (and every position, the route and the push sign-ups) is deleted,
+ * so a contact holding the link reads "Ana arrived at 6:42 pm" instead of a bare "no longer shared".
+ * No owner, no position, no route, no distance: the share id the link already holds, the reason, the time, and the
+ * name sealed with the link key (the server cannot read it). The Hatid sweep and the retention job delete it at
+ * purge_at (THREAT_MODEL H1, H8; docs/DECISIONS.md 2026-12-20).
+ */
+export const hatidEnded = pgTable(
+  'hatid_ended',
+  {
+    id: text('id').primaryKey(),
+    /** 'arrived' or 'stopped' (by the walker), or 'expired' (the share ran out of time). */
+    reason: text('reason').notNull(),
+    endedAt: tz('ended_at').notNull().defaultNow(),
+    nameCiphertext: text('name_ciphertext'),
+    purgeAt: tz('purge_at').notNull(),
+  },
+  (t) => [
+    index('hatid_ended_purge_idx').on(t.purgeAt),
+    check('hatid_ended_id_shape', sql`${t.id} ~ '^[A-Za-z0-9_-]{22}$'`),
+    check('hatid_ended_reason', sql`${t.reason} in ('arrived', 'stopped', 'expired')`),
+    check('hatid_ended_name_len', sql`${t.nameCiphertext} is null or length(${t.nameCiphertext}) <= 600`),
+    check('hatid_ended_cap_24h', sql`${t.purgeAt} <= ${t.endedAt} + interval '24 hours'`),
   ],
 );
 

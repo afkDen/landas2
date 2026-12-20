@@ -529,6 +529,7 @@ Contacts may have never seen LANDAS: every contact message carries the gloss and
 | Check-in (unexpected stop) | "You've stopped for a while. Are you OK?" buttons "I'm OK" · "Add 15 minutes" |
 | Check-in (overdue) | "You should have arrived by 8:10 pm. Are you OK? We'll tell Ana in 3 minutes." buttons "I'm OK" · "Add 15 minutes" · "Tell Ana now" |
 | Stopped | "Hatid is off. Ana can no longer see your walk." |
+| Arrived (walk screen) | "Hatid (safe-walk sharing) is off. People with your link now see that you arrived." |
 | Voice, first time in a session | "Hatid, safe-walk sharing, is on. Ana can see your walk." |
 
 **Contact side (Hatid viewer and push messages)**
@@ -539,9 +540,10 @@ Contacts may have never seen LANDAS: every contact message carries the gloss and
 | Updated | none | "Updated just now" (under 2 min) · "Updated a few minutes ago" (2–5 min) · "Not updated since 7:58 pm" (over 5 min) |
 | Unexpected stop | "Mara has stopped for 10 minutes" / "Last seen near Taft Avenue at 7:58 pm. Mara has not checked in." | "Mara has stopped for 10 minutes near Taft Avenue." |
 | Overdue | "Mara has not arrived yet" / "Mara should have arrived by 8:10 pm. Try calling Mara." | "Mara has not arrived yet. Last seen near Taft Avenue at 8:02 pm." |
-| Arrived | "Mara has arrived" / "Mara arrived at Pedro Gil Station at 8:14 pm." | "Mara has arrived at Pedro Gil Station." |
-| Stopped early | "Mara stopped sharing the walk" / "Hatid (safe-walk sharing) has ended." | "Mara stopped sharing the walk." |
-| Expired or not found | none | "This walk is no longer shared." (the same words for expired, revoked or unknown links, per threat H2) |
+| Arrived | "Mara has arrived" / "Mara arrived at Pedro Gil Station at 8:14 pm." | "Mara arrived at 8:14 pm." then "Sharing stopped at the end of the walk. You can close this page." (no place: the route is deleted at the end) |
+| Stopped early | "Mara stopped sharing the walk" / "Hatid (safe-walk sharing) has ended." | "Mara stopped sharing the walk at 8:02 pm." then "LANDAS does not know how the walk ended." |
+| Ran out of time | none | "Sharing ended at 9:10 pm." then "The time set for this walk ran out. LANDAS does not know how the walk ended." |
+| Not found, or ended over a day ago | none | "This walk is no longer shared." (the same words for unknown links and old ones, per threat H2) |
 
 Viewer, always visible: "Call Mara" · "Call 911", with "LANDAS is a navigation aid, not an emergency service." and
 "LANDAS cannot tell if Mara is OK. If you are worried, call Mara. In an emergency, call 911." The overdue state uses

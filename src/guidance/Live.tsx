@@ -142,7 +142,10 @@ export function Live({
     }
   }
   const { guide, routing, denied } = snapshot;
-  const { share } = useHatid();
+  const { share, status: hatid } = useHatid();
+  // Remember that this walk was shared, so the arrived screen can say sharing stopped (and not after a later walk).
+  const [sharedThisWalk, setSharedThisWalk] = useState(false);
+  if (share && !sharedThisWalk) setSharedThisWalk(true);
   // Problems people reported on this way that do not close it for this walker: said once, shown while near.
   const modes = useModes();
   const along = useMemo(
@@ -175,6 +178,7 @@ export function Live({
           <h1>{m.guide_arrived()}</h1>
         </div>
         <p>{walk.to.name}</p>
+        {sharedThisWalk && !share && hatid.ended === 'arrived' && <p role="status">{m.guide_hatid_stopped()}</p>}
         {pins.length > 0 ? (
           <>
             <p>{m.report_arrived_pins({ count: pins.length })}</p>

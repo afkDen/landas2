@@ -1156,6 +1156,7 @@
   "guide_arrived": {
     "note": "Walking directions. arrived."
   },
+  "guide_hatid_stopped": {"note": "Walking directions, arrived screen, when a Hatid share was on and has ended."},
   "guide_off": {
     "note": "Walking directions. off."
   },
@@ -1652,6 +1653,7 @@
   "hatid_stop_error": {"note": "Stop failed."},
   "hatid_ended_title": {"note": "After a share ends."},
   "hatid_ended_body": {"note": "After a share ends."},
+  "hatid_ended_arrived_body": {"note": "Walker, share page after arriving."},
   "hatid_chip_text": {"note": "Status line while sharing."},
   "hatid_chip_paused": {"note": "Status line while offline."},
   "hatid_chip_aria": {"note": "Status line hint for screen readers, read after the visible status text."},
@@ -1673,8 +1675,16 @@
   "hatid_viewer_waiting": {"note": "Viewer. No position yet.", "sample": {"name": "Mara"}},
   "hatid_viewer_stop": {"note": "Viewer. Unexpected stop.", "sample": {"name": "Mara"}},
   "hatid_viewer_overdue": {"note": "Viewer. Late.", "sample": {"name": "Mara"}},
-  "hatid_viewer_ended_title": {"note": "Viewer. Ended, expired or unknown (same words)."},
+  "hatid_viewer_ended_title": {"note": "Viewer. Unknown link, or a walk that ended more than a day ago (same words)."},
   "hatid_viewer_ended_body": {"note": "Viewer. Ended."},
+  "hatid_viewer_arrived_title": {"note": "Viewer title after the walker arrived. Time from the server.", "sample": {"name": "Mara", "time": "8:14 pm"}},
+  "hatid_viewer_arrived_title_anon": {"note": "Viewer title after arrival when the name cannot be opened (older link).", "sample": {"time": "8:14 pm"}},
+  "hatid_viewer_arrived_body": {"note": "Viewer, after arrival."},
+  "hatid_viewer_stopped_title": {"note": "Viewer title after the walker stopped sharing early.", "sample": {"name": "Mara", "time": "8:02 pm"}},
+  "hatid_viewer_stopped_title_anon": {"note": "Viewer title after a stop when the name cannot be opened.", "sample": {"time": "8:02 pm"}},
+  "hatid_viewer_stopped_body": {"note": "Viewer, after the walker stopped sharing early."},
+  "hatid_viewer_expired_title": {"note": "Viewer title after the share ran out of time.", "sample": {"time": "9:10 pm"}},
+  "hatid_viewer_expired_body": {"note": "Viewer, after the share ran out of time."},
   "hatid_viewer_broken_title": {"note": "Viewer. Missing key."},
   "hatid_viewer_broken_body": {"note": "Viewer. Missing or wrong key."},
   "hatid_viewer_offline": {"note": "Viewer. Polling failed."},

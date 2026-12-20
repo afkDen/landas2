@@ -15,6 +15,12 @@ export type WalkerView = {
   stale?: boolean;
 };
 
+/**
+ * After a share ends, for 24 hours, the contact's browser reads only this: why and when it ended, and the walker's
+ * name sealed with the link key (`iv.ct`, or null for older shares). No position, route or distance.
+ */
+export type EndedView = { ended: { reason: 'arrived' | 'stopped' | 'expired'; at: number; name: string | null } };
+
 /** What a contact's browser reads: sealed boxes plus plain timing. */
 export type ViewerView = {
   seq: number;

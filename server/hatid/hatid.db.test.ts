@@ -1,7 +1,7 @@
 import { eq, sql } from 'drizzle-orm';
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest';
 import { users } from '../../db/schema.js';
-import { importKey, newKeyText, posLabel, randomText, seal } from '../../src/hatid/crypto.js';
+import { importKey, newKeyText, open, posLabel, randomText, seal, unpackBox } from '../../src/hatid/crypto.js';
 import { createSession } from '../auth/sessions.js';
 import { newHandle } from '../crypto.js';
 import { dispatch } from '../http/router.js';
@@ -27,6 +27,8 @@ describe.skipIf(!hasDb)('Hatid sessions (dev database)', () => {
   const db = hasDb ? appDb() : (undefined as never);
   const owner = hasDb ? rawAs('DATABASE_URL_UNPOOLED') : (undefined as never);
   const userIds: string[] = [];
+  // Notes of how a share ended have no owner, so they do not go with the test accounts: removed by id at the end.
+  const shareIds: string[] = [];
   const sent: Sent[] = [];
   type Walker = { id: string; cookie: string };
   let ana: Walker, stranger: Walker;
@@ -49,6 +51,7 @@ describe.skipIf(!hasDb)('Hatid sessions (dev database)', () => {
     useSender(null);
     // Deleting the accounts deletes their shares and push sign-ups (ON DELETE CASCADE); check nothing is left.
     for (const id of userIds) await db.delete(users).where(eq(users.id, id));
+    for (const id of shareIds) await owner`delete from hatid_ended where id = ${id}`;
     const left = await db.execute(sql`select count(*)::int as n from hatid_sessions where owner_id in ${userIds.length ? sql`(${sql.join(userIds.map((u) => sql`${u}::uuid`), sql`, `)})` : sql`(null)`}`);
     expect(Number((left.rows[0] as { n: number }).n)).toBe(0);
   });
@@ -68,11 +71,13 @@ describe.skipIf(!hasDb)('Hatid sessions (dev database)', () => {
     const key = await importKey(keyText);
     // As on the phone: pick the id, seal the route for it, then start the share.
     const id = randomText(16);
+    shareIds.push(id);
     const route = await seal(key, id, 'route', { name: 'Ana', to: 'Quiapo Church', line: [[120.98, 14.59]], arriveBy: 0, distanceM: 900 });
-    const res = await call(who, 'POST', '/api/hatid', { id, arrive_by: Date.now() + arriveIn, route });
+    const name = await seal(key, id, 'name', { name: 'Ana' });
+    const res = await call(who, 'POST', '/api/hatid', { id, arrive_by: Date.now() + arriveIn, route, name });
     expect(res.status).toBe(201);
     const { token } = (await res.json()) as { id: string; token: string };
-    return { id, token, key, keyText };
+    return { id, token, key, keyText, who };
   }
 
   async function row(id: string) {
@@ -80,9 +85,9 @@ describe.skipIf(!hasDb)('Hatid sessions (dev database)', () => {
     return res[0] as Record<string, unknown> | undefined;
   }
 
-  async function send(s: { id: string; token: string; key: CryptoKey }, seq: number, stillS: number | null = 0) {
+  async function send(s: { id: string; token: string; key: CryptoKey; who: Walker }, seq: number, stillS: number | null = 0) {
     const box = await seal(s.key, s.id, posLabel(seq), { seq, t: Date.now(), lon: 120.98, lat: 14.59, acc: 5, still: false });
-    return call(ana, 'PUT', `/api/hatid/${s.id}/pos`, { token: s.token, seq, ...box, still_s: stillS });
+    return call(s.who, 'PUT', `/api/hatid/${s.id}/pos`, { token: s.token, seq, ...box, still_s: stillS });
   }
 
   test('starting needs a fresh screen-lock check, and a guest cannot start one', async () => {
@@ -122,12 +127,99 @@ describe.skipIf(!hasDb)('Hatid sessions (dev database)', () => {
     expect((await call(stranger, 'DELETE', `/api/hatid/${s.id}`, { reason: 'stopped' })).status).toBe(404);
   });
 
-  test('unknown, revoked and expired shares answer exactly the same 404', async () => {
-    const revoked = await share();
-    const expired = await share();
-    expect((await call(ana, 'DELETE', `/api/hatid/${revoked.id}`, { reason: 'stopped' })).status).toBe(200);
-    expect(await row(revoked.id)).toBeUndefined();
+  async function note(id: string) {
+    const res = await owner`select * from hatid_ended where id = ${id}`;
+    return res[0] as Record<string, unknown> | undefined;
+  }
+
+  type Ended = { ended: { reason: string; at: number; name: string | null } };
+
+  test('arrival deletes the position, route and push sign-ups at once and keeps only how and when it ended', async () => {
+    const tess = await walker();
+    const s = await share(tess);
+    await send(s, 1);
+    const keys = { p256dh: 'B'.repeat(87), auth: 'C'.repeat(22) };
+    await call(null, 'POST', `/api/hatid/${s.id}/push`, { endpoint: 'https://fcm.googleapis.com/fcm/send/arr-' + s.id, keys });
+    const before = Date.now();
+    expect((await call(tess, 'DELETE', `/api/hatid/${s.id}`, { reason: 'arrived' })).status).toBe(200);
+    // Same schedule as before: the share row (sealed position, sealed route) and its push rows are gone at once.
+    expect(await row(s.id)).toBeUndefined();
+    expect((await owner`select count(*)::int as n from hatid_push where session_id = ${s.id}`)[0]!.n).toBe(0);
+    // What is left holds no owner, position, route or distance: id, reason, time, the sealed name, the purge time.
+    const kept = (await note(s.id))!;
+    expect(Object.keys(kept).sort()).toEqual(['ended_at', 'id', 'name_ciphertext', 'purge_at', 'reason']);
+    expect(kept.reason).toBe('arrived');
+    expect(JSON.stringify(kept)).not.toMatch(/120\.98|Quiapo/);
+    const keepMs = new Date(kept.purge_at as string).getTime() - new Date(kept.ended_at as string).getTime();
+    expect(keepMs).toBe(24 * 60 * min);
+    // The contact's page reads why and when, and opens the name with the link key; nothing else.
+    const res = await call(null, 'GET', `/api/hatid/${s.id}`);
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as Ended;
+    expect(Object.keys(body)).toEqual(['ended']);
+    expect(Object.keys(body.ended).sort()).toEqual(['at', 'name', 'reason']);
+    expect(body.ended.reason).toBe('arrived');
+    expect(body.ended.at).toBeGreaterThanOrEqual(before - 5000);
+    expect(body.ended.at).toBeLessThanOrEqual(Date.now() + 5000);
+    expect(await open(s.key, s.id, 'name', unpackBox(body.ended.name!))).toEqual({ name: 'Ana' });
+    // The name box cannot pass for a route or a position (bound to its label).
+    await expect(open(s.key, s.id, 'route', unpackBox(body.ended.name!))).rejects.toThrow();
+    // Ending again changes nothing.
+    expect((await call(tess, 'DELETE', `/api/hatid/${s.id}`, { reason: 'stopped' })).status).toBe(404);
+    expect((await note(s.id))!.reason).toBe('arrived');
+  });
+
+  test('a stop by the walker and a share that ran out of time are told apart, with no position', async () => {
+    const lou = await walker();
+    const stopped = await share(lou);
+    const expired = await share(lou);
+    await send(stopped, 1);
+    expect((await call(lou, 'DELETE', `/api/hatid/${stopped.id}`, { reason: 'stopped' })).status).toBe(200);
+    expect(((await (await call(null, 'GET', `/api/hatid/${stopped.id}`)).json()) as Ended).ended.reason).toBe('stopped');
+    // Past its time but not yet swept: already read as ran out of time, and nothing about the walk.
     await owner`update hatid_sessions set expires_at = now() - interval '1 second' where id = ${expired.id}`;
+    const early = (await (await call(null, 'GET', `/api/hatid/${expired.id}`)).json()) as Ended;
+    expect(early.ended.reason).toBe('expired');
+    expect(Object.keys(early)).toEqual(['ended']);
+    // The sweep deletes the row and leaves the same note.
+    await sweep(db);
+    expect(await row(expired.id)).toBeUndefined();
+    expect((await note(expired.id))!.reason).toBe('expired');
+    const late = (await (await call(null, 'GET', `/api/hatid/${expired.id}`)).json()) as Ended;
+    expect(late.ended).toEqual(early.ended);
+  });
+
+  test('"stop all" leaves a stopped note for every share', async () => {
+    const mara = await walker();
+    const a = await share(mara);
+    const b = await share(mara);
+    expect((await call(mara, 'DELETE', '/api/hatid', {})).status).toBe(200);
+    expect([(await note(a.id))!.reason, (await note(b.id))!.reason]).toEqual(['stopped', 'stopped']);
+  });
+
+  test('an id that just ended cannot be used for a new share', async () => {
+    const cora = await walker();
+    const s = await share(cora);
+    await call(cora, 'DELETE', `/api/hatid/${s.id}`, { reason: 'arrived' });
+    const route = await seal(s.key, s.id, 'route', {});
+    const res = await call(stranger, 'POST', '/api/hatid', { id: s.id, arrive_by: Date.now() + 20 * min, route });
+    expect(res.status).toBe(409);
+    expect(await row(s.id)).toBeUndefined();
+  });
+
+  test('unknown ids, and ended shares once their note is gone, answer exactly the same 404', async () => {
+    const dan = await walker();
+    const revoked = await share(dan);
+    const expired = await share(dan);
+    expect((await call(dan, 'DELETE', `/api/hatid/${revoked.id}`, { reason: 'stopped' })).status).toBe(200);
+    await owner`update hatid_sessions set expires_at = now() - interval '25 hours', created_at = now() - interval '26 hours'
+      where id = ${expired.id}`;
+    // A day later: the sweep removes the note of the stop, and an expiry that old leaves no note at all.
+    await owner`update hatid_ended set ended_at = now() - interval '25 hours', purge_at = now() - interval '1 hour' where id = ${revoked.id}`;
+    await sweep(db);
+    expect(await note(revoked.id)).toBeUndefined();
+    expect(await row(expired.id)).toBeUndefined();
+    expect(await note(expired.id)).toBeUndefined();
     const bodies = [];
     for (const id of ['AAAAAAAAAAAAAAAAAAAAAA', revoked.id, expired.id, 'not-even-an-id']) {
       const res = await call(null, 'GET', `/api/hatid/${id}`);
@@ -135,9 +227,6 @@ describe.skipIf(!hasDb)('Hatid sessions (dev database)', () => {
       bodies.push(await res.text());
     }
     expect(new Set(bodies).size).toBe(1);
-    // The sweep deletes what has expired.
-    await sweep(db);
-    expect(await row(expired.id)).toBeUndefined();
   });
 
   test('arrival tells only contacts who turned on messages, then deletes everything', async () => {
@@ -271,6 +360,7 @@ describe.skipIf(!hasDb)('Hatid sessions (dev database)', () => {
     for (const env of ['DATABASE_URL_CONSOLE', 'DATABASE_URL_SNAPSHOT'] as const) {
       await expect(rawAs(env)`select count(*) from hatid_sessions`).rejects.toThrow();
       await expect(rawAs(env)`select count(*) from hatid_push`).rejects.toThrow();
+      await expect(rawAs(env)`select count(*) from hatid_ended`).rejects.toThrow();
     }
   });
 

@@ -376,7 +376,7 @@ function Ended({ reason }: { reason: 'arrived' | 'stopped' }) {
     <section className="folio hatid">
       <header className="folio-heading">
         <h1>{m.hatid_ended_title()}</h1>
-        <p role="status">{m.hatid_ended_body()}</p>
+        <p role="status">{reason === 'arrived' ? m.hatid_ended_arrived_body() : m.hatid_ended_body()}</p>
       </header>
       <div className="folio-body hatid-sheet">
         <Link className="btn btn-primary" to={reason === 'arrived' || !trip.walk ? '/' : '/go'}>

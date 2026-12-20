@@ -11,7 +11,7 @@ import { dataBaseUrl } from '../map/data-url';
 import { useLowData } from '../offline/low-data';
 import type { Route } from '../routing/types';
 import { Icon } from '../ui/Icon';
-import { call, needsHomeScreen, pushSupported, subscribe, type ViewerView } from './api';
+import { call, needsHomeScreen, pushSupported, subscribe, type EndedView, type ViewerView } from './api';
 import { SID_RE, importKey, keyFromHash, open, posLabel, randomText, unpackBox, type Position, type SharedRoute } from './crypto';
 import { TIME_MARK, dropFollow, getFollow, saveFollow } from './follows';
 import { HATID, freshness, remainingAlong, type Kind } from './rules';
@@ -26,6 +26,8 @@ import './hatid.css';
  */
 
 type Phase = 'loading' | 'broken' | 'live' | 'ended';
+/** How the walk ended, as the server kept it for 24 hours; the name is opened here with the link key. */
+type Ending = { reason: EndedView['ended']['reason']; at: number; name: string | null };
 
 function viewerId(): string {
   try {
@@ -46,6 +48,7 @@ export function Component() {
   const [route, setRoute] = useState<SharedRoute | null>(null);
   const [pos, setPos] = useState<Position | null>(null);
   const [view, setView] = useState<ViewerView | null>(null);
+  const [ending, setEnding] = useState<Ending | null>(null);
   const [offline, setOffline] = useState(false);
   const [now, setNow] = useState(() => Date.now());
 
@@ -62,9 +65,21 @@ export function Component() {
     async function poll() {
       clearTimeout(timer);
       try {
-        const v = await call<ViewerView>('GET', `/api/hatid/${id}`, undefined, { 'x-hatid-viewer': viewer });
+        const answer = await call<ViewerView | EndedView>('GET', `/api/hatid/${id}`, undefined, { 'x-hatid-viewer': viewer });
         if (!alive) return;
         const key = await keyPromise;
+        if ('ended' in answer) {
+          // The walk is over: no position or route any more, only why and when. Stop asking.
+          const { reason, at, name: box } = answer.ended;
+          let name: string | null = null;
+          if (box) name = await open<{ name: string }>(key, id, 'name', unpackBox(box)).then((n) => n.name, () => null);
+          if (!alive) return;
+          setEnding({ reason, at, name });
+          setPhase('ended');
+          void dropFollow(id).catch(() => {});
+          return;
+        }
+        const v = answer;
         if (v.route && v.route !== routeBox) {
           setRoute(await open<SharedRoute>(key, id, 'route', unpackBox(v.route)));
           routeBox = v.route;
@@ -119,6 +134,23 @@ export function Component() {
         <Safety name={null} />
       </Page>
     );
+  if (phase === 'ended' && ending) {
+    // Someone who watched the walk already knows the name; someone who opens the link late reads it from the note.
+    // Older links have no sealed name: the words then name no one.
+    const name = route?.name ?? ending.name;
+    const time = formatClock(new Date(ending.at));
+    const [title, intro] =
+      ending.reason === 'arrived'
+        ? [name ? m.hatid_viewer_arrived_title({ name, time }) : m.hatid_viewer_arrived_title_anon({ time }), m.hatid_viewer_arrived_body()]
+        : ending.reason === 'stopped'
+          ? [name ? m.hatid_viewer_stopped_title({ name, time }) : m.hatid_viewer_stopped_title_anon({ time }), m.hatid_viewer_stopped_body()]
+          : [m.hatid_viewer_expired_title({ time }), m.hatid_viewer_expired_body()];
+    return (
+      <Page title={title} intro={intro} live>
+        <Safety name={ending.reason === 'arrived' ? null : name} />
+      </Page>
+    );
+  }
   if (phase === 'ended')
     return (
       <Page title={m.hatid_viewer_ended_title()} intro={m.hatid_viewer_ended_body()} live>

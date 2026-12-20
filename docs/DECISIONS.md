@@ -5,6 +5,28 @@
 
 ## 2026-12-20
 
+**Hatid tells the contact how a walk ended (persona walkthrough, finding 10; THREAT_MODEL H1, H2, H4, H8).** Arrival
+deleted the share, so a caregiver following from another browser read only "This walk is no longer shared." and was
+never told the walker arrived. Now ending a share (arrived, stopped by the walker, "stop all") deletes the row in one
+statement that also writes a note to the new table `hatid_ended` (migration 0011): the share id, the reason, the end
+time, the walker's name sealed with the link key, and `purge_at`. The Hatid sweep writes an `expired` note when it
+removes a share that ran out of time. The note has no owner, position, route or distance; the database caps `purge_at`
+at 24 hours after the end, and the Hatid sweep (every 5 minutes) and the daily retention job delete it then. The
+viewer's existing `GET /api/hatid/:id` answers an ended id with `{ ended: { reason, at, name } }`; the page opens the
+name with the key in its link and says "Tatay arrived at 6:42 pm.", "Tatay stopped sharing the walk at 6:42 pm." or
+"Sharing ended at 6:42 pm.". The walker's phone now seals the display name on its own at start (label `name`), next to
+the route, because the route (which holds the destination) must still be deleted at the end; shares started by older
+phones have no name box and read "Arrived at 6:42 pm.". An ended id cannot be reused for a new share while its note
+exists, so a link holder with an account cannot take over a just-ended link. The walker's arrived screen says
+"Hatid (safe-walk sharing) is off. People with your link now see that you arrived." Location data is deleted on the
+same schedule as before (tested in `server/hatid/hatid.db.test.ts`; seen in two browsers in `tests/e2e/hatid.spec.ts`).
+*Why 24 hours:* long enough for a contact who reads the arrival message the next morning, short against H8 (the note is
+not linked to any account). *Rejected:* keeping the session row with location columns cleared (it carries `owner_id`
+and timing, and every live-share query would need an "ended" filter); a column on `hatid_push` (contacts who never
+turned on messages would still see nothing); sending the name with the end request (the sweep ends expired shares with
+no walker present); a plain-text name (the server must not learn it); the same 404 for ended shares as before (the
+caregiver problem itself). *Left as it was:* "Sign out everywhere" and account deletion end shares without a note.
+
 **Console reads on the console role, scoped in the database (AC21, AC25; THREAT_MODEL C1, C2, C4, C5, §6.7; supersedes
 "Console reads before the console views" below).** Migration 0009 gives `console_ro` three things beyond
 `jurisdictions`: the view `console_barriers_v` (verified barriers and their latest repair: kind, rounded point, dates

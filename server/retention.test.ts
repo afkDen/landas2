@@ -63,6 +63,7 @@ test('retention rules include all expected rules with stalePhotos ordered before
     'expiredChallenges',
     'oldRateLimits',
     'expiredHatid',
+    'endedHatidNotes',
     'oldWeatherOverrides',
     'stalePhotos',
     'closedTemporaryReports',

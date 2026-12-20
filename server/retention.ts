@@ -16,6 +16,8 @@ export const RETENTION_RULES = {
   expiredChallenges: sql`delete from auth_challenges where expires_at < now()`,
   oldRateLimits: sql`delete from rate_limits where window_start < now() - interval '24 hours'`,
   expiredHatid: sql`delete from hatid_sessions where expires_at < now()`,
+  // How a share ended, kept 24 hours for its contacts (the Hatid sweep also removes these every 5 minutes).
+  endedHatidNotes: sql`delete from hatid_ended where purge_at <= now()`,
   oldWeatherOverrides: sql`delete from weather_overrides where until < now() - interval '30 days'`,
   stalePhotos: (ids: readonly string[]) =>
     ids.length > 0 ? sql`delete from photos where ${inArray(photos.id, [...ids])}` : sql`delete from photos where false`,

@@ -89,9 +89,27 @@ export async function tellNow(db: Db, row: TimingRow, kind: Kind, now = Date.now
   return fanOut(db, { v: 1, sid: row.id, kind, beatAt: num(row.beat_ms), deadlineAt: timing.deadlineAt });
 }
 
+/**
+ * Removes expired shares, leaving a note that they ran out of time (no position; kept 24 hours like an arrival), and
+ * the notes whose time is up.
+ */
+export async function expireShares(db: Db): Promise<{ expired: number; purged: number }> {
+  const expired = await db.execute(sql`with gone as (
+      delete from hatid_sessions where expires_at <= now() returning id, expires_at, name_ciphertext
+    ), noted as (
+      insert into hatid_ended (id, reason, ended_at, name_ciphertext, purge_at)
+      select id, 'expired', expires_at, name_ciphertext, expires_at + interval '24 hours' from gone
+      where expires_at + interval '24 hours' > now()
+      on conflict (id) do nothing
+    )
+    select 1 from gone`);
+  const purged = await db.execute(sql`delete from hatid_ended where purge_at <= now() returning 1`);
+  return { expired: expired.rows.length, purged: purged.rows.length };
+}
+
 /** Every session with something possibly due, and the expired ones removed. */
-export async function sweep(db: Db, now = Date.now()): Promise<{ checked: number; sent: number; expired: number }> {
-  const expired = await db.execute(sql`delete from hatid_sessions where expires_at <= now() returning 1`);
+export async function sweep(db: Db, now = Date.now()): Promise<{ checked: number; sent: number; expired: number; purged: number }> {
+  const { expired, purged } = await expireShares(db);
   const stopMs = HATID.stopAskMs;
   const res = await db.execute<TimingRow>(sql`select ${TIMING_COLUMNS} from hatid_sessions
     where expires_at > now()
@@ -101,7 +119,7 @@ export async function sweep(db: Db, now = Date.now()): Promise<{ checked: number
     limit 200`);
   let sent = 0;
   for (const row of res.rows as TimingRow[]) sent += await act(db, row, now);
-  return { checked: res.rows.length, sent, expired: expired.rows.length };
+  return { checked: res.rows.length, sent, expired, purged };
 }
 
 let lastSweep = 0;

@@ -17,9 +17,10 @@ import { TIMING_COLUMNS, act, maybeSweep, sweep, tellNow, timingOf, type TimingR
  * - The server stores one session row: ids, times, flags and the latest sealed position. It cannot read where
  *   anyone is: the key lives only in the link fragment.
  * - Writes need the owner's sign-in AND the per-share write token, kept only as an HMAC (H4).
- * - Unknown, expired and ended shares all answer the same 404 (H2). Nothing lists shares: every read names one
- *   share by its 128-bit id, and the walker's "stop all" answers with a count only.
- * - Ending a share deletes the row; push sign-ups go with it (ON DELETE CASCADE).
+ * - Nothing lists shares: every read names one share by its 128-bit id, and the walker's "stop all" answers with a
+ *   count only. Unknown shares, and ended ones after their 24-hour note is gone, answer the same 404 (H2).
+ * - Ending a share deletes the row; push sign-ups go with it (ON DELETE CASCADE). What is left is a note in
+ *   hatid_ended (reason, time, the sealed name; no position), so the contact reads "Ana arrived at 6:42 pm".
  */
 
 const b64 = (max: number) => z.string().regex(/^[A-Za-z0-9_-]+$/).max(max);
@@ -27,6 +28,11 @@ const SID = /^[A-Za-z0-9_-]{22}$/;
 const iv = z.string().regex(/^[A-Za-z0-9_-]{16}$/);
 const token = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
 const stillS = z.number().int().min(0).max(3600).nullable();
+
+/** How long a contact can still read how a share ended (docs/DECISIONS.md 2026-12-20; THREAT_MODEL H1, H8). */
+export const ENDED_KEEP_S = 24 * 60 * 60;
+
+type EndedReason = 'arrived' | 'stopped' | 'expired';
 
 const tokenHash = (t: string) => hmac(hatidSecret(), `hatid-write:${t}`);
 const viewerHash = (sid: string, viewer: string) => hmac(hatidSecret(), `hatid-viewer:${sid}:${viewer}`).slice(0, 12);
@@ -66,16 +72,37 @@ async function owned(ctx: Ctx, sid: string, writeToken: string): Promise<TimingR
   return row;
 }
 
-async function endShare(db: Db, sid: string, ownerId: string, kind: 'arrived' | 'ended'): Promise<boolean> {
+async function endShare(db: Db, sid: string, ownerId: string, reason: 'arrived' | 'stopped'): Promise<boolean> {
   // Read the contacts' sign-ups first, delete the row (the viewer sees the end at once), then tell them.
   const subs = (
     await db.execute<Subscription & { role: string }>(sql`select endpoint, p256dh, auth, role from hatid_push
       where session_id = ${sid} and exists (select 1 from hatid_sessions s where s.id = ${sid} and s.owner_id = ${ownerId})`)
   ).rows as Array<Subscription & { role: string }>;
-  const gone = await db.execute(sql`delete from hatid_sessions where id = ${sid} and owner_id = ${ownerId} returning id`);
+  // One statement: the row goes (position, route, push sign-ups) and the note of how it ended takes its place.
+  const gone = await db.execute(sql`with gone as (
+      delete from hatid_sessions where id = ${sid} and owner_id = ${ownerId} returning id, name_ciphertext
+    ), noted as (
+      insert into hatid_ended (id, reason, ended_at, name_ciphertext, purge_at)
+      select id, ${reason}, now(), name_ciphertext, now() + make_interval(secs => ${ENDED_KEEP_S}) from gone
+      on conflict (id) do nothing
+    )
+    select id from gone`);
   if (gone.rows.length !== 1) return false;
-  await fanOut(db, { v: 1, sid, kind, beatAt: null, deadlineAt: null }, subs);
+  await fanOut(db, { v: 1, sid, kind: reason === 'arrived' ? 'arrived' : 'ended', beatAt: null, deadlineAt: null }, subs);
   return true;
+}
+
+/** How a share ended, while its note is kept: from hatid_ended, or a row past its time the sweep has not reached yet. */
+async function endedNote(db: Db, sid: string): Promise<{ reason: EndedReason; at: number; name: string | null } | null> {
+  const res = await db.execute<{ reason: EndedReason; at_ms: number; name_ciphertext: string | null }>(sql`
+    select reason, (extract(epoch from ended_at) * 1000)::float8 as at_ms, name_ciphertext
+      from hatid_ended where id = ${sid} and purge_at > now()
+    union all
+    select 'expired', (extract(epoch from expires_at) * 1000)::float8, name_ciphertext
+      from hatid_sessions where id = ${sid} and expires_at <= now()
+    limit 1`);
+  const row = res.rows[0] as { reason: EndedReason; at_ms: number; name_ciphertext: string | null } | undefined;
+  return row ? { reason: row.reason, at: Number(row.at_ms), name: row.name_ciphertext } : null;
 }
 
 export const hatidRoutes: Route[] = [
@@ -99,21 +126,27 @@ export const hatidRoutes: Route[] = [
       arrive_by: z.number().int(),
       grace_s: z.number().int().min(300).max(3600).optional(),
       route: z.strictObject({ iv, ct: b64(43_900) }),
+      // The display name alone, sealed under label `name`, so a contact still sees it after the route is deleted.
+      name: z.strictObject({ iv, ct: b64(560) }).optional(),
     }),
     handler: async (ctx) => {
       const now = Date.now();
-      const { arrive_by, route: box } = ctx.body;
+      const { arrive_by, route: box, name } = ctx.body;
       if (arrive_by < now + 60_000 || arrive_by > now + HATID.maxShareMs - 30 * 60_000) throw new HttpError(422, 'bad_request');
       const graceS = ctx.body.grace_s ?? HATID.graceS;
       const id = ctx.body.id;
       const writeToken = randomToken(32);
       const expires = expiryFor(now, arrive_by, graceS);
+      // An id that ended in the last 24 hours is not reused: its contacts are still reading how it ended.
       await ctx.db.execute(sql`insert into hatid_sessions
-        (id, owner_id, write_token_hash, route_ciphertext, deadline_at, grace_s, beat_at, created_at, updated_at, expires_at)
-        values (${id}, ${ctx.auth!.user.id}, ${tokenHash(writeToken)}, ${`${box.iv}.${box.ct}`},
-          ${new Date(arrive_by).toISOString()}::timestamptz, ${graceS}, ${new Date(now).toISOString()}::timestamptz,
+        (id, owner_id, write_token_hash, route_ciphertext, name_ciphertext, deadline_at, grace_s, beat_at, created_at,
+          updated_at, expires_at)
+        select ${id}, ${ctx.auth!.user.id}::uuid, ${tokenHash(writeToken)}, ${`${box.iv}.${box.ct}`},
+          ${name ? `${name.iv}.${name.ct}` : null}::text,
+          ${new Date(arrive_by).toISOString()}::timestamptz, ${graceS}::int, ${new Date(now).toISOString()}::timestamptz,
           ${new Date(now).toISOString()}::timestamptz, ${new Date(now).toISOString()}::timestamptz,
-          ${new Date(expires).toISOString()}::timestamptz)
+          ${new Date(expires).toISOString()}::timestamptz
+        where not exists (select 1 from hatid_ended where id = ${id})
         on conflict (id) do nothing`);
       const mine = await ctx.db.execute(sql`select 1 from hatid_sessions where id = ${id} and owner_id = ${ctx.auth!.user.id}
         and write_token_hash = ${tokenHash(writeToken)}`);
@@ -216,7 +249,7 @@ export const hatidRoutes: Route[] = [
     body: z.strictObject({ reason: z.enum(['arrived', 'stopped']) }),
     handler: async (ctx) => {
       const sid = sidOf(ctx);
-      const ok = await endShare(ctx.db, sid, ctx.auth!.user.id, ctx.body.reason === 'arrived' ? 'arrived' : 'ended');
+      const ok = await endShare(ctx.db, sid, ctx.auth!.user.id, ctx.body.reason);
       if (!ok) throw new HttpError(404, 'not_found');
       return json({ ended: true });
     },
@@ -234,12 +267,13 @@ export const hatidRoutes: Route[] = [
         await ctx.db.execute<{ id: string }>(sql`select id from hatid_sessions where owner_id = ${ctx.auth!.user.id}`)
       ).rows as Array<{ id: string }>;
       let ended = 0;
-      for (const { id } of ids) if (await endShare(ctx.db, id, ctx.auth!.user.id, 'ended')) ended++;
+      for (const { id } of ids) if (await endShare(ctx.db, id, ctx.auth!.user.id, 'stopped')) ended++;
       return json({ ended });
     },
   }),
 
   // The contact's view: sealed position and route plus plain timing. No account; the link is the permission.
+  // After the end, for 24 hours: only how and when it ended, and the sealed name (no position, route or distance).
   route({
     method: 'GET',
     path: '/api/hatid/:id',
@@ -260,7 +294,11 @@ export const hatidRoutes: Route[] = [
               where id = ${sid} and expires_at > now()`,
       );
       const row = res.rows[0] as (TimingRow & { ciphertext: string | null; iv: string | null; route_ciphertext: string | null }) | undefined;
-      if (!row) throw new HttpError(404, 'not_found');
+      if (!row) {
+        const ended = await endedNote(ctx.db, sid);
+        if (!ended) throw new HttpError(404, 'not_found');
+        return json({ ended });
+      }
       await act(ctx.db, row);
       await maybeSweep(ctx.db);
       const timing = timingOf(row);

@@ -43,7 +43,7 @@ describe.skipIf(!hasDb)('database roles and the append-only audit log', () => {
   test('console_ro and snapshot_ro get permission denied on people, reports and Hatid', async () => {
     for (const env of ['DATABASE_URL_CONSOLE', 'DATABASE_URL_SNAPSHOT'] as const) {
       const db = rawAs(env);
-      for (const table of ['users', 'reports', 'hatid_sessions', 'hatid_push', 'sessions', 'passkeys', 'segment_checks', 'audit_log', 'rate_limits']) {
+      for (const table of ['users', 'reports', 'hatid_sessions', 'hatid_push', 'hatid_ended', 'sessions', 'passkeys', 'segment_checks', 'audit_log', 'rate_limits']) {
         await expect(db.query(`select 1 from ${table} limit 1`), `${env} ${table}`).rejects.toThrow(/permission denied/);
       }
     }

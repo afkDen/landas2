@@ -5,7 +5,7 @@
  * - The walker's phone makes a random AES-GCM-256 key. It travels only inside the link fragment (`#k=`), which
  *   browsers never send to a server, so the server stores ciphertext it cannot read.
  * - Every box is bound to its session and purpose through the additional data: `landas-hatid:v1:<id>:<label>`,
- *   where the label is `route` or `pos:<seq>`. A box cannot be moved to another session, and an old position
+ *   where the label is `route`, `name` (the display name alone, kept after the end) or `pos:<seq>`. A box cannot be moved to another session, and an old position
  *   cannot be replayed under a newer sequence number.
  */
 
