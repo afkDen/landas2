@@ -1,0 +1,63 @@
+/* Round 2 tokens ("Street level"), layered on src/styles/tokens.css. Proposed for src/styles/tokens.css in wave 1
+   (docs/design/round2/SCREENS.md, "Tokens"). Only what changes is declared here; everything else stays as shipped.
+   Why each change: docs/design/round2/DIRECTION.md. */
+:root{
+  /* shell geometry */
+  --nav-h:4.5rem;        /* phone bottom navigation (rem: grows with text size) */
+  --rail-w:5.5rem;       /* desktop navigation rail */
+  --panel-w:clamp(420px, 26.25rem, 50vw); /* desktop task panel (was 480: the map earns the width back; widens with large text, never past half the screen) */
+  --sheet-peek:236px;    /* phone sheet, resting height above the navigation */
+  --content-max:1200px;  /* pages without a map: grid width, never a thin column */
+  --gutter:24px;
+
+  /* type: Atkinson carries every task screen, titles included; Fraunces is kept for brand moments only */
+  --fs-screen:1.75rem;   /* 28: a task screen or panel title, Atkinson 700 */
+  --fs-section:1.25rem;  /* 20: a group title over a card, Atkinson 700 */
+  --fs-row:1.0625rem;    /* 17: row title */
+  --fs-sub:.9375rem;     /* 15: row sub-line */
+  --fs-brand:2.5rem;     /* 40: Fraunces, first run, empty states, the Help out welcome */
+
+  /* radius: hierarchy, not one radius on everything */
+  --r-ctl:12px; --r-card:16px; --r-sheet:22px; --r-chip:999px;
+
+  /* motion (unchanged curves; sheet snaps get their own duration) */
+  --t-snap:260ms;
+}
+:root,[data-theme="light"]{
+  /* grounds: the page is a calm light grey, groups sit on white-paper cards (no ink rules as structure) */
+  --canvas:#EEEFEA; --panel:#FBFBF8; --card:#FFFFFF; --card-line:#E2E1DA; --hover:#F3F3EE;
+  --nav-bg:#FBFBF8; --nav-active:#E4E7F6;
+  /* brand secondary, from the turtle: only for the mascot's surfaces, "arrived", "saved" and the Help out area */
+  --jade:#1F6B60; --jade-soft:#DCEDE8; --on-jade:#FFFFFF;
+  /* street-level cartography (DIRECTION.md "Map") */
+  --map-land:#EEEDE7; --map-bldg:#E3DFD5; --map-bldg-edge:#D2CCBF; --map-bldg-top:#ECE8DF;
+  --map-road:#FFFFFF; --map-road-edge:#CFC9BC; --map-asphalt:#DCD9D1; --map-asphalt-edge:#C6C1B5;
+  --map-walk:#FFFFFF; --map-walk-edge:#BDB6A7; --map-zebra:#FFFFFF; --map-zebra-ground:#C9C5BB;
+  --map-oneway:#9A958A; --map-cover:rgb(31 107 96/.16); --map-tactile:#B88400; --map-steps:#4C4F58;
+  --map-fit-walk:#3949B0; --map-sky:#DCE6EA;
+}
+[data-theme="dark"]{
+  --canvas:#0B1020; --panel:#10172A; --card:#151D33; --card-line:#243050; --hover:#1A2440;
+  --nav-bg:#10172A; --nav-active:#232C5C;
+  --jade:#7CC4B5; --jade-soft:#123029; --on-jade:#0B1020;
+  --map-land:#0E1427; --map-bldg:#151D35; --map-bldg-edge:#202B4A; --map-bldg-top:#1B2541;
+  --map-road:#1A2340; --map-road-edge:#2C3858; --map-asphalt:#1E2846; --map-asphalt-edge:#2E3A5C;
+  --map-walk:#34416A; --map-walk-edge:#4B5A8E; --map-zebra:#AEB6CC; --map-zebra-ground:#1E2846;
+  --map-oneway:#6F7B98; --map-cover:rgb(124 196 181/.14); --map-tactile:#F2B640; --map-steps:#AAB4CB;
+  --map-fit-walk:#A3ADFF; --map-sky:#0B1020;
+}
+[data-theme="night"]{
+  --canvas:#080B14; --panel:#0C111E; --card:#111727; --card-line:#1C2232; --hover:#151B2C;
+  --nav-bg:#0C111E; --nav-active:#1B2146;
+  --jade:#6FA99D; --jade-soft:#0F241F; --on-jade:#080B14;
+  --map-land:#0A0F1C; --map-bldg:#10172A; --map-bldg-edge:#1A2238; --map-bldg-top:#141C31;
+  --map-road:#151C2F; --map-road-edge:#25304A; --map-asphalt:#171F34; --map-asphalt-edge:#27324E;
+  --map-walk:#2E3A5E; --map-walk-edge:#46548A; --map-zebra:#8E94A8; --map-zebra-ground:#171F34;
+  --map-oneway:#5A6380; --map-cover:rgb(111 169 157/.12); --map-tactile:#D9A441; --map-steps:#A39E91;
+  --map-fit-walk:#8E98E6; --map-sky:#080B14;
+}
+/* Dusk and dawn: the day map with warmer, dimmer ground, set from the sun at the map's location (sun.ts). */
+[data-theme="light"][data-sky="dusk"]{
+  --map-land:#E7E1D6; --map-bldg:#DAD2C4; --map-bldg-edge:#C8BDAA; --map-road:#F7F2E8; --map-asphalt:#D3CDC1;
+  --map-walk:#FBF6EC; --map-sky:#E9D9C6;
+}

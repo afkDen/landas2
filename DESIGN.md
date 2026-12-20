@@ -9,14 +9,64 @@
 > Reads: `SPEC.md`, `PRODUCT.md`, `docs/VOICE.md`, `docs/design/ux-audit.md` §5–§7, `docs/design/reference-board.md`
 > "Conclusions", `docs/design/data-honesty.md` §3 (map states with sparse data). The prototypes behind every decision
 > here: `docs/design/directions/` (`a-papel/`, `b-gabi/`, `c-habi/`, each with `rationale.md` and `shots/`).
-> Screen rebuild order: `docs/design/rebuild-plan.md`.
+> Screen rebuild order: `docs/design/round2/SCREENS.md` (round 2 waves; `docs/design/rebuild-plan.md` is history).
 > **Language:** v1.0 is English only; Filipino words are brand names with an English gloss, and OSM place names.
 
-**Atlas revision - 16 December 2026.** Sections 5, 6, 12, 14 and 15 describe the current interface.
-Other specifications, including the full cartography, motion and sound tables, are design targets.
-The [capture index](docs/evidence/atlas/index.html) and [review notes](docs/evidence/atlas/README.md)
-distinguish visible states from unresolved work. This revision takes precedence over earlier prototype
-layouts and the screen list in the rebuild plan. The earlier rendered character is retired.
+**Round 2 revision ("Street level") - 20 December 2026. This revision takes precedence over everything below
+where they disagree.** The direction, its reasons and its sources are in `docs/design/round2/DIRECTION.md`; the
+screen-by-screen build plan in waves is `docs/design/round2/SCREENS.md`; the audit that led to it is
+`docs/design/round2/AUDIT.md`; prototypes in the real stack are in `docs/design/round2/lab/` with screenshots in
+`docs/design/round2/after/`. Section R2 below is the summary of record. Sections 1, 4 (face roles), 5 (layout), 6
+(component layouts), 7 (icon family), 11 (street-zoom cartography) and 12 (screen list) are superseded where R2 says
+so; tokens (§2), map state grammar (§3), touch (§8), sound (§10), voice (§13), logo (§14), mascot (§15), performance
+(§16) and anti-slop checks (§17) stand. The Atlas revision of 16 December 2026 and its captures
+(`docs/evidence/atlas/`) are kept as history.
+
+---
+
+## R2. Street level (round 2, decision of record)
+
+**Accessibility is a hard gate.** Every round 2 screen ships only when it is axe clean (map canvas excluded), keyboard
+complete, readable at 200% text with no horizontal scroll, has a text alternative to the map ("Close by" / "Near you"
+lists), and passes the five-second test for the senior, blind, wheelchair and first-time personas. WCAG 2.2 AA
+including 1.4.4, 1.4.10, 1.4.11 and 2.5.8. Standing Rules 11 and 12 apply to every screen: plain words and details
+behind "More info", and never bare: no large empty areas, no unexplained controls, one clear main action.
+
+1. **What LANDAS is on screen:** a working navigation app. Map first, one task surface over it, persistent navigation.
+   The paper-atlas world may lend palette, a few type accents and the map's craft; it never decides layout or
+   navigation.
+2. **Shell.** Phone: bottom navigation (Map, Saved, Help out, You), hidden in task flows; a sheet over the map holds
+   home, search, place, station and plan as states. Desktop (≥ 1024 px): navigation rail (`--rail-w`), task panel
+   (`--panel-w`, grows with text up to half the screen), map. No masthead, no hamburger, no status card.
+3. **Layouts.** Map + task surface; content grid up to 1200 px (two or three columns, a map card when the page is about
+   places); focused-task card (480 px). Grouped cards of 64 px rows replace ink rules. No nested cards, no shadow
+   inside the panel. Density check: no empty block over 25% of the first desktop view.
+4. **Type.** Atkinson Hyperlegible Next for every word a person reads or acts on (screen titles 1.75 rem 700, section
+   1.25, row 1.0625, body 1.125, supporting 0.9375; numbers and guidance unchanged). Fraunces only for brand moments:
+   hero titles on content pages, first run, the wordmark.
+5. **Colour.** Papel tokens stay. Indigo is the one action / "for you" colour. Jade (the turtle's shell) marks
+   community and help. Amber = not sure, achuete = blocked. New surface and map tokens: `docs/design/round2/lab/tokens-r2.css`
+   (to be merged into `src/styles/tokens.css` in wave 1).
+6. **The map is a picture of the street.** Zoom-graded reveal: calm to z14; buildings at 15; true-width roads,
+   sidewalks along roads (only where tagged, never inferred), covered bands, steps and elevators at 16; asphalt roads,
+   zebra and plain crossings, one-way arrows, signals at 17; kerb ramps, high kerbs and tactile paving at 18. Fit colour
+   shows exceptions only: blocked always; a slim "fits you" core only when the profile has limits. Lanes are drawn only
+   when the tiles carry `lanes` (not yet).
+7. **Inspect anything.** Tap, click or keyboard-select (through the "Close by" list) any walk line, sidewalk, crossing,
+   corner or point: a card with up to five plain facts from tags, "not checked yet" for anything missing, "More info",
+   "Report a problem".
+8. **Time of day.** The map follows the real sun at its location (day, dusk, night) with an override; night shows lamps
+   on lit streets and ties into Ligtas; rain and flood modes say so in the map chip. 3D buildings only when tilted.
+9. **Components:** search field (not a filled button), saved chips / rows, Your needs row, rows, route radio cards with
+   pinned "Start walking", From / To card, place and station head with three action tiles and one pinned primary,
+   notice, map chip, inspect card, empty state with the turtle, skeleton loading, plain errors. Specs:
+   DIRECTION §5.
+10. **Icons.** kubai-line (line, line two-tone, solid, solid filled) for interface icons and map symbols; kubai-duotone
+    for navigation tabs and feature tiles; stroke 2 beside regular text, 2.25 beside bold labels; all sizes in rem so
+    icons grow with text. Original drawings only. Brief: DIRECTION §9.
+11. **Motion.** Sheet snap 260 ms ease-out, panel cross-fade 180 ms, camera 400–700 ms, press 0.98; none under reduced
+    motion; no animation on keyboard actions.
+12. **Dark and night** keep the structure; night lowers glare and lights the lamps.
 
 ---
 
@@ -41,6 +91,9 @@ seconds? Read it as a 70-year-old with reading glasses at dusk, and as someone w
 - Uncertainty is a sentence, never a score: "Few people have checked this street yet."
 
 ## 1. Direction: Papel, with a night map
+
+> Superseded by R2 (items 1, 2, 6 and 8): kept for the palette, the night map and the habi strip.
+
 
 **LANDAS as a calm printed city atlas: cool paper, carbon ink, crisp type and one indigo that only ever means "this fits
 you" or "do this next", with a serif voice that asks the questions. At night the same atlas turns into a blue-black
@@ -217,6 +270,9 @@ Route cards say it in words: "Most of this walk is likely fine. Slope and width 
 
 ## 4. Type
 
+> Face roles superseded by R2 item 4 (Fraunces only for brand moments). The scale, fallbacks and licences stand.
+
+
 Two faces, two jobs (reference board conclusion 6):
 
 | Role | Face | Where |
@@ -262,6 +318,9 @@ warmth is the brand's voice; Atkinson's distinct letterforms (I l 1, O 0, rn m) 
 
 ## 5. Space, radius, elevation, layout
 
+> Layout superseded by R2 items 2 and 3 (shell, content grid, grouped cards instead of rules). The space scale stands.
+
+
 - **Space:** counted 4 px grid, `--s1` 4 to `--s16` 64. Tight inside a group, generous between groups, more space
   above a title than below it. Sheet content inset 20 px on phones, 32 px in the desktop panel.
 - **Radius** (printed, not pill-shaped): `--r-xs` 4 (tags, line badges), `--r-cell` 2 (habi cells), `--r-sm` 10
@@ -289,6 +348,9 @@ content column of at most 680 px, 72 px apart. Phone: one column, the side note 
 example "Keep your account safe" with the recovery-code warning).
 
 ## 6. Components
+
+> Component layouts superseded by R2 item 9 and DIRECTION §5. Button weights and the one-primary budget stand.
+
 
 All built from the tokens; one family each. Every interactive element is at least 48 × 48 px.
 
@@ -354,6 +416,9 @@ All built from the tokens; one family each. Every interactive element is at leas
     visible.
 
 ## 7. Icons
+
+> Icon family superseded by R2 item 10 (kubai-line and kubai-duotone; sizes in rem). The state grammar and "a word with every icon" stand.
+
 
 Own glyphs on a 24 grid (`src/ui/icons/`, from `pipeline/brand/icons-def.mjs`): **1.75 px stroke** (down from 2, to match
 Atkinson's stem at 18 px), round caps and joins, outline only, `currentColor`, one colour per icon. Filled only for
@@ -437,6 +502,9 @@ sound with the mascot. 911 has no earcon and no delay.
 
 ## 11. Cartography
 
+> Street-zoom cartography superseded by R2 items 6 to 8 and DIRECTION §6. Palette, labels and route inking stand; the full-network "fits" paint is retired.
+
+
 Basemap: Protomaps (PMTiles), restyled; the pedestrian network is our own layer and the subject. The style is built by
 `src/map/style.ts` from the palette tokens; theme and contrast changes rebuild it. Layer budget unchanged: ≤ 45 layers,
 pedestrian ≤ 12. What changes from today's style, layer by layer (built in the map wave, `docs/design/rebuild-plan.md`):
@@ -471,6 +539,9 @@ at 5.2:1 (light) and 6.7:1 (dark). Attribution: the one data-source name allowed
 never hidden.
 
 ## 12. Current screens and limits
+
+> Superseded by `docs/design/round2/SCREENS.md` once each wave lands; this table describes the build as of 16 December 2026.
+
 
 | Screen | First action | What the screen establishes |
 |---|---|---|
