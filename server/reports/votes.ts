@@ -20,8 +20,8 @@ import {
 
 type Row = {
   id: string; reporter_id: string | null; category: string; tier: 'temporary' | 'permanent'; status: Status;
-  created_at: string | Date; expires_at: string | Date | null; trusted_origin: boolean; revision: number;
-  lon: number; lat: number;
+  created_at: string | Date; expires_at: string | Date | null; verified_at: string | Date | null; trusted_origin: boolean;
+  revision: number; lon: number; lat: number;
 };
 type VoteRow = { user_id: string | null; kind: VoteKind; weight: number; created_at: string | Date };
 
@@ -39,7 +39,7 @@ export async function castVote(
   for (let attempt = 0; attempt < 3; attempt++) {
     const [reports, votes] = await db.batch([
       db.execute<Row>(sql`
-        select id, reporter_id, category, tier, status, created_at, expires_at, trusted_origin, revision,
+        select id, reporter_id, category, tier, status, created_at, expires_at, verified_at, trusted_origin, revision,
           st_x(geom) as lon, st_y(geom) as lat
         from reports where id = ${reportId} and merged_into is null`),
       // After an officer says a repair is done, only answers given since then count (server/console/routes.ts).
@@ -64,7 +64,10 @@ export async function castVote(
       .filter((v) => v.user_id !== user.id)
       .map((v) => ({ kind: v.kind, weight: Number(v.weight), at: ms(v.created_at)! }));
     const next = nextState(report, [...others, latest], latest, now);
-    const delta = row.reporter_id ? trustDelta(report.status, next.status, 'community') : 0;
+    // A barrier walkers confirm again after an officer's "done" (status back to verified) already earned its reporter
+    // the verification bonus the first time: the trust gain is paid once per report, never per re-confirmation.
+    const reconfirmed = next.status === 'verified' && row.verified_at !== null;
+    const delta = row.reporter_id && !reconfirmed ? trustDelta(report.status, next.status, 'community') : 0;
     const gain = delta > 0 && row.reporter_id ? (await hit(db, LIMITS.trustGain, row.reporter_id)).ok : true;
     const distance = Math.round(distanceM(reportAt, voterAt));
     const changed = next.status !== row.status;

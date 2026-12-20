@@ -7,12 +7,13 @@ import { dispatch } from '../http/router.js';
 import { routes } from '../routes.js';
 import { apiRequest, appDb, hasOwner, rawAs } from '../test/env.js';
 import { LABEL } from './export.js';
-import { CELL_DEG } from './rules.js';
+import { CELL_DEG, windowFor } from './rules.js';
 
 /**
  * The console against the dev database (SPEC AC21; THREAT_MODEL V6, C4, C5, C6): jurisdiction scope, the five-people
  * rule with hidden squares counted, no personal data in any console response or export, the repair steps with walker
- * confirmation, and what the console database role may read. Uses demo jurisdictions (area numbers starting 99,
+ * confirmation, and what the console database role may read and in which areas, by hand-written queries on that
+ * role (migration 0009). Uses demo jurisdictions (area numbers starting 99,
  * which no real place has) made with the owner role and deleted at the end, with every account and report.
  */
 
@@ -36,7 +37,7 @@ describe.skipIf(!hasOwner)('LGU/PDAO console (dev database)', () => {
   const people: Person[] = [];
   const reportIds: string[] = [];
   let officerA: Person, officerB: Person, walker: Person, reviewer: Person, admin: Person;
-  let barrier: string;
+  let barrier: string, barrier2: string, barrierB: string, reporter2: Person;
 
   async function person(opts: { trust?: number; role?: 'lgu_officer' | 'moderator' | 'admin'; code?: string | null } = {}) {
     const [u] = await db
@@ -96,6 +97,11 @@ describe.skipIf(!hasOwner)('LGU/PDAO console (dev database)', () => {
       await rawAs('DATABASE_URL_APP')`insert into report_votes (report_id, user_id, kind, weight, created_at)
         values (${barrier}, ${v.id}, 'confirm', 1, ${new Date(Date.now() - 2 * day).toISOString()})`;
     }
+
+    // A second barrier in A, in the same square (it stays under 5 people), and one in B.
+    reporter2 = await person();
+    barrier2 = await report({ lon: centre(1, 3).lon + 0.0004, lat: centre(1, 3).lat }, reporter2, { status: 'verified' });
+    barrierB = await report(centre(6, 2), await person(), { status: 'verified' });
   }, 120_000);
 
   afterAll(async () => {
@@ -136,6 +142,66 @@ describe.skipIf(!hasOwner)('LGU/PDAO console (dev database)', () => {
     const filtered = JSON.parse((await read(officerA, `/api/console/areas/${A}?category=broken_surface`)).text) as { cells: unknown[]; hidden: number };
     expect(filtered.cells).toEqual([]);
     expect(filtered.hidden).toBe(2);
+  });
+
+  /** A hand-written query on the console role, in one transaction whose area scope is `scope` (none: not set). */
+  async function asConsole(scope: string | null, query: string, params: unknown[] = []) {
+    const consoleRo = rawAs('DATABASE_URL_CONSOLE');
+    if (scope === null) return consoleRo.query(query, params);
+    const [, rows] = await consoleRo.transaction([
+      consoleRo`select set_config('app.psgc_scope', ${scope}, true)`,
+      consoleRo.query(query, params),
+    ]);
+    return rows as Record<string, unknown>[];
+  }
+
+  test('the database limits barrier rows to the officer\u2019s areas, whatever the query asks', async () => {
+    const ids = async (scope: string | null, where = '') =>
+      ((await asConsole(scope, `select id from console_barriers_v ${where}`)) as { id: string }[]).map((r) => r.id);
+    const inA = await ids(A);
+    expect(inA).toEqual(expect.arrayContaining([barrier, barrier2]));
+    expect(inA).not.toContain(barrierB);
+    const inB = await ids(B);
+    expect(inB).toContain(barrierB);
+    expect(inB).not.toContain(barrier);
+    // Asking for A's barrier by id with B's scope, or with no scope or a forged one, returns nothing.
+    expect(await ids(B, `where id = '${barrier}'`)).toEqual([]);
+    expect(await ids(null, `where id = '${barrier}'`)).toEqual([]);
+    expect(await ids(`${B}' or true or '`, `where id = '${barrier}'`)).toEqual([]);
+    expect(await ids(A1)).not.toContain(barrier); // A1 is the barangay; the barrier lies outside it
+    expect(await ids('*')).toEqual(expect.arrayContaining([barrier, barrierB]));
+    // Only infrastructure facts: no reporter, vote, photo key, walker note or time of day.
+    const [row] = await asConsole(A, 'select * from console_barriers_v where id = $1', [barrier]);
+    expect(Object.keys(row!).sort()).toEqual([
+      'area_code', 'closed_on', 'confirmed_on', 'geom', 'id', 'kind', 'lat', 'lon', 'photo', 'place', 'recency',
+      'repair_changed_on', 'repair_note', 'repair_status', 'report_status', 'revision', 'still_there',
+    ]);
+    expect(row!.confirmed_on).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+
+  test('the database applies the 5-people rule and rounding; the console role never sees a smaller square', async () => {
+    const grid = async (scope: string | null, code: string, category: string | null = null) =>
+      (await asConsole(scope, 'select console_heatmap($1, $2) as g', [code, category]))[0]!.g as {
+        since: string; until: string; hidden: number; cells: { x: number; y: number; people: number; top: string; place: string | null }[];
+      };
+    const a = await grid(A, A);
+    expect(a.cells).toEqual([{ x: gx, y: gy, people: 5, top: 'blocked_sidewalk', place: 'Demo Barangay A1 (test)' }]);
+    expect(a.hidden).toBe(2);
+    // The window is fixed by the database and matches the one the console shows.
+    const w = windowFor(new Date());
+    expect(new Date(a.since).getTime()).toBe(w.since.getTime());
+    expect(new Date(a.until).getTime()).toBe(w.until.getTime());
+    // One kind leaves the busy square under 5: nothing is shown, both squares are only counted.
+    expect(await grid(A, A, 'broken_surface')).toMatchObject({ cells: [], hidden: 2 });
+    // The barangay inside A is open to A's officer; an admin's '*' opens every area.
+    expect((await grid(A, A1)).cells.map((c) => `${c.x}:${c.y}`)).toEqual([`${gx}:${gy}`]);
+    expect((await grid('*', B)).cells.map((c) => `${c.x}:${c.y}`)).toEqual([`${gx + 5}:${gy + 1}`]);
+    // Another area, no scope, a forged scope or an unknown kind is refused.
+    await expect(grid(B, A)).rejects.toThrow(/permission denied/);
+    await expect(grid(A, B)).rejects.toThrow(/permission denied/);
+    await expect(grid(null, A)).rejects.toThrow(/permission denied/);
+    await expect(grid(`${A};*`, B)).rejects.toThrow(/permission denied/);
+    await expect(grid(A, A, 'anything')).rejects.toThrow(/unknown problem kind/);
   });
 
   test('no console response or export holds anyone\u2019s account, name, vote or trip', async () => {
@@ -208,6 +274,23 @@ describe.skipIf(!hasOwner)('LGU/PDAO console (dev database)', () => {
     expect((await act(officerA, 'done')).status).toBe(409);
   });
 
+  test('a barrier confirmed again after the work gives its reporter no second trust bonus', async () => {
+    const trust = async () => (await rawAs('DATABASE_URL_APP')`select trust from users where id = ${reporter2.id}`)[0]?.trust as number;
+    const before = await trust();
+    const act = (action: string) => call(officerA, 'POST', '/api/console/repairs', { id: barrier2, action });
+    expect((await act('schedule')).status).toBe(200);
+    expect((await act('done')).status).toBe(200);
+    const at = { lon: centre(1, 3).lon + 0.0004, lat: centre(1, 3).lat };
+    for (const who of [await person(), await person()]) {
+      const res = (await (await call(who, 'POST', `/api/reports/${barrier2}/votes`, { answer: 'yes', ...at })).json()) as { counted: boolean };
+      expect(res.counted).toBe(true);
+    }
+    expect((await rawAs('DATABASE_URL_APP')`select status from reports where id = ${barrier2}`)[0]?.status).toBe('verified');
+    const view = JSON.parse((await read(officerA, `/api/console/areas/${A}`)).text) as { barriers: { id: string; stage: string }[] };
+    expect(view.barriers.find((b) => b.id === barrier2)?.stage).toBe('still_there');
+    expect(await trust()).toBe(before);
+  });
+
   test('an admin can list staff roles and demo areas; officers cannot', async () => {
     const grants = JSON.parse((await read(admin, '/api/admin/roles')).text) as { grants: { handle: string; area: string | null }[] };
     expect(grants.grants.find((g) => g.handle === officerA.handle)?.area).toBe('Demo City A (test)');
@@ -217,13 +300,11 @@ describe.skipIf(!hasOwner)('LGU/PDAO console (dev database)', () => {
     expect((await read(officerA, '/api/admin/audit-log')).status).toBe(403);
   });
 
-  test('the console database role can read no table that holds people, reports, votes, repairs or Hatid', async () => {
+  test('the console database role reads only boundaries, the barrier view and the grid function', async () => {
     const consoleRo = rawAs('DATABASE_URL_CONSOLE');
     const grants = await consoleRo`
       select table_name, privilege_type from information_schema.role_table_grants where grantee = 'console_ro'`;
-    const allowed = new Set(['jurisdictions', 'console_heatmap_v', 'console_barriers_v', 'console_repairs_v']);
-    expect(grants.filter((g) => !allowed.has(g.table_name as string))).toEqual([]);
-    expect(grants.every((g) => g.privilege_type === 'SELECT')).toBe(true);
+    expect(grants.map((g) => `${g.table_name}:${g.privilege_type}`).sort()).toEqual(['console_barriers_v:SELECT', 'jurisdictions:SELECT']);
     for (const table of ['users', 'reports', 'report_votes', 'repairs', 'photos', 'roles', 'hatid_sessions', 'segment_checks', 'audit_log']) {
       await expect(consoleRo.query(`select 1 from ${table} limit 1`), table).rejects.toThrow(/permission denied/);
     }

@@ -22,3 +22,18 @@ export function getDb(): Db {
   cached = makeDb(url);
   return cached;
 }
+
+let cachedConsole: Db | undefined;
+
+/**
+ * Lazy Neon client for console reads, connected as the `console_ro` role (`DATABASE_URL_CONSOLE`). That role reads
+ * only jurisdiction boundaries, `console_barriers_v` and `console_heatmap()` (migration 0009), each limited to the
+ * areas the server names in `app.psgc_scope` (server/console/data.ts). There is no fallback to the API connection.
+ */
+export function getConsoleDb(): Db {
+  if (cachedConsole) return cachedConsole;
+  const url = process.env.DATABASE_URL_CONSOLE;
+  if (!url) throw new Error('DATABASE_URL_CONSOLE is not set');
+  cachedConsole = makeDb(url);
+  return cachedConsole;
+}

@@ -64,6 +64,20 @@
       "when": 1797684076064,
       "tag": "0008_profile_sync",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797701131150,
+      "tag": "0009_console_views",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797747012596,
+      "tag": "0010_trigger_function_execute",
+      "breakpoints": true
     }
   ]
 }

@@ -5,7 +5,7 @@ import { isFresh, resolveSession, tokenFrom } from '../auth/sessions.js';
 import { allowedOrigins, cronSecret } from '../config.js';
 import { ipKey, safeEqual } from '../crypto.js';
 import type { Db } from '../db.js';
-import { getDb } from '../db.js';
+import { getConsoleDb, getDb } from '../db.js';
 import type { Limit } from '../ratelimit.js';
 import { LIMITS, hit } from '../ratelimit.js';
 import { HttpError, problem } from './problem.js';
@@ -31,6 +31,8 @@ export type Ctx<B = unknown> = {
   params: Record<string, string>;
   body: B;
   db: Db;
+  /** The console's read-only connection (console_ro), opened on first use; only console read handlers call it. */
+  consoleDb: () => Db;
   ip: string;
   ipKey: string;
   origin: string | null;
@@ -111,7 +113,7 @@ function checkPolicy(policy: Policy, auth: AuthState | null, req: Request): void
   }
 }
 
-export async function dispatch(req: Request, routes: Route[], opts: { db?: Db } = {}): Promise<Response> {
+export async function dispatch(req: Request, routes: Route[], opts: { db?: Db; consoleDb?: Db } = {}): Promise<Response> {
   const url = new URL(req.url);
   const method = req.method.toUpperCase();
   let found: { route: Route; params: Record<string, string> } | undefined;
@@ -183,7 +185,8 @@ export async function dispatch(req: Request, routes: Route[], opts: { db?: Db } 
     };
     for (const l of r.limits ?? [LIMITS.default]) await limit(l);
 
-    const ctx: Ctx = { req, url, params, body, db, ip, ipKey: ipk, origin, auth, cookies: [], limit, raw, rawType };
+    const consoleDb = () => opts.consoleDb ?? getConsoleDb();
+    const ctx: Ctx = { req, url, params, body, db, consoleDb, ip, ipKey: ipk, origin, auth, cookies: [], limit, raw, rawType };
     const res = await r.handler(ctx);
     for (const c of ctx.cookies) res.headers.append('Set-Cookie', c);
     return res;

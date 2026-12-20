@@ -10,7 +10,7 @@ import { route } from '../http/router.js';
 import { LIMITS, type Limit } from '../ratelimit.js';
 import { requireScope } from '../rbac.js';
 import { markChanged } from '../reports/notify.js';
-import { areaBarriers, areaCells, areaInfo, areasFor, barrierInScope } from './data.js';
+import { areaBarriers, areaCells, areaInfo, areasFor, barrierInScope, consoleScope } from './data.js';
 import { evidenceCsv, evidencePdf, type Evidence } from './export.js';
 import { CATEGORIES, MIN_PEOPLE, canAct, windowFor } from './rules.js';
 
@@ -18,6 +18,9 @@ import { CATEGORIES, MIN_PEOPLE, canAct, windowFor } from './rules.js';
  * The LGU/PDAO console API (SPEC AC21; THREAT_MODEL C1-C6). Officers hold `lgu_officer` grants on a jurisdiction;
  * admins see everything. Scope always comes from the officer's grants on the server: a requested area must sit
  * inside one of them (C4). Every view, repair change and export is written to the audit log (C3, C8).
+ *
+ * Reads run on the console connection (`ctx.consoleDb()`, role console_ro), which the database limits to the
+ * officer's areas as well; sessions, rate limits, audit rows and repair changes stay on the API connection.
  */
 
 const policy: Policy = { kind: 'role', roles: ['lgu_officer', 'admin'] };
@@ -27,13 +30,19 @@ export const EXPORT_LIMIT: Limit = { bucket: 'console.export', limit: 10, window
 const areaCode = z.string().regex(/^\d{9,10}$/);
 const role = (auth: AuthState) => (auth.grants.some((g) => g.role === 'lgu_officer') ? 'lgu_officer' : 'admin');
 
+function scopeOf(ctx: Ctx): string {
+  const scope = consoleScope(ctx.auth!);
+  if (!scope) throw new HttpError(403, 'not_allowed');
+  return scope;
+}
+
 async function openArea(ctx: Ctx) {
   const parsed = areaCode.safeParse(ctx.params.code);
   if (!parsed.success) throw new HttpError(404, 'not_found');
-  await requireScope(ctx.db, ctx.auth!, 'lgu_officer', parsed.data);
-  const area = await areaInfo(ctx.db, parsed.data);
+  await requireScope(ctx.consoleDb(), ctx.auth!, 'lgu_officer', parsed.data);
+  const area = await areaInfo(ctx.consoleDb(), parsed.data);
   if (!area) throw new HttpError(404, 'not_found');
-  return area;
+  return { ...area, scope: scopeOf(ctx) };
 }
 
 function categoryOf(ctx: Ctx): string | null {
@@ -47,8 +56,8 @@ async function evidence(ctx: Ctx, exportId: string): Promise<Evidence> {
   const area = await openArea(ctx);
   const window = windowFor(new Date());
   const [grid, barriers] = await Promise.all([
-    area.mapped ? areaCells(ctx.db, area.code, window, null) : Promise.resolve({ cells: [], hidden: 0 }),
-    area.mapped ? areaBarriers(ctx.db, area.code) : Promise.resolve([]),
+    area.mapped ? areaCells(ctx.consoleDb(), area.scope, area.code, null) : Promise.resolve({ cells: [], hidden: 0 }),
+    area.mapped ? areaBarriers(ctx.consoleDb(), area.scope, area.code) : Promise.resolve([]),
   ]);
   return {
     area: { name: area.name, demo: area.demo }, exportId, generatedAt: new Date(), ...window,
@@ -93,7 +102,7 @@ function download(ctx: Ctx, kind: 'csv' | 'pdf') {
 export const consoleRoutes: Route[] = [
   route({
     method: 'GET', path: '/api/console/areas', policy, limits: [LIMITS.consoleRead],
-    handler: async (ctx) => json({ areas: await areasFor(ctx.db, ctx.auth!), minPeople: MIN_PEOPLE, categories: CATEGORIES }),
+    handler: async (ctx) => json({ areas: await areasFor(ctx.consoleDb(), ctx.auth!), minPeople: MIN_PEOPLE, categories: CATEGORIES }),
   }),
   route({
     method: 'GET', path: '/api/console/areas/:code', policy, limits: [LIMITS.consoleRead],
@@ -102,8 +111,8 @@ export const consoleRoutes: Route[] = [
       const category = categoryOf(ctx);
       const window = windowFor(new Date());
       const [grid, barriers] = await Promise.all([
-        area.mapped ? areaCells(ctx.db, area.code, window, category) : Promise.resolve({ cells: [], hidden: 0 }),
-        area.mapped ? areaBarriers(ctx.db, area.code) : Promise.resolve([]),
+        area.mapped ? areaCells(ctx.consoleDb(), area.scope, area.code, category) : Promise.resolve({ cells: [], hidden: 0 }),
+        area.mapped ? areaBarriers(ctx.consoleDb(), area.scope, area.code) : Promise.resolve([]),
       ]);
       await writeAudit(ctx.db, {
         actorId: ctx.auth!.user.id, role: role(ctx.auth!), action: 'console.view',
@@ -120,7 +129,7 @@ export const consoleRoutes: Route[] = [
     method: 'POST', path: '/api/console/repairs', policy, limits: [LIMITS.consoleRead], body: repairBody,
     handler: async (ctx) => {
       const { id, action, note } = ctx.body;
-      const barrier = await barrierInScope(ctx.db, ctx.auth!, id);
+      const barrier = await barrierInScope(ctx.consoleDb(), scopeOf(ctx), id);
       if (!barrier) throw new HttpError(404, 'not_found');
       if (!canAct(barrier.stage, action)) throw new HttpError(409, 'bad_request');
       const actor = ctx.auth!.user.id;

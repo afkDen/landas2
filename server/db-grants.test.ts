@@ -51,6 +51,46 @@ describe.skipIf(!hasDb)('database roles and the append-only audit log', () => {
     await expect(rawAs('DATABASE_URL_CONSOLE')`select count(*) from jurisdictions`).resolves.toBeDefined();
   });
 
+  test('console_ro reads boundaries and the console view, runs the grid function, and is refused everything else', async () => {
+    const consoleRo = rawAs('DATABASE_URL_CONSOLE');
+    // Every table and view in the schema, read from the catalogue (which lists objects the role cannot open).
+    const relations = (await consoleRo`
+      select c.relname as name from pg_class c join pg_namespace n on n.oid = c.relnamespace
+      where n.nspname = 'public' and c.relkind in ('r', 'v', 'm', 'p') order by 1`).map((r) => r.name as string);
+    // PostGIS's own reference tables are readable by everyone and hold no app data.
+    const postgis = new Set(['spatial_ref_sys', 'geometry_columns', 'geography_columns']);
+    const allowed = new Set(['jurisdictions', 'console_barriers_v']);
+    for (const name of ['users', 'reports', 'report_votes', 'repairs', 'photos', 'synced_items', 'sync_consents', 'report_push', 'hatid_push']) {
+      expect(relations, name).toContain(name);
+    }
+    for (const name of relations) {
+      if (postgis.has(name)) continue;
+      const read = consoleRo.query(`select 1 from "${name}" limit 1`);
+      if (allowed.has(name)) await expect(read, name).resolves.toBeDefined();
+      else await expect(read, name).rejects.toThrow(/permission denied/);
+    }
+    // Read-only even where it may read.
+    await expect(consoleRo`delete from jurisdictions where psgc_code = 'none'`).rejects.toThrow(/permission denied/);
+    // The view is not updatable at all (window function), so check the privileges rather than an UPDATE's error.
+    const [writes] = await consoleRo`select
+      has_table_privilege('console_ro', 'console_barriers_v', 'insert,update,delete,truncate') as view_write,
+      has_table_privilege('console_ro', 'jurisdictions', 'insert,update,delete,truncate') as boundary_write`;
+    expect(writes).toEqual({ view_write: false, boundary_write: false });
+    // Functions: the grid and its scope helper, never the audit log readers or anything the API uses.
+    const [fns] = await consoleRo`select
+      has_function_privilege('console_ro', 'console_heatmap(text, text)', 'execute') as heatmap,
+      has_function_privilege('console_ro', 'console_scope()', 'execute') as scope,
+      has_function_privilege('console_ro', 'audit_log_page(bigint, integer)', 'execute') as audit_page,
+      has_function_privilege('console_ro', 'audit_log_verify()', 'execute') as audit_verify,
+      has_function_privilege('app_rw', 'console_heatmap(text, text)', 'execute') as app_heatmap`;
+    expect(fns).toEqual({ heatmap: true, scope: true, audit_page: false, audit_verify: false, app_heatmap: false });
+    // Every definer-rights function in the schema that console_ro may run is a console function.
+    const definers = await consoleRo`
+      select p.proname as name from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+      where n.nspname = 'public' and p.prosecdef and has_function_privilege('console_ro', p.oid, 'execute')`;
+    expect(definers.map((d) => d.name)).toEqual(['console_heatmap']);
+  });
+
   test('app_rw cannot change the schema', async () => {
     const app = rawAs('DATABASE_URL_APP');
     await expect(app`create table should_not_exist (id int)`).rejects.toThrow(/permission denied/);

@@ -5,6 +5,32 @@
 
 ## 2026-12-20
 
+**Console reads on the console role, scoped in the database (AC21, AC25; THREAT_MODEL C1, C2, C4, C5, §6.7; supersedes
+"Console reads before the console views" below).** Migration 0009 gives `console_ro` three things beyond
+`jurisdictions`: the view `console_barriers_v` (verified barriers and their latest repair: kind, rounded point, dates
+only, approved public photo, barangay; no reporter, vote, walker note or exact time), the definer function
+`console_heatmap(area, kind)` (the busy-area grid with the 5-people rule, rounding to 5 and the fixed window applied
+inside the database, plus the count of hidden squares), and the helper `console_scope()`. The server names the officer's
+areas per transaction in `app.psgc_scope` (`'*'` for an admin, else area numbers), set with `set_config(..., true)`
+in the same Neon batch as the read, so it never leaks to another request on a pooled connection. With the setting missing
+or malformed the view returns nothing and the function refuses: a query that forgets the scope fails closed. The view is
+`security_barrier`, so a caller's WHERE cannot see rows outside the scope. All console reads (`server/console/data.ts`)
+now take `ctx.consoleDb()`; sessions, rate limits, audit rows and repair writes stay on `app_rw`. Repairs are
+exposed through the barrier view's repair columns rather than a separate `console_repairs_v`: the console only ever reads
+the latest repair of a barrier it can see. Tests: `server/db-grants.test.ts` reads every table and view in the schema as
+`console_ro` and expects permission denied on all but `jurisdictions` and `console_barriers_v`, and checks the only
+definer function it may run is `console_heatmap`; `server/console/console.db.test.ts` proves two demo jurisdictions
+cannot see each other's rows whatever the query asks. That grant test found the audit chain trigger function executable
+by PUBLIC (harmless: a trigger function cannot be called directly); migration 0010 revokes it and the append-only
+trigger function from PUBLIC (PostgreSQL checks EXECUTE on a trigger function only when the trigger is created).
+Also: a barrier walkers confirm again after an officer marks it done no longer pays its reporter the verification trust
+bonus a second time (`server/reports/votes.ts`). *Rejected:* row-level security on base tables (the role would need
+SELECT on `reports` and `report_votes`, which hold identities); a SQL view for the grid (it cannot take the area and
+kind as parameters, and filtering a grouped view from outside would let a caller choose the window).
+Source: PostgreSQL 17 docs, CREATE VIEW (security_barrier), CREATE FUNCTION (SECURITY DEFINER, search_path),
+set_config, CREATE TRIGGER (privileges); Neon serverless driver docs (batch runs as one transaction).
+Applied: Neon `dev`. Listed for `preview` and `production` before the next push (docs/OPERATIONS.md, step 2).
+
 **Console reads before the console views (AC21; THREAT_MODEL C5, §6.7).** The console API (`server/console/`) runs its
 reads on the API connection (`app_rw`) for now, because the `console_ro` role still has SELECT on `jurisdictions` only
 and adding the views (`console_heatmap_v`, `console_barriers_v`, `console_repairs_v`) is a migration. Every console
@@ -1526,7 +1552,7 @@ export and deletion, and the daily retention job. Applied on the Neon `dev` bran
 - **Runtime roles are created by SQL** (`db/migrations/0000_…`, NOLOGIN), then `npm run db:roles` gives each a
   random password and writes `DATABASE_URL_APP` / `_CONSOLE` (pooled host) and `DATABASE_URL_SNAPSHOT` (direct host)
   into the env file (names printed, never values). `server/db.ts` no longer falls back to `DATABASE_URL` (the maintainer).
-  `console_ro` reads only `jurisdictions` until console adds the k ≥ 5 views; `snapshot_ro` has nothing yet.
+  `console_ro` reads only `jurisdictions` until console adds the k ≥ 5 views (done 2026-12-20, migration 0009); `snapshot_ro` has nothing yet.
 
 **Applied where:** Neon `dev` only. **Not done, for the maintainer:** the `preview` branch (unable to fetch the
 preview owner string: `neonctl` via unpinned `npx` was refused by the sandbox, and Vercel keeps Preview values

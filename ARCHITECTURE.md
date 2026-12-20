@@ -186,8 +186,9 @@ Postgres roles: `app_rw` (functions), `console_ro` (console reads through k ≥ 
 Mobility profiles and saved places stay on the device unless the walker turns on backup on that device
 (`/account/backup`, `src/sync/`, `server/me/sync.ts`; docs/DECISIONS.md 2026-12-20). Trips are never stored. Console busy areas come from a fixed 0.0025° grid (a square belongs to the area its centre falls in) and show only
 squares with ≥ 5 distinct people (reporters above the trust floor plus counted confirmers), rounded to 5, plus the count
-of hidden squares (server/console/rules.ts). Until the console views migration lands these reads run on `app_rw` with
-aggregate-only queries (docs/DECISIONS.md 2026-12-20, "Console reads before the console views").
+of hidden squares (server/console/rules.ts). The database applies the same rule: console reads run as `console_ro`
+through `console_heatmap()` and `console_barriers_v` only, limited to the officer's areas named per transaction in
+`app.psgc_scope` (migration 0009; docs/DECISIONS.md 2026-12-20, "Console reads on the console role").
 
 ## 5. Interfaces
 

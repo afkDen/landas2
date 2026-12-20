@@ -83,7 +83,7 @@ Run from the app root, once per branch (`preview`, then `production`), and again
 - Match Vercel development, preview and production to Neon dev, preview and production respectively.
   Confirm project, branch and endpoint in provider metadata before connecting. Create test environments from
   schema and synthetic seed only. Protect previews and isolate both Blob stores. Never copy production into tests.
-- Compare `db/migrations/meta/_journal.json` to ordered SQL files (currently 0000 through 0003).
+- Compare `db/migrations/meta/_journal.json` to ordered SQL files (currently 0000 through 0010).
   Compare each file's SHA-256 and journal timestamp to `SELECT hash, created_at FROM drizzle.__drizzle_migrations
   ORDER BY created_at;` on the intended branch with authorized read access. Stop on drift, missing history
   in an existing database or unexpected migrations. Review locks, destructive changes and compatibility
