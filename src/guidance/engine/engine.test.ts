@@ -82,6 +82,8 @@ test('prioritizes barriers, coalesces crossing edges and nodes, and keeps unknow
   walk.points = ['barrier', 'crossing', 'kerb'].map((kind, i) => ({ index: i + 1, kind, x: 0, y: 0, issues: [] }));
   let s = updateGuidance(createGuidance(walk, { ramps: [3] }), fix(0, 0));
   expect(s.cue?.kind).toBe('barrier');
+  walk.points[0]!.barrier = 'gate';
+  expect(createGuidance(walk).internal.path.landmarks.find((l) => l.kind === 'barrier')).toMatchObject({ what: 'gate' });
   s = updateGuidance(s, fix(4, 4));
   expect(s.cue).toMatchObject({ kind: 'crossing', signal: 'unknown', markings: 'unknown', phase: 'ahead' });
   s = updateGuidance(s, fix(8, 8));

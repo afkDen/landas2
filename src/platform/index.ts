@@ -4,6 +4,7 @@ export {
   isNativeAndroid,
   mapLocationErrorCode,
   nativePasskeys,
+  onStopPressed,
   openInBrowser,
   saveNativeFile,
   speakNative,

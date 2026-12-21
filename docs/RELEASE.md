@@ -1,62 +1,81 @@
-﻿# LANDAS v1.0 release checklist
+# Release status
 
-**Hold release.** Initial review of 16 December 2026 against [all 30 criteria](../SPEC.md) at `f443a08`, updated after Milestone 3 live verification at `acbd34f`. See [the roadmap](ROADMAP.md) for the pre-release plan (including Milestone 4 Filipino guidance and Android APK delivery).
+Reviewed on 21 December 2026 at commit `f4c1572` (pull request 5). The live site ran `4dc3109` at that time.
 
-## How to read the evidence
+LANDAS is not ready to be called 1.0. The walking map works on the live site and in the browser tests. Three problems need fixing first: messages to a contact when a walker is late rarely go out, the Android app cannot reach the server, and one poor location reading interrupts directions. They are described in [REVIEW.md](REVIEW.md).
 
-**Verified** requires the whole criterion demonstrated at phone and desktop sizes with saved results. The baseline review found 0 verified, 22 partial and 8 missing; each row stays open until all of its remaining checks pass.
+Of the 30 criteria in [SPEC.md](../SPEC.md), 16 are met, 14 are partly met and none is missing altogether.
 
-Paths in the evidence column start at [docs/evidence/](evidence/). Open the [Atlas gallery](evidence/atlas/index.html) for the baseline Atlas captures, [live Milestone 3 evidence](evidence/live-m3/README.md) for production backend/map/passkey/device-wipe checks, and [clear-device evidence](evidence/clear-device/) for browser local-wipe captures. Source and test references identify checks to run, without implying a pass.
+## What is in it
 
-Live production backend routes (`/api/me`, `/api/me/export`, `DELETE /api/me`, `/api/weather`, `/api/reports`, `/api/stations/:slug/status`, `/api/cron/retention`) and split-archive static data (`data/v202612161313/`) are now connected, smoke-checked daily, and verified with synthetic passkey accounts at phone and desktop viewports ([live-m3](evidence/live-m3/README.md)). Report submissions (`POST /api/reports`), photo upload/blur moderation, Hatid live sharing, LGU/PDAO console roles, Filipino guidance, and real-device walk tests remain incomplete and stay marked Partial or Missing below.
+- A vector map of the Philippines with walking detail, search, and walking routes for five kinds of needs.
+- Turn by turn directions with voice, sounds, vibration and a pocket view, in English and Filipino.
+- Area downloads. A walk, a new way and arrival work with no signal.
+- Night, rain and flood modes, station pages, rest stops and transit stops.
+- Reports with photos, answers from people nearby, moderation, and one or two questions after a walk.
+- Hatid, which shares a walk with someone through a private link.
+- Accounts with passkeys, optional backup, data export and deletion.
+- Mapathons, and a city console with repair plans and PDF and CSV files.
+- A signed Android app on [GitHub Releases](https://github.com/afkDen/landas2/releases/tag/android-latest). Today it is good for maps, routes and directions only.
 
-## Acceptance checklist
+## The 30 criteria
 
-| SPEC | Status | Evidence or implementation | Required before sign-off |
-| --- | --- | --- | --- |
-| AC1 | Partial | `map/`, `atlas/home/`, [live Manila/Cebu](evidence/live-m3/README.md) | Check profile fit across all profiles by colour, width, pattern and text, attribution, missing packs and smooth pan/zoom on mid-range Android. |
-| AC2 | Partial | [Weekly build](../.github/workflows/data.yml) (`data/v202612161313/` published & validated via `data:check`) | Save a scheduled national rebuild, attribute diff checks, and verify weekly cron stability. |
-| AC3 | Partial | [City lookup](evidence/trust/), [map status](evidence/boundaries/), [live Manila/Cebu](evidence/live-m3/README.md) | Verify sparse-route warnings across more rural cities and real routes. |
-| AC4 | Partial | `search/`, `offline/`, [live search](evidence/live-m3/README.md) (`Quiapo` -> `Quiapo Church`) | Repeat national and downloaded-area searches across addresses, barangays, landmarks, stations and Filipino terms. Check Fort Santiago ranking. |
-| AC5 | Partial | [Profile checks](../tests/e2e/profiles.spec.ts) and [captures](evidence/profiles/) cover named profiles, edits, deletion, limit sources and reload on desktop and emulated phone. | Verify that the selected limits change a real trip across both entry points. Check storage denial and ensure profile details stay on device. |
-| AC6 | Partial | `atlas/journey/`, [engine cases](../src/routing/engine.test.ts) | Prove hard exclusions, cautious unknowns, visible uncertainty, distinct ranked choices and full reasons on real trips. |
-| AC7 | Partial | [Cebu barrier](evidence/plan/blocked-phone.png) identifies steps and a closest point. | Confirm the reachable endpoint independently on additional routes. |
-| AC8 | Partial | [Planner journeys](../tests/e2e/plan.spec.ts) cover inspection, keyboard alternatives, personal avoids and recalculation. | Connect live street reports and verify freshness and reasons on alternative streets. |
-| AC9 | Partial | `modes/` includes simulated weather | Verify live and manual modes, age, open places, flood susceptibility and closure exclusion for every profile. |
-| AC10 | Partial | [Later trips and station entrances](../tests/e2e/plan.spec.ts) and [buffered hours](../src/routing/passage.test.ts). | Check linked venue corridors and entrances against real opening schedules. |
-| AC11 | Partial | [Guidance engine](../src/guidance/engine/) tested using simulated positions over two city graphs. | Verify actual spoken and tactile prompts, pocket mode and rerouting in the browser and on a device. |
-| AC12 | Partial | `offline/`, [service worker](../src/sw.ts) | Install on Android, cut connectivity mid-walk, reroute offline and prove queued pins reach the service once on reconnect. |
-| AC13 | Partial | `atlas/mobility/`, `offline/` | Prove size previews and downloads for city, barangay and drawn box, then low-data guidance. |
-| AC14 | Partial | `offline/`, `atlas/civic/` | Pin during guidance, finish after arrival and verify metadata removal and face/plate masking before disclosure. |
-| AC15 | Missing | Local queue only | Prove publication, expiry, extension, clearing, rate limits, duplicate merging, independent votes and verified permanent changes. |
-| AC16 | Missing | Manual finish only | Ask at most two post-walk questions and reject distant or self-confirming answers. |
-| AC17 | Partial | `stations/`, [live Fernando Poe Jr.](evidence/live-m3/README.md) (`/status` 200) | Check every station on all three lines, entrances, lifts and escalators; exercise live walker/manager status updates and stale routing cautions. |
-| AC18 | Partial | `atlas/civic/` local checklist | Run bounded shared tasks offline through sync, disagreement review and progress tracking. |
-| AC19 | Missing | No suggestion export | Export verified fixes for human review without automatic OpenStreetMap writes. |
-| AC20 | Missing | `atlas/civic/` reminder only | Prove encrypted live Hatid, anonymous viewing, route/ETA, stop and overdue alerts, grace, snooze, arrival, revoke, expiry, deletion and no listing or history. |
-| AC21 | Missing | `atlas/civic/` public coverage only | Prove jurisdiction isolation, suppression below five independent sources, hidden counts, privacy, repair confirmation and labelled BP 344 CSV/PDF exports. |
-| AC22 | Partial | `stations/` includes a bus-stop route | Route to all rest and transit categories and check known step-free information. |
-| AC23 | Partial | `map/`, [smoke checks](../tests/e2e/smoke.spec.ts) | Complete WCAG 2.2 AA checks including axe on every main screen, keyboard, nonvisual equivalents, 200% text, contrast, 44 px targets, TalkBack and NVDA. |
-| AC24 | Partial | [Messages](../messages/), `atlas/` | Audit all rendered English, brand explanations and spoken prompts for clarity and message-file coverage. |
-| AC25 | Partial | `account/`, [threat analysis](THREAT_MODEL.md), [live export/delete](evidence/live-m3/README.md), [clear-device](evidence/clear-device/), `server/retention.db.test.ts` & `server/me/data.db.test.ts` | Demonstrate hosted `/api/cron/retention` execution in Neon `audit_log` and complete independent security audit before release. |
-| AC26 | Partial | `map/perf-panzoom.json`, [home-only Lighthouse configuration](../lighthouserc.json) | Measure usable map under 5 s cold and 2 s repeat on slow 4G at 4× CPU slowdown. Save main-page scores meeting 90/95/95/90 in SPEC order. |
-| AC27 | Partial | `atlas/README.md` records first impressions | Complete paired evidence and six persona journeys in Manila and Cebu, track findings and publish at least ten Metro Manila comparisons with Google Maps walking directions. |
-| AC28 | Partial | [Licence](../LICENSE), [setup](../README.md), [contributing](../CONTRIBUTING.md), [conduct](../CODE_OF_CONDUCT.md), [attribution](data-attribution.md) and [trust pages](evidence/trust/). | Verify production responses without JavaScript and a clean independent pipeline rebuild. |
-| AC29 | Missing | No Android project in reviewed revision | Publish a Capacitor APK on GitHub Releases. Prove screen-off foreground location, notification, native speech and vibration and explain the browser limit. |
-| AC30 | Partial | [Voice guide](VOICE.md), `atlas/README.md`, [language checks](../tests/unit/plain-language.test.ts) | Scan every rendered walker view and spoken prompt with only permitted detail exceptions. Record one primary action and five-second findings per screen and persona. |
+Pictures are in [docs/evidence](evidence/), and the [walkthrough table](walkthroughs/redesign2/README.md#where-each-acceptance-criterion-can-be-seen) names the files for each criterion. "Met" means the code does it, a test covers it and a picture shows it in a browser. The browser tests named here ran on a development computer. GitHub runs only the four smoke tests.
 
-## Operational gates
+| Criterion | Status | Proof | What is left |
+|---|---|---|---|
+| AC1 Map of the country | Partly | `map.spec.ts`, home pictures, live smoke check | Smooth panning is not proven on a real phone |
+| AC2 Repeatable data import | Partly | [Data workflow](../.github/workflows/data.yml), 195 pipeline tests, live data from 19 December | The only scheduled run failed because the source server could not be reached. See one scheduled run succeed |
+| AC3 How well an area is checked | Partly | `trust.spec.ts`, coverage pictures | Home says Cebu City is "Not checked yet" while a walk there says "Well checked" |
+| AC4 Search | Met | `search.spec.ts`: whole country, Filipino words, offline | |
+| AC5 Needs and limits | Met | `profiles.spec.ts`, `saved.test.ts`, needs pictures | |
+| AC6 Ranked routes and unknowns | Met | `engine.test.ts`, `cost.test.ts`, plan and why pictures | |
+| AC7 No route fits | Met | `plan.spec.ts` (Cebu wheelchair walk), no-route pictures | |
+| AC8 Explain and avoid a street | Met | `plan.spec.ts`, `find.spec.ts`, `redesign2/criteria` | |
+| AC9 Night, rain and floods | Partly | `modes.spec.ts`, `modes/routing.test.ts` | The plan says nothing when flood reports could not be loaded |
+| AC10 Hours, entrances, later departure | Partly | `modes/routing.test.ts`, `plan.spec.ts` | Only stations end at a recorded entrance. Malls and other places do not |
+| AC11 Turn by turn directions | Partly | `guidance.spec.ts`, engine tests, walking pictures | One poor reading stops directions. Voice, vibration and timing are not proven on a real phone |
+| AC12 Install and walk offline | Partly | `offline.spec.ts`, `offline-walk.spec.ts`, `m4-offline` pictures | Installing and an airplane mode walk are not proven on a real phone |
+| AC13 Downloads and low data | Met | `offline.spec.ts`, download size pictures | |
+| AC14 Pin now, finish later | Met | `reports.spec.ts`, photo check pictures | Faces are found automatically. Plates are covered by hand, and a moderator approves every photo |
+| AC15 Alerts and confirmation | Met | `report-loop.spec.ts`, `rules.test.ts`, database tests | |
+| AC16 Questions after arrival | Met | `post-trip.test.ts`, `reports.spec.ts` | |
+| AC17 Station pages | Met | `stations.spec.ts`, 51 stations in `data/stations/stations.json` | |
+| AC18 Mapathons | Met | `community.spec.ts`, mapathon pictures | |
+| AC19 Suggested map edits | Met | `export.test.ts`, `no-osm-writes.test.ts` | |
+| AC20 Hatid | Partly | `hatid.spec.ts`, `crypto.test.ts`, caregiver pictures | Late messages are unreliable. A message arriving on a real phone is not proven |
+| AC21 City console | Met | `console.spec.ts`, console pictures with demo areas | No real office has used it |
+| AC22 Rest stops and transit stops | Met | `stations.spec.ts`, stop pictures | |
+| AC23 Accessibility | Partly | axe finds nothing on the main screens, keyboard walk, large text | TalkBack and NVDA have not been tried |
+| AC24 Plain English, names explained | Met | Message file tests, `filipino.spec.ts` | |
+| AC25 Privacy by default | Partly | `auth.spec.ts`, `clear-device.spec.ts`, export and deletion tests | The privacy page names no owner or privacy contact |
+| AC26 Speed | Partly | Lighthouse job passes for the home page | The live map settles at about 9.7 s on a slowed phone. Only the home page is measured. Not proven on a real phone |
+| AC27 Six people, two cities | Partly | [Walkthrough](walkthroughs/redesign2/README.md), [Google Maps comparison](walkthroughs/m1/README.md) | The Android app has no pictures. The comparison predates the redesign |
+| AC28 Open source | Met | Public repository, AGPL, README, contributing guide, code of conduct, data credits | |
+| AC29 Android app | Partly | Signed app published, screen-off service test passes on an emulator | Server features do not work in the app. Screen-off directions are not proven on a real phone |
+| AC30 Plain-language bar | Partly | `banned-terms.test.ts`, `a11y.spec.ts` on 11 pages | The automatic page check skips the plan, report and Hatid pages. The redesign walkthrough has no five-second notes |
 
-- [ ] Record candidate revision, CI and deployment results. Run `npm run verify`, `npm run pipeline:test`, build and critical Playwright flows at 390×844 and 1440×900. Save results, skips, data version and fixture boundaries alongside captures. Include real sign-in, offline recovery and denied access. (Milestone 3 baseline captures and synthetic passkey lifecycle saved in [live-m3](evidence/live-m3/README.md); final candidate release run pending Milestones 4–8.)
-- [x] Confirm published Pages data freshness, byte ranges, CORS and pack integrity across published regions (`data/v202612161313/` checked via `scripts/data-check.mjs`) and check the deployed Vercel app against that version (`scripts/smoke-prod.mjs`, `.github/workflows/smoke.yml`). (Final candidate re-check repeats at Milestone 8.)
-- [ ] Verify production Neon migrations, least-privilege grants, allowed origins, passkeys, weather updates and demo jurisdiction isolation. Demonstrate scheduled retention and deletion. (Production Neon DB, roles, origins, synthetic passkey export/delete, and dev-branch retention/Blob failure-recovery DB tests verified; confirm first hosted Vercel cron `retention.daily` `audit_log` entry and demo console isolation before sign-off.)
-- [ ] Complete the independent security audit before launch. Test draft privacy, upload handling, abuse controls and revocation. Keep sensitive values and real trip data out of evidence.
+## Known limits
 
-## External dependencies
+- Outdoor walks, the voice, vibration, battery use, screen-off walking and phone messages have been tried only in a browser or an emulator.
+- iPhones have not been tested.
+- Many streets have no recorded curb, slope or width. The app says so and does not guess.
+- Messages from Hatid can be late or missed. It is not an emergency service, and the app says that.
+- The console has demo areas only.
 
-- [ ] Resolve the privacy notice contacts, registration assessment and photo abuse reporting process in [pre-release checks](DECISIONS.md#pre-release-checks).
-- [ ] Obtain device and assistive technology evidence and verify external hosting, notifications and APK availability. Reserve new accounts, spending, system installs and real agency or venue contact for explicit owner approval.
+## Release
 
-## Later backlog
+1. Merge the pull request once its checks are green. A push to `main` runs CI, and a green CI run deploys the site.
+2. Check the live site. Both commands only read.
+   `node scripts/smoke-api.mjs https://landas2.vercel.app`
+   `node scripts/smoke-prod.mjs https://landas2.vercel.app`
+3. If the change adds a database migration, apply it before the merge. Deploying does not migrate. The steps are in [OPERATIONS.md](OPERATIONS.md#database-and-storage).
+4. Rebuild the Android app with `gh workflow run android.yml --ref main`. It rebuilds by itself only when Android, guidance or package files change. Compare the download with the SHA-256 on the release page.
 
-Native iOS distribution, Filipino interface and voice, and additional rail networks beyond the three required lines. Keep unfinished v1.0 criteria above open.
+## Roll back
+
+For the site, restore the last good deployment in Vercel, run both checks again, then revert the change on `main` so the next deploy does not bring it back.
+
+For Android, revert the change on `main` and let the workflow publish again. The release keeps only the newest file, so save a copy of the current app before a risky change.
+
+Map data and the database do not roll back with the site. Follow [Rollback and recovery](OPERATIONS.md#rollback-and-recovery).

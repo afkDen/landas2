@@ -1,6 +1,7 @@
 import { useCallback, useId, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router';
 import { savedName, useActiveProfile } from '../app/active-profile';
+import { useDisplay } from '../app/display';
 import { readyAlerts } from '../guidance/ready';
 import { m } from '../i18n';
 import { formatClock, formatDayMonth, formatDistance, formatWalkTime } from '../i18n/format';
@@ -39,6 +40,7 @@ export function Component() {
 /** Plan a walk (W3-PLAN): the ways on the map, and beside or over it one choice and one button, Start walking. */
 function Planner({ profile }: { profile: Profile }) {
   const wide = useWide();
+  const { doubleText } = useDisplay();
   const navigate = useNavigate();
   const plan = usePlan(profile);
   const [wanted, setView] = useState<View>('plan');
@@ -91,6 +93,14 @@ function Planner({ profile }: { profile: Profile }) {
 
   const left = route && end ? stillLeftM(route, end) : 0;
   const title = m.walk_to({ place: to?.name ?? '' });
+  // Text twice as large on a phone: the stops and needs would push the walking time out of the sheet.
+  const timeFirst = doubleText && !wide;
+  const outcome = (
+    <>
+      <Outcome plan={plan} profile={profile} target={target} inspect={inspect} />
+      {left > 0 && end && <p className="r2-sub">{m.planner_path_ends({ place: end.name, distance: formatDistance(left) })}</p>}
+    </>
+  );
   const body = editing ? (
     <StopEditor key={editing} side={editing} plan={plan} done={() => show('plan')} picking={picking} setPicking={pick} spot={spot} noMap={noMap} />
   ) : view === 'why' && route ? (
@@ -109,10 +119,10 @@ function Planner({ profile }: { profile: Profile }) {
     />
   ) : (
     <>
+      {timeFirst && outcome}
       <Stops plan={plan} edit={show} />
       <Conditions plan={plan} profile={profile} />
-      <Outcome plan={plan} profile={profile} target={target} inspect={inspect} />
-      {left > 0 && end && <p className="r2-sub">{m.planner_path_ends({ place: end.name, distance: formatDistance(left) })}</p>}
+      {!timeFirst && outcome}
       <WalkModeNote modes={plan.modes} />
       {route && (
         <>

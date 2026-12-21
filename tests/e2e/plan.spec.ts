@@ -55,6 +55,7 @@ test('@plan with twice-as-large text Start stays in view and the whole walk is o
   await page.addInitScript(() => localStorage.setItem('landas.display.v1', JSON.stringify({ theme: 'light', doubleText: true })));
   await openPlan(page);
   await expect(startButton(page)).toBeInViewport({ timeout: 20000 });
+  await expect(page.locator('.walk-choices .time').first()).toBeInViewport({ ratio: 1 });
   await mapReady(page);
   await check(page);
   await startWalking(page);
@@ -189,7 +190,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await expect(caution).toBeVisible();
     const text = (await caution.innerText()).trim();
     await page.getByRole('button', { name: 'Why this route?' }).click();
-    const why = page.locator('.walk-reasons');
+    const why = page.getByRole('region', { name: 'Watch for' });
     await expect(why).toContainText(text);
     // Cards that show the same minutes never say one takes longer.
     if (new Set(minutes).size === 1) await expect(why).not.toContainText('longer than the fastest way');

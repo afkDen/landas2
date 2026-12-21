@@ -36,6 +36,7 @@ export interface LandasGuidancePlugin extends Plugin {
     eventName: 'locationError',
     listenerFunc: (payload: NativeErrorPayload) => void,
   ): Promise<PluginListenerHandle>;
+  addListener(eventName: 'stopPressed', listenerFunc: () => void): Promise<PluginListenerHandle>;
 }
 
 const LandasGuidance = registerPlugin<LandasGuidancePlugin>('LandasGuidance');
@@ -201,6 +202,14 @@ export async function addNativeLocationListener(
     removed = true;
     await Promise.allSettled(handles.map((handle) => handle.remove()));
   };
+}
+
+/** Runs when the walker presses Stop in the Android notification. Returns how to stop listening. */
+export function onStopPressed(run: () => void): () => void {
+  if (!isNativeAndroid()) return () => {};
+  const handle = LandasGuidance.addListener('stopPressed', run);
+  handle.catch(() => {});
+  return () => void handle.then((h) => h.remove()).catch(() => {});
 }
 
 export async function speakNative(options: {

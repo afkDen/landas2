@@ -1,4 +1,34 @@
 {
+  "walk_then_gate": {"note": "Guidance. What comes after the next instruction."},
+  "walk_then_posts": {"note": "Guidance. What comes after the next instruction."},
+  "walk_then_turnstile": {"note": "Guidance. What comes after the next instruction."},
+  "walk_then_stile": {"note": "Guidance. What comes after the next instruction."},
+  "walk_then_bike_barrier": {"note": "Guidance. What comes after the next instruction."},
+  "guide_pocket_how": {"note": "Walking directions. Under the button that locks the screen for a pocket."},
+  "hatid_viewer_next": {"note": "Hatid, contact view. Title over two links after a shared walk has ended."},
+  "hatid_viewer_next_share": {"note": "Hatid, contact view. Link that starts planning a walk."},
+  "hatid_viewer_next_share_sub": {"note": "Hatid, contact view. Under the link above."},
+  "hatid_viewer_next_private": {"note": "Hatid, contact view. Link to the privacy page."},
+  "hatid_viewer_next_private_sub": {"note": "Hatid, contact view. Under the link above."},
+  "console_mod_answers_yes": {"note": "Review reports. Answers from people near the problem.", "sample": {"count": 2}},
+  "console_mod_answers_no": {"note": "Review reports. Answers from people near the problem.", "sample": {"count": 2}},
+  "console_mod_near": {"note": "Review reports. Where the problem is.", "sample": {"street": "Quezon Boulevard"}},
+  "console_mod_back": {"note": "Review reports. Link above the title, to the officer pages."},
+  "console_mod_near_unnamed": {"note": "Review reports. When no street near the report has a name."},
+  "console_mod_near_finding": {"note": "Review reports. While the street name is looked up."},
+  "console_mod_map_show": {"note": "Review reports. Opens a small map of the spot in the list."},
+  "console_mod_map_hide": {"note": "Review reports. Closes the small map."},
+  "console_mod_answers_none": {"note": "Review reports. No one has said whether the problem is still there."},
+  "walk_why_missing_most": {"note": "Why this route, under Nobody has checked yet.", "sample": {"things": "slopes and street lights"}},
+  "walk_why_missing_some": {"note": "Why this route, under Nobody has checked yet.", "sample": {"things": "slopes and street lights"}},
+  "walk_why_good": {"note": "Why this route. Heading above what is good about the chosen way."},
+  "walk_why_unchecked": {"note": "Why this route. Heading above what is not known about the chosen way."},
+  "walk_why_known": {"note": "Why this route. Said of the chosen way only, never of a city."},
+  "walk_why_missing_parts": {"note": "Why this route, under Nobody has checked yet."},
+  "walk_why_detail_slope": {"note": "Why this route. Part of a list of missing details."},
+  "walk_why_detail_width": {"note": "Why this route. Part of a list of missing details."},
+  "walk_why_detail_surface": {"note": "Why this route. Part of a list of missing details."},
+  "walk_why_detail_lit": {"note": "Why this route. Part of a list of missing details."},
   "walk_to": {"note": "Plan screen title, and a row that plans a walk to a station.", "sample": {"place": "Quiapo Church"}},
   "walk_start": {"note": "Plan screen. The one main button. Directions begin at once."},
   "walk_share": {"note": "Plan screen. Button beside Start walking. Opens live sharing with someone you trust."},
@@ -36,8 +66,8 @@
   "walk_then_elevator": {"note": "Guidance. What comes after the next instruction."},
   "walk_then_barrier": {"note": "Guidance. What comes after the next instruction."},
   "walk_after": {"note": "Guidance on a wide screen. Title over the streets still to come."},
-  "walk_pin": {"note": "Guidance. Short label of the Pin a problem button."},
-  "walk_pocket": {"note": "Guidance. Short label of the Pocket view button."},
+  "walk_pin": {"note": "Guidance. Short label of the Report a problem button."},
+  "walk_pocket": {"note": "Guidance. Short label of the button that locks the screen for a pocket."},
   "walk_voice": {"note": "Guidance. Turns on spoken directions; shown while they are off."},
   "walk_voice_aria": {"note": "Guidance, screen readers. Same button as Voice."},
   "walk_end": {"note": "Guidance. Stops directions and goes back to the plan."},
@@ -138,7 +168,6 @@
   "planner_reports": {"note": "Walk planner. We can't check all recent reports here."},
   "planner_missing": {"note": "Walk planner. We don't know when this passage is open."},
   "planner_number": {"sample": {"number": 2}, "note": "Walk planner. Part {number}"},
-  "planner_tip": {"note": "Walk planner. We check paths against your walking profile. Some details may still be missing."},
   "planner_laterNote": {"note": "Walk planner. We allow five extra minutes before a passage closes. Check conditions again before you leave."},
   "planner_unverified": {"note": "No verified passage after checking detours."},
   "terrain_title": {"note": "Terrain source disclosure. Hills and slopes"},
@@ -206,7 +235,6 @@
   "atlas_trip_closest": {"note":"Walking planner, no route. Where the walker can get to, after the sentence that says why there is no route.","sample":{"distance":"60 m","place":"Ali Mall"}},
   "atlas_trip_closest_street": {"note":"Walking planner, no route. Names the street at the closest point the walker can reach.","sample":{"street":"Times Square Avenue","distance":"60 m","place":"Ali Mall"}},
   "atlas_trip_why": {"note":"Walking planner and overview. Why this route?"},
-  "atlas_trip_checked": {"note":"Walking planner and overview. Well checked"},
   "atlas_trip_warning": {"note":"Walking planner and overview. Some parts may be harder to walk."},
   "atlas_trip_walk": {"note":"Walking planner and overview. Your walk"},
   "atlas_trip_overview": {"note":"Walking planner and overview. This overview doesn't track your location or give live directions."},
@@ -1049,61 +1077,61 @@
     "note": "Walking directions. no voice."
   },
   "atlas_needs_pin": {
-    "note": "Saved problem pin. atlas needs pin."
+    "note": "Saved problem report. atlas needs pin."
   },
   "offline_outbox_signin": {
-    "note": "Saved problem pin. offline outbox signin."
+    "note": "Saved problem report. offline outbox signin."
   },
   "queue_draft": {
-    "note": "Saved problem pin. queue draft."
+    "note": "Saved problem report. queue draft."
   },
   "queue_approved": {
-    "note": "Saved problem pin. queue approved."
+    "note": "Saved problem report. queue approved."
   },
   "queue_expired": {
-    "note": "Saved problem pin. queue expired."
+    "note": "Saved problem report. queue expired."
   },
   "queue_offline": {
-    "note": "Saved problem pin. queue offline."
+    "note": "Saved problem report. queue offline."
   },
   "queue_retry": {
-    "note": "Saved problem pin. queue retry."
+    "note": "Saved problem report. queue retry."
   },
   "queue_review": {
-    "note": "Saved problem pin. queue review."
+    "note": "Saved problem report. queue review."
   },
   "queue_remove": {
-    "note": "Saved problem pin. queue remove."
+    "note": "Saved problem report. queue remove."
   },
   "queue_confirm": {
-    "note": "Saved problem pin. queue confirm."
+    "note": "Saved problem report. queue confirm."
   },
   "queue_warning": {
-    "note": "Saved problem pin. queue warning."
+    "note": "Saved problem report. queue warning."
   },
   "queue_keep": {
-    "note": "Saved problem pin. queue keep."
+    "note": "Saved problem report. queue keep."
   },
   "queue_removed": {
-    "note": "Saved problem pin. queue removed."
+    "note": "Saved problem report. queue removed."
   },
   "queue_error": {
-    "note": "Saved problem pin. queue error."
+    "note": "Saved problem report. queue error."
   },
   "queue_failed": {
-    "note": "Saved problem pin. queue failed."
+    "note": "Saved problem report. queue failed."
   },
   "queue_account": {
-    "note": "Saved problem pin. queue account."
+    "note": "Saved problem report. queue account."
   },
   "queue_more": {
-    "note": "Saved problem pin. queue more."
+    "note": "Saved problem report. queue more."
   },
   "queue_time": {
-    "note": "Saved problem pin. queue time."
+    "note": "Saved problem report. queue time."
   },
   "queue_sent": {
-    "note": "Saved problem pin. queue sent."
+    "note": "Saved problem report. queue sent."
   },
   "settings_device_title": {
     "note": "Settings page section heading for local device data."
@@ -1315,11 +1343,8 @@
   "report_check_found": {"note": "Faces the phone found and covered automatically.", "sample": {"count": 2}},
   "report_ask_why_body": {"note": "Inside the Why? panel under a post-trip question."},
   "console_mod_faces_found": {"note": "Moderator screen. Faces found again in a pending photo; approval is blocked.", "sample": {"count": 2}},
-  "console_mod_votes": {"note": "Moderator screen. Weighted yes and no answers from people nearby.", "sample": {"yes": "2", "no": "0"}},
   "console_mod_reporter": {"note": "Moderator screen. Who sent it: a per-report alias, never a handle. The trust band shows on the next line.", "sample": {"alias": "Reporter 4F2A"}},
-  "console_mod_place": {"note": "Moderator screen. Where the report is, so the officer can check it on a map.", "sample": {"lat": "14.58937", "lon": "120.98196"}},
   "console_mod_pair_apart": {"note": "Moderator screen. How far apart two reports of one kind are, rounded meters.", "sample": {"meters": "40"}},
-  "console_mod_pair_yes": {"note": "Moderator screen. Weighted \"still there\" answers on one report of a pair.", "sample": {"yes": "1"}},
   "console_mod_pair_keep": {"note": "Moderator screen. Radio label: keep this report when merging.", "sample": {"report": "Report A"}},
   "console_mod_pair_ask": {"note": "Inline confirmation before a merge, which cannot be undone.", "sample": {"from": "Report B", "into": "Report A"}},
   "console_mod_flag_people": {"note": "Moderator screen. How many different people flagged a public photo.", "sample": {"count": "2"}},

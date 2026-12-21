@@ -75,6 +75,6 @@ dependency).
 
 | Asset | Path | Source / licence | Size | How made |
 |---|---|---|---|---|
-| UI font, Latin | public/fonts/atkinson-hyperlegible-next-latin.woff2 | Braille Institute, OFL 1.1 (public/fonts/OFL.txt) | 33,996 B (sha256 18b2a1a3…) | Google Fonts CSS2 v7 subset, variable 200–800 |
+| UI font, Latin | public/fonts/atkinson-hyperlegible-next-latin.woff2 | Braille Institute, OFL 1.1 (public/fonts/OFL.txt) | 34,112 B (sha256 e8154bbf…) | Google Fonts CSS2 v7 subset, variable 200–800; the hyphen also serves U+2010 and U+2011 (no line break after "I‑" in Filipino) |
 | UI font, Latin Ext | public/fonts/atkinson-hyperlegible-next-latin-ext.woff2 | same | 19,092 B (sha256 7dae0c6c…) | same |
 | Map glyphs | public/glyphs/Atkinson Hyperlegible Next {Regular,SemiBold,Italic}/{0-255,256-511,7680-7935,8192-8447}.pbf | OFL 1.1, from googlefonts repo @7925f50f | 12 files, 425,953 B raw / 76,807 B gzip | `node scripts/build-glyphs.mjs` (TinySDF 24 px, buffer 3, radius 8) |

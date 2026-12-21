@@ -1,5 +1,5 @@
 import { distE7, projectOnPolyline, toE7 } from '../../routing/geo';
-import type { AvoidOverride, Route } from '../../routing/types';
+import type { AvoidOverride, BarrierName, Route } from '../../routing/types';
 
 type Annotated<T> = T & { crossing?: Partial<Crossing> };
 export type Walk = Pick<Route, 'geometry' | 'distanceM' | 'durationS'> & {
@@ -12,7 +12,8 @@ export interface Crossing {
   signal: 'traffic' | 'pedestrian' | 'audible' | 'none' | 'unknown';
 }
 export type Feature =
-  | { kind: 'left' | 'right' | 'u-turn' | 'steps' | 'elevator' | 'kerb' | 'ramp' | 'barrier' }
+  | { kind: 'left' | 'right' | 'u-turn' | 'steps' | 'elevator' | 'kerb' | 'ramp' }
+  | { kind: 'barrier'; what?: BarrierName }
   | ({ kind: 'crossing' } & Crossing);
 export type Landmark = Feature & { index: number; atM: number; name: string | null };
 export interface Details {
@@ -111,6 +112,7 @@ export function plan(route: Walk, details: Details) {
     } else feature(step.startIndex, step.kind);
   }
   for (const p of route.points) {
+    if (p.barrier) add(p.index, { kind: 'barrier', what: p.barrier });
     if (p.kind === 'crossing' && !covered.has(p.index)) crossing(p.index);
     feature(p.index, p.kind);
     if (p.issues.some((issue) => issue.check === 'kerb')) add(p.index, { kind: 'kerb' });

@@ -25,11 +25,11 @@ found there were fixed, and the same trips were made again on a build with the f
 | Person | Setup | What they did | Did it work? |
 |---|---|---|---|
 | Wheelchair user | Wheelchair and stroller | Searched, planned and walked to Quiapo Church and to Cebu Metropolitan Cathedral. Read the needs page, a station page and "Look at this street". Opened a report. | Yes. The route avoids stairs and says so. Which entrances and lifts work is often unknown, and the app says that too. |
-| Blind walker | Blind and low vision, also high contrast | Made the whole trip with the keyboard alone and read what a screen reader gets. Turned on the voice and pocket view. | Yes. 24 Tab presses from the map to the end of the walk in Manila. Focus lands on each new title. The voice is off until it is turned on (see the table). |
-| Senior | Cane and senior, text twice as large | The same trips, then Saved, You, Settings, Help out, a report and Safety. | Yes. Nothing is cut off. On a phone the walking time is one scroll away on the plan. |
+| Blind walker | Blind and low vision, also high contrast | Made the whole trip with the keyboard alone and read what a screen reader gets. Heard the voice and locked the screen for a pocket. | Yes. 24 Tab presses from the map to the end of the walk in Manila. Focus lands on each new title. Voice and vibration start on with these needs. |
+| Senior | Cane and senior, text twice as large | The same trips, then Saved, You, Settings, Help out, a report and Safety. | Yes. Nothing is cut off. On a phone the way and its walking time come first on the plan. |
 | Night-shift worker | Ligtas (night walking), low glare, also Filipino | Night walks, the light dots on the map, downloads, and the app with no signal. | Yes. Map, search and saved places open with no signal. |
 | Caregiver | Standard | A walker shared a walk. The caregiver followed it on another phone without an account, saw where she was and read when she arrived. | Yes, in both cities. The pictures catch the mark near the start; `tests/e2e/hatid.spec.ts` checks that it moves. |
-| LGU officer | Standard, officer and organizer accounts | Read the public console, then an area's overview, barriers, a repair plan, evidence files and the report queue. Started a mapathon and opened a street check. | Yes. The report queue shows places as number pairs (see the table). |
+| LGU officer | Standard, officer and organizer accounts | Read the public console, then an area's overview, barriers, a repair plan, evidence files and the report queue. Started a mapathon and opened a street check. | Yes. The report queue names the nearest street and opens a small map. |
 
 ## Pictures
 
@@ -65,18 +65,18 @@ Before the fixes: [route card cut off](before/wheelchair-manila-phone-plan.jpg),
 | Low | Live sharing, phone | A long place name was cut and ran under the zoom buttons. | fixed |
 | Low | All pages | Every browser tab was called "LANDAS". Pages now carry their own name. | fixed |
 | Low | Why this route, Filipino guidance | "Fewer stairs" wording that did not say what was avoided, British "metre", and a Filipino button whose spoken name did not match its label. | fixed |
-| High | Blind and low vision needs | The card promises spoken directions, but voice and vibration start off, so a first walk is silent without a screen reader. | planned |
-| Medium | Report queue | A moderator sees "Place: 14.60128, 120.99080", with no street name, map or way back to the console. | planned |
-| Medium | Why this route | Up to ten bullets mix good points, warnings and unknowns. | planned |
-| Medium | Home and plan | Home says "Cebu City: Not checked yet" while a walk there says "Well checked." | planned |
-| Medium | Plan, text twice as large, phone | The walking time is below the fold: stops, needs and Leave now fill the sheet. | planned |
-| Medium | Report, Pin, Pin it, Pin a problem | One action has four names. | planned |
+| High | Blind and low vision needs | The card promises spoken directions, but voice and vibration start off, so a first walk is silent without a screen reader. Both now start on with those needs, unless the person turned them off. | fixed |
+| Medium | Report queue | A moderator sees "Place: 14.60128, 120.99080", with no street name, map or way back to the console. It now says "Near" and the street, opens a small map, and has a link back to the console. | fixed |
+| Medium | Why this route | Up to ten bullets mix good points, warnings and unknowns. Now three short groups: good on this way, watch for, not checked yet. | fixed |
+| Medium | Home and plan | Home says "Cebu City: Not checked yet" while a walk there says "Well checked." Home rates the whole city, the walk rates its own streets, and the words now say so. | fixed |
+| Medium | Plan, text twice as large, phone | The walking time is below the fold: stops, needs and Leave now fill the sheet. The way and its time now come first at that text size. | fixed |
+| Medium | Report, Pin, Pin it, Pin a problem | One action has four names. It is now Report everywhere, Ulat in Filipino. | fixed |
 | Low | Plan, Cebu City | A long destination name still touches the route line. | planned |
-| Low | Walking, phone | "Pocket" does not say what it does until it is pressed. | planned |
-| Low | Walking, wheelchair | "Then a barrier" does not say which barrier or whether it can be passed. | planned |
-| Low | Ended share link, desktop | One small card on an empty page, with only "Call 911" to press. | planned |
+| Low | Walking, phone | "Pocket" does not say what it does until it is pressed. It is now Lock, and Walk options says what happens. | fixed |
+| Low | Walking, wheelchair | "Then a barrier" does not say which barrier or whether it can be passed. It now names a gate, posts, a turnstile, a step over a fence or a bike barrier when the map says which. | fixed |
+| Low | Ended share link, desktop | One small card on an empty page, with only "Call 911" to press. It now says what to do next. | fixed |
 | Low | Search | "Church, 1 hr 5 min" comes second for "Quiapo Church", and the last results have no time. | planned |
-| Low | Filipino, phone | "I-save" and "I-download" break after the hyphen at the end of a line. | planned |
+| Low | Filipino, phone | "I-save" and "I-download" break after the hyphen at the end of a line. The hyphen no longer breaks. | fixed |
 
 ## Accessibility
 

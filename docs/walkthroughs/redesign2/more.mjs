@@ -43,7 +43,7 @@ const PEOPLE = {
       await walk(p, place('Basilica Minore del Santo Niño', 10.2941, 123.9021));
       await p.page.getByRole('button', { name: 'More', exact: true }).click();
       await p.shot('b-walk-options');
-      await p.page.locator('dialog').getByRole('button', { name: 'Pocket view' }).click();
+      await p.page.locator('dialog').getByRole('button', { name: 'Lock the screen for your pocket' }).click();
       await p.shot('c-pocket');
     },
   },

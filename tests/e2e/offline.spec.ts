@@ -229,15 +229,15 @@ test.describe('@offline offline and install', () => {
     await page.getByRole('radio', { name: 'Blocked sidewalk' }).check();
     await plainAndAccessible(page);
     await snap('choose');
-    await page.getByRole('button', { name: 'Pin it' }).click();
+    await page.getByRole('button', { name: 'Report this spot' }).click();
     const send = page.getByRole('button', { name: 'Send report' });
     await expect(page.getByRole('heading', { name: 'Ready to send' })).toBeVisible();
     await plainAndAccessible(page);
     await snap('draft-offline');
     await page.getByRole('link', { name: 'My reports' }).click();
-    await page.getByRole('link', { name: 'Pin a problem' }).click();
+    await page.getByRole('link', { name: 'Report a problem' }).click();
     await page.getByRole('radio', { name: 'Construction' }).check();
-    await page.getByRole('button', { name: 'Pin it' }).click();
+    await page.getByRole('button', { name: 'Report this spot' }).click();
     await expect(send).toBeVisible();
     await page.getByRole('link', { name: 'My reports' }).click();
     await expect(page.getByText(/Draft .* Only on this device/)).toHaveCount(2);
@@ -259,7 +259,7 @@ test.describe('@offline offline and install', () => {
     expect(checks).toBe(1);
     await send.click();
     // The receipt was lost: the page says so and keeps the pin, with the same button to try again.
-    await expect(page.getByText(/We couldn.t send your report. Your pin is still saved/)).toBeVisible();
+    await expect(page.getByText(/We couldn.t send your report. It is still saved/)).toBeVisible();
     await expect(send).toBeEnabled();
     expect(received).toHaveLength(1);
     await plainAndAccessible(page);
@@ -278,15 +278,15 @@ test.describe('@offline offline and install', () => {
     await expect(page.getByText(/Draft .* Only on this device/)).toHaveCount(1);
     await expect(page.locator('.saved-pin').getByRole('link', { name: 'Construction' })).toBeVisible();
     await plainAndAccessible(page);
-    const discard = page.getByRole('button', { name: 'Discard pin' });
+    const discard = page.getByRole('button', { name: 'Discard report' });
     await discard.click();
-    await page.getByRole('button', { name: 'Keep pin' }).click();
+    await page.getByRole('button', { name: 'Keep report' }).click();
     await discard.click();
-    await expect(page.getByText(/Discard this pin/)).toBeVisible();
+    await expect(page.getByText(/Discard this report/)).toBeVisible();
     await discard.click();
-    await expect(page.getByText('Pin removed from this device.')).toBeVisible();
+    await expect(page.getByText('Report removed from this device.')).toBeVisible();
     await page.reload();
-    await expect(page.getByText('No saved pins on this device.')).toBeVisible();
+    await expect(page.getByText('No saved reports on this device.')).toBeVisible();
     expect(received).toHaveLength(2);
     expect(received[1]).toEqual(received[0]);
     expect(received[0]).toMatchObject({ kind: 'quick_pin', hazard: 'blocked_sidewalk', lon: PATEROS.longitude, lat: PATEROS.latitude });
@@ -315,7 +315,7 @@ test.describe('@offline offline and install', () => {
     await expect(page.getByText('About: Taft Avenue')).toBeVisible();
     await expect(page.getByRole('radio', { name: 'Flooding' })).toBeChecked();
     await expect(page.locator('[data-testid=map][data-idle=true]')).toBeVisible({ timeout: 30_000 });
-    await page.getByRole('button', { name: 'Pin it' }).click();
+    await page.getByRole('button', { name: 'Report this spot' }).click();
     await expect(page.getByRole('heading', { name: 'Ready to send' })).toBeVisible();
     expect(received).toEqual([]);
 
@@ -343,7 +343,7 @@ test.describe('@offline offline and install', () => {
     await context.setGeolocation(PATEROS);
     await openControlled(page, '/report/new');
     await page.getByRole('radio', { name: 'Flooding' }).check();
-    await page.getByRole('button', { name: 'Pin it' }).click();
+    await page.getByRole('button', { name: 'Report this spot' }).click();
     await expect(page.getByRole('button', { name: 'Send report' })).toBeEnabled();
     await page.clock.setFixedTime(new Date(Date.now() + 4 * 3600000));
     await page.evaluate(() => window.dispatchEvent(new Event('focus')));
@@ -351,9 +351,9 @@ test.describe('@offline offline and install', () => {
     await expect(page.getByRole('button', { name: 'Send report' })).toHaveCount(0);
     await plainAndAccessible(page);
     await page.screenshot({ path: 'docs/evidence/queue/expired-' + info.project.name + '.png', fullPage: true });
-    await page.getByRole('button', { name: 'Discard pin' }).click();
-    await page.getByRole('button', { name: 'Discard pin' }).click();
-    await expect(page.getByText('Pin removed from this device.')).toBeVisible();
+    await page.getByRole('button', { name: 'Discard report' }).click();
+    await page.getByRole('button', { name: 'Discard report' }).click();
+    await expect(page.getByText('Report removed from this device.')).toBeVisible();
     expect(requests).toEqual([]);
     await clearDevice(context, page);
   });

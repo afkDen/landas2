@@ -66,6 +66,9 @@
 
 @media (max-width: 1023.98px) {
   /* Very large text on a phone: the ring and the square already say which is the start, so the ways come into view sooner. */
+  html[data-text='double'] .walk-choices .r2-route { grid-template-columns: minmax(0, 1fr); padding: var(--s3); }
+  html[data-text='double'] .walk-choices .time { grid-row: auto; text-align: start; }
+  html[data-text='double'] .walk-choices .time small { display: inline; margin-inline-start: var(--s2); }
   html[data-text='double'] .walk-stop { padding-inline-start: 1.75rem; }
   html[data-text='double'] .walk-stop::before { left: var(--s2); width: .625rem; height: .625rem; top: calc(50% - .3125rem); }
   html[data-text='double'] .walk-stop + .walk-stop::after { left: 1.75rem; }
@@ -90,11 +93,13 @@
 .walk-choices .report .icon { color: var(--lit-ink); }
 
 /* why this route */
-.walk-reasons { margin: 0; padding-inline-start: 1.2em; display: grid; gap: var(--s2); }
-.walk-watch { display: grid; gap: var(--s3); }
-.walk-watch p:has(> .icon) { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s3); }
-.walk-watch .icon { color: var(--blocked); }
-.walk-watch.report .icon { color: var(--lit-ink); }
+.walk-why, .walk-why ul, .walk-why > div { display: grid; gap: var(--s3); }
+.walk-why ul { margin: 0; padding: 0; list-style: none; }
+.walk-why li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s3); }
+.walk-why li .icon { color: var(--ink-2); }
+.walk-why[data-group='walk-good'] li .icon { color: var(--jade); }
+.walk-why[data-group='walk-watch'] li .icon { color: var(--blocked); }
+.walk-why [data-testid='route-reports'] li .icon { color: var(--lit-ink); }
 .walk-street { justify-items: start; }
 .walk-street:focus { outline: none; box-shadow: none; }
 .walk-parts summary { min-height: var(--tap); padding-block: var(--s3); color: var(--tayum); font-weight: 700; cursor: pointer; }

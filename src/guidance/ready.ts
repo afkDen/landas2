@@ -1,4 +1,6 @@
+import { getActiveProfile } from '../app/active-profile';
 import { getDisplay } from '../app/display';
+import { spokenFor } from '../profiles/spoken';
 import { Alerts } from './alerts';
 
 /**
@@ -10,8 +12,8 @@ const listeners = new WeakMap<Alerts, (message: string) => void>();
 
 export function readyAlerts(): Alerts {
   current?.close();
-  const { voice, haptics } = getDisplay();
-  const alerts: Alerts = new Alerts(!!voice, !!haptics, (message) => listeners.get(alerts)?.(message));
+  const { voice, haptics } = spokenFor(getDisplay(), getActiveProfile().base);
+  const alerts: Alerts = new Alerts(voice, haptics, (message) => listeners.get(alerts)?.(message));
   current = alerts;
   return alerts;
 }

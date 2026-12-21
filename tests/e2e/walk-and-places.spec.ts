@@ -44,7 +44,7 @@ async function checkScreen(page: Page) {
   expect(axe.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
 }
 
-test.describe('@walk-places mid-walk pin a problem', () => {
+test.describe('@walk-places mid-walk report a problem', () => {
   test.use({
     geolocation: { longitude: 120.98196, latitude: 14.58937 },
     permissions: ['geolocation'],
@@ -126,7 +126,7 @@ test.describe('@walk-places mid-walk pin a problem', () => {
     await expect(remainingLocator).toBeVisible();
     const remainingBefore = (await remainingLocator.textContent()) ?? '';
 
-    const pinButton = page.getByRole('button', { name: 'Pin a problem' });
+    const pinButton = page.getByRole('button', { name: 'Report a problem' });
     await expect(pinButton).toBeVisible();
     const pinBox = await pinButton.boundingBox();
     expect(pinBox!.height).toBeGreaterThanOrEqual(44);
@@ -136,7 +136,7 @@ test.describe('@walk-places mid-walk pin a problem', () => {
     await pinButton.focus();
     await page.keyboard.press('Enter');
     await expect(page.getByRole('dialog')).toHaveCount(0);
-    await expect(page.getByRole('status').filter({ hasText: 'Pinned. Finish it after you arrive.' })).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: 'Reported. Finish it after you arrive.' })).toBeVisible();
     // Keyboard and switch users keep their place on the button.
     await expect(pinButton).toBeFocused();
     expect(await page.evaluate(() => [window.wpWatches, window.wpReleaseCount])).toEqual([1, 0]);
@@ -204,7 +204,7 @@ test.describe('@walk-places mid-walk pin a problem', () => {
 
     await expect(page.getByRole('heading', { level: 1, name: 'You’ve arrived.' })).toBeVisible();
     // The pin waits as a draft: ending the walk is the main action, finishing the report is offered above it.
-    await expect(page.getByText('You pinned a problem on the way.')).toBeVisible();
+    await expect(page.getByText('You reported a problem on the way.')).toBeVisible();
     const finishPin = page.getByRole('button', { name: 'Finish your report' });
     await expect(finishPin).toBeVisible();
     await expect(page.getByRole('button', { name: 'Finish walk' })).toBeVisible();

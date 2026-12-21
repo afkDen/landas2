@@ -430,6 +430,11 @@ public class LandasGuidancePlugin extends Plugin {
                     payload.put("message", message);
                     notifyListeners("locationError", payload);
                 }
+
+                @Override
+                public void onStopPressed() {
+                    notifyListeners("stopPressed", new JSObject());
+                }
             }
         );
 

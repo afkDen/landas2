@@ -47,6 +47,9 @@
 .hatid-head { display: grid; gap: var(--s2); }
 .hatid-head > p { color: var(--ink-2); }
 .hatid-head h1 { font-size: var(--fs-screen); line-height: 1.2; overflow-wrap: break-word; }
+.hatid-end-mark { display: grid; place-items: center; width: 3.5rem; height: 3.5rem; border-radius: var(--r-card); background: var(--tayum-soft); color: var(--tayum); }
+.hatid-end-mark .icon { width: 2rem; height: 2rem; }
+.hatid-next { display: grid; gap: var(--s3); }
 .hatid-form { display: grid; gap: var(--s5); }
 .hatid-terms { list-style: none; margin: 0; padding: 0; }
 .hatid-terms li {
