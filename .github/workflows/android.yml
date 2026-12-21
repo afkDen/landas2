@@ -147,7 +147,8 @@ jobs:
           cores: 4
           ram-size: 4096M
           disable-linux-hw-accel: false
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -no-metrics
+          # swangle: the emulator itself crashed while the live map drew with plain swiftshader.
+          emulator-options: -no-window -gpu swangle_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -no-metrics
           disable-animations: true
           script: bash scripts/android-emulator-test.sh
 
