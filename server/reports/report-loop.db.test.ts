@@ -9,6 +9,7 @@ import { dispatch } from '../http/router.js';
 import { resetLocalCounters } from '../ratelimit.js';
 import { routes } from '../routes.js';
 import { apiRequest, appDb, hasDb, rawAs } from '../test/env.js';
+import { sentVote } from '../test/votes.js';
 import { jpeg } from './photo-bytes.test-util.js';
 import { REPORT_PUSH_PAYLOAD } from './notify.js';
 import { type PhotoStore, usePhotoStore, vercelPhotoStore } from './photos.js';
@@ -69,7 +70,7 @@ describe.skipIf(!hasDb)('report loop (dev database)', () => {
     return { status: res.status, body: (await res.json()) as Record<string, unknown> };
   };
   const vote = (who: Walker, id: string, answer: 'yes' | 'no', at: { lon: number; lat: number }) =>
-    call(who, 'POST', `/api/reports/${id}/votes`, { answer, ...at }).then(async (r) => (await r.json()) as { counted: boolean });
+    sentVote(id, who.id, () => call(who, 'POST', `/api/reports/${id}/votes`, { answer, ...at }));
   const row = async (id: string) => (await db.select().from(reports).where(eq(reports.id, id)))[0]!;
   const audit = async (target: string) =>
     (await rawAs('DATABASE_URL_APP')`select * from audit_log_page(null, 100)`).filter((r) => r.target === target);
