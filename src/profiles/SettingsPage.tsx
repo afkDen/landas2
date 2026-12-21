@@ -1,6 +1,7 @@
 import { localVoice } from '../guidance/alerts';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router';
+import { useActiveProfile } from '../app/active-profile';
 import {
   clearDeviceData,
   inspectLocalData,
@@ -15,6 +16,7 @@ import { TaskMap } from '../reports/MapTask';
 import { Icon } from '../ui/Icon';
 import { Card, Col, Page, PageGrid, Section } from '../ui/Page';
 import { Turtle } from '../ui/Turtle';
+import { spokenFor } from './spoken';
 import './settings.css';
 
 /** Taft Avenue at United Nations Avenue: crossings, sidewalks and a station in one picture. */
@@ -23,6 +25,7 @@ const CORNER = { lon: 120.9848, lat: 14.5826, zoom: 17 };
 export function Component() {
   const locale = useLocale();
   const display = useDisplay();
+  const spoken = spokenFor(display, useActiveProfile().base);
   const languages: ReadonlyArray<readonly [AppLocale, string]> = [
     ['en', m.settings_language_en()],
     ['fil', m.settings_language_fil()],
@@ -106,7 +109,7 @@ export function Component() {
   function preview() {
     cleanup.current();
     const notes: string[] = [];
-    if (display.haptics && !navigator.vibrate?.(180)) notes.push(m.settings_no_buzz());
+    if (spoken.haptics && !navigator.vibrate?.(180)) notes.push(m.settings_no_buzz());
     const synth = window.speechSynthesis;
     let sample: SpeechSynthesisUtterance | undefined;
     let timer: number | undefined;
@@ -149,9 +152,9 @@ export function Component() {
     cleanup.current = () => {
       synth?.removeEventListener?.('voiceschanged', speak);
       cancel();
-      if (display.haptics) navigator.vibrate?.(0);
+      if (spoken.haptics) navigator.vibrate?.(0);
     };
-    if (display.voice) {
+    if (spoken.voice) {
       synth?.addEventListener?.('voiceschanged', speak);
       speak();
     } else setFeedback(notes.join(' '));
@@ -188,7 +191,7 @@ export function Component() {
             id={`set-${key}`}
             label={label}
             hint={hint}
-            checked={!!display[key]}
+            checked={spoken[key]}
             onChange={(on) => {
               cleanup.current();
               setFeedback('');
@@ -197,7 +200,7 @@ export function Component() {
           />
         ))}
         <div>
-          <button type="button" className="r2-btn r2-btn-secondary" disabled={!display.voice && !display.haptics} onClick={preview}>
+          <button type="button" className="r2-btn r2-btn-secondary" disabled={!spoken.voice && !spoken.haptics} onClick={preview}>
             {m.settings_preview()}
           </button>
         </div>

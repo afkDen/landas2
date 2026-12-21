@@ -4,6 +4,7 @@ import { useActiveProfile } from '../app/active-profile';
 import { getDisplay } from '../app/display';
 import { m, useLocale } from '../i18n';
 import { isNativeAndroid } from '../platform';
+import { spokenFor } from '../profiles/spoken';
 import { trip } from '../routing/trip';
 import { Turtle } from '../ui/Turtle';
 import { Live } from './Live';
@@ -37,7 +38,7 @@ function Guided({ walk }: { walk: Walk }) {
   const locale = useLocale();
   // The web speaks through recorded clips in English and has none in Filipino, until the walker tests a voice.
   const [feedback, say] = useState(() =>
-    !getDisplay().voice || isNativeAndroid() ? '' : locale === 'fil' ? m.guide_fil_no_voice() : m.guide_clips());
+    !spokenFor(getDisplay(), walk.profile.base).voice || isNativeAndroid() ? '' : locale === 'fil' ? m.guide_fil_no_voice() : m.guide_clips());
   const [alerts] = useState(() => takeAlerts(say));
   useEffect(() => {
     alerts.listen();

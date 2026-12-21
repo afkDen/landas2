@@ -179,7 +179,7 @@
   "atlas_needs_standard": "Balance distance and ease.",
   "atlas_needs_wheels": "Skip stairs and high curbs.",
   "atlas_needs_cane": "Prefer gentle slopes and fewer steps.",
-  "atlas_needs_blind": "Prefer crossings with lights.",
+  "atlas_needs_blind": "Crossings with lights, and spoken directions.",
   "atlas_needs_night": "Prefer streets with lights.",
   "atlas_needs_stairs": "Stairs",
   "atlas_needs_allowed": "Allowed",

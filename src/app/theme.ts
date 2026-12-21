@@ -12,6 +12,7 @@ export interface Display {
   movingPictures?: boolean;
   largerText?: boolean;
   doubleText?: boolean;
+  /** Unset until the person chooses; src/profiles/spoken.ts says what that means for their needs. */
   voice?: boolean;
   haptics?: boolean;
   sky?: SkyChoice;
@@ -22,16 +23,20 @@ const THEMES: ThemeChoice[] = ['auto', 'light', 'dark', 'night'];
 const SKIES: SkyChoice[] = ['sun', 'day', 'night'];
 export const DEFAULT: Display = { theme: 'auto', highContrast: false, largerText: false };
 
+/** Older versions saved "off" for both with every other setting; only an "off" with this mark is a person's own. */
+export const OWN_ALERTS = 'ownAlerts';
+
 export function stored(): Display {
   try {
-    const v = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Partial<Display> | null;
+    const v = JSON.parse(localStorage.getItem(KEY) ?? 'null') as (Partial<Display> & { [OWN_ALERTS]?: boolean }) | null;
+    const chosen = (value: unknown) => value === true || (value === false && v?.[OWN_ALERTS] === true);
     return {
       theme: THEMES.includes(v?.theme as ThemeChoice) ? (v!.theme as ThemeChoice) : DEFAULT.theme,
       highContrast: v?.highContrast === true,
       largerText: v?.largerText === true,
       doubleText: v?.doubleText === true,
-      voice: v?.voice === true,
-      haptics: v?.haptics === true,
+      ...(chosen(v?.voice) && { voice: v!.voice }),
+      ...(chosen(v?.haptics) && { haptics: v!.haptics }),
       ...(SKIES.includes(v?.sky as SkyChoice) && v?.sky !== 'sun' && { sky: v!.sky }),
       ...(typeof v?.movingPictures === 'boolean' && { movingPictures: v.movingPictures }),
     };

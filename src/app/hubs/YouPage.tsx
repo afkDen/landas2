@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { getMe, type Me } from '../../account/api';
 import { m, useLocale } from '../../i18n';
 import { listAreas } from '../../offline/db';
+import { spokenFor } from '../../profiles/spoken';
 import { isOn, useBackupStatus } from '../../sync/engine';
 import { Icon } from '../../ui/Icon';
 import { NeedsRow } from '../../ui/NeedsRow';
@@ -32,7 +33,8 @@ export function Component() {
   }, []);
   const theme = { auto: m.settings_theme_auto, light: m.settings_theme_light, dark: m.settings_theme_dark, night: m.settings_theme_night };
   const size = display.doubleText ? m.settings_extra() : display.largerText ? m.settings_text_label() : m.settings_regular();
-  const alerts = display.voice || display.haptics;
+  const spoken = spokenFor(display, profile.base);
+  const alerts = spoken.voice || spoken.haptics;
 
   return (
     <Page title={m.shell_you_title()} lead={m.shell_you_lead()}>
