@@ -37,7 +37,7 @@ export function drawLamp(id: string, el: Element = document.documentElement): La
   const box = hc ? 14 : glow ? 22 : 12;
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = box * RATIO;
-  const ctx = canvas.getContext('2d');
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
   if (!ctx) return null;
   ctx.scale(RATIO, RATIO);
   const c = box / 2;

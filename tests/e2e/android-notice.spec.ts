@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { bannedHits, bannedRules } from '../../src/i18n/plain-language';
+import { openPlan, startWalking } from './walking';
 
 const banned = bannedRules(JSON.parse(readFileSync('src/i18n/banned-terms.json', 'utf8')));
 
@@ -51,19 +52,15 @@ test.describe('@android-notice /go release notice on web browser', () => {
 
   test('@android-notice shows plain screen-off notice on /go empty state', async ({ page }) => {
     await page.goto('/go');
-    await expect(page.getByRole('heading', { level: 1, name: 'Your walk' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'No walk yet' })).toBeVisible();
     await expectCleanNotice(page);
   });
 
-  test('@android-notice shows plain screen-off notice in /go walk setup', async ({ page }) => {
+  test('@android-notice shows plain screen-off notice behind More while walking', async ({ page }) => {
     test.setTimeout(60_000);
-    await page.goto('/plan?profile=standard');
-    const to = page.getByRole('group', { name: 'To', exact: true });
-    await to.getByRole('combobox').fill('Quiapo Church');
-    await to.getByRole('option').first().click();
-    await page.getByText('Use my location').click();
-    await page.getByRole('link', { name: 'View walk' }).click({ timeout: 20_000 });
-    await expect(page.getByText('Start directions')).toBeVisible();
+    await openPlan(page);
+    await startWalking(page);
+    await page.getByRole('button', { name: 'More', exact: true }).click();
     await expectCleanNotice(page);
   });
 });

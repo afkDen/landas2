@@ -4,19 +4,11 @@ import { useOnline } from '../app/offline/online';
 import { m } from '../i18n';
 import { formatDateTime } from '../i18n/format';
 import { announce, db, OUTBOX_CHANNEL, type QueuedReport } from '../offline/db';
-import { listOutbox, publishOutbox } from '../offline/outbox';
+import { listOutbox, publishOutbox, sendWhenOnline } from '../offline/outbox';
 import { Icon } from '../ui/Icon';
+import { EmptyState, ErrorState, LoadingRows } from '../ui/States';
+import { hazardUi } from './hazards';
 import { isHazard, sendDeadline } from './rules';
-import './queue.css';
-
-const labels = new Map([
-  ['blocked_sidewalk', m.app_icon_hazard_blocked_sidewalk_aria],
-  ['broken_surface', m.app_icon_hazard_broken_surface_aria],
-  ['no_curb_ramp', m.app_icon_hazard_no_curb_ramp_aria],
-  ['flooding', m.app_icon_hazard_flooding_aria],
-  ['construction', m.app_icon_hazard_construction_aria],
-  ['light_out', m.app_icon_hazard_light_out_aria],
-]);
 
 // Same send deadlines as the server (src/reports/rules.ts). A pin without a problem yet keeps the longest one.
 function deadline(pin: QueuedReport) {
@@ -25,7 +17,7 @@ function deadline(pin: QueuedReport) {
 
 // Recheck at the button press, even if a sleeping tab missed its expiry timer.
 function canSendNow(pin: QueuedReport) {
-  return navigator.onLine && Date.now() < deadline(pin);
+  return Date.now() < deadline(pin);
 }
 
 type Feedback = 'signin' | 'retry' | 'remove';
@@ -107,6 +99,8 @@ function SavedPins({ id }: Props) {
         announce(OUTBOX_CHANNEL, { type: 'removed' });
         setItems((current) => current?.filter((row) => row.id !== pin.id) ?? current);
         setNotice(m.queue_removed());
+      } else if (!navigator.onLine) {
+        if (!(await sendWhenOnline(pin.id))) throw new Error('save');
       } else if (canSendNow(pin)) {
         // Only the pin whose button was pressed. Other tabs may have added drafts.
         const result = await publishOutbox([pin.id]);
@@ -125,42 +119,45 @@ function SavedPins({ id }: Props) {
     }
   }
 
-  if (items === undefined) return <p role="status">{m.app_loading()}</p>;
-  if (!items)
-    return (
-      <>
-        <p role="alert">{m.atlas_civic_read_error()}</p>
-        <button type="button" className="btn btn-secondary" onClick={() => refresh((n) => n + 1)}>
-          {m.atlas_civic_retry()}
-        </button>
-      </>
-    );
+  if (items === undefined) return <LoadingRows count={2} />;
+  if (!items) return <ErrorState title={m.atlas_civic_read_error()} onRetry={() => refresh((n) => n + 1)} />;
   return (
-    <>
-      <div role="status">{notice}</div>
-      {!items.length && !notice && <p>{id ? m.atlas_civic_gone() : m.atlas_civic_empty()}</p>}
+    <div className="r2-section">
+      <div role="status" className="rp-notice">{notice}</div>
+      {!items.length && !notice && (
+        <div className="r2-card">
+          {id ? (
+            <EmptyState headingLevel={2} title={m.atlas_civic_gone()} object="report" />
+          ) : (
+            <EmptyState headingLevel={2} title={m.atlas_civic_empty()} object="report">{m.share_reports_none_body()}</EmptyState>
+          )}
+        </div>
+      )}
       {items.length > 0 && (
         <>
-          <h2>{m.atlas_civic_waiting()}</h2>
-          {!online && <p role="status">{m.queue_offline()}</p>}
+          <h2 className="r2-section-title">{m.atlas_civic_waiting()}</h2>
+          {!online && <p role="status" className="rp-note">{m.share_report_later_note()}</p>}
           {items.map((pin) => {
-            const label = labels.get(pin.hazard)?.() ?? m.report_pinned_label();
+            const kind = hazardUi(pin.hazard);
+            const label = kind?.label() ?? m.report_pinned_label();
             const expired = deadline(pin) <= checkedAt;
             const issue = problem?.id === pin.id ? problem.kind : undefined;
-            const signin = issue === 'signin' || (pin.publisher && retryNeedsLogin);
+            const signin = issue === 'signin' || pin.sendLater === 'signin' || (pin.publisher && retryNeedsLogin);
             const asking = confirm === pin.id;
             const sending = busy === pin.id && !asking;
             const key = pin.id;
             return (
-              <section className="saved-pin" key={pin.id} aria-labelledby={key}>
+              <section className="r2-card saved-pin" key={pin.id} aria-labelledby={key}>
                 <h3 id={key}>
-                  <Icon name={labels.has(pin.hazard) ? 'hazard-' + pin.hazard.replaceAll('_', '-') : 'report'} />
+                  <span className="lead"><Icon name={kind?.icon ?? 'report'} variant="tint" /></span>
                   {id ? label : <Link to={'/report/pin/' + encodeURIComponent(pin.id)}>{label}</Link>}
                 </h3>
-                <p>
+                <p className="r2-sub">
                   {expired
                     ? m.queue_expired()
-                    : pin.publisher
+                    : pin.sendLater === 'waiting'
+                      ? m.share_report_waiting()
+                      : pin.publisher
                       ? m.queue_approved()
                       : !pin.hazard
                         ? m.report_unfinished()
@@ -175,7 +172,7 @@ function SavedPins({ id }: Props) {
                 {online && !expired && signin && (
                   <div role="alert">
                     <p>{pin.publisher ? m.queue_account() : m.offline_outbox_signin()}</p>
-                    <Link className="btn btn-secondary" to="/signin?next=%2Fme%2Freports">
+                    <Link className="r2-btn r2-btn-secondary" to="/signin?next=%2Fme%2Freports">
                       {m.route_signin()}
                     </Link>
                   </div>
@@ -190,7 +187,7 @@ function SavedPins({ id }: Props) {
                     <div className="pin-actions">
                       <button
                         type="button"
-                        className="btn btn-secondary"
+                        className="r2-btn r2-btn-secondary"
                         disabled={!!busy}
                         onClick={() => setConfirm(undefined)}
                       >
@@ -198,7 +195,7 @@ function SavedPins({ id }: Props) {
                       </button>
                       <button
                         type="button"
-                        className="btn btn-quiet"
+                        className="r2-link"
                         disabled={!!busy}
                         onClick={() => void act(pin, 'discard')}
                       >
@@ -210,7 +207,7 @@ function SavedPins({ id }: Props) {
                   <div className="pin-actions">
                     {!expired && !pin.publisher && (!pin.hazard || !id) && (
                       <Link
-                        className={!pin.hazard ? 'btn btn-secondary' : 'btn btn-quiet'}
+                        className={!pin.hazard ? 'r2-btn r2-btn-secondary' : 'r2-link'}
                         to={'/report/pin/' + encodeURIComponent(pin.id)}
                       >
                         {!pin.hazard ? m.report_finish_button() : m.queue_review()}
@@ -219,8 +216,8 @@ function SavedPins({ id }: Props) {
                     {!expired && !!pin.hazard && (
                       <button
                         type="button"
-                        className={id ? 'btn btn-primary' : 'btn btn-secondary'}
-                        disabled={!online || !!busy}
+                        className={id ? 'r2-btn r2-btn-primary' : 'r2-btn r2-btn-secondary'}
+                        disabled={!!busy || (!online && (!!pin.publisher || pin.sendLater === 'waiting'))}
                         onClick={() => void act(pin, 'send')}
                       >
                         {sending
@@ -232,7 +229,7 @@ function SavedPins({ id }: Props) {
                     )}
                     <button
                       type="button"
-                      className="btn btn-quiet"
+                      className="r2-link"
                       disabled={!!busy}
                       onClick={() => setConfirm(pin.id)}
                     >
@@ -245,6 +242,6 @@ function SavedPins({ id }: Props) {
           })}
         </>
       )}
-    </>
+    </div>
   );
 }

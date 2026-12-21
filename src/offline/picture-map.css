@@ -1,0 +1,9 @@
+/* A real map as a picture beside a list: src/offline/PictureMap.tsx. The card frame is .r2-mapcard in src/app/shell.css. */
+.pic .pic-label { position: absolute; inset: 0; pointer-events: none; }
+.pic figcaption { padding: var(--s3) var(--s4); color: var(--ink-2); font-size: var(--fs-sub); line-height: 1.4; }
+.pic-pin {
+  display: grid; place-items: center; width: 1rem; height: 1rem; border-radius: 50%; background: var(--tayum); color: var(--on-tayum);
+  box-shadow: 0 0 0 3px var(--card), var(--shadow-1);
+}
+.pic-pin[data-kind] { width: 2rem; height: 2rem; border-radius: var(--r-sm); }
+.pic-pin svg { width: 1.375rem; height: 1.375rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }

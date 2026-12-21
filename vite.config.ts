@@ -1,3 +1,5 @@
+import { openingScript } from './src/app/opening-plugin';
+import { importedAtStart, splitMessages } from './src/i18n/split-messages';
 import { trustPages } from './src/trust/prerender';
 import { paraglideVitePlugin } from '@inlang/paraglide-js';
 import react from '@vitejs/plugin-react';
@@ -5,6 +7,7 @@ import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { serveData } from './server/dev/data-files';
 import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 
 // The face detector's wasm runtime (report photos) is served from this site, never a CDN, and only fetched when a
 // walker adds a photo. Copied from the pinned @mediapipe/tasks-vision package; not precached for offline use.
@@ -12,6 +15,18 @@ const MEDIAPIPE = ['vision_wasm_internal.js', 'vision_wasm_internal.wasm'];
 const mediapipeFile = (name: string) => readFileSync(`node_modules/@mediapipe/tasks-vision/wasm/${name}`);
 
 const port = Number(process.env.PORT ?? 3100);
+
+/**
+ * The map home is made of some forty small modules that other screens share in part. Left alone each becomes its own
+ * file, and a phone on a slow line waits for them a handful at a time. Two files instead: what many screens use, and
+ * what is the map home's own.
+ */
+const home = importedAtStart(['src/map/HomePage.tsx', 'src/map/HomePanel.tsx']);
+const start = importedAtStart(['src/app/main.tsx']);
+const inHome = (id: string) => {
+  const file = resolve(id.split('?')[0]!);
+  return home.has(file) && !start.has(file);
+};
 
 export default defineConfig({
   plugins: [
@@ -48,6 +63,8 @@ export default defineConfig({
       },
     },
     react(),
+    openingScript(),
+    splitMessages(),
     trustPages(),
     paraglideVitePlugin({
       project: './project.inlang',
@@ -95,5 +112,18 @@ export default defineConfig({
   // Loopback IPv4 only: reachable as localhost and 127.0.0.1, never exposed to the network.
   server: { port, strictPort: true, host: '127.0.0.1' },
   preview: { port, strictPort: true, host: '127.0.0.1' },
-  build: { sourcemap: true, target: 'es2023' },
+  build: {
+    sourcemap: true,
+    target: 'es2023',
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            { name: 'shared', test: inHome, minShareCount: 5, priority: 2 },
+            { name: 'home', test: inHome, priority: 1 },
+          ],
+        },
+      },
+    },
+  },
 });

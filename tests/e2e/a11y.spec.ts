@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { openPlan } from './walking';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { bannedHits, bannedRules } from '../../src/i18n/plain-language';
 
@@ -26,7 +27,6 @@ async function walkerText(page: Page): Promise<string> {
 
 async function openManilaMap(page: Page, display: Record<string, unknown> = { theme: 'light' }) {
   await page.addInitScript((d) => {
-    localStorage.setItem('landas.map.seen.v1', '1');
     localStorage.setItem('landas.display.v1', JSON.stringify(d));
   }, display);
   await page.goto(`/${MANILA}`);
@@ -42,24 +42,17 @@ const ROUTES: { path: string; scopes: string[]; wait: (page: Page) => Promise<vo
     },
   },
   {
-    path: '/search',
+    path: '/?find=1',
     scopes: ['walker'],
     wait: async (page) => {
-      await expect(page.getByRole('heading', { level: 1, name: 'Find a place' })).toBeVisible();
-    },
-  },
-  {
-    path: '/plan',
-    scopes: ['walker'],
-    wait: async (page) => {
-      await expect(page.getByRole('heading', { level: 1, name: 'Plan a walk' })).toBeVisible();
+      await expect(page.getByRole('combobox', { name: 'Search for a place' })).toBeVisible();
     },
   },
   {
     path: '/go',
     scopes: ['walker'],
     wait: async (page) => {
-      await expect(page.getByRole('heading', { level: 1, name: 'Your walk' })).toBeVisible();
+      await expect(page.getByRole('heading', { level: 1, name: 'No walk yet' })).toBeVisible();
     },
   },
   {
@@ -142,7 +135,15 @@ async function expectMinTargets(page: Page, selector: string) {
   }
 }
 
-test.describe('@a11y gate and non-visual map twin', () => {
+/** "Look at this street": the map in words. */
+async function openInWords(page: Page) {
+  await page.getByRole('button', { name: /^Look at this street/ }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Look at this street' })).toBeFocused();
+  await expect(page.getByRole('region', { name: 'On the street' }).getByRole('button').first()).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole('region', { name: 'Stops and places to rest' }).getByRole('link').first()).toBeVisible({ timeout: 15_000 });
+}
+
+test.describe('@a11y gate and the map in words', () => {
   test('@a11y main routes have zero axe violations and zero banned terms', async ({ page }) => {
     test.setTimeout(90_000);
     await page.addInitScript(() => {
@@ -163,7 +164,6 @@ test.describe('@a11y gate and non-visual map twin', () => {
   test('@a11y 200% text scaling wraps cleanly with zero axe violations', async ({ page }, info: TestInfo) => {
     await page.addInitScript(() => {
       localStorage.setItem('landas.display.v1', JSON.stringify({ theme: 'light', doubleText: true }));
-      localStorage.setItem('landas.map.seen.v1', '1');
     });
 
     await page.goto(`/${MANILA}`);
@@ -177,7 +177,7 @@ test.describe('@a11y gate and non-visual map twin', () => {
     }
 
     for (const [path, title] of [
-      ['/plan', 'Plan a walk'],
+      ['/go', 'No walk yet'],
       ['/settings', 'Settings'],
     ] as const) {
       await page.goto(path);
@@ -187,15 +187,10 @@ test.describe('@a11y gate and non-visual map twin', () => {
     }
   });
 
-  test('@a11y high-contrast mode keeps map twin legible with zero axe violations', async ({ page }, info: TestInfo) => {
+  test('@a11y high-contrast mode keeps the map in words legible with zero axe violations', async ({ page }, info: TestInfo) => {
     await openManilaMap(page, { theme: 'light', highContrast: true });
     await expect(page.locator('html')).toHaveAttribute('data-contrast', 'high');
-    await page.getByRole('button', { name: 'Nearby', exact: true }).click();
-    const twin = page.getByRole('region', { name: 'Around this map' });
-    await expect(twin).toBeVisible();
-    await twin.getByRole('button', { name: 'Describe area' }).click();
-    await expect(page.getByTestId('map-area-summary')).toContainText(/Manila\..*\d+ stops nearby\./, { timeout: 15_000 });
-    await expect(twin.locator('.map-twin-list a').first()).toBeVisible({ timeout: 15_000 });
+    await openInWords(page);
     await page.evaluate(() => document.fonts.ready.then(() => true));
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
@@ -204,26 +199,27 @@ test.describe('@a11y gate and non-visual map twin', () => {
     }
   });
 
-  test('@a11y minimum 44px touch targets across map controls, twin, and folio screens', async ({ page }) => {
+  test('@a11y minimum 44px touch targets across map controls, the map in words, and folio screens', async ({ page }) => {
     await openManilaMap(page, { theme: 'light' });
     await expectMinTargets(page, '.map-side button');
+    await openInWords(page);
+    await expectMinTargets(page, '.find-body button, .find-body a');
 
-    await page.getByRole('button', { name: 'Nearby', exact: true }).click();
-    await expect(page.locator('.map-twin-list a').first()).toBeVisible({ timeout: 15_000 });
-    await expectMinTargets(page, '.map-twin button, .map-twin a');
+    await page.goto('/station/lrt1-fernando-poe-jr');
+    await expect(page.getByRole('heading', { level: 1, name: 'Fernando Poe Jr.' })).toBeVisible({ timeout: 20_000 });
+    await expectMinTargets(page, '.find-body button, .find-foot');
 
     for (const [path, heading] of [
       ['/settings', 'Settings'],
       ['/profiles', 'Your needs'],
-      ['/station/lrt1-fernando-poe-jr', 'Fernando Poe Jr.'],
     ] as const) {
       await page.goto(path);
       await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible({ timeout: 20_000 });
-      await expectMinTargets(page, '.folio button, .folio .btn, .folio summary, .folio a.info-next, .folio .plc-link');
+      await expectMinTargets(page, 'main button, main .btn, main summary, main a.info-next');
     }
   });
 
-  test('@a11y keyboard pan/zoom, non-visual twin, and Around me callouts work without duplicates', async ({
+  test('@a11y keyboard pan/zoom, the map in words, and "Say what I pass" work without duplicates', async ({
     page,
   }, info: TestInfo) => {
     await page.addInitScript(() => {
@@ -268,31 +264,12 @@ test.describe('@a11y gate and non-visual map twin', () => {
     await page.keyboard.press('+');
     await expect(live).toHaveText('Zoomed in to street view.');
 
-    const nearbyBtn = page.getByRole('button', { name: 'Nearby', exact: true });
-    await nearbyBtn.click();
-    const twin = page.getByRole('region', { name: 'Around this map' });
-    await expect(twin).toBeVisible();
-
-    await twin.getByRole('button', { name: 'Describe area' }).click();
-    await expect(page.getByTestId('map-area-summary')).toContainText(/Manila\..*\d+ stops nearby\./, { timeout: 15_000 });
-
-    const stopLinks = twin.locator('.map-twin-list a');
-    await expect(stopLinks.first()).toBeVisible({ timeout: 15_000 });
-    const count = await stopLinks.count();
-    expect(count).toBeGreaterThan(0);
-    expect(count).toBeLessThanOrEqual(12);
-    for (let i = 0; i < count; i++) {
-      const label = (await stopLinks.nth(i).innerText()).trim();
-      expect(label.length).toBeGreaterThan(3);
-      expect(label).toMatch(/Step-free|Not step-free|Not checked yet/);
-    }
-
+    await openInWords(page);
     await page.evaluate(() => document.fonts.ready.then(() => true));
-    await page.screenshot({ path: `${evidenceDir}/twin-${info.project.name}.png`, fullPage: true });
+    await page.screenshot({ path: `${evidenceDir}/in-words-${info.project.name}.png`, fullPage: true });
 
-    const aroundBtn = twin.getByRole('button', { name: 'Around me' });
-    await aroundBtn.click();
-    await expect(aroundBtn).toHaveAttribute('aria-pressed', 'true');
+    const say = page.getByRole('switch', { name: /Say what I pass/ });
+    await say.check();
     const callout = page.getByTestId('around-callout');
     await expect(callout).toHaveText('Around me is on. We will name nearby stops as you move.');
     await expect.poll(() => page.evaluate(() => (window as unknown as { __watchCount: () => number }).__watchCount())).toBe(1);
@@ -312,18 +289,16 @@ test.describe('@a11y gate and non-visual map twin', () => {
     await expect(callout).not.toContainText('Manila City Hall');
 
     // Turning off clears the geolocation watch.
-    await aroundBtn.click();
-    await expect(aroundBtn).toHaveAttribute('aria-pressed', 'false');
+    await say.uncheck();
     await expect(callout).toHaveText('Around me is off.');
     await expect.poll(() => page.evaluate(() => (window as unknown as { __watchCount: () => number }).__watchCount())).toBe(0);
 
-    // Escape closes the card and restores focus to Nearby.
+    // Escape closes it, and reading goes on from the home's title.
     await page.keyboard.press('Escape');
-    await expect(twin).toBeHidden();
-    await expect(nearbyBtn).toBeFocused();
+    await expect(page.getByRole('heading', { level: 1, name: 'Where to?' })).toBeFocused();
   });
 
-  test('@a11y Around me falls back to map center when location is denied', async ({ page }) => {
+  test('@a11y "Say what I pass" falls back to the map center when location is denied', async ({ page }) => {
     await page.addInitScript(() => {
       navigator.geolocation.watchPosition = (_success, error) => {
         queueMicrotask(() => error?.({ code: 1, message: 'denied' } as GeolocationPositionError));
@@ -332,10 +307,8 @@ test.describe('@a11y gate and non-visual map twin', () => {
       navigator.geolocation.clearWatch = () => undefined;
     });
     await openManilaMap(page, { theme: 'light' });
-    await page.getByRole('button', { name: 'Nearby', exact: true }).click();
-    const twin = page.getByRole('region', { name: 'Around this map' });
-    await expect(twin.locator('.map-twin-list a').first()).toBeVisible({ timeout: 15_000 });
-    await twin.getByRole('button', { name: 'Around me' }).click();
+    await openInWords(page);
+    await page.getByRole('switch', { name: /Say what I pass/ }).check();
     await expect(page.getByTestId('around-callout')).toContainText(
       'Location is off. Showing stops near the map center.',
     );
@@ -382,22 +355,11 @@ test.describe('@a11y gate and non-visual map twin', () => {
     });
     expect(brokenWords).toEqual([]);
 
-    // 200% text: both sheet labels show whole, the header stays on one row, and axe passes.
+    // 200% text: Start and the sheet handle stay in reach, the header stays on one row, and axe passes.
     await page.evaluate(() => localStorage.setItem('landas.display.v1', JSON.stringify({ theme: 'light', doubleText: true })));
-    await page.goto('/plan');
+    await openPlan(page);
     await expect(page.locator('html')).toHaveCSS('font-size', '32px');
-    await expect(page.getByRole('heading', { level: 1, name: 'Plan a walk' })).toBeVisible();
-    // The sheet handle exists on phone and tablet widths; desktop shows the two panes side by side.
-    for (const label of info.project.name === 'phone' ? ['Show map', 'Show more'] : []) {
-      const box = page.locator('.plan-resize', { hasText: label });
-      await expect(box).toBeVisible();
-      const clipped = await box.evaluate((el) => {
-        const outer = el.closest('.plan-sheet-tools')!.getBoundingClientRect();
-        const r = el.getBoundingClientRect();
-        return el.scrollWidth > el.clientWidth + 1 || r.right > outer.right + 1 || r.left < outer.left - 1;
-      });
-      expect(clipped, `${label} fits`).toBe(false);
-    }
+    if (info.project.name === 'phone') await expect(page.getByRole('button', { name: 'Show more' })).toBeInViewport();
     // Planning hides the bottom bar; on a page that shows it, the four tabs stay on one row at 200% text.
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     if (info.project.name === 'phone') {

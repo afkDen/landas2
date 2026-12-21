@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 /**
  * The production Content-Security-Policy (vercel.json) allows styles and scripts only from our own origin. The built
- * index.html carries one inline <style> (the launch splash, which must paint before any stylesheet arrives), so the
- * policy must list that block's SHA-256 hash. This check hashes every inline <style> and <script> in dist/index.html
- * and fails when the policy is missing one; `--fix` writes the current hashes into vercel.json (and drops stale ones).
+ * index.html carries one inline <style> (the launch splash) and one inline <script> (its light and first map picture,
+ * src/app/opening.ts), which have to be there before anything else arrives, so the policy lists their SHA-256 hashes.
+ * This check hashes every inline <style> and <script> in dist/index.html and fails when the policy is missing one;
+ * `--fix` writes the current hashes into vercel.json (and drops stale ones).
  *
  *   npm run build && node scripts/check-csp.mjs [--fix]
  */

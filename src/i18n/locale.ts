@@ -3,6 +3,7 @@
  * Keeps `<html lang>` synchronized for WCAG 3.1.1 and propagates cross-tab storage updates.
  */
 import { useSyncExternalStore } from 'react';
+import { loadMessages, showMessages } from './messages.full';
 import { baseLocale, getLocale, isLocale, localStorageKey, setLocale } from './paraglide/runtime.js';
 
 export type AppLocale = 'en' | 'fil';
@@ -39,29 +40,44 @@ function applyDocumentLang(locale: AppLocale): void {
   }
 }
 
+/** Goes on once every word of the language is here: at once when it is, which is the usual case (prepareLocales). */
+let asked = 0;
+function whenSpoken(locale: AppLocale, go: () => void): void {
+  const turn = ++asked;
+  const wait = loadMessages(locale);
+  if (!wait) return go();
+  // No signal and never downloaded: the screen stays in the language it can speak.
+  void wait.then(() => turn === asked && go(), () => undefined);
+}
+
 function notify(): void {
   listeners.forEach((listener) => listener());
+}
+
+function show(locale: AppLocale): void {
+  currentLocale = locale;
+  showMessages(locale);
+  applyDocumentLang(locale);
+  notify();
 }
 
 function handleStorage(event: StorageEvent): void {
   if (event.key !== null && event.key !== localStorageKey) return;
   if (event.newValue === null) {
-    if (currentLocale !== baseLocale || normalizeLocale(getLocale()) !== baseLocale) {
-      setLocale(baseLocale, { reload: false });
-      clearStoredLocale();
-    }
-    currentLocale = baseLocale;
-    applyDocumentLang(baseLocale);
-    notify();
+    whenSpoken(baseLocale, () => {
+      if (currentLocale !== baseLocale || normalizeLocale(getLocale()) !== baseLocale) {
+        setLocale(baseLocale, { reload: false });
+        clearStoredLocale();
+      }
+      show(baseLocale);
+    });
     return;
   }
   const next = normalizeLocale(event.newValue);
-  if (readStoredLocale() !== next) {
-    setLocale(next, { reload: false });
-  }
-  currentLocale = next;
-  applyDocumentLang(next);
-  notify();
+  whenSpoken(next, () => {
+    if (readStoredLocale() !== next) setLocale(next, { reload: false });
+    show(next);
+  });
 }
 
 function ensureStorageListener(): void {
@@ -83,27 +99,38 @@ export function getAppLocale(): AppLocale {
 /** Switches the active locale, persists it via Paraglide, updates <html lang>, and notifies subscribers. */
 export function setAppLocale(next: AppLocale): void {
   const resolved = normalizeLocale(next);
-  setLocale(resolved, { reload: false });
-  currentLocale = resolved;
-  applyDocumentLang(resolved);
-  notify();
+  whenSpoken(resolved, () => {
+    setLocale(resolved, { reload: false });
+    show(resolved);
+  });
 }
 
 /** Resets locale back to English, clears PARAGLIDE_LOCALE, updates <html lang="en">, and notifies subscribers. */
 export function resetAppLocale(): void {
-  setLocale(baseLocale, { reload: false });
-  clearStoredLocale();
-  currentLocale = baseLocale;
-  applyDocumentLang(baseLocale);
-  notify();
+  whenSpoken(baseLocale, () => {
+    setLocale(baseLocale, { reload: false });
+    clearStoredLocale();
+    show(baseLocale);
+  });
 }
 
 /** Applies the stored or default locale to <html lang> before first paint and attaches cross-tab listeners. */
 export function applyLocale(): AppLocale {
   ensureStorageListener();
   const locale = getAppLocale();
+  showMessages(locale);
   applyDocumentLang(locale);
   return locale;
+}
+
+/** The words the screen about to open needs, in the language of this visit; null when they are here already. */
+export function messagesReady(part: 'first' | 'all' = 'all'): Promise<void> | null {
+  return loadMessages(currentLocale, part);
+}
+
+/** Brings both languages in, so a switch between them is instant. For the screen that holds the switch. */
+export function prepareLocales(): void {
+  for (const locale of ['en', 'fil'] as const) void loadMessages(locale)?.catch(() => undefined);
 }
 
 function subscribe(listener: () => void): () => void {

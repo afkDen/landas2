@@ -190,7 +190,7 @@ export function PhotoCheck({
       <div className="rp-row">
         <button
           type="button"
-          className="btn btn-secondary"
+          className="r2-btn r2-btn-secondary"
           disabled={!strokes.length || saving}
           onClick={() => setStrokes((s) => s.slice(0, -1))}
         >
@@ -216,10 +216,10 @@ export function PhotoCheck({
         </p>
       )}
       <div className="rp-foot">
-        <button type="button" className="btn btn-primary" disabled={saving} onClick={() => void use()}>
+        <button type="button" className="r2-btn r2-btn-primary" disabled={saving} onClick={() => void use()}>
           {saving ? m.report_check_saving() : m.report_check_use()}
         </button>
-        <button type="button" className="btn btn-quiet" disabled={saving} onClick={onDrop}>
+        <button type="button" className="r2-link" disabled={saving} onClick={onDrop}>
           {m.report_check_drop()}
         </button>
       </div>

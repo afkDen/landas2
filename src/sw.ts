@@ -48,6 +48,23 @@ registerRoute(
   ({ request }) => cacheFirst(request),
 );
 
+// The pictures of the map's first view (src/map/MapStill.tsx): the one this phone uses is kept, and brought up to date
+// behind the answer, since a new build may draw it anew under the same name.
+registerRoute(
+  ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith('/map/start/'),
+  async ({ request, event }) => {
+    const cache = await caches.open(ASSET_CACHE);
+    const fresh = fetch(request).then(async (res) => {
+      if (res.ok) await cache.put(request, res.clone());
+      return res;
+    });
+    const hit = await cache.match(request);
+    if (!hit) return fresh;
+    (event as FetchEvent).waitUntil(fresh.catch(() => undefined));
+    return hit;
+  },
+);
+
 const relPath = (url: URL): string | null => {
   const base = `${DATA_ROOT}/`;
   const href = url.href.split(/[?#]/)[0]!;

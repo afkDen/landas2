@@ -25,5 +25,5 @@ export function navShown(pathname: string): boolean {
 
 /** Map-first routes: the map fills the screen and the page brings its own sheet or panel. */
 export function isMapRoute(pathname: string): boolean {
-  return pathname === '/';
+  return pathname === '/' || /^\/(place|station)\//.test(pathname);
 }

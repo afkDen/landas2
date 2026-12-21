@@ -1,116 +1,88 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { Link } from 'react-router';
-import { m } from '../i18n';
-import { formatDistance } from '../i18n/format';
-import { queueReport } from '../offline/outbox';
+import { setDisplay } from '../app/display';
 import { useHatid } from '../hatid/active';
+import { m } from '../i18n';
+import { formatArrival, formatDistance, formatWalkTime } from '../i18n/format';
 import { applyModes } from '../modes/modes';
 import { reportsAlong } from '../modes/reports';
 import { useModes } from '../modes/store';
-import { aheadSentence } from '../routing/report-words';
+import { queueReport } from '../offline/outbox';
+import { LegList } from '../routing/LegList';
+import { alongLine, legs, streetOnto } from '../routing/legs';
+import { aheadSentence, streetAt } from '../routing/report-words';
 import { Icon } from '../ui/Icon';
-import { Turtle } from '../ui/Turtle';
+import { useWide } from '../ui/media';
+import { Panel } from '../ui/Panel';
 import type { Alerts } from './alerts';
+import { Arrived } from './Arrived';
+import { cueIcon, thenLine } from './cue-view';
+import { GuideMap } from './GuideMap';
+import { Pocket } from './Pocket';
 import { closureText, prompt } from './prompts';
+import { initial, upcoming, watchWalk, type Snapshot, type Walk } from './session';
+import { WalkOptions } from './WalkOptions';
 
 /** A reported problem on the way shows on screen from this far ahead, and is spoken once from SPEAK_AT_M. */
 const SHOW_AHEAD_M = 150;
 const SPEAK_AT_M = 60;
-import { initial, upcoming, watchWalk, type Walk, type Snapshot } from './session';
 
-// The post-trip questions load only after arrival.
-const PostTrip = lazy(() => import('../reports/PostTrip').then((mod) => ({ default: mod.PostTrip })));
+// The post-trip questions are fetched while walking, so arriving without signal still works. If they never came, the
+// arrival is shown without them.
+const loadPostTrip = () => import('../reports/PostTrip');
+const PostTrip = lazy(() => loadPostTrip().then((mod) => ({ default: mod.PostTrip }), () => ({ default: () => null })));
 
-function Pocket({ unlock }: { unlock: () => void }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const timer = useRef<number | undefined>(undefined);
-  function cancel() {
-    clearTimeout(timer.current);
-  }
-  useEffect(() => {
-    const el = dialog.current!;
-    el.showModal();
-    return () => {
-      cancel();
-      el.close();
+/** How much of the map the banner and the foot cover on a phone, kept current as they wrap or grow with the text size. */
+function useCover(top: RefObject<HTMLElement | null>, bottom: RefObject<HTMLElement | null>, wide: boolean) {
+  const [cover, setCover] = useState({ top: 0, bottom: 0 });
+  useLayoutEffect(() => {
+    const read = () => {
+      const next = { top: top.current?.offsetHeight ?? 0, bottom: bottom.current?.offsetHeight ?? 0 };
+      setCover((was) => (was.top === next.top && was.bottom === next.bottom ? was : next));
     };
-  }, []);
-  return (
-    <dialog ref={dialog} className="guide-pocket" aria-label={m.guide_pocket()} onCancel={unlock}>
-      <p>
-        {m.guide_lock()}
-        <br />
-        <small>{m.guide_tap()}</small>
-      </p>
-      <button
-        type="button"
-        onPointerDown={(event) => {
-          event.currentTarget.setPointerCapture(event.pointerId);
-          cancel();
-          timer.current = window.setTimeout(unlock, 1400);
-        }}
-        onPointerCancel={cancel}
-        onPointerUp={cancel}
-        onLostPointerCapture={cancel}
-        onContextMenu={(event) => event.preventDefault()}
-        onClick={(event) => {
-          if (event.detail === 0) unlock();
-        }}
-      >
-        {m.guide_unlock()}
-      </button>
-    </dialog>
-  );
+    read();
+    const watch = new ResizeObserver(read);
+    for (const el of [top.current, bottom.current]) if (el) watch.observe(el);
+    return () => watch.disconnect();
+  }, [top, bottom, wide]);
+  return wide ? { top: 0, bottom: 0 } : cover;
 }
 
-function Glyph({ kind }: { kind?: string }) {
-  const path =
-    kind === 'left'
-      ? 'M50 54V31Q50 18 37 18H9M21 6 9 18l12 12'
-      : kind === 'right'
-        ? 'M14 54V31Q14 18 27 18H55M43 6l12 12-12 12'
-        : kind === 'u-turn'
-          ? 'M50 54V26a17 17 0 0 0-34 0v20M5 35l11 11 11-11'
-          : kind === 'crossing'
-            ? 'M8 10h48M8 54h48M11 23v18m14-18v18m14-18v18m14-18v18'
-            : kind === 'steps'
-              ? 'M6 53h13V39h13V25h13V11h13'
-              : kind === 'straight'
-                ? 'M32 54V9M12 29 32 9l20 20'
-                : 'M32 9a23 23 0 1 0 .01 0M32 24v9m0 9v.2';
-  return (
-    <svg
-      viewBox="0 0 64 64"
-      aria-hidden="true"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="6"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d={path} />
-    </svg>
-  );
-}
-
-export function Live({
-  walk,
-  alerts,
-  feedback,
-  finish,
-}: {
+/**
+ * Live guidance (W3-GO): the map always in view and turned the way the walker goes, the next instruction on top, time
+ * left and End below. Everything on it is also said by voice, vibration and to screen readers.
+ */
+export function Live({ walk, alerts, feedback, say, end, finish }: {
   walk: Walk;
   alerts: Alerts;
   feedback: string;
-  finish: () => void;
+  say: (message: string) => void;
+  /** Stop before arriving: back to the plan. */
+  end: () => void;
+  /** Done after arriving: `home` unless a link already leads somewhere. */
+  finish: (home: boolean) => void;
 }) {
-  const [snapshot, set] = useState<Snapshot>(() => ({ guide: initial(walk) }));
+  const wide = useWide();
+  const [snapshot, set] = useState<Snapshot>(() => ({ guide: initial(walk), route: walk.route, doneM: 0 }));
   const [pocket, lock] = useState(false);
+  const [more, setMore] = useState(false);
+  const [voice, setVoice] = useState(alerts.enabled);
   const [awake, setAwake] = useState(true);
   const [pins, setPins] = useState<string[]>([]);
   const pinSaving = useRef(false);
   const [pinError, setPinError] = useState('');
   const session = useRef<ReturnType<typeof watchWalk> | null>(null);
+  const topRef = useRef<HTMLDivElement>(null);
+  const footRef = useRef<HTMLDivElement>(null);
+  const cover = useCover(topRef, footRef, wide);
+  useEffect(() => void loadPostTrip().catch(() => {}), []);
+  const shellRef = useRef<HTMLDivElement>(null);
+  const [sheetH, setSheetH] = useState(0);
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 15_000);
+    return () => window.clearInterval(timer);
+  }, []);
   // Where this walk went, for the post-trip questions. It lives in the walk's memory and goes with it.
   const walked = useCallback(() => session.current?.walked() ?? [], []);
   useEffect(() => {
@@ -141,7 +113,7 @@ export function Live({
       pinSaving.current = false;
     }
   }
-  const { guide, routing, denied } = snapshot;
+  const { guide, routing, denied, route } = snapshot;
   const { share, status: hatid } = useHatid();
   // Remember that this walk was shared, so the arrived screen can say sharing stopped (and not after a later walk).
   const [sharedThisWalk, setSharedThisWalk] = useState(false);
@@ -149,8 +121,8 @@ export function Live({
   // Problems people reported on this way that do not close it for this walker: said once, shown while near.
   const modes = useModes();
   const along = useMemo(
-    () => reportsAlong(walk.route.geometry, modes.reports, applyModes(walk.profile, modes, new Date())).filter((a) => a.effect !== 'closed'),
-    [walk, modes],
+    () => reportsAlong(route.geometry, modes.reports, applyModes(walk.profile, modes, new Date())).filter((a) => a.effect !== 'closed'),
+    [route, walk.profile, modes],
   );
   const aheadReport = guide.status === 'tracking'
     ? along.find((a) => a.atM - guide.progressM >= -10 && a.atM - guide.progressM <= SHOW_AHEAD_M)
@@ -165,42 +137,62 @@ export function Live({
     alerts.play({ id: 'hazard', text: distance >= 20 ? m.guide_report_in({ problem, distance: formatDistance(distance) }) : problem });
   }, [aheadReport, guide.progressM, alerts]);
   const arrived = guide.status === 'arrived';
+  // The arrived card is as tall as what it says; the place stays in view above it.
+  useLayoutEffect(() => {
+    const sheet = arrived && !wide ? shellRef.current?.querySelector<HTMLElement>('.r2-sheet') : null;
+    if (!sheet) return;
+    const watch = new ResizeObserver(() => setSheetH(sheet.offsetHeight));
+    watch.observe(sheet);
+    return () => watch.disconnect();
+  }, [arrived, wide]);
   // Arriving ends a Hatid share: contacts who turned on messages hear "has arrived", and the server deletes it.
   useEffect(() => {
     if (!arrived || !share) return;
     void import('../hatid/share').then((mod) => mod.stopShare('arrived')).catch(() => {});
   }, [arrived, share]);
-  if (arrived)
-    return (
-      <section className="guide trip-stack">
-        <Turtle size={144} state="success" />
-        <div role="status">
-          <h1>{m.guide_arrived()}</h1>
-        </div>
-        <p>{walk.to.name}</p>
-        {sharedThisWalk && !share && hatid.ended === 'arrived' && <p role="status">{m.guide_hatid_stopped()}</p>}
-        {pins.length > 0 ? (
-          <>
-            <p>{m.report_arrived_pins({ count: pins.length })}</p>
-            <Link className="btn btn-primary" to={'/report/' + encodeURIComponent(pins[0]!)} onClick={finish}>
-              {m.report_finish_title_button({ count: pins.length })}
-            </Link>
-            <button className="btn btn-secondary" onClick={finish}>
-              {m.guide_finish()}
-            </button>
-          </>
-        ) : (
-          <button className="btn btn-primary" onClick={finish}>
-            {m.guide_finish()}
-          </button>
-        )}
+  const vertices = useMemo(() => alongLine(route.geometry), [route]);
+  const parts = useMemo(() => legs(route), [route]);
+
+  const tracking = guide.status === 'tracking';
+  const { at } = snapshot;
+  const map = (
+    <div className="map-shell-map">
+      <GuideMap
+        route={route}
+        name={walk.to.name}
+        profile={walk.profile}
+        progressM={guide.progressM}
+        at={at && !tracking && !arrived ? [at.lon, at.lat] : undefined}
+        sure={tracking || arrived}
+        cover={arrived ? { top: 0, bottom: 0 } : cover}
+      />
+    </div>
+  );
+  const shell = (children: ReactNode, state: string) => (
+    <div ref={shellRef} className="map-shell walk-shell guide" data-state={state} style={{ '--guide-foot': `${arrived ? sheetH : cover.bottom}px` } as CSSProperties}>
+      {children}
+      {map}
+    </div>
+  );
+
+  if (arrived) {
+    return shell(
+      <Arrived
+        to={walk.to}
+        distanceM={snapshot.doneM + guide.progressM}
+        pins={pins}
+        hatidStopped={sharedThisWalk && !share && hatid.ended === 'arrived'}
+        finish={finish}
+      >
         <Suspense fallback={null}>
           <PostTrip walked={walked} />
         </Suspense>
-      </section>
+      </Arrived>,
+      'arrived',
     );
+  }
+
   const next = upcoming(guide);
-  const tracking = guide.status === 'tracking';
   const busy = routing === 'pending';
   const failed = routing === 'failed';
   const notice = denied
@@ -218,32 +210,38 @@ export function Live({
                 ? m.guide_failed()
                 : m.guide_off()
               : null;
-  const words = notice ?? (next ? prompt(next).text : guide.remainingM < 15 ? m.guide_here() : m.guide_ahead());
+  const near = guide.remainingM < 15;
+  const words = notice ?? (next ? prompt(next).text : near ? m.guide_here() : m.guide_ahead());
+  const icon = notice
+    ? guide.status === 'off-route' || busy ? 'navigate' : 'locate'
+    : next ? cueIcon(next) : near ? 'arrive' : 'straight';
+  const onto = !notice && next ? streetOnto(route, next.index) : null;
+  const index = vertices.findLastIndex((d) => d <= guide.progressM);
+  const on = !notice && !next && !near ? streetAt(route, index) : null;
+  const then = !notice && next ? thenLine(guide.internal.path.landmarks, next) : null;
   const offer = guide.closure || failed;
-  return (
-    <section className="guide trip-stack">
-      <p className="guide-end">
-        {m.atlas_trip_to()} <strong>{walk.to.name}</strong>
-      </p>
-      <div className="guide-sign">
-        <Glyph kind={notice ? undefined : (next?.kind ?? 'straight')} />
-        <div>
-          {next && !notice && next.distanceM >= 5 && (
-            <p>
-              {m.guide_next()} · {formatDistance(next.distanceM)}
-            </p>
-          )}
-          <h1 aria-live="polite" aria-atomic="true">
-            {words}
-          </h1>
-        </div>
-        {tracking && !busy && guide.remainingM >= 10 && (
-          <p>{m.guide_remaining({ distance: formatDistance(guide.remainingM) })}</p>
-        )}
+  // The same pace the plan promised, over what is left.
+  const leftS = route.distanceM > 0 ? route.durationS * Math.min(1, guide.remainingM / route.distanceM) : 0;
+  const done = Math.min(1, guide.progressM / Math.max(1, guide.progressM + guide.remainingM));
+
+  const banner = (
+    <div className="guide-sign" data-kind={notice ? 'notice' : (next?.kind ?? 'ahead')}>
+      <Icon name={icon} className="guide-turn" />
+      {next && !notice && next.distanceM >= 5 && <p className="guide-dist">{formatDistance(next.distanceM)}</p>}
+      <div className="guide-what">
+        <h1 aria-live="polite" aria-atomic="true">{words}</h1>
+        {onto && <p>{m.walk_onto({ street: onto })}</p>}
+        {on && <p>{m.walk_on({ street: on })}</p>}
       </div>
-      {routing === 'changed' && <p role="status">{m.guide_changed()}</p>}
+    </div>
+  );
+  // One thing at a time over the map: how the voice works can wait until nothing more pressing is up.
+  const quietFeedback = !notice && routing !== 'changed' && !offer && voice && feedback && feedback !== m.guide_confirmed() && feedback !== m.guide_question();
+  const notices = (
+    <>
+      {routing === 'changed' && <p className="guide-note" role="status">{m.guide_changed()}</p>}
       {aheadReport && !guide.closure && (
-        <p className="guide-report" role="status" data-testid="guide-report">
+        <p className="guide-note guide-report" role="status" data-testid="guide-report">
           <Icon name="report" />
           <span>
             {m.guide_report_in({
@@ -254,62 +252,151 @@ export function Live({
         </p>
       )}
       {denied && (
-        <button className="btn btn-primary" onClick={() => session.current?.locate()}>
+        <button type="button" className="r2-btn r2-btn-secondary" onClick={() => session.current?.locate()}>
           {m.place_route_try_again_button()}
         </button>
       )}
       {offer && !busy && (
-        <div className="guide-warning" role="alert">
+        <div className="guide-note guide-warning" role="alert">
           {guide.closure && <strong>{closureText(guide.closure)}</strong>}
           {failed && notice !== m.guide_failed() && <p>{m.guide_failed()}</p>}
           {(tracking || guide.status === 'off-route') && (
-            <button className="btn btn-primary" onClick={() => void session.current?.reroute()}>
+            <button type="button" className="r2-btn r2-btn-primary" onClick={() => void session.current?.reroute()}>
               {failed ? m.atlas_trip_retry() : m.guide_change()}
             </button>
           )}
         </div>
       )}
-      <div className="guide-actions">
-        {(alerts.enabled || alerts.buzz) && (
-          <button
-            className="btn btn-secondary"
-            disabled={!tracking || busy}
-            onClick={() => session.current?.repeat()}
-          >
-            {m.guide_repeat()}
+      {pins.length > 0 && <p className="guide-note" role="status">{m.guide_pin_saved({ count: pins.length })}</p>}
+      {pinError && <p className="guide-note guide-warning" role="alert">{pinError}</p>}
+      {!awake && <p className="guide-note" role="status">{m.guide_awake()}</p>}
+      {quietFeedback && (
+        <div className="guide-note">
+          <p role="status">{feedback}</p>
+          <button type="button" className="btn-icon-quiet" aria-label={m.app_icon_close_aria()} onClick={() => say('')}>
+            <Icon name="close" />
           </button>
-        )}
-        {/* Never disabled while saving: that would drop keyboard and switch focus mid-walk. pin() ignores a second tap. */}
-        <button type="button" className="btn btn-secondary" onClick={() => void pin()}>
-          <Icon name="report" />
-          {m.guide_pin_button()}
-        </button>
-        <button className="btn btn-secondary" onClick={() => lock(true)}>
-          {m.guide_pocket()}
-        </button>
-        {!share && (
-          <Link className="btn btn-secondary" to="/hatid/new">
-            <Icon name="share" />
-            {m.guide_hatid_button()}
-          </Link>
-        )}
-        <button className="btn btn-secondary" onClick={finish}>
-          {m.guide_stop()}
-        </button>
-      </div>
-      {pins.length > 0 && (
-        <p className="guide-pin-status" role="status">
-          {m.guide_pin_saved({ count: pins.length })}
-        </p>
+        </div>
       )}
-      {pinError && (
-        <p className="guide-pin-error" role="alert">
-          {pinError}
-        </p>
-      )}
-      {!awake && <p role="status">{m.guide_awake()}</p>}
-      {alerts.enabled && feedback && feedback !== m.guide_confirmed() && <p role="status">{feedback}</p>}
+    </>
+  );
+  const turnOnVoice = () => {
+    alerts.configure({ enabled: true });
+    alerts.unlock();
+    setVoice(true);
+    setDisplay({ voice: true });
+    session.current?.repeat();
+  };
+  const first = voice || alerts.buzz ? (
+    <button type="button" aria-disabled={!tracking || busy} onClick={() => session.current?.repeat()}>
+      <Icon name="voice" />
+      {m.guide_repeat()}
+    </button>
+  ) : (
+    <button type="button" aria-label={m.walk_voice_aria()} onClick={turnOnVoice}>
+      <Icon name="voice" />
+      {m.walk_voice()}
+    </button>
+  );
+  // Never disabled while saving: that would drop keyboard and switch focus mid-walk. pin() ignores a second tap.
+  const pinButton = (
+    <button type="button" aria-label={m.guide_pin_button()} onClick={() => void pin()}>
+      <Icon name="report" />
+      {wide ? m.guide_pin_button() : m.walk_pin()}
+    </button>
+  );
+  const eta = (
+    <div className="guide-eta">
+      <p>
+        <b>{formatWalkTime(leftS / 60)}</b>
+        <span>
+          {guide.remainingM >= 10 && <span>{m.guide_remaining({ distance: formatDistance(guide.remainingM) })}</span>}
+          <span>{formatArrival(new Date(now + leftS * 1000))}</span>
+        </span>
+      </p>
+      <button type="button" className="guide-more-open" aria-label={m.walk_more()} aria-haspopup="dialog" onClick={() => setMore(true)}>
+        <Icon name="more-info" />
+      </button>
+      <button type="button" className="r2-btn r2-btn-secondary" onClick={end}>{m.walk_end()}</button>
+      <span className="guide-bar" aria-hidden="true"><i style={{ transform: `scaleX(${done})` }} /></span>
+    </div>
+  );
+  const overlays = (
+    <>
       {pocket && <Pocket unlock={() => lock(false)} />}
-    </section>
+      {more && (
+        <WalkOptions
+          alerts={alerts}
+          feedback={feedback}
+          say={say}
+          sharing={!!share}
+          changed={() => setVoice(alerts.enabled)}
+          close={() => setMore(false)}
+          pocket={() => {
+            setMore(false);
+            lock(true);
+          }}
+        />
+      )}
+    </>
+  );
+  const chip = then && (
+    <p className="guide-then">
+      <Icon name={then.icon} />
+      {then.text}
+    </p>
+  );
+
+  if (wide) {
+    const ahead = parts.filter((leg) => leg.fromM > guide.progressM + (next ? next.distanceM + 1 : 0));
+    return shell(
+      <>
+        <Panel
+          label={m.atlas_trip_walk()}
+          foot={
+            <div className="guide-tools">
+              {first}
+              {pinButton}
+              {!share && (
+                <Link to="/hatid/new" aria-label={m.guide_hatid_button()}>
+                  <Icon name="share" />
+                  {m.app_icon_share_aria()}
+                </Link>
+              )}
+            </div>
+          }
+        >
+          {banner}
+          {chip}
+          {notices}
+          {eta}
+          <LegList id="walk-after" title={m.walk_after()} legs={ahead} />
+        </Panel>
+        {overlays}
+      </>,
+      'walking',
+    );
+  }
+  return shell(
+    <>
+      <div className="guide-top" ref={topRef}>
+        {banner}
+        {chip}
+        {notices}
+      </div>
+      <div className="guide-low" ref={footRef}>
+        <div className="guide-tools">
+          {first}
+          {pinButton}
+          <button type="button" aria-label={m.guide_pocket()} onClick={() => lock(true)}>
+            <Icon name="pocket" />
+            {m.walk_pocket()}
+          </button>
+        </div>
+        {eta}
+      </div>
+      {overlays}
+    </>,
+    'walking',
   );
 }

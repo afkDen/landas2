@@ -2,11 +2,14 @@ import AxeBuilder from '@axe-core/playwright';
 import { readFileSync } from 'node:fs';
 import { bannedHits, bannedRules } from '../../src/i18n/plain-language';
 import { test, expect, type Page, type TestInfo } from '@playwright/test';
+import { openPlan, QUIAPO } from './walking';
 
 const banned = bannedRules(JSON.parse(readFileSync('src/i18n/banned-terms.json', 'utf8')));
 async function evidence(page: Page, info: TestInfo, screen: string) {
   await page.evaluate(() => document.fonts.ready.then(() => true));
-  expect(bannedHits(await page.locator('main').innerText(), ['walker'], banned)).toEqual([]);
+  // The map's credit is required on every map, the one in the settings preview included.
+  const text = (await page.locator('main').innerText()).replaceAll('© OpenStreetMap', '');
+  expect(bannedHits(text, ['walker'], banned)).toEqual([]);
   expect(await page.locator(':is(.btn-primary, .r2-btn-primary):visible').count()).toBeLessThanOrEqual(1);
   const results = await new AxeBuilder({ page }).analyze();
   expect(results.violations).toEqual([]);
@@ -16,18 +19,22 @@ async function evidence(page: Page, info: TestInfo, screen: string) {
 
 test('@profiles welcome, local limits, planning and switching', async ({ page }, info) => {
   const button = (name: string) => page.getByRole('button', { name, exact: true });
-  const radio = (name: RegExp) => page.getByRole('radio', { name });
+  const tile = (name: RegExp) => page.locator('.needs-tile').filter({ hasText: name });
   await page.goto('/profiles?profile=wheelchair');
-  await expect(radio(/^Wheelchair/)).toBeChecked();
-  await expect(page.getByRole('radio')).toHaveCount(5);
+  await expect(tile(/^Wheelchair/)).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.needs-tile')).toHaveCount(5);
   await evidence(page, info, 'welcome');
   await page.getByRole('link', { name: 'Skip to map' }).click();
   await expect(page).toHaveURL(/\/$/);
   await page.goto('/profiles');
   await expect(page.getByRole('heading', { name: 'Your needs' })).toBeVisible();
   await expect(page.getByText('Skip to map')).toHaveCount(0);
-  await radio(/^Wheelchair/).check();
-  await page.getByText('More info', { exact: true }).click();
+  // One tap uses a profile and goes to the map.
+  await tile(/^Wheelchair/).click();
+  await expect(page).toHaveURL(/\/$/);
+  await page.goto('/profiles');
+  await expect(tile(/^Wheelchair/)).toHaveAttribute('aria-pressed', 'true');
+  await page.getByText('Where these come from').click();
   await expect(page.getByText(/page 35/)).toBeVisible();
   await expect(page.getByText(/page 40/)).toBeVisible();
   await button('Make a copy with my limits').click();
@@ -36,24 +43,25 @@ test('@profiles welcome, local limits, planning and switching', async ({ page },
   await page.getByLabel(/^Narrowest path/).fill('95');
   await page.getByLabel(/^Highest curb/).fill('0');
   await page.getByLabel(/^Travel speed/).fill('0.8');
-  await radio(/^Skip streets/).check();
+  await page.getByRole('radio', { name: /^Skip streets/ }).check();
   await evidence(page, info, 'limits');
   await button('Save and use').click();
-  await expect(page.locator('.r2-needs .text > b')).toHaveText('Family', { timeout: 15000 });
-  await page.goto('/plan?profile=standard');
+  await expect(page).toHaveURL(/\/$/);
+  // The plan shows whose needs it follows; changing them comes back to the same walk.
+  await openPlan(page, QUIAPO, '');
   await page.getByRole('link', { name: /Family/ }).click();
-  await expect(radio(/^Family/)).toBeChecked();
+  await expect(tile(/^Family/)).toHaveAttribute('aria-pressed', 'true');
   await button('Edit this profile').click();
   await expect(page.getByLabel(/^Highest curb/)).toHaveValue('0');
   await expect(page.getByLabel(/^Steepest slope/)).toHaveValue('5.3');
   await expect(page.getByLabel(/^Travel speed/)).toHaveValue('0.8');
-  await expect(radio(/^Skip streets/)).toBeChecked();
+  await expect(page.getByRole('radio', { name: /^Skip streets/ })).toBeChecked();
   await expect(page.getByRole('checkbox', { name: /Allow stairs/ })).not.toBeChecked();
   await page.getByLabel(/^Narrowest path/).fill('120');
   await button('Save and use').click();
   await expect(page).toHaveURL(/\/plan$/);
-  await page.goto('/profiles');
-  await radio(/^Standard/).check();
+  await expect(page.locator('.walk-stop[data-side=to]')).toContainText('Quiapo Church');
+  await page.goto('/profiles?profile=standard');
   await button('Make a copy with my limits').click();
   await page.getByLabel('Profile name').fill('Family');
   await button('Save and use').click();
@@ -62,22 +70,20 @@ test('@profiles welcome, local limits, planning and switching', async ({ page },
   await button('Save and use').click();
   await expect(page).toHaveURL(/\/$/);
   await page.goto('/profiles');
-  await expect(radio(/^Work/)).toBeChecked();
-  await radio(/^Family/).check();
-  await page.getByText('More info', { exact: true }).click();
-  await expect(page.getByText('120 cm', { exact: true })).toBeVisible();
-  await button('Use this profile').click();
+  await expect(tile(/^Work/)).toHaveAttribute('aria-pressed', 'true');
+  await tile(/^Family/).click();
   await expect(page).toHaveURL(/\/$/);
   await page.goto('/profiles');
-  await expect(radio(/^Family/)).toBeChecked();
+  await expect(tile(/^Family/)).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByText('120 cm', { exact: true })).toBeVisible();
   await button('Edit this profile').click();
   await button('Delete profile').click();
   await expect(page.getByText(/Delete Family/)).toBeVisible();
   await button('Delete profile').click();
-  await expect(radio(/^Standard/)).toBeChecked();
+  await expect(tile(/^Wheelchair/)).toHaveAttribute('aria-pressed', 'true');
   await page.reload();
-  await expect(radio(/^Work/)).toBeVisible();
-  await expect(radio(/^Family/)).toHaveCount(0);
+  await expect(tile(/^Work/)).toBeVisible();
+  await expect(tile(/^Family/)).toHaveCount(0);
 });
 
 test('@profiles device preferences persist at double text size', async ({ page }, info) => {

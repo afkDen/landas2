@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { neon } from '@neondatabase/serverless';
 import { expect, test, type Browser, type Page, type TestInfo } from '@playwright/test';
 import { existsSync, mkdirSync } from 'node:fs';
+import { openPlan, startButton } from './walking';
 
 /**
  * Hatid safe walk in real browsers (SPEC AC20, AC30) @hatid
@@ -124,13 +125,8 @@ async function makeAccount(page: Page) {
 }
 
 async function planWalk(page: Page) {
-  await page.goto('/plan?profile=standard');
-  const to = page.getByRole('group', { name: 'To', exact: true });
-  await to.getByRole('combobox').fill('Quiapo Church');
-  await to.getByRole('option').first().click();
-  await page.getByText('Use my location').click();
-  await page.getByRole('link', { name: 'View walk' }).click({ timeout: 20000 });
-  await expect(page.getByText('Start directions')).toBeVisible();
+  await openPlan(page);
+  await expect(startButton(page)).toBeVisible({ timeout: 30_000 });
   await page.waitForFunction(() => Array.isArray(window.trail) && window.trail.length > 4);
 }
 
@@ -160,7 +156,7 @@ test('a walker shares a walk, a contact follows it live with no account, and see
     await page.evaluate((p) => window.walkTo([p]), trail[0]!);
 
     // The walk screen offers Hatid; the start sheet says what is shared and for how long, and that it is no 911.
-    await page.getByRole('link', { name: 'Share with Hatid' }).click();
+    await page.getByRole('button', { name: 'Share this walk' }).click();
     await expect(page.getByRole('heading', { name: 'Share your walk with Hatid (safe-walk sharing)' })).toBeVisible();
     await expect(page.getByText('Anyone with the link can see where you are')).toBeVisible();
     await expect(page.getByText('In an emergency, call 911.')).toBeVisible();
@@ -277,7 +273,7 @@ test('the walker arrives; a contact watching in another browser is told the time
     await planWalk(page);
     const trail = await page.evaluate(() => window.trail);
     await page.evaluate((p) => window.walkTo([p]), trail[0]!);
-    await page.getByRole('link', { name: 'Share with Hatid' }).click();
+    await page.getByRole('button', { name: 'Share this walk' }).click();
     await page.getByLabel('Your name').fill('Tatay');
     await page.getByRole('button', { name: 'Share my walk' }).click();
     await expect(page.getByRole('heading', { name: 'Your walk is shared' })).toBeVisible({ timeout: 20_000 });
@@ -290,7 +286,6 @@ test('the walker arrives; a contact watching in another browser is told the time
     // Back to the walk, directions on, and the whole way to the door: a fix about every 5 meters, then a last one
     // at the door a moment later (guidance waits a second there before it says the walk is done).
     await page.getByRole('link', { name: 'Back to your walk' }).click();
-    await page.getByText('Start directions').click();
     await expect(page.getByText(/to go$/)).toBeVisible({ timeout: 20_000 });
     await page.evaluate(() => {
       const fixes: Array<[number, number]> = [];
@@ -348,7 +343,7 @@ test('the start sheet works in the night display and at 200% text @hatid', async
     await page.evaluate(() => localStorage.setItem('landas.display.v1', JSON.stringify({ theme: 'night', doubleText: true })));
     // A walk lives in memory only, so plan it again in this display.
     await planWalk(page);
-    await page.getByRole('link', { name: 'Share with Hatid' }).click();
+    await page.getByRole('button', { name: 'Share this walk' }).click();
     await expect(page.getByRole('heading', { name: 'Share your walk with Hatid (safe-walk sharing)' })).toBeVisible();
     await checkScreen(page);
     await shot(page, info, '07-start-night-200');

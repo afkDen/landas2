@@ -15,7 +15,6 @@ import { getCheck, saveDraft } from './queue';
 import { streetsIn } from './streets';
 import type { StreetTask } from './split';
 import { useWaitingChecks } from './useChecks';
-import '../account/account.css';
 import './community.css';
 
 type Load = { s: 'loading' } | { s: 'missing' } | { s: 'error' } | { s: 'ready'; mp: Mapathon };

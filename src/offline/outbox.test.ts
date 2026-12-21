@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { QueuedReport } from './db';
-import { flushOutbox, listOutbox, publishOutbox, queueReport, REPORTS_ENDPOINT, updatePin } from './outbox';
+import { flushOutbox, listOutbox, publishOutbox, queueReport, REPORTS_ENDPOINT, sendWhenOnline, updatePin } from './outbox';
 
 const pins = new Map<string, QueuedReport>();
 vi.mock('./db', () => {
@@ -93,4 +93,39 @@ test('a repeated photo counts as sent; someone else kept photo means this one di
     const send = async (url: string) => (url.endsWith('/publisher') ? account() : url.endsWith('/photo') ? reply : receipt(pin.id));
     expect(await publishOutbox([pin.id], send)).toEqual({ sent: 1, left: 0, needsSignIn: false, ...(failed ? { photoFailed: failed } : {}) });
   }
+});
+
+test('Send without signal goes out on the next connection; other drafts stay', async () => {
+  const pin = await queue(), draft = await queue();
+  vi.stubGlobal('navigator', { onLine: false });
+  const posted: string[] = [];
+  const send = vi.fn(async (url: string, init?: RequestInit) => {
+    if (url.endsWith('/publisher')) return account();
+    posted.push(JSON.parse(String(init?.body)).client_id);
+    return receipt(pin.id);
+  });
+  await sendWhenOnline(pin.id);
+  await flushOutbox(send);
+  expect(send).not.toHaveBeenCalled();
+  vi.stubGlobal('navigator', { onLine: true });
+  expect(await flushOutbox(send)).toEqual({ sent: 1, left: 1, needsSignIn: false });
+  expect(posted).toEqual([pin.id]);
+  expect(await listOutbox()).toEqual([draft]);
+});
+
+test('Send without signal and signed out: back to a draft that no later sign-in sends by itself', async () => {
+  const pin = await queue();
+  await sendWhenOnline(pin.id);
+  const signedOut = vi.fn(async () => new Response(null, { status: 401 }));
+  expect(await flushOutbox(signedOut)).toEqual({ sent: 0, left: 1, needsSignIn: true });
+  expect((await listOutbox())[0]).toMatchObject({ sendLater: 'signin' });
+  const send = vi.fn(async (url: string) => (url.endsWith('/publisher') ? account('b') : receipt(pin.id)));
+  await flushOutbox(send);
+  expect(send).not.toHaveBeenCalled();
+  expect(await publishOutbox([pin.id], send)).toMatchObject({ sent: 1, left: 0 });
+});
+
+test('a pin without a problem cannot wait to be sent', async () => {
+  const pin = await queueReport({ lon: 121, lat: 14, fromWalk: true });
+  expect(await sendWhenOnline(pin.id)).toBeNull();
 });

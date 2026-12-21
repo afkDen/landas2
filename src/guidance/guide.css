@@ -1,192 +1,133 @@
-.guide {
-  max-width: calc(var(--panel-w) + var(--s16) * 3);
-  margin-inline: auto;
-  overflow-wrap: anywhere;
-}
-.guide h1 {
-  font: 700 min(var(--fs-guide), 56px) / var(--lh-tight) var(--font-sans);
-  letter-spacing: normal;
-}
+/* Live guidance (docs/design/round2/SCREENS.md W3-GO). On a phone the banner and the foot float over the map; on a
+   desktop they fill the panel beside it. Targets are 72 px: they are used while walking. */
 .guide-sign {
-  display: grid;
-  align-content: space-between;
-  min-height: calc(var(--tap-guide) * 4);
-  gap: var(--s5);
-  background: var(--guide-bg);
-  color: var(--guide-ink);
-  padding: var(--s6);
-  border-radius: var(--r-lg);
-  font-size: var(--fs-lead);
+  display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--s2) var(--s4); padding: var(--s4) var(--s5);
+  border-radius: var(--r-card); background: var(--guide-bg); color: var(--guide-ink); box-shadow: var(--shadow-1);
 }
-.guide-sign svg {
-  width: var(--s16);
-  color: var(--guide-icon);
+.guide-turn { width: min(4rem, 88px); height: min(4rem, 88px); color: var(--guide-icon); }
+.guide-dist { font-size: min(var(--fs-guide), 56px); font-weight: 800; line-height: 1; }
+.guide-what { grid-column: 1 / -1; min-width: 0; overflow-wrap: anywhere; }
+.guide-sign:not(:has(.guide-dist)) .guide-what { grid-column: 2; }
+/* The instruction starts large, so at twice-as-large text it stops at 36 px and the map stays in view. */
+.guide-what h1 { color: inherit; font-size: min(var(--fs-title), 36px); font-weight: 700; line-height: 1.2; text-wrap: pretty; }
+.guide-what h1:focus { outline: none; box-shadow: none; }
+.guide-what p { margin-top: 2px; font-size: min(var(--fs-body), 30px); line-height: 1.25; }
+
+.guide-then {
+  display: flex; align-items: center; gap: var(--s2); justify-self: start; max-width: 100%; padding: var(--s2) var(--s4); border-radius: var(--r-ctl);
+  background: var(--panel); color: var(--ink); font: 600 min(var(--fs-label), 26px) / 1.25 var(--font-sans); box-shadow: var(--shadow-1);
 }
-.guide-sign h1 {
-  margin-block-start: var(--s2);
-  color: inherit;
+.guide-then .icon { width: var(--icon-sm); height: var(--icon-sm); }
+.guide-note {
+  display: flex; align-items: center; gap: var(--s2) var(--s3); padding: var(--s3) var(--s4); border-radius: var(--r-ctl); background: var(--panel);
+  color: var(--ink); font-size: min(var(--fs-label), 26px); font-weight: 600; line-height: 1.3; box-shadow: var(--shadow-1);
 }
-.guide-setup,
-.guide-actions,
-.guide-slider {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--s2) var(--s5);
+.guide-note > p { flex: 1; min-width: 0; }
+.guide-note > .btn-icon-quiet { margin: calc(-1 * var(--s2)) calc(-1 * var(--s3)) calc(-1 * var(--s2)) 0; }
+.guide-report { background: var(--luyang-soft); }
+.guide-warning { display: grid; background: var(--blocked-soft); }
+
+/* tools: three large buttons, a rail on a tall phone and a row when there is no height for one, or on a desktop */
+.guide-tools { display: grid; gap: var(--s3); }
+.guide-tools > * {
+  display: grid; justify-items: center; align-content: center; gap: var(--s1); min-width: var(--tap-guide); min-height: var(--tap-guide);
+  padding: var(--s2) var(--s1); border: 0; border-radius: var(--r-card); background: var(--panel); color: var(--ink); box-shadow: var(--shadow-1);
+  font: 700 var(--fs-tab) / 1.15 var(--font-sans); text-align: center; text-decoration: none; cursor: pointer;
+  transition: transform var(--t-press) var(--ease-out);
 }
-.guide-actions {
-  justify-content: end;
-  gap: var(--s2);
+.guide-tools > [aria-disabled='true'] { color: var(--ink-2); cursor: default; }
+.guide-tools > :not([aria-disabled='true']):active { transform: scale(.97); }
+@media (hover: hover) and (pointer: fine) { .guide-tools > :not([aria-disabled='true']):hover { background: var(--hover); } }
+
+.guide-eta { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: var(--s3) var(--s2); align-items: center; }
+.guide-eta p { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--s3); min-width: 0; }
+.guide-eta b { font-size: min(var(--fs-num-lg), 44px); line-height: 1.05; white-space: nowrap; }
+.guide-eta p > span { display: flex; flex-wrap: wrap; gap: 0 var(--s3); color: var(--ink-2); font-size: min(var(--fs-sub), 26px); line-height: 1.3; }
+.guide-eta .r2-btn { min-height: 3.5rem; }
+.guide-more-open {
+  display: grid; place-items: center; width: var(--tap); min-height: 3.5rem; border: 0; border-radius: var(--r-ctl); background: none; color: var(--ink); cursor: pointer;
 }
-.guide-actions .btn,
-.guide-warning .btn {
-  min-height: var(--tap-guide);
-  flex: 1 1 auto;
+.guide-bar { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--sunk); overflow: hidden; }
+.guide-bar i { display: block; height: 100%; border-radius: 3px; background: var(--tayum); transform-origin: left; transition: transform var(--t-camera) linear; }
+
+.guide-arrived { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s4); align-items: center; }
+.guide-arrived p { font-size: var(--fs-lead); color: var(--ink-2); }
+.guide .r2-sheet-foot > .r2-btn, .guide .r2-panel-foot > .r2-btn { flex: 1; padding-inline: var(--s3); min-height: var(--search-h); }
+
+.guide-follow { position: absolute; z-index: 16; cursor: pointer; min-height: var(--tap); }
+.guide-follow .icon { color: var(--tayum); }
+.guide-sketch { position: absolute; inset: 0; width: 100%; height: 100%; background: var(--map-land); }
+.guide-sketch-ring { fill: var(--tayum); opacity: .2; }
+.guide-sketch-me { fill: var(--tayum); stroke: var(--surface); stroke-width: 2.5; }
+
+@media (max-width: 1023.98px) {
+  .guide { container: guide / size; }
+  .guide .map-shell-map { z-index: 0; }
+  .guide-top {
+    position: absolute; z-index: 20; inset: 0 0 auto; display: grid; gap: var(--s2); max-height: 62%; overflow-y: auto;
+    padding: calc(var(--s3) + env(safe-area-inset-top)) calc(var(--s3) + env(safe-area-inset-right)) 1.5rem calc(var(--s3) + env(safe-area-inset-left));
+    overflow-x: hidden; isolation: isolate; pointer-events: none;
+  }
+  /* The map fades out behind the banner, so no mark on it shows half covered at the banner's edge. */
+  .guide-top .guide-sign { position: relative; }
+  .guide-top .guide-sign::before {
+    content: ''; position: absolute; z-index: -1; inset: -6rem -2rem -1.5rem; pointer-events: none;
+    background: linear-gradient(var(--map-land) calc(100% - 1.5rem), transparent);
+  }
+  .guide-top > * { pointer-events: auto; }
+  .guide-low {
+    position: absolute; z-index: 20; inset: auto 0 0; background: var(--panel); border-radius: var(--r-sheet) var(--r-sheet) 0 0; box-shadow: var(--shadow-2);
+    padding: var(--s4) calc(var(--s4) + env(safe-area-inset-right)) calc(var(--s4) + env(safe-area-inset-bottom)) calc(var(--s5) + env(safe-area-inset-left));
+  }
+  .guide-low .guide-tools { position: absolute; right: calc(var(--s3) + env(safe-area-inset-right)); bottom: calc(100% + var(--s5)); }
+  .guide .maplibregl-ctrl-bottom-right { bottom: var(--guide-foot, 7.5rem); right: auto; left: 0; }
+  .guide .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib { border-radius: 0 var(--r-sm) 0 0; max-width: 60vw; }
+  .guide-follow { left: calc(var(--s3) + env(safe-area-inset-left)); bottom: calc(var(--guide-foot, 7.5rem) + 3.5rem); }
+  /* The arrived card is as tall as what it says; the map with the place on it keeps the rest. */
+  .guide[data-state='arrived'] .r2-sheet:not([data-rest='full'], [data-dragging]) { height: auto; min-height: 0; max-height: 66%; }
+  .guide[data-state='arrived'] .map-shell-map { bottom: calc(var(--guide-foot) - var(--r-sheet)); }
+  .guide[data-state='arrived'] .maplibregl-ctrl-bottom-right { bottom: var(--r-sheet); }
+  .guide[data-state='arrived'] .guide-follow { display: none; }
 }
-.guide-setup label,
-.guide-slider,
-.guide-slider input {
-  display: flex;
-  align-items: center;
-  min-height: var(--tap);
-  gap: var(--s2);
+/* Large text or a short window: the rail lies down above the time, so it never covers the instruction. */
+@container guide (max-height: 38rem) {
+  .guide-low .guide-tools { position: static; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: var(--s3); gap: var(--s2); }
+  .guide-low .guide-tools > * { box-shadow: none; background: var(--surface-2); min-height: var(--tap-guide); font-size: min(var(--fs-tab), 22px); }
 }
-.guide-setup input {
-  width: var(--s6);
-  height: var(--s6);
-  accent-color: var(--tayum);
+@media (min-width: 1024px) {
+  .guide .r2-panel-body { gap: var(--s4); }
+  .guide .r2-panel-body > * { box-shadow: none; }
+  .guide-then, .guide .r2-panel .guide-note:not(.guide-report, .guide-warning) { justify-self: stretch; background: var(--surface-2); }
+  .guide .guide-tools { flex: 1; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; gap: var(--s2); }
+  .guide .guide-tools > * { background: var(--surface-2); box-shadow: none; font-size: var(--fs-sub); }
+  .guide-follow { top: var(--s5); right: var(--s5); }
 }
-.guide-slider {
-  justify-content: space-between;
+
+/* more: a sheet from the bottom on a phone, a card on a desktop */
+.guide-more[open] {
+  width: min(28rem, 100vw); max-width: 100vw; max-height: min(100dvh - var(--s16), 48rem); margin: auto; padding: 0; border: 0; overflow: auto;
+  border-radius: var(--r-sheet); background: var(--panel); color: var(--ink); box-shadow: var(--shadow-2); overscroll-behavior: contain;
 }
-.guide-warning {
-  display: grid;
-  gap: var(--s3);
-  background: var(--blocked-soft);
-  color: var(--ink);
-  padding: var(--s4);
-  border-radius: var(--r-md);
+.guide-more::backdrop { background: var(--scrim); }
+.guide-more-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); padding: var(--s5); }
+.guide-more-body > .r2-btn { height: auto; padding-block: var(--s3); }
+.guide-more header { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); }
+.guide-slider { display: grid; gap: var(--s1); font-weight: 600; }
+.guide-slider input { width: 100%; min-height: var(--tap); }
+@media (max-width: 1023.98px) {
+  .guide-more[open] { width: 100vw; margin: auto 0 0; border-radius: var(--r-sheet) var(--r-sheet) 0 0; padding-bottom: env(safe-area-inset-bottom); }
 }
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion='off']) .guide-more[open] { animation: guide-up var(--t-sheet) var(--ease-sheet); }
+}
+@keyframes guide-up { from { opacity: 0; transform: translateY(2rem); } }
+
 .guide-pocket[open] {
-  position: fixed;
-  inset: 0;
-  margin: 0;
-  padding: 0;
-  border: none;
-  max-width: none;
-  max-height: none;
-  width: 100%;
-  height: 100dvh;
-  display: grid;
-  grid-template-rows: 1fr 1fr;
-  text-align: center;
-  background: black;
-  color: var(--line-strong);
-  font-size: var(--fs-title);
+  position: fixed; inset: 0; margin: 0; padding: 0; border: none; max-width: none; max-height: none; width: 100%; height: 100dvh; display: grid;
+  grid-template-rows: 1fr 1fr; text-align: center; background: black; color: var(--line-strong); font-size: var(--fs-title);
 }
-.guide-pocket p {
-  align-self: center;
-}
-.guide-pocket button {
-  background: transparent;
-  color: inherit;
-  border: 0;
-  touch-action: none;
-  user-select: none;
-  font: inherit;
-}
-.guide-pocket button:focus-visible {
-  outline: var(--focus-w) solid currentColor;
-  outline-offset: calc(-1 * var(--s2));
-}
-.guide-pocket::backdrop {
-  background: black;
-}
-@media (min-width: 768px) {
-  .guide-sign {
-    padding: var(--s8);
-  }
-}
-body:has(.guide-sign) .app-brand img {
-  display: none;
-}
-@media (max-width: 600px) {
-  .guide.trip-stack {
-    gap: var(--s3);
-  }
-  .guide-sign {
-    padding: var(--s4);
-    gap: var(--s3);
-  }
-  .guide-sign h1 {
-    font-size: min(var(--fs-head), 56px);
-  }
-  .guide-actions .btn {
-    padding-inline: var(--s2);
-  }
-}
-.guide-pin-dialog[open] {
-  display: grid;
-  gap: var(--s4);
-  width: min(30rem, calc(100vw - 2 * var(--s4)));
-  max-width: calc(100vw - 2 * var(--s4));
-  max-height: calc(100dvh - 2 * var(--s4));
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  margin: auto;
-  padding: var(--s5);
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
-  background: var(--surface);
-  color: var(--ink);
-  box-shadow: var(--shadow-2);
-}
-.guide-pin-dialog::backdrop {
-  background: var(--scrim);
-}
-.guide-pin-head h2 {
-  font-size: var(--fs-title);
-  margin-bottom: var(--s1);
-}
-.guide-pin-head p {
-  color: var(--ink-2);
-  font-size: var(--fs-label);
-}
-.guide-pin-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
-  gap: var(--s2);
-}
-.guide-pin-choice {
-  justify-content: flex-start;
-  text-align: start;
-  padding: var(--s3);
-  min-height: var(--tap);
-}
-.guide-pin-choice .icon {
-  color: var(--tayum);
-}
-.guide-pin-foot {
-  display: flex;
-  justify-content: flex-end;
-}
-.guide-pin-status {
-  padding: var(--s3) var(--s4);
-  border: 1px solid var(--line);
-  border-radius: var(--r-sm);
-  background: var(--tayum-soft);
-  color: var(--ink);
-  font-size: var(--fs-label);
-  font-weight: 600;
-}
-.guide-pin-error {
-  color: var(--blocked);
-  font-weight: 700;
-}
-/* A problem people reported on the way (not closing it for this walker): one calm luyang line. */
-.guide-report {
-  display: flex; align-items: center; gap: var(--s3); margin: 0; padding: var(--s3) var(--s4);
-  border-radius: var(--r-md); background: var(--luyang-soft); border-inline-start: 4px solid var(--luyang);
-  color: var(--ink); font-weight: 600;
-}
-.guide-report .icon { flex: none; }
+.guide-pocket p { align-self: center; }
+.guide-pocket button { background: transparent; color: inherit; border: 0; touch-action: none; user-select: none; font: inherit; }
+.guide-pocket button:focus-visible { outline: var(--focus-w) solid currentColor; outline-offset: calc(-1 * var(--s2)); }
+.guide-pocket::backdrop { background: black; }
+@media (prefers-reduced-motion: reduce) { .guide-bar i { transition: none; } }

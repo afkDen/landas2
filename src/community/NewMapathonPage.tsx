@@ -5,6 +5,7 @@ import { useActiveProfile } from '../app/active-profile';
 import { useDisplay } from '../app/display';
 import { ApiError, getMe } from '../account/api';
 import { m } from '../i18n';
+import { MapGuard } from '../map/MapGuard';
 import { resolveArchives, type MapArchives } from '../map/archives';
 import { assetBaseUrl, dataBaseUrl } from '../map/data-url';
 import { fitStateFor } from '../map/fit';
@@ -187,19 +188,21 @@ export function Component() {
                 {archives === undefined ? (
                   <p className="cm-busy">{m.console_mapathon_new_map_loading()}</p>
                 ) : (
-                  <Suspense fallback={<p className="cm-busy">{m.console_mapathon_new_map_loading()}</p>}>
-                    <MapView
-                      theme={display.resolved}
-                      highContrast={display.highContrast}
-                      fitState={fitState}
-                      layers={layers}
-                      archives={archives}
-                      assetBase={assetBaseUrl()}
-                      onView={(v) => setZoom(v.zoom)}
-                      onLoadError={() => setMapFailed(true)}
-                      onMap={onMap}
-                    />
-                  </Suspense>
+                  <MapGuard onFail={() => setMapFailed(true)}>
+                    <Suspense fallback={<p className="cm-busy">{m.console_mapathon_new_map_loading()}</p>}>
+                      <MapView
+                        theme={display.resolved}
+                        highContrast={display.highContrast}
+                        fitState={fitState}
+                        layers={layers}
+                        archives={archives}
+                        assetBase={assetBaseUrl()}
+                        onView={(v) => setZoom(v.zoom)}
+                        onLoadError={() => setMapFailed(true)}
+                        onMap={onMap}
+                      />
+                    </Suspense>
+                  </MapGuard>
                 )}
                 <div ref={frameRef} className={zoomedIn ? 'cm-frame' : 'cm-frame cm-frame-off'} aria-hidden="true" />
               </div>

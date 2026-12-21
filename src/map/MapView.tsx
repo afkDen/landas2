@@ -1,4 +1,4 @@
-import { AttributionControl, Map as MapLibreMap, addProtocol, setWorkerUrl, type MapLayerMouseEvent } from 'maplibre-gl';
+import { AttributionControl, type GeoJSONSource, Map as MapLibreMap, addProtocol, setWorkerUrl, type MapLayerMouseEvent } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 // MapLibre finds its worker next to its own module, which a bundler moves; give it the emitted file instead.
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
@@ -10,13 +10,18 @@ import { type MapArchives, archiveProtocol } from './archives';
 import { type FitState } from './fit';
 import { parseMapHash, prefersReducedMotion } from './motion';
 import { readPalette } from './palette';
-import { type PlacePick, attachPlaceLayers } from '../places/map-layers';
+import { type PlacePick, STATION_TAP_LAYERS, STOP_TAP_LAYERS, attachPlaceLayers } from '../places/map-layers';
 import { drawLamp } from './lamp';
 import { drawPin } from './pins';
 import { reapplyLayers, setLayerMap } from './layers';
+import { linkAhead } from './link-ahead';
 import type { SunPosition } from '../modes/sun';
-import { FIT_LAYERS, REPORT_LAYERS, ROAD_LAYERS, STREET_ZOOM, buildStyle, type MapModes } from './style';
+import { CROSSINGS_SOURCE, FIT_LAYERS, REPORT_LAYERS, ROAD_LAYERS, STREET_ZOOM, buildStyle, type MapModes } from './style';
 import type { ReportPick } from './ReportCard';
+import type { StreetPick } from './inspect';
+import { INSPECT_ZOOM, inspectAt, streetFeatures, streetNear } from './inspect-map';
+import { spotCrossings } from './crossings';
+import { forgetSteps } from './step-aside';
 
 /** Whole Philippines (the basemap extract's box), the first view when the address has no map position. */
 export const PH_BOUNDS: [[number, number], [number, number]] = [[116.9, 4.5], [126.7, 21.2]];
@@ -42,6 +47,8 @@ export interface MapViewProps {
   assetBase: string;
   onView: (v: MapViewState) => void;
   onLoadError: () => void;
+  /** The map can take the screen: it has drawn everything once, or the walker is moving it already. */
+  onDrawn?: () => void;
   onMap?: (map: MapLibreMap | null) => void;
   /** ID of the keyboard-instructions paragraph linked to the canvas via aria-describedby. */
   describedBy?: string;
@@ -53,6 +60,10 @@ export interface MapViewProps {
   onPlace?: (pick: PlacePick) => void;
   /** A reported-problem mark was tapped. */
   onReport?: (pick: ReportPick) => void;
+  /** A tap on a street, crossing, curb or steps (null: nothing there), once the map is close enough to tell them apart. */
+  onInspect?: (pick: StreetPick | null) => void;
+  /** The first view when the address names none. */
+  start?: { lon: number; lat: number; zoom: number };
   /** The sun at the map's place (sky.ts): the map's light, and dusk colours when `dusk` is set. */
   sun?: SunPosition;
   dusk?: boolean;
@@ -62,27 +73,7 @@ export interface MapViewProps {
   still?: boolean;
 }
 
-/** The street name drawn closest to a point on screen (labels first, then the street lines), if any. */
-export function streetNear(map: MapLibreMap, point: { x: number; y: number }, reach = 64): string | undefined {
-  const box: [[number, number], [number, number]] = [[point.x - reach, point.y - reach], [point.x + reach, point.y + reach]];
-  const layers = ['label-road', 'label-path', ...ROAD_LAYERS].filter((id) => map.getLayer(id));
-  let best: { name: string; d: number } | undefined;
-  for (const f of map.queryRenderedFeatures(box, { layers })) {
-    const name = (f.properties as { name?: unknown } | null)?.name;
-    if (typeof name !== 'string' || !name) continue;
-    // Rank by the feature's nearest drawn vertex to the point.
-    const geom = f.geometry as { type: string; coordinates: unknown };
-    const pts: number[][] = geom.type === 'LineString' ? (geom.coordinates as number[][])
-      : geom.type === 'MultiLineString' ? (geom.coordinates as number[][][]).flat() : geom.type === 'Point' ? [geom.coordinates as number[]] : [];
-    let d = Infinity;
-    for (const c of pts) {
-      const px = map.project([c[0]!, c[1]!]);
-      d = Math.min(d, Math.hypot(px.x - point.x, px.y - point.y));
-    }
-    if (!best || d < best.d) best = { name, d };
-  }
-  return best?.name;
-}
+export { streetNear };
 
 let protocolAdded = false;
 function ensureProtocol() {
@@ -100,6 +91,17 @@ function ensureProtocol() {
 function whenStyleReady(map: MapLibreMap, fn: () => void) {
   if (map.isStyleLoaded()) fn();
   else map.once('idle', fn);
+}
+
+/** Crossings show from here (street.ts), and the tiles that hold them end at z16. */
+const CROSSING_ZOOM = 16;
+/** Which z16 tiles are on screen: the crossings are worked out again only when that changes. */
+function tilesOnScreen(map: MapLibreMap): string {
+  const n = 2 ** CROSSING_ZOOM;
+  const x = (lng: number) => Math.floor(((lng + 180) / 360) * n);
+  const y = (lat: number) => Math.floor(((1 - Math.asinh(Math.tan((lat * Math.PI) / 180)) / Math.PI) / 2) * n);
+  const b = map.getBounds();
+  return [x(b.getWest()), x(b.getEast()), y(b.getNorth()), y(b.getSouth())].join();
 }
 
 function applyFitState(map: MapLibreMap, state: FitState) {
@@ -123,12 +125,14 @@ export function MapView(props: MapViewProps) {
     latest.current = props;
   });
   const pedestrianFailed = useRef(false);
+  const crossingsFor = useRef('');
   const placesRef = useRef<ReturnType<typeof attachPlaceLayers> | null>(null);
   // Read the address's map position once: removing a map clears the hash, which would lose it on a remount.
   const [startView] = useState(() =>
     props.center
       ? { center: [props.center.lon, props.center.lat] as [number, number], zoom: props.center.zoom }
-      : parseMapHash(window.location.hash),
+      : parseMapHash(window.location.hash) ??
+        (props.start ? { center: [props.start.lon, props.start.lat] as [number, number], zoom: props.start.zoom } : null),
   );
 
   const styleFor = (p: MapViewProps) =>
@@ -175,6 +179,7 @@ export function MapView(props: MapViewProps) {
       // a phone a long main-thread pause before the first frame.
       validateStyle: false,
     });
+    const linking = linkAhead(map);
     // Lamp marks are drawn from the live tokens the first time a theme needs them (lamp.ts).
     map.setMissingStyleImageResolver((id) => {
       const image = drawLamp(id) ?? drawPin(id, map);
@@ -199,13 +204,25 @@ export function MapView(props: MapViewProps) {
     setLayerMap(map);
     placesRef.current = attachPlaceLayers(map, () => latest.current.layers, (pick) => latest.current.onPlace?.(pick));
     if (import.meta.env.DEV) (window as unknown as { __landasMap?: MapLibreMap }).__landasMap = map;
+    // A mark is drawn in two layers, and each of them reports the same tap.
+    let tapped: MouseEvent | null = null;
     const onReport = (e: MapLayerMouseEvent) => {
+      if (e.originalEvent === tapped) return;
+      tapped = e.originalEvent;
       const f = e.features?.[0];
       const id = (f?.properties as { id?: unknown } | undefined)?.id;
       if (typeof id !== 'string') return;
       const [lon, lat] = (f!.geometry as { coordinates: number[] }).coordinates as [number, number];
       latest.current.onReport?.({ id, street: streetNear(map, map.project([lon, lat])) });
     };
+    // A tap that no mark claims asks what is on the street there.
+    const marks = [...REPORT_LAYERS, ...STOP_TAP_LAYERS, ...STATION_TAP_LAYERS];
+    map.on('click', (e) => {
+      if (!latest.current.onInspect || map.getZoom() < INSPECT_ZOOM) return;
+      const layers = marks.filter((id) => map.getLayer(id));
+      if (map.queryRenderedFeatures(e.point, { layers }).length) return;
+      latest.current.onInspect(inspectAt(map, e.point));
+    });
     const pointer = () => (map.getCanvas().style.cursor = 'pointer');
     const plain = () => (map.getCanvas().style.cursor = '');
     for (const id of REPORT_LAYERS) {
@@ -267,6 +284,12 @@ export function MapView(props: MapViewProps) {
     });
 
     let everIdle = false;
+    let shown = false;
+    const drawn = () => {
+      if (!shown) latest.current.onDrawn?.();
+      shown = true;
+    };
+    map.on('movestart', drawn);
     const report = () => {
       const c = map.getCenter();
       const zoom = map.getZoom();
@@ -284,9 +307,20 @@ export function MapView(props: MapViewProps) {
     };
     // data-idle lets tests and evidence scripts wait until every tile and glyph has drawn.
     map.on('idle', () => {
+      if (linking()) return; // it draws once more when they are ready, then rests
       everIdle = true;
+      drawn();
       el.dataset.idle = 'true';
       report();
+      if (map.getZoom() < CROSSING_ZOOM || !latest.current.layers.fit) return;
+      const tiles = tilesOnScreen(map);
+      if (tiles === crossingsFor.current) return;
+      crossingsFor.current = tiles;
+      const lines = spotCrossings(streetFeatures(map));
+      void (map.getSource(CROSSINGS_SOURCE) as GeoJSONSource | undefined)?.setData({
+        type: 'FeatureCollection',
+        features: lines.map((f) => ({ type: 'Feature', properties: f.props, geometry: f.geometry as GeoJSON.LineString })),
+      });
     });
     map.on('movestart', () => {
       el.dataset.idle = 'false';
@@ -343,6 +377,9 @@ export function MapView(props: MapViewProps) {
     }
     whenStyleReady(map, () => {
       map.setStyle(styleFor(latest.current), { diff: true });
+      // The new style starts without the crossings and the picked thing's changes.
+      crossingsFor.current = '';
+      forgetSteps(map);
       map.getContainer().dataset.reports = String(latest.current.modes?.reports?.length ?? 0);
       applyFitState(map, latest.current.fitState);
       placesRef.current?.refresh();

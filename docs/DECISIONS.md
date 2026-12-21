@@ -3,6 +3,26 @@
 > Design decisions, why, with sources, and what was rejected. Newest first.
 > Architecture decisions are summarised here and detailed in `ARCHITECTURE.md` / `docs/adr/`.
 
+## 2026-12-21
+
+**The map home opens with a picture of the map, and the live map takes over from it.** A first visit scored 50 to 55
+in Lighthouse mobile (gate 90): the largest paint came at 6.3 to 7.4 s and the page was blocked for about a second.
+*Choice:* (1) `index.html` shows an AVIF of the exact start view, one per theme and contrast, for phone and for wide
+screens; the live map fades in over it at its first full draw. `scripts/build-map-still.mjs` makes the pictures from
+the real style: **run it again whenever the map style, the start view or its map data change**, or the hand-over jumps.
+They are cached when used, not precached. A saved view, a shared link or low-data mode never shows it. (2) The map starts by itself
+once the picture is on the glass. (3) "Near this spot" is final at first render, from the bundled stations; walking
+minutes, coverage, weather, reports and the offline copy wait for the map's first draw, at most 8 s
+(`src/app/quiet.ts`). (4) Only the active language loads first, the other follows (`src/i18n/split-messages.ts`);
+scripts are grouped (62 requests to 27); `latest.json` is read once. (5) Shader programs link beside the page
+(`src/map/link-ahead.ts`): asking the driver whether a program is ready had been 60 % of the map's blocking time. This
+leans on MapLibre internals, so the version stays pinned and the code steps aside if they change.
+*Numbers* (medians): performance 51 to 99, 98 without a GPU as on CI; largest paint 2.04 s; blocking time 81 ms; layout
+shift 0; accessibility still 100. Table and film frames: `docs/evidence/redesign2/speed`.
+*Rejected:* tap to load the map (a map app should show its map); a stored snapshot of the walker's last view (a private
+place kept as a picture, for a small gain over a quiet ground); prerendering the whole home as HTML (two copies of the
+screen to keep equal); a fixed list of shaders to build ahead (goes stale with each style change); lowering the gate.
+
 ## 2026-12-20
 
 **Street-level map data: pedestrian tiles to z16 with lanes, signals, lamps, entrances, trees and road areas; z12–13

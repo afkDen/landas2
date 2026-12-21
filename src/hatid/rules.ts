@@ -134,6 +134,15 @@ export class Stillness {
 /** Remaining distance along the shared line from the point nearest to `at` (meters). */
 export function remainingAlong(line: ReadonlyArray<readonly [number, number]>, at: { lon: number; lat: number }): number {
   if (line.length < 2) return 0;
+  let rest = 0;
+  for (let i = nearestOnLine(line, at); i < line.length - 1; i++) {
+    rest += metersBetween({ lon: line[i]![0], lat: line[i]![1] }, { lon: line[i + 1]![0], lat: line[i + 1]![1] });
+  }
+  return rest;
+}
+
+/** The index of the point of the line closest to a position. */
+export function nearestOnLine(line: ReadonlyArray<readonly [number, number]>, at: { lon: number; lat: number }): number {
   let best = Infinity;
   let bestIndex = 0;
   for (let i = 0; i < line.length; i++) {
@@ -143,9 +152,5 @@ export function remainingAlong(line: ReadonlyArray<readonly [number, number]>, a
       bestIndex = i;
     }
   }
-  let rest = 0;
-  for (let i = bestIndex; i < line.length - 1; i++) {
-    rest += metersBetween({ lon: line[i]![0], lat: line[i]![1] }, { lon: line[i + 1]![0], lat: line[i + 1]![1] });
-  }
-  return rest;
+  return bestIndex;
 }

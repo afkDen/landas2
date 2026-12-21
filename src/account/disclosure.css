@@ -1,0 +1,15 @@
+/* "More info" that opens in place: src/account/Disclosure.tsx. Inside a card, set --disclosure-pad to the card's own padding. */
+.disclosure { --pad: var(--disclosure-pad, 0px); }
+.disclosure-button {
+  display: flex; width: 100%; min-height: var(--tap); align-items: center; justify-content: space-between; gap: var(--s3);
+  padding: var(--s2) var(--pad); border: 0; background: transparent; color: var(--tayum); font: 600 var(--fs-label)/1.3 var(--font-sans);
+  text-align: start; cursor: pointer;
+}
+.disclosure-button:focus-visible { outline-offset: -2px; }
+.disclosure-chevron { flex: none; transition: transform var(--t-ui) var(--ease-out); }
+.disclosure-button[aria-expanded='true'] .disclosure-chevron { transform: rotate(180deg); }
+.disclosure-panel { display: grid; gap: var(--s3); justify-items: start; padding: 0 var(--pad) var(--s4); line-height: 1.5; max-width: 62ch; }
+.disclosure-panel[hidden] { display: none; }
+.disclosure-panel :is(h2, h3) { font-size: var(--fs-row); }
+@media (hover: hover) and (pointer: fine) { .disclosure-button:hover { background: var(--hover); } }
+@media (prefers-reduced-motion: reduce) { .disclosure-chevron { transition: none; } }

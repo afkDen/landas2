@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { bannedHits, bannedRules } from '../../src/i18n/plain-language';
+import { changeStop, openPlan, startButton, startWalking } from './walking';
 
 type Point = [number, number];
 
@@ -97,14 +98,8 @@ test.describe('@walk-places mid-walk pin a problem', () => {
   });
 
   test('@walk-places queues pin at current position without interrupting guidance', async ({ page }, info: TestInfo) => {
-    await page.goto('/plan?profile=standard');
-    const to = page.getByRole('group', { name: 'To', exact: true });
-    await to.getByRole('combobox').fill('Quiapo Church');
-    await to.getByRole('option').first().click();
-    await page.getByText('Use my location').click();
-    await page.getByRole('link', { name: 'View walk' }).click({ timeout: 20_000 });
-    await expect(page.getByText('Start directions')).toBeVisible();
-    await page.getByText('Start directions').click();
+    await openPlan(page);
+    await startWalking(page);
 
     await expect.poll(() => page.evaluate(() => window.wpWatches)).toBe(1);
     const trail = await page.evaluate(() => window.wpTrail);
@@ -194,7 +189,7 @@ test.describe('@walk-places mid-walk pin a problem', () => {
     await checkScreen(page);
     await page.screenshot({ path: `${EVIDENCE_DIR}/live-pin-${info.project.name}.png`, fullPage: true });
 
-    // Reach arrival and confirm secondary link to finish pinned problems sits below primary button.
+    // Reach arrival and finish the pinned problem from there.
     await page.evaluate((startIdx) => {
       const line = window.wpTrail;
       for (let i = startIdx + 1; i < line.length; i++) {
@@ -208,13 +203,14 @@ test.describe('@walk-places mid-walk pin a problem', () => {
     }, halfIdx);
 
     await expect(page.getByRole('heading', { level: 1, name: 'You’ve arrived.' })).toBeVisible();
-    // The pin waits as a draft: finishing the report is the main action, ending the walk the second.
+    // The pin waits as a draft: ending the walk is the main action, finishing the report is offered above it.
     await expect(page.getByText('You pinned a problem on the way.')).toBeVisible();
-    const finishPin = page.getByRole('link', { name: 'Finish your report' });
+    const finishPin = page.getByRole('button', { name: 'Finish your report' });
     await expect(finishPin).toBeVisible();
-    await expect(finishPin).toHaveAttribute('href', '/report/' + encodeURIComponent(queued[0]!.id));
     await expect(page.getByRole('button', { name: 'Finish walk' })).toBeVisible();
     await checkScreen(page);
+    await finishPin.click();
+    await expect(page).toHaveURL(new RegExp('/report/' + encodeURIComponent(queued[0]!.id) + '$'));
   });
 });
 
@@ -224,51 +220,36 @@ test.describe('@walk-places home, work, recent trips and clear device', () => {
     permissions: ['geolocation'],
   });
 
-  test('@walk-places saves Home and Work, records recent trips, and clears on device wipe', async ({ page }, info) => {
+  test('@walk-places saves Home and Work, records recent trips, and clears on device wipe', async ({ page }) => {
     test.setTimeout(90_000);
-    await page.goto('/plan?profile=standard');
+    await openPlan(page);
+    await changeStop(page, 'from', 'Manila City Hall');
 
-    const from = page.getByRole('group', { name: 'From', exact: true });
-    await from.getByRole('combobox').fill('Manila City Hall');
-    await from.getByRole('option').first().click();
-    await from.getByRole('button', { name: 'Set as Home' }).click();
-    await expect(from.getByRole('button', { name: 'Home', exact: true })).toHaveAttribute('aria-pressed', 'true');
-
-    const to = page.getByRole('group', { name: 'To', exact: true });
-    await to.getByRole('combobox').fill('Quiapo Church');
-    await to.getByRole('option').first().click();
-    await to.getByRole('button', { name: 'Set as Work' }).click();
-    await expect(to.getByRole('button', { name: 'Work', exact: true })).toHaveAttribute('aria-pressed', 'true');
-
-    await page.reload();
-    await expect(from.getByRole('button', { name: /^Home:/ })).toBeVisible();
-    await expect(to.getByRole('button', { name: /^Work:/ })).toBeVisible();
-
-    // Pick Home and Work in two taps.
-    await from.getByRole('button', { name: /^Home:/ }).click();
-    await to.getByRole('button', { name: /^Work:/ }).click();
-    await expect(from).toContainText('Manila City Hall');
-    await expect(to).toContainText('Quiapo Church');
-
-    const viewWalk = page.getByRole('link', { name: 'View walk' });
-    await expect(viewWalk).toBeVisible({ timeout: 20_000 });
+    // Each end can be kept as Home or Work from the screen that changes it.
+    await page.locator('.walk-stop[data-side=from]').click();
+    await page.getByRole('button', { name: 'Set as Home' }).click();
+    await expect(page.getByRole('button', { name: 'Set as Home' })).toHaveAttribute('aria-pressed', 'true');
     await checkScreen(page);
-    await viewWalk.click();
-    await expect(page).toHaveURL(/\/go$/);
-    await expect(page.getByText('Start directions')).toBeVisible();
+    await page.getByRole('button', { name: 'Back', exact: true }).click();
+    await page.locator('.walk-stop[data-side=to]').click();
+    await page.getByRole('button', { name: 'Set as Work' }).click();
+    await page.getByRole('button', { name: 'Back', exact: true }).click();
 
-    // Navigate back to /plan and confirm Recent trips restores the trip.
-    await page.goto('/plan?profile=standard');
-    await expect(page.getByRole('heading', { name: 'Recent trips' })).toBeVisible();
-    const recentBtn = page.getByRole('button', { name: /Manila City Hall.*Quiapo Church/ });
-    await expect(recentBtn).toBeVisible();
     await checkScreen(page);
-    await page.screenshot({ path: `${EVIDENCE_DIR}/saved-places-${info.project.name}.png`, fullPage: true });
+    await startWalking(page);
 
-    await recentBtn.click();
-    await expect(from).toContainText('Manila City Hall');
-    await expect(to).toContainText('Quiapo Church');
-    await expect(viewWalk).toBeVisible({ timeout: 20_000 });
+    // A new plan offers Home, Work and the last walk under "Your places", one tap each.
+    await openPlan(page, { name: 'Somewhere else', lat: 14.5955, lon: 120.984 });
+    await page.locator('.walk-stop[data-side=from]').click();
+    const places = page.getByRole('region', { name: 'Your places' });
+    await expect(places.getByRole('button', { name: /^Home/ })).toBeVisible();
+    await expect(places.getByRole('button', { name: /^Work/ })).toBeVisible();
+    await places.getByRole('button', { name: /^Home/ }).click();
+    await expect(page.locator('.walk-stop[data-side=from]')).toContainText('Manila City Hall');
+    await page.locator('.walk-stop[data-side=to]').click();
+    await places.getByRole('button', { name: /^Work/ }).click();
+    await expect(page.locator('.walk-stop[data-side=to]')).toContainText('Quiapo Church');
+    await expect(startButton(page)).toBeVisible({ timeout: 20_000 });
 
     // Clear device data from /settings and verify Home, Work, and Recent trips are wiped.
     await page.goto('/settings');
@@ -282,62 +263,37 @@ test.describe('@walk-places home, work, recent trips and clear device', () => {
       { timeout: 10_000 },
     );
 
-    await page.goto('/plan?profile=standard');
-    await expect(page.getByRole('heading', { name: 'Recent trips' })).toHaveCount(0);
-    await expect(from.getByRole('button', { name: /^Home:/ })).toHaveCount(0);
-    await expect(to.getByRole('button', { name: /^Work:/ })).toHaveCount(0);
+    await openPlan(page);
+    await page.locator('.walk-stop[data-side=from]').click();
+    await expect(page.getByRole('button', { name: 'Use my location' })).toBeVisible();
+    await expect(places).toHaveCount(0);
     const keys = await page.evaluate(() => Object.keys(localStorage));
     expect(keys).not.toContain('landas:places:shortcuts.v1');
     expect(keys).not.toContain('landas:trips:recent.v1');
   });
 });
 
-test.describe('@walk-places hollow unknown entrance and clean station action', () => {
-  test('@walk-places shows hollow unknown entrance on place card and single primary action on station', async ({
-    page,
-  }, info) => {
-    await page.goto('/search');
-    const searchField = page.getByRole('combobox', { name: 'Search for a place' });
-    await searchField.fill('Quiapo Church');
+test.describe('@walk-places unknown entrance and one main action', () => {
+  test('@walk-places says an entrance is not known yet, with Directions as the one main action', async ({ page }, info) => {
+    await page.goto('/?find=1');
+    await page.getByRole('combobox', { name: 'Search for a place' }).fill('Quiapo Church');
     const first = page.getByRole('option').filter({ hasText: 'Quiapo Church' }).first();
     await expect(first).toBeVisible({ timeout: 20_000 });
     await first.click();
 
     await expect(page).toHaveURL(/\/place\//);
     await expect(page.getByRole('heading', { level: 1, name: 'Quiapo Church' })).toBeVisible();
-    const entranceState = page.getByTestId('place-entrance-state');
-    await expect(entranceState).toBeVisible();
-    await expect(entranceState).toHaveClass(/plc-state-unknown/);
-    await expect(entranceState).toContainText('Accessible entrance not known yet.');
-
-    const stateStyles = await entranceState.evaluate((el) => {
-      const cs = getComputedStyle(el);
-      return { borderStyle: cs.borderTopStyle, backgroundColor: cs.backgroundColor };
-    });
-    expect(stateStyles.borderStyle).toBe('dashed');
-    expect(stateStyles.backgroundColor).toBe('rgba(0, 0, 0, 0)');
-
-    const walkHerePlace = page.getByRole('button', { name: 'Walk here' });
-    const planLinkPlace = page.getByRole('link', { name: 'Plan a walk here' });
-    await expect(walkHerePlace).toBeVisible();
-    await expect(planLinkPlace).toBeVisible();
-    expect((await planLinkPlace.boundingBox())!.y).toBeGreaterThan((await walkHerePlace.boundingBox())!.y);
-
+    const entrance = page.getByTestId('place-entrance-state');
+    await expect(entrance).toHaveAttribute('data-step', 'unknown');
+    await expect(entrance).toContainText('Accessible entrance not known yet.');
+    await expect(page.locator('.r2-btn-primary:visible')).toHaveText('Directions');
     await checkScreen(page);
-    await page.screenshot({ path: `${EVIDENCE_DIR}/place-hollow-${info.project.name}.png`, fullPage: true });
+    await page.screenshot({ path: `${EVIDENCE_DIR}/place-${info.project.name}.png`, fullPage: true });
 
     await page.goto('/station/lrt1-fernando-poe-jr');
     await expect(page.getByRole('heading', { level: 1, name: 'Fernando Poe Jr.' })).toBeVisible({ timeout: 20_000 });
-    const walkHereStation = page.getByRole('button', { name: 'Walk here' });
-    const planLinkStation = page.getByRole('link', { name: 'Plan a walk here' });
-    const mapLinkStation = page.getByRole('link', { name: 'Show on the map' });
-    await expect(walkHereStation).toBeVisible();
-    await expect(planLinkStation).toBeVisible();
-    await expect(mapLinkStation).toBeVisible();
-    expect(await page.locator(':is(.btn-primary, .r2-btn-primary):visible').count()).toBe(1);
-    expect((await planLinkStation.boundingBox())!.y).toBeGreaterThan((await walkHereStation.boundingBox())!.y);
-
+    await expect(page.locator('.r2-btn-primary:visible')).toHaveText('Directions');
     await checkScreen(page);
-    await page.screenshot({ path: `${EVIDENCE_DIR}/station-clean-${info.project.name}.png`, fullPage: true });
+    await page.screenshot({ path: `${EVIDENCE_DIR}/station-${info.project.name}.png`, fullPage: true });
   });
 });

@@ -3,13 +3,13 @@ import { Link } from 'react-router';
 import { useOnline } from '../app/offline/online';
 import { m } from '../i18n';
 import type { QueuedReport } from '../offline/db';
-import { getPin, listOutbox, publishOutbox, updatePin } from '../offline/outbox';
+import { getPin, listOutbox, publishOutbox, sendWhenOnline, updatePin } from '../offline/outbox';
 import { Icon } from '../ui/Icon';
 import { HAZARD_UI, hazardUi } from './hazards';
 import type { Box } from './photo/boxes';
 import { isHazard, sendDeadline } from './rules';
 
-type Step = 'kind' | 'photo' | 'check' | 'send' | 'done';
+export type Step = 'kind' | 'photo' | 'check' | 'send' | 'later' | 'done';
 type Photo = { canvas: HTMLCanvasElement; faces: Box[] | null };
 type Sent = { photo: 'none' | 'review' | 'failed' };
 
@@ -21,15 +21,22 @@ type PhotoCheckType = Awaited<ReturnType<typeof photoTools>>[2]['PhotoCheck'];
  * Finishing a pin (AC14): what is in the way, an optional photo with the required cover check, then send.
  * Each answer is saved on the phone at once, so leaving half-way loses nothing.
  */
-export function ReportFlow({ pin: initial, onSent, onExpired }: { pin: QueuedReport; onSent?: () => void; onExpired?: () => void }) {
+export function ReportFlow({ pin: initial, onStep, onSent, onExpired }: {
+  pin: QueuedReport;
+  /** The step on screen, so the page around it can make room and name itself. */
+  onStep?: (step: Step) => void;
+  onSent?: () => void;
+  onExpired?: () => void;
+}) {
   const online = useOnline();
   const [pin, setPin] = useState(initial);
-  const [step, setStep] = useState<Step>(() => (isHazard(initial.hazard) ? 'send' : 'kind'));
+  const [step, setStep] = useState<Step>(() =>
+    !isHazard(initial.hazard) ? 'kind' : initial.sendLater === 'waiting' && !navigator.onLine ? 'later' : 'send');
   const [photo, setPhoto] = useState<Photo>();
   const [Check, setCheck] = useState<PhotoCheckType>();
   const [busy, setBusy] = useState<'' | 'reading' | 'sending'>('');
   const [problem, setProblem] = useState('');
-  const [signin, setSignin] = useState(false);
+  const [signin, setSignin] = useState(initial.sendLater === 'signin');
   const [sent, setSent] = useState<Sent>();
   const [next, setNext] = useState<QueuedReport>();
   const file = useRef<HTMLInputElement>(null);
@@ -54,8 +61,11 @@ export function ReportFlow({ pin: initial, onSent, onExpired }: { pin: QueuedRep
       first.current = false;
       return;
     }
-    heading.current?.focus();
+    // A new step starts at its top, with the page's title in sight.
+    heading.current?.focus({ preventScroll: true });
+    heading.current?.closest('.r2-sheet-body, .r2-panel-body')?.scrollTo(0, 0);
   }, [step]);
+  useEffect(() => onStep?.(step), [step, onStep]);
 
   const preview = useMemo(() => (pin.photo ? URL.createObjectURL(pin.photo) : ''), [pin.photo]);
   useEffect(() => () => {
@@ -111,8 +121,16 @@ export function ReportFlow({ pin: initial, onSent, onExpired }: { pin: QueuedRep
   // A send that failed here goes out by itself when the signal returns (OfflineStatus). Say so instead of keeping the
   // old error and a button that has nothing left to send. The photo's result is not known here, so nothing is said of it.
   const resent = useEffectEvent(async () => {
-    if (busy || step !== 'send' || (await getPin(pin.id).catch(() => pin))) return;
-    await finished('none');
+    if (busy || (step !== 'send' && step !== 'later')) return;
+    const left = await getPin(pin.id).catch(() => pin);
+    if (!left) return finished('none');
+    // Send was pressed without signal and it could not go out: back to the Send step, saying why.
+    if (step === 'later') {
+      setPin(left);
+      if (left.sendLater === 'signin') setSignin(true);
+      else setProblem(m.report_send_failed());
+      setStep('send');
+    }
   });
   useEffect(() => {
     const settled = () => void resent();
@@ -125,6 +143,13 @@ export function ReportFlow({ pin: initial, onSent, onExpired }: { pin: QueuedRep
     setProblem('');
     setSignin(false);
     try {
+      if (!online) {
+        const waiting = await sendWhenOnline(pin.id);
+        if (!waiting) throw new Error('save');
+        setPin(waiting);
+        setStep('later');
+        return;
+      }
       const result = await publishOutbox([pin.id]);
       if (result.sent === 1) {
         await finished(!pin.photo ? 'none' : result.photoFailed ? 'failed' : 'review');
@@ -146,6 +171,21 @@ export function ReportFlow({ pin: initial, onSent, onExpired }: { pin: QueuedRep
     if (expiredNow) onExpired?.();
   }, [expiredNow, onExpired]);
 
+  if (step === 'later')
+    return (
+      <div className="rp-flow rp-done">
+        <h2 ref={heading} tabIndex={-1} className="rp-step-title">
+          {m.share_report_later_title()}
+        </h2>
+        <p role="status">{m.share_report_later_body()}</p>
+        <div className="rp-foot">
+          <Link className="r2-btn r2-btn-primary" to="/">
+            {m.report_done_map()}
+          </Link>
+        </div>
+      </div>
+    );
+
   if (step === 'done' && sent)
     return (
       <div className="rp-flow rp-done">
@@ -157,11 +197,11 @@ export function ReportFlow({ pin: initial, onSent, onExpired }: { pin: QueuedRep
         {sent.photo === 'failed' && <p className="rp-note">{m.report_done_photo_failed()}</p>}
         <div className="rp-foot">
           {next ? (
-            <Link className="btn btn-primary" to={'/report/pin/' + encodeURIComponent(next.id)}>
+            <Link className="r2-btn r2-btn-primary" to={'/report/pin/' + encodeURIComponent(next.id)}>
               {m.report_done_next()}
             </Link>
           ) : (
-            <Link className="btn btn-primary" to="/">
+            <Link className="r2-btn r2-btn-primary" to="/">
               {m.report_done_map()}
             </Link>
           )}
@@ -192,7 +232,7 @@ export function ReportFlow({ pin: initial, onSent, onExpired }: { pin: QueuedRep
                 disabled={old}
                 onClick={() => void choose(h.id)}
               >
-                <Icon name={h.icon} size={32} />
+                <span className="lead"><Icon name={h.icon} variant="tint" /></span>
                 <span>
                   <strong>{h.label()}</strong>
                   <small>{old ? m.report_kind_too_old() : h.hint()}</small>
@@ -222,7 +262,7 @@ export function ReportFlow({ pin: initial, onSent, onExpired }: { pin: QueuedRep
           <div className="rp-foot">
             <button
               type="button"
-              className="btn btn-primary"
+              className="r2-btn r2-btn-primary"
               disabled={!!busy}
               onPointerEnter={() => void photoTools()}
               onFocus={() => void photoTools()}
@@ -231,7 +271,7 @@ export function ReportFlow({ pin: initial, onSent, onExpired }: { pin: QueuedRep
               <Icon name="camera" />
               {busy === 'reading' ? m.report_photo_reading() : m.report_photo_add()}
             </button>
-            <button type="button" className="btn btn-quiet" disabled={!!busy} onClick={() => setStep('send')}>
+            <button type="button" className="r2-link" disabled={!!busy} onClick={() => setStep('send')}>
               {m.report_photo_skip()}
             </button>
           </div>
@@ -275,7 +315,7 @@ export function ReportFlow({ pin: initial, onSent, onExpired }: { pin: QueuedRep
               <p className="rp-lead">{kind.label()}</p>
               <p>{m.report_send_where()}</p>
             </div>
-            <button type="button" className="btn btn-quiet" onClick={() => setStep('kind')} disabled={!!busy}>
+            <button type="button" className="r2-link" onClick={() => setStep('kind')} disabled={!!busy}>
               {m.report_send_change()}
             </button>
           </div>
@@ -284,7 +324,7 @@ export function ReportFlow({ pin: initial, onSent, onExpired }: { pin: QueuedRep
               <img src={preview} alt={m.report_send_photo_alt()} width={320} height={224} />
               <button
                 type="button"
-                className="btn btn-quiet"
+                className="r2-link"
                 disabled={!!busy}
                 onClick={() => void save({ photo: null }).catch(() => setProblem(m.atlas_needs_pin_error()))}
               >
@@ -292,7 +332,7 @@ export function ReportFlow({ pin: initial, onSent, onExpired }: { pin: QueuedRep
               </button>
             </figure>
           ) : (
-            <button type="button" className="btn btn-secondary" disabled={!!busy} onClick={() => setStep('photo')}>
+            <button type="button" className="r2-btn r2-btn-secondary" disabled={!!busy} onClick={() => setStep('photo')}>
               <Icon name="camera" />
               {m.report_photo_add()}
             </button>
@@ -304,11 +344,11 @@ export function ReportFlow({ pin: initial, onSent, onExpired }: { pin: QueuedRep
             <p>{m.queue_time()}</p>
           </details>
           {tooOld && <p className="rp-note" role="alert">{m.queue_expired()}</p>}
-          {!online && <p className="rp-note" role="status">{m.queue_offline()}</p>}
+          {!online && <p className="rp-note" role="status">{m.share_report_later_note()}</p>}
           {signin && (
             <div className="rp-note" role="alert">
-              <p>{m.offline_outbox_signin()}</p>
-              <Link className="btn btn-secondary" to={'/signin?next=' + encodeURIComponent('/report/pin/' + pin.id)}>
+              <p>{m.share_report_later_signin()}</p>
+              <Link className="r2-btn r2-btn-secondary" to={'/signin?next=' + encodeURIComponent('/report/pin/' + pin.id)}>
                 {m.route_signin()}
               </Link>
             </div>
@@ -316,8 +356,8 @@ export function ReportFlow({ pin: initial, onSent, onExpired }: { pin: QueuedRep
           <div className="rp-foot">
             <button
               type="button"
-              className="btn btn-primary"
-              disabled={!online || tooOld || !!busy}
+              className="r2-btn r2-btn-primary"
+              disabled={tooOld || !!busy}
               onClick={() => void send()}
             >
               {busy === 'sending' ? m.atlas_civic_sending() : m.report_send_button()}

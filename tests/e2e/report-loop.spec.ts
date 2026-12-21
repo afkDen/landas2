@@ -235,7 +235,7 @@ test('@report-loop a person nearby answers from the report page, flags the photo
     await expect(page.getByRole('button', { name: 'Tell me when my reports change' })).toBeVisible();
     expect(await sql!`select 1 from report_push where user_id = ${reporter}`).toHaveLength(0);
 
-    await page.getByRole('link', { name: 'Blocked sidewalk' }).click();
+    await page.locator('.rp-sent').getByRole('link', { name: 'Blocked sidewalk' }).click();
     await expect(page).toHaveURL(new RegExp(`/report/${reportId}$`));
     await expect(page.getByText('You sent this. People nearby will check it.')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Still there' })).toHaveCount(0);

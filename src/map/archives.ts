@@ -204,10 +204,28 @@ export function flatArchives(dataBase: string): MapArchives {
   };
 }
 
-async function readLatest(dataBase: string, fetchFn: Fetch, signal?: AbortSignal): Promise<MapArchives | null> {
+async function readLatest(dataBase: string, fetchFn: Fetch, signal?: AbortSignal): Promise<unknown> {
   const res = await fetchFn(`${dataBase}/latest.json`, { cache: 'no-cache', signal });
   if (!res.ok || !/json/i.test(res.headers.get('content-type') ?? '')) return null;
-  return parseLatest(await res.json(), dataBase);
+  return res.json();
+}
+
+const asked = new Map<string, Promise<unknown>>();
+
+/**
+ * `latest.json`, read once per visit for everyone who needs it (the map, places, search, the router, downloads), so one
+ * visit never mixes two data versions. Null when the server has none. Only an answer is kept: after a failure the next
+ * caller asks again.
+ */
+export function latestJson(dataBase: string): Promise<unknown> {
+  let answer = asked.get(dataBase);
+  if (!answer) {
+    answer = readLatest(dataBase, (i, o) => fetch(i, o));
+    asked.set(dataBase, answer);
+    const forget = () => asked.delete(dataBase);
+    answer.then((json) => json ?? forget(), forget);
+  }
+  return answer;
 }
 
 /** True when the URL answers a Range read with a PMTiles header (an SPA fallback page or a 404 does not). */
@@ -222,9 +240,11 @@ async function isArchive(url: string, fetchFn: Fetch, signal?: AbortSignal): Pro
  * The archives to draw, or null when no map data can be reached (offline with nothing saved, or a server without
  * data). Network errors count as "not available"; an abort rethrows so a closed screen stays quiet.
  */
-export async function resolveArchives(dataBase: string, fetchFn: Fetch = (i, o) => fetch(i, o), signal?: AbortSignal): Promise<MapArchives | null> {
+export async function resolveArchives(dataBase: string, ownFetch?: Fetch, signal?: AbortSignal): Promise<MapArchives | null> {
+  const fetchFn: Fetch = ownFetch ?? ((i, o) => fetch(i, o));
   try {
-    const published = await readLatest(dataBase, fetchFn, signal);
+    const published = parseLatest(await (ownFetch ? readLatest(dataBase, ownFetch, signal) : latestJson(dataBase)), dataBase);
+    signal?.throwIfAborted();
     if (published) return published;
     const flat = flatArchives(dataBase);
     return (await isArchive(flat.basemap, fetchFn, signal)) ? flat : null;

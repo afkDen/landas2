@@ -325,12 +325,13 @@ describe.skipIf(!hasDb)('Hatid sessions (dev database)', () => {
     const s = await share();
     const v1 = 'v'.repeat(22);
     const v2 = 'w'.repeat(22);
-    await call(null, 'GET', `/api/hatid/${s.id}`, undefined, { 'x-hatid-viewer': v1 });
-    await call(null, 'GET', `/api/hatid/${s.id}`, undefined, { 'x-hatid-viewer': v1 });
-    await call(null, 'GET', `/api/hatid/${s.id}`, undefined, { 'x-hatid-viewer': v2 });
+    await call(null, 'GET', `/api/hatid/${s.id}`, undefined, { 'x-hatid-viewer': v1, 'x-real-ip': '10.77.3.1' });
+    await call(null, 'GET', `/api/hatid/${s.id}`, undefined, { 'x-hatid-viewer': v1, 'x-real-ip': '10.77.3.1' });
+    await call(null, 'GET', `/api/hatid/${s.id}`, undefined, { 'x-hatid-viewer': v2, 'x-real-ip': '10.77.3.2' });
     const view = (await (await call(ana, 'POST', `/api/hatid/${s.id}/heartbeat`, { token: s.token, still_s: 0 })).json()) as { viewers: number };
     expect(view.viewers).toBe(2);
-    expect(JSON.stringify(await row(s.id))).not.toContain('10.');
+    // A whole address, not a bare "10.": timestamps in the row can hold that by chance.
+    expect(JSON.stringify(await row(s.id))).not.toMatch(/\d{1,3}(\.\d{1,3}){3}/);
     await call(ana, 'DELETE', `/api/hatid/${s.id}`, { reason: 'stopped' });
   });
 

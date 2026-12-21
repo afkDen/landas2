@@ -239,12 +239,12 @@ const CORE = {
   },
   pocket: {
     label: 'Pocket mode', key: 'portrait',
-    plan: 'primary: the pocket, rounded at the foot; secondary: the phone tucked in it, its top showing',
-    weights: { [P]: 0.75, [S]: 0.25 },
+    plan: 'primary: the phone, upright; detail: the short bar at its foot',
+    weights: { [P]: 0.9, [D]: 0.1 },
     draw(g) {
       return [
-        shell(g.box(8, 1, 8, 13, 2.5), { n: 'phone', role: S }),
-        shell(g.box(3, 9, 18, 14, [1.5, 1.5, 7, 7]), { n: 'pocket', role: P, occ: true })
+        shell(g.box(5, 1, 14, 22, 3.5), { n: 'phone', role: P }),
+        line(g.seg(11, 17, 13, 17), { n: 'bar', role: D, on: 'phone' })
       ];
     }
   },

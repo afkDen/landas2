@@ -5,7 +5,7 @@
  * page again in place: its state, scroll position and map camera stay, and every `m.*()` call reads the new locale.
  */
 import type { ComponentType } from 'react';
-import { useLocale } from './locale';
+import { messagesReady, useLocale } from './locale';
 
 const wrapped = new WeakMap<ComponentType, ComponentType>();
 
@@ -24,10 +24,19 @@ export function withLocale(Page: ComponentType): ComponentType {
 
 type RouteModule = { Component?: ComponentType | null } & Record<string, unknown>;
 
-/** Wraps a lazy route loader so the screen it loads follows the app locale. */
-export function localized<T extends RouteModule>(load: () => Promise<T>): () => Promise<T> {
+/** Loads a screen together with every word of the language in use. */
+export async function withMessages<T>(load: () => Promise<T>): Promise<T> {
+  const [mod] = await Promise.all([load(), messagesReady()]);
+  return mod;
+}
+
+/**
+ * Wraps a lazy route loader so the screen it loads follows the app locale. `first` marks the map home, whose words are
+ * in the start download (split-messages.ts); every other screen waits for the rest of the language.
+ */
+export function localized<T extends RouteModule>(load: () => Promise<T>, first = false): () => Promise<T> {
   return async () => {
-    const mod = await load();
+    const mod = await (first ? load() : withMessages(load));
     return mod.Component ? { ...mod, Component: withLocale(mod.Component) } : mod;
   };
 }

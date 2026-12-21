@@ -10,6 +10,7 @@ import { getModes, onModes, setModePlace, setWalkPlaces } from '../modes/store';
 import { dataFolder } from '../places/data';
 import { createRouter, type Router } from '../routing/client';
 import type { trip } from '../routing/trip';
+import type { LngLat, Route } from '../routing/types';
 import type { Alerts } from './alerts';
 import { createGuidance, joinFromPosition, updateClosures, updateGuidance, type Guidance } from './engine';
 import { closureText, prompt } from './prompts';
@@ -19,6 +20,12 @@ export interface Snapshot {
   guide: Guidance;
   routing?: 'pending' | 'failed' | 'changed';
   denied?: boolean;
+  /** The way being walked now: the chosen one, or the one that replaced it after leaving it. */
+  route: Route;
+  /** Metres walked on earlier ways, before the one being walked now replaced them. */
+  doneM: number;
+  /** The last position, for the map; undefined before the first one. */
+  at?: LngLat;
 }
 export function initial(walk: Walk) {
   return createGuidance(walk.route, {
@@ -47,6 +54,9 @@ export function watchWalk(
   awake: (on: boolean) => void,
 ) {
   let guide = initial(walk);
+  let route = walk.route;
+  let doneM = 0;
+  let at: LngLat | undefined;
   let fix: GeolocationPosition | undefined;
   let routing: Snapshot['routing'];
   let router: Router | undefined;
@@ -102,12 +112,13 @@ export function watchWalk(
   document.addEventListener('visibilitychange', visible);
   void wake();
 
+  const show = () => render({ guide, routing, denied, route, doneM, at });
   function publish(next: Guidance) {
     guide = next;
     if (guide.cue) {
       alerts.play(prompt(guide.cue));
     }
-    render({ guide, routing, denied });
+    show();
   }
   /** Everything closed for this walker now: reported floods, and problems people reported that stop this profile. */
   function closures() {
@@ -146,7 +157,7 @@ export function watchWalk(
     const generation = losses;
     const from = { lon: fix.coords.longitude, lat: fix.coords.latitude };
     routing = 'pending';
-    render({ guide, routing });
+    show();
     try {
       const folder = await dataFolder();
       if (!active) return;
@@ -156,28 +167,29 @@ export function watchWalk(
       conditions.avoid.push(...walk.avoid.filter((a) => a.type !== 'closure'));
       const result = await router.route({ from, to: walk.to, ...conditions }, { signal: controller.signal });
       if (!active) return;
-      const route = result.routes[0];
-      if (!route) throw new Error();
+      const found = result.routes[0];
+      if (!found) throw new Error();
       if (generation !== losses || !fix || Date.now() - fix.timestamp >= 15000) throw new Error();
-      const at = fix;
-      const follow = (r: typeof route | null) => {
+      const here = fix;
+      const follow = (r: Route | null) => {
         if (!r) return null;
         const checked = updateClosures(initial({ ...walk, route: r, avoid: conditions.avoid }), closures());
         if (checked.closure) return null;
-        const matched = updateGuidance(checked, at, Date.now());
-        return matched.status === 'tracking' ? matched : null;
+        const matched = updateGuidance(checked, here, Date.now());
+        return matched.status === 'tracking' ? { matched, route: r } : null;
       };
       // Standing off any mapped path (a plaza, a car park): the new route starts on the nearest street, so walk
       // them to it in a straight line instead of reporting that no way was found.
-      const matched =
-        follow(route) ?? follow(joinFromPosition(route, at.coords.longitude, at.coords.latitude));
-      if (!matched) throw new Error();
+      const next = follow(found) ?? follow(joinFromPosition(found, here.coords.longitude, here.coords.latitude));
+      if (!next) throw new Error();
       routing = 'changed';
-      publish(matched);
+      doneM += Math.max(0, guide.progressM);
+      route = next.route;
+      publish(next.matched);
     } catch {
       if (active) {
         routing = fix ? 'failed' : undefined;
-        render({ guide, routing, denied });
+        show();
       }
     } finally {
       router?.terminate();
@@ -199,7 +211,7 @@ export function watchWalk(
       cue: null,
       internal: { ...guide.internal, nearEnd: undefined, driftSince: undefined },
     };
-    render({ guide, routing, denied });
+    show();
   }
   function onFix(p: GeolocationPosition) {
     const now = Date.now();
@@ -223,7 +235,8 @@ export function watchWalk(
     }
     if (next.internal.observed !== p.timestamp) return;
     fix = p;
-    addFix(track, { lon: p.coords.longitude, lat: p.coords.latitude });
+    at = { lon: p.coords.longitude, lat: p.coords.latitude };
+    addFix(track, at);
     if (next.status === 'drifting') alerts.cancel();
     publish(next);
     if (next.status === 'arrived') {
@@ -239,7 +252,7 @@ export function watchWalk(
   }
   function currentPosition(): { lon: number; lat: number } {
     if (fix) return { lon: fix.coords.longitude, lat: fix.coords.latitude };
-    const pts = walk.route.geometry;
+    const pts = route.geometry;
     if (!pts.length) return walk.from;
     let acc = 0;
     let best = pts[0]!;

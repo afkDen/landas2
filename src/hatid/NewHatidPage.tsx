@@ -1,4 +1,4 @@
-﻿import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { Disclosure } from '../account/Disclosure';
 import '../account/account.css';
@@ -7,9 +7,13 @@ import { PasskeyError } from '../account/passkey';
 import { m } from '../i18n';
 import { formatClock } from '../i18n/format';
 import { trip } from '../routing/trip';
+import { MapTask } from '../reports/MapTask';
 import { Icon } from '../ui/Icon';
+import { Col, Page, PageGrid, Section } from '../ui/Page';
+import { LoadingRows } from '../ui/States';
 import { Turtle } from '../ui/Turtle';
 import { resetStatus, useHatid, type ActiveShare } from './active';
+import { WalkMap, WalkMark } from './WalkMap';
 import './hatid.css';
 
 /**
@@ -41,42 +45,91 @@ export function Component() {
 
   if (share) return <Live share={share} />;
   if (status.ended) return <Ended reason={status.ended} />;
-  if (me === 'loading') return <section className="folio hatid" aria-busy="true" />;
+  if (me === 'loading') return <div className="r2-page-inner"><LoadingRows count={2} /></div>;
   if (me === 'out')
     return (
-      <Shell title={m.hatid_signin_title()} intro={m.hatid_signin_body()}>
-        <Link className="btn btn-primary" to={`/signin?next=${encodeURIComponent('/hatid/new')}`}>
+      <Intro title={m.hatid_signin_title()} lead={m.hatid_signin_body()}>
+        <Link className="r2-btn r2-btn-primary" to={`/signin?next=${encodeURIComponent('/hatid/new')}`}>
           {m.hatid_signin_button()}
         </Link>
-      </Shell>
+      </Intro>
     );
   if (!trip.walk)
     return (
-      <Shell title={m.hatid_plan_title()} intro={m.hatid_plan_body()}>
-        <Link className="btn btn-primary" to="/plan">
+      <Intro title={m.hatid_plan_title()} lead={m.hatid_plan_body()}>
+        <Link className="r2-btn r2-btn-primary" to="/plan">
           {m.hatid_plan_button()}
         </Link>
-      </Shell>
+      </Intro>
     );
   return <Start />;
 }
 
-function Shell({ title, intro, children, turtle = true }: { title: string; intro: string; children: React.ReactNode; turtle?: boolean }) {
+/** Before there is a walk to share: the one next step, what the other person will see, and how Hatid works. */
+function Intro({ title, lead, children }: { title: string; lead: string; children: React.ReactNode }) {
   return (
-    <section className="folio hatid">
-      <header className="folio-heading">
-        <h1>{title}</h1>
-        <p>{intro}</p>
-      </header>
-      <div className="folio-body hatid-sheet">{children}</div>
-      <aside className="folio-note folio-tip">
-        {turtle && <Turtle state="explaining" />}
-        <div>
-          <h2>{m.hatid_start_note_title()}</h2>
-          <p>{m.hatid_start_note_body()}</p>
-        </div>
-      </aside>
-    </section>
+    <Page title={title} lead={lead} back={{ to: '/', label: m.report_done_map() }}>
+      <PageGrid>
+        <Col>
+          <section className="r2-hero">
+            <div>
+              <h2 className="r2-hero-title">{m.hatid_start_note_title()}</h2>
+              <p>{m.hatid_start_note_body()}</p>
+              <div className="r2-actions">{children}</div>
+            </div>
+            <Turtle state="explaining" size={132} />
+          </section>
+          <How />
+        </Col>
+        <Col>
+          <TheySee />
+          <Limits />
+          <MoreInfo />
+        </Col>
+      </PageGrid>
+    </Page>
+  );
+}
+
+function How() {
+  const steps = [
+    { icon: 'arrive', title: m.share_hatid_how_plan(), body: m.share_hatid_how_plan_body() },
+    { icon: 'share', title: m.share_hatid_how_send(), body: m.share_hatid_how_send_body() },
+    { icon: 'map', title: m.share_hatid_how_follow(), body: m.share_hatid_how_follow_body() },
+    { icon: 'state-ok', title: m.share_hatid_how_end(), body: m.share_hatid_how_end_body() },
+  ];
+  return (
+    <Section title={m.share_hatid_how_title()} id="hatid-how">
+      <ol className="r2-card r2-rows">
+        {steps.map((s) => (
+          <li key={s.icon} className="r2-row">
+            <span className="lead" aria-hidden="true"><Icon name={s.icon} variant="tint" /></span>
+            <span className="text"><b>{s.title}</b><span>{s.body}</span></span>
+          </li>
+        ))}
+      </ol>
+    </Section>
+  );
+}
+
+/** The marks on the other person's map, with the same shapes they will see. */
+function TheySee() {
+  const marks = [
+    { kind: 'you', title: m.share_hatid_you(), body: m.share_hatid_you_sub() },
+    { kind: 'goal', title: m.share_hatid_goal(), body: m.share_hatid_goal_sub() },
+    { kind: 'start', title: m.share_hatid_start(), body: m.share_hatid_begin_sub() },
+  ] as const;
+  return (
+    <Section title={m.share_hatid_see_title()} id="hatid-see">
+      <ul className="r2-card r2-rows hatid-marks">
+        {marks.map((s) => (
+          <li key={s.kind} className="r2-row">
+            <WalkMark kind={s.kind} />
+            <span className="text"><b>{s.title}</b><span>{s.body}</span></span>
+          </li>
+        ))}
+      </ul>
+    </Section>
   );
 }
 
@@ -91,7 +144,7 @@ function MoreInfo() {
       <p>{m.hatid_start_more_everywhere()}</p>
       <button
         type="button"
-        className="btn btn-quiet"
+        className="r2-link"
         onClick={async () => {
           setError('');
           try {
@@ -161,9 +214,36 @@ function Start() {
   }
 
   return (
-    <Shell title={m.hatid_start_title()} intro={m.hatid_start_to({ placeName: walk.to.name })}>
-      <form className="hatid-form" onSubmit={(e) => void start(e)} noValidate>
-        <ul className="hatid-terms">
+    <MapTask
+      label={m.route_hatid_new()}
+      back={{ to: '/go', label: m.hatid_active_back_button() }}
+      map={
+        <WalkMap
+          route={walk.route.geometry}
+          walker={name || m.share_hatid_you()}
+          to={walk.to.name}
+          label={m.hatid_start_to({ placeName: walk.to.name })}
+        />
+      }
+      foot={
+        <button type="submit" form={`${ids}-form`} className="r2-btn r2-btn-primary" disabled={busy} aria-describedby={`${ids}-lock`}>
+          <Icon name="share" />
+          {m.hatid_start_button()}
+        </button>
+      }
+    >
+      <header className="hatid-head">
+        <h1 tabIndex={-1}>{m.hatid_start_title()}</h1>
+        <p>{m.hatid_start_to({ placeName: walk.to.name })}</p>
+      </header>
+      {error && (
+        <p className="hatid-error" role="alert">
+          <Icon name="state-problem" />
+          {error}
+        </p>
+      )}
+      <form id={`${ids}-form`} className="hatid-form" onSubmit={(e) => void start(e)} noValidate>
+        <ul className="r2-card hatid-terms">
           <li>
             <Icon name="share" />
             <span>{m.hatid_start_shared()}</span>
@@ -187,7 +267,7 @@ function Start() {
             aria-invalid={nameError || undefined}
             onChange={(e) => setName(e.target.value)}
           />
-          <p id={`${ids}-name-hint`} className="hatid-hint">
+          <p id={`${ids}-name-hint`} className="r2-sub">
             {m.hatid_start_name_hint()}
           </p>
           {nameError && (
@@ -211,36 +291,24 @@ function Start() {
               </label>
             ))}
           </div>
-          <p id={`${ids}-arrive-hint`} className="hatid-hint">
+          <p id={`${ids}-arrive-hint`} className="r2-sub">
             {m.hatid_start_arrive_hint()}
           </p>
         </fieldset>
-        <div className="hatid-go">
-          <button type="submit" className="btn btn-primary" disabled={busy} aria-describedby={`${ids}-lock`}>
-            <Icon name="share" />
-            {m.hatid_start_button()}
-          </button>
-          <p id={`${ids}-lock`} className="hatid-hint">
-            {m.hatid_start_lock_hint()}
-          </p>
-          {error && (
-            <p className="hatid-error" role="alert">
-              <Icon name="state-problem" />
-              {error}
-            </p>
-          )}
-        </div>
+        <p id={`${ids}-lock`} className="r2-sub">
+          {m.hatid_start_lock_hint()}
+        </p>
       </form>
       <Limits />
       <MoreInfo />
-    </Shell>
+    </MapTask>
   );
 }
 
 function Limits() {
   return (
-    <div className="hatid-limits">
-      <Icon name="info" />
+    <div className="r2-notice hatid-limits">
+      <Icon name="info" weight="bold" />
       <div>
         <p>{m.hatid_start_limits()}</p>
         <p>{m.hatid_start_aid()}</p>
@@ -296,66 +364,120 @@ function Live({ share }: { share: ActiveShare }) {
   }
 
   const where = status.located === 'denied' ? m.hatid_active_location_off() : status.located === 'finding' ? m.hatid_active_finding() : null;
-  return (
-    <Shell title={m.hatid_active_title()} intro={m.hatid_active_body({ placeName: share.to })} turtle={!status.ask}>
-      <div className="hatid-link">
-        <label htmlFor={`${ids}-link`}>{m.hatid_active_link_label()}</label>
-        <input id={`${ids}-link`} className="hatid-input" readOnly translate="no" spellCheck={false} value={link} onFocus={(e) => e.target.select()} />
-        <button type="button" className="btn btn-primary" disabled={!link} onClick={() => void send()}>
-          <Icon name="share" />
-          {m.hatid_active_send_button()}
-        </button>
-        <p role="status" className="hatid-hint">
-          {notice}
-        </p>
-      </div>
-      <ul className="hatid-ledger" aria-live="polite">
-        <li data-tone={status.paused ? 'warn' : undefined}>
-          <span className="hatid-ledger-mark" aria-hidden="true" />
-          {status.paused ? m.hatid_active_paused() : (where ?? m.hatid_active_viewers({ count: status.viewers }))}
-        </li>
-        {!status.paused && where && <li>{m.hatid_active_viewers({ count: status.viewers })}</li>}
-      </ul>
-      <CheckinMessages />
+  const line = trip.walk?.to.name === share.to ? trip.walk.route.geometry : null;
+  const head = (
+    <header className="hatid-head">
+      <h1 tabIndex={-1}>{m.hatid_active_title()}</h1>
+      <p>{m.hatid_active_body({ placeName: share.to })}</p>
+    </header>
+  );
+  const sendButton = (
+    <button type="button" className="r2-btn r2-btn-primary" disabled={!link} onClick={() => void send()}>
+      <Icon name="share" />
+      {m.hatid_active_send_button()}
+    </button>
+  );
+  const linkField = (
+    <div className="hatid-link">
+      <label htmlFor={`${ids}-link`}>{m.hatid_active_link_label()}</label>
+      <input id={`${ids}-link`} className="hatid-input" readOnly translate="no" spellCheck={false} value={link} onFocus={(e) => e.target.select()} />
+      <p role="status" className="r2-sub">
+        {notice}
+      </p>
+    </div>
+  );
+  const state = (
+    <ul className="r2-card hatid-ledger" aria-live="polite">
+      <li data-tone={status.paused ? 'warn' : undefined}>
+        <span className="hatid-ledger-mark" aria-hidden="true" />
+        {status.paused ? m.hatid_active_paused() : (where ?? m.hatid_active_viewers({ count: status.viewers }))}
+      </li>
+      {!status.paused && where && <li>{m.hatid_active_viewers({ count: status.viewers })}</li>}
+    </ul>
+  );
+  const actions = (
+    <div className="hatid-actions">
+      <Link className="r2-btn r2-btn-secondary" to={trip.walk ? '/go' : '/'}>
+        {m.hatid_active_back_button()}
+      </Link>
+      <button type="button" className="r2-btn r2-btn-secondary" onClick={() => dialog.current?.showModal()}>
+        {m.hatid_active_stop_button()}
+      </button>
+    </div>
+  );
+  const asking = (
+    <dialog ref={dialog} className="hatid-dialog" aria-labelledby={`${ids}-stop`} aria-describedby={`${ids}-stop-body`}>
+      <h2 id={`${ids}-stop`}>{m.hatid_stop_title()}</h2>
+      <p id={`${ids}-stop-body`}>{m.hatid_stop_body()}</p>
+      {stopError && <p role="alert">{stopError}</p>}
       <div className="hatid-actions">
-        <Link className="btn btn-secondary" to={trip.walk ? '/go' : '/'}>
-          {m.hatid_active_back_button()}
-        </Link>
-        <button type="button" className="btn btn-secondary" onClick={() => dialog.current?.showModal()}>
+        <button type="button" className="r2-btn r2-btn-secondary" autoFocus onClick={() => dialog.current?.close()}>
+          {m.hatid_stop_keep_button()}
+        </button>
+        <button type="button" className="r2-btn r2-btn-secondary" onClick={() => void stop()}>
           {m.hatid_active_stop_button()}
         </button>
       </div>
-      <dialog ref={dialog} className="hatid-dialog" aria-labelledby={`${ids}-stop`} aria-describedby={`${ids}-stop-body`}>
-        <h2 id={`${ids}-stop`}>{m.hatid_stop_title()}</h2>
-        <p id={`${ids}-stop-body`}>{m.hatid_stop_body()}</p>
-        {stopError && <p role="alert">{stopError}</p>}
-        <div className="hatid-actions">
-          <button type="button" className="btn btn-secondary" autoFocus onClick={() => dialog.current?.close()}>
-            {m.hatid_stop_keep_button()}
-          </button>
-          <button type="button" className="btn btn-secondary hatid-stop" onClick={() => void stop()}>
-            {m.hatid_active_stop_button()}
-          </button>
-        </div>
-      </dialog>
-      <Limits />
-      <MoreInfo />
-    </Shell>
+    </dialog>
+  );
+  // The walk is known on this phone: show the way the other person sees. After a reload only the share itself is left.
+  if (line)
+    return (
+      <>
+        <MapTask
+          label={m.hatid_active_title()}
+          map={<WalkMap route={line} walker={share.name} to={share.to} label={m.hatid_start_to({ placeName: share.to })} />}
+          foot={sendButton}
+        >
+          {head}
+          {state}
+          {linkField}
+          {actions}
+          <CheckinMessages />
+          <Limits />
+          <MoreInfo />
+        </MapTask>
+        {asking}
+      </>
+    );
+  return (
+    <section className="r2-page">
+      <div className="r2-page-inner">
+        {head}
+        <PageGrid>
+          <Col>
+            <div className="r2-card r2-card-pad">
+              {linkField}
+              <div className="hatid-actions">{sendButton}</div>
+            </div>
+            {state}
+            {actions}
+            <CheckinMessages />
+          </Col>
+          <Col>
+            <TheySee />
+            <Limits />
+            <MoreInfo />
+          </Col>
+        </PageGrid>
+      </div>
+      {asking}
+    </section>
   );
 }
 
 function CheckinMessages() {
   const { status } = useHatid();
   const [busy, setBusy] = useState(false);
-  if (status.push === 'on') return <p className="hatid-hint">{m.hatid_active_push_on()}</p>;
-  if (status.push === 'refused') return <p className="hatid-hint">{m.hatid_active_push_off()}</p>;
-  if (status.push === 'unavailable') return <p className="hatid-hint">{m.hatid_push_unavailable()}</p>;
+  if (status.push === 'on') return <p className="r2-sub">{m.hatid_active_push_on()}</p>;
+  if (status.push === 'refused') return <p className="r2-sub">{m.hatid_active_push_off()}</p>;
+  if (status.push === 'unavailable') return <p className="r2-sub">{m.hatid_push_unavailable()}</p>;
   return (
-    <div className="hatid-push">
+    <div className="r2-card r2-card-pad hatid-push">
       <p>{m.hatid_active_push_body()}</p>
       <button
         type="button"
-        className="btn btn-secondary"
+        className="r2-btn r2-btn-secondary"
         disabled={busy}
         onClick={async () => {
           setBusy(true);
@@ -373,23 +495,25 @@ function Ended({ reason }: { reason: 'arrived' | 'stopped' }) {
   // Shown once: leaving the page clears it, so the next visit offers a new share.
   useEffect(() => () => resetStatus(), []);
   return (
-    <section className="folio hatid">
-      <header className="folio-heading">
-        <h1>{m.hatid_ended_title()}</h1>
-        <p role="status">{reason === 'arrived' ? m.hatid_ended_arrived_body() : m.hatid_ended_body()}</p>
-      </header>
-      <div className="folio-body hatid-sheet">
-        <Link className="btn btn-primary" to={reason === 'arrived' || !trip.walk ? '/' : '/go'}>
-          {reason === 'arrived' || !trip.walk ? m.route_home() : m.hatid_active_back_button()}
-        </Link>
+    <section className="r2-page">
+      <div className="r2-page-inner">
+        <section className="r2-hero">
+          <div>
+            <h1 tabIndex={-1}>{m.hatid_ended_title()}</h1>
+            <p role="status">{reason === 'arrived' ? m.hatid_ended_arrived_body() : m.hatid_ended_body()}</p>
+            <div className="r2-actions">
+              <Link className="r2-btn r2-btn-primary" to={reason === 'arrived' || !trip.walk ? '/' : '/go'}>
+                {reason === 'arrived' || !trip.walk ? m.route_home() : m.hatid_active_back_button()}
+              </Link>
+            </div>
+          </div>
+          <Turtle state={reason === 'arrived' ? 'success' : 'idle'} size={160} />
+        </section>
+        <PageGrid>
+          <Col><How /></Col>
+          <Col><TheySee /></Col>
+        </PageGrid>
       </div>
-      <aside className="folio-note folio-tip">
-        <Turtle state={reason === 'arrived' ? 'success' : 'idle'} />
-        <div>
-          <h2>{m.hatid_start_note_title()}</h2>
-          <p>{m.hatid_start_note_body()}</p>
-        </div>
-      </aside>
     </section>
   );
 }

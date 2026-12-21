@@ -11,7 +11,7 @@
 }
 .hatid-line:hover { background: var(--tayum-soft); }
 .hatid-line:focus-visible { outline: var(--focus-w) solid var(--focus); outline-offset: -4px; }
-.hatid-bar:has(+ .app-main-home) .hatid-line {
+.hatid-bar:is(:has(+ .app-main-home), :has(+ .app-main .map-shell)) .hatid-line {
   position: fixed; inset: var(--s16) var(--s4) auto; z-index: 30; border: 0; border-radius: var(--r-sm); box-shadow: var(--shadow-1);
   width: fit-content; margin-inline: auto;
 }
@@ -29,13 +29,12 @@
   position: fixed; inset: auto 0 0; z-index: 60; display: grid; gap: var(--s3);
   max-width: 36rem; margin-inline: auto; max-height: 80vh; overflow-y: auto; overscroll-behavior: contain;
   padding: var(--s5) var(--s5) calc(var(--s5) + env(safe-area-inset-bottom));
-  background: var(--surface); color: var(--ink); border-radius: var(--r-sheet) var(--r-sheet) 0 0;
-  box-shadow: inset 0 6px 0 var(--luyang), var(--shadow-2);
+  background: var(--luyang-soft); color: var(--ink); border-radius: var(--r-sheet) var(--r-sheet) 0 0; box-shadow: var(--shadow-2);
 }
-.hatid-checkin h2 { font: var(--wt-title) var(--fs-head)/var(--lh-title) var(--font-title); letter-spacing: var(--tr-title); }
+.hatid-checkin h2 { font: 700 var(--fs-screen)/1.2 var(--font-sans); }
 .hatid-checkin p { color: var(--ink-2); }
 .hatid-checkin-actions { display: grid; gap: var(--s2); }
-.hatid-checkin-actions .btn { width: 100%; }
+.hatid-checkin-actions .r2-btn { width: 100%; }
 @media (min-width: 56em) {
   .hatid-checkin { inset: auto var(--s6) var(--s6); border-radius: var(--r-sheet); }
 }
@@ -44,97 +43,108 @@
 }
 @keyframes hatid-rise { from { transform: translateY(var(--s6)); opacity: 0; } }
 
-/* ---------------------------------------------------------------- start sheet and live share */
-.hatid-sheet { display: grid; gap: var(--s6); border-top: 2px solid var(--ink); padding-top: var(--s5); }
-.hatid-form { display: grid; gap: var(--s6); }
+/* ---------------------------------------------------------------- start and live share */
+.hatid-head { display: grid; gap: var(--s2); }
+.hatid-head > p { color: var(--ink-2); }
+.hatid-head h1 { font-size: var(--fs-screen); line-height: 1.2; overflow-wrap: break-word; }
+.hatid-form { display: grid; gap: var(--s5); }
 .hatid-terms { list-style: none; margin: 0; padding: 0; }
 .hatid-terms li {
-  display: flex; gap: var(--s3); align-items: flex-start; padding-block: var(--s3); border-bottom: 1px solid var(--line);
-  font-size: var(--fs-lead);
+  display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s3); align-items: start; padding: var(--s3) var(--s4);
+  font-size: var(--fs-label);
 }
-.hatid-terms .icon { color: var(--tayum); margin-top: 2px; }
+.hatid-terms li + li { border-top: 1px solid var(--card-line); }
+.hatid-terms .icon { color: var(--tayum); }
 .hatid-field { display: grid; gap: var(--s2); margin: 0; padding: 0; border: 0; min-width: 0; }
-.hatid-field > label, .hatid-field legend, .hatid-link > label { font-weight: 700; font-size: var(--fs-body); padding: 0; margin-bottom: var(--s2); }
+.hatid-field > label, .hatid-field legend, .hatid-link > label { font-weight: 700; font-size: var(--fs-row); padding: 0; }
+.hatid-field legend { margin-bottom: var(--s2); }
 .hatid-input {
-  display: block; width: 100%; min-width: 0; min-height: var(--tap-primary); padding-inline: var(--s4);
-  background: var(--surface); color: var(--ink); font: inherit; font-size: var(--fs-lead);
-  border: 0; border-radius: var(--r-md); box-shadow: inset 0 0 0 1.5px var(--line-strong);
+  display: block; width: 100%; min-width: 0; min-height: var(--search-h); padding-inline: var(--s4);
+  background: var(--card); color: var(--ink); font: inherit; border: 1.5px solid var(--line-strong); border-radius: var(--r-ctl);
 }
-.hatid-input:focus { box-shadow: inset 0 0 0 2.5px var(--tayum); }
-.hatid-input:focus-visible { outline: var(--focus-w) solid var(--focus); outline-offset: 2px; }
+.hatid-input:focus-visible { outline: var(--focus-w) solid var(--focus); outline-offset: 2px; border-color: var(--tayum); }
 .hatid-input[readonly] { font-size: var(--fs-label); color: var(--ink-2); text-overflow: ellipsis; }
-.hatid-input[aria-invalid] { box-shadow: inset 0 0 0 2.5px var(--blocked); }
-.hatid-hint { color: var(--ink-2); font-size: var(--fs-label); }
+.hatid-input[aria-invalid] { border-color: var(--blocked); box-shadow: inset 0 0 0 1px var(--blocked); }
 .hatid-error { display: flex; gap: var(--s2); align-items: flex-start; color: var(--ink); font-weight: 600; }
 .hatid-error .icon { color: var(--blocked); }
 .hatid-choices { display: grid; gap: var(--s2); }
 .hatid-choices label {
-  display: flex; align-items: center; gap: var(--s3); min-height: var(--tap); padding: var(--s2) var(--s4);
-  border-radius: var(--r-sm); box-shadow: inset 0 0 0 1.5px var(--line-strong); cursor: pointer; font-variant-numeric: tabular-nums;
+  display: flex; align-items: center; gap: var(--s3); min-height: var(--tap); padding: var(--s2) var(--s4); background: var(--card);
+  border-radius: var(--r-ctl); border: 1.5px solid var(--card-line); cursor: pointer; font-variant-numeric: tabular-nums;
 }
-.hatid-choices input { width: 20px; height: 20px; margin: 0; accent-color: var(--tayum); }
-.hatid-choices label:has(:checked) { background: var(--tayum-soft); box-shadow: inset 0 0 0 2px var(--tayum); font-weight: 700; }
+.hatid-choices input { width: 1.25rem; height: 1.25rem; margin: 0; flex: none; accent-color: var(--tayum); }
+.hatid-choices label:has(:checked) { background: var(--tayum-soft); border-color: var(--tayum); font-weight: 700; }
 .hatid-choices label:has(:focus-visible) { outline: var(--focus-w) solid var(--focus); outline-offset: 2px; }
-.hatid-go { display: grid; gap: var(--s2); }
-.hatid-go .btn-primary, .hatid-link .btn-primary { width: 100%; }
-.hatid-limits { display: flex; gap: var(--s3); align-items: flex-start; color: var(--ink-2); padding-top: var(--s4); border-top: 1px solid var(--line); }
 .hatid-limits p + p { margin-top: var(--s2); }
-.hatid-link { display: grid; gap: var(--s3); }
-.hatid-link .hatid-hint:empty { display: none; }
-.hatid-ledger { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--ink); }
-.hatid-ledger li {
-  display: flex; align-items: center; gap: var(--s3); min-height: var(--tap); padding-block: var(--s2);
-  border-bottom: 1px solid var(--line); font-weight: 600;
-}
-/* One fill pulse when a fresh update arrives (DESIGN §9: "a status item that changed by itself"). */
-@media (prefers-reduced-motion: no-preference) {
-  html:not([data-motion='off']) .hatid-ledger li[data-pulse] { animation: hatid-pulse 600ms ease; }
-}
-@keyframes hatid-pulse { 40% { background: var(--tayum-soft); } }
-.hatid-push { display: grid; gap: var(--s3); }
+.hatid-link { display: grid; gap: var(--s2); }
+.hatid-link .r2-sub:empty { display: none; }
+.hatid-ledger { list-style: none; margin: 0; padding: 0; }
+.hatid-ledger li { display: flex; align-items: center; gap: var(--s4); min-height: var(--tap); padding: var(--s3) var(--s4); font-weight: 600; }
+.hatid-ledger li + li { border-top: 1px solid var(--card-line); }
+.hatid-push { justify-items: start; }
 .hatid-actions { display: flex; flex-wrap: wrap; gap: var(--s3); }
-.hatid-actions .btn { flex: 1 1 12rem; }
+.hatid-actions .r2-btn { flex: 1 1 10rem; }
 .hatid-dialog {
-  max-width: min(28rem, calc(100vw - var(--s8))); padding: var(--s6); border: 0; border-radius: var(--r-md);
-  background: var(--surface); color: var(--ink); box-shadow: var(--shadow-2); overscroll-behavior: contain;
+  max-width: min(28rem, calc(100vw - var(--s8))); padding: var(--s6); border: 0; border-radius: var(--r-card);
+  background: var(--panel); color: var(--ink); box-shadow: var(--shadow-2); overscroll-behavior: contain;
 }
-.hatid-dialog h2 { font: var(--wt-title) var(--fs-head)/var(--lh-title) var(--font-title); }
+.hatid-dialog h2 { font: 700 var(--fs-screen)/1.2 var(--font-sans); }
 .hatid-dialog p { margin-block: var(--s3) var(--s5); color: var(--ink-2); }
 .hatid-dialog::backdrop { background: var(--scrim); }
 
-/* ---------------------------------------------------------------- the contact's viewer */
-.hatid-viewer { display: grid; gap: var(--s5); grid-template-columns: minmax(0, 1fr); }
-.hatid-kicker { color: var(--ink-2); font-size: var(--fs-label); font-weight: 600; margin-bottom: var(--s2); }
-.hatid-viewer-head h1 { font-size: var(--fs-page); overflow-wrap: break-word; }
-.hatid-viewer-head > p:last-child { margin-top: var(--s3); color: var(--ink-2); font-size: var(--fs-lead); }
+/* ---------------------------------------------------------------- the three marks of a walk: shape first, colour second */
+.hatid-mark { flex: none; display: grid; place-items: center; box-sizing: border-box; }
+.hatid-mark[data-kind='you'] {
+  width: 1.375rem; height: 1.375rem; border-radius: 50%; background: var(--tayum); border: 3px solid var(--card);
+  box-shadow: 0 0 0 .4rem color-mix(in srgb, var(--tayum) 32%, transparent), var(--shadow-1);
+}
+.hatid-mark[data-kind='start'] { width: .875rem; height: .875rem; border-radius: 50%; background: var(--card); border: 3px solid var(--ink-2); }
+.hatid-mark[data-kind='goal'] {
+  width: 1.625rem; height: 1.625rem; border-radius: 50% 50% 50% 0; rotate: -45deg; background: var(--ink); box-shadow: 0 0 0 2px var(--card);
+}
+.hatid-mark[data-kind='goal']::after { content: ''; width: .5625rem; height: .5625rem; border-radius: 50%; background: var(--card); }
+.hatid-marks .r2-row { grid-template-columns: 2.5rem minmax(0, 1fr); }
+.hatid-marks .hatid-mark { justify-self: center; }
+/* One fill pulse when a fresh update arrives (a status item that changed by itself). */
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion='off']) .hatid-marks li[data-pulse] { animation: hatid-pulse 600ms ease; }
+}
+@keyframes hatid-pulse { 40% { background: var(--tayum-soft); } }
+.hatid-marks li[data-tone='warn'] { background: var(--luyang-soft); }
+
+/* On the map: a zero-size anchor, the mark centred on it (the pin stands on its tip), its name beside it. */
+.hatid-pin { width: 0; height: 0; }
+.hatid-pin > * { position: absolute; }
+.hatid-pin > .hatid-mark[data-kind='you'] { left: -.6875rem; top: -.6875rem; }
+.hatid-pin > .hatid-mark[data-kind='start'] { left: -.4375rem; top: -.4375rem; }
+.hatid-pin > .hatid-mark[data-kind='goal'] { left: -.8125rem; bottom: .3125rem; }
+.hatid-pin-label {
+  left: 0; translate: -50% 0; width: max-content; max-width: 11rem; padding: .125rem var(--s2); border-radius: var(--r-xs);
+  background: var(--card); color: var(--ink); font: 700 var(--fs-sub)/1.3 var(--font-sans); text-align: center; box-shadow: var(--shadow-1);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.hatid-pin[data-kind='you'] { z-index: 2; }
+.hatid-pin[data-kind='you'] > .hatid-pin-label { bottom: 1.25rem; background: var(--tayum); color: var(--on-tayum); font-size: var(--fs-row); }
+.hatid-pin[data-kind='start'] > .hatid-pin-label { top: .875rem; font-weight: 600; color: var(--ink-2); font-size: var(--fs-cap); }
+.hatid-pin[data-kind='goal'] > .hatid-pin-label { top: .5rem; }
+/* At double text the panel says these names in full size; on the small map they grow less, so they stay whole. */
+[data-text='double'] .hatid-pin .hatid-pin-label { font-size: .75rem; }
+.hatid-picture { position: absolute; inset: 0; pointer-events: none; }
+.hatid-sketch { position: absolute; inset: 0; display: grid; place-items: center; background: var(--map-land); container-type: size; }
+.hatid-sketch > div { position: relative; width: min(100cqw, 138.46cqh); aspect-ratio: 360 / 260; }
+.hatid-sketch svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.hatid-sketch .hatid-pin { position: absolute; }
+.hatid-sketch path { fill: none; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.hatid-sketch-edge { stroke: var(--route-casing); stroke-width: 11; }
+.hatid-sketch-line { stroke: var(--route); stroke-width: 6; }
+
+/* ---------------------------------------------------------------- the contact's view */
 .hatid-arrive { font-variant-numeric: tabular-nums; }
-/* Overdue or stopped: a full luyang ground with the words first (a notice, never a side bar, never red). */
-.hatid-viewer[data-alert] .hatid-viewer-head {
-  background: var(--luyang-soft); color: var(--ink); padding: var(--s5); border-radius: var(--r-md);
-}
-.hatid-viewer-side { display: grid; gap: var(--s5); align-content: start; min-width: 0; }
-.hatid-safety { display: grid; gap: var(--s3); padding-top: var(--s4); border-top: 1px solid var(--line); }
-.hatid-sos { background: var(--sos); color: var(--on-sos); min-height: var(--tap-primary); font-size: var(--fs-lead); width: 100%; }
+/* Late or stopped: an amber ground with the words first, never red. */
+.hatid-head[data-alert] { background: var(--luyang-soft); padding: var(--s4); border-radius: var(--r-card); }
+.hatid-note { padding: var(--s3) var(--s4); border-radius: var(--r-ctl); background: var(--luyang-soft); font-weight: 600; }
+.hatid-safety { display: grid; gap: var(--s3); justify-items: start; }
+.hatid-safety > .r2-btn { width: 100%; }
+.hatid-sos, .hatid-call { flex: 1; min-height: var(--search-h); font-size: var(--fs-lead); }
+.hatid-sos { background: var(--sos); color: var(--on-sos); }
 .hatid-sos:hover { filter: brightness(1.08); }
-.hatid-map { margin: 0; min-width: 0; }
-.hatid-map .trip-inset { height: clamp(16rem, 46vh, 26rem); }
-.hatid-sketch .plc-sketch-end { fill: var(--surface); stroke: var(--ink); stroke-width: 3; }
-.hatid-sketch-you { fill: var(--tayum); stroke: var(--surface); stroke-width: 3; }
-@media (max-width: 55.99em) {
-  /* Phone: the words, then the map, then what to do. */
-  .hatid-viewer > .hatid-map { order: 1; }
-  .hatid-viewer > .hatid-viewer-side { order: 2; }
-}
-@media (min-width: 56em) {
-  .hatid-viewer {
-    grid-template-columns: minmax(0, 400px) minmax(0, 1fr); grid-template-rows: auto 1fr;
-    column-gap: var(--s12); align-items: start; max-width: var(--page-max); margin-inline: auto;
-  }
-  .hatid-viewer-head h1 { font-size: min(var(--fs-page-lg), 2.75rem); letter-spacing: var(--tr-title-lg); }
-  .hatid-viewer > .hatid-map { grid-column: 2; grid-row: 1 / 3; position: sticky; top: var(--s6); }
-  .hatid-map .trip-inset { height: min(70vh, 40rem); }
-  /* Ended or broken link: one calm column, nothing beside it. */
-  .hatid-viewer.hatid-viewer-single { grid-template-columns: minmax(0, 40rem); justify-content: center; }
-  /* The start sheet's title carries the brand gloss; keep it whole in the 300 px column. */
-  .hatid .folio-heading h1 { font-size: min(var(--fs-page-lg), 2.5rem); }
-}

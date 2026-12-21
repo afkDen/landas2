@@ -44,6 +44,11 @@ export interface QueuedReport {
   createdAt: number;
   tries: number;
   publisher?: string;
+  /**
+   * The walker pressed Send without signal. The next connection sends it from the account signed in then; when nobody
+   * is, it goes back to a draft ('signin'), so a later sign-in never sends it by itself.
+   */
+  sendLater?: 'waiting' | 'signin';
   /** Dropped during directions (finished after arrival). */
   fromWalk?: boolean;
   /** The checked photo, already re-encoded and covered on this phone. Never the original. */

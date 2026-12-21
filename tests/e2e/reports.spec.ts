@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { neon } from '@neondatabase/serverless';
 import { expect, test, type CDPSession, type Page, type TestInfo } from '@playwright/test';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { openPlan, startButton, startWalking } from './walking';
 
 /**
  * Problem reports in a real browser (AC14, AC15, AC16, AC30): a one-tap pin while walking, finishing it after
@@ -131,13 +132,8 @@ async function makeAccount(page: Page): Promise<CDPSession> {
 }
 
 async function planWalk(page: Page) {
-  await page.goto('/plan?profile=standard');
-  const to = page.getByRole('group', { name: 'To', exact: true });
-  await to.getByRole('combobox').fill('Quiapo Church');
-  await to.getByRole('option').first().click();
-  await page.getByText('Use my location').click();
-  await page.getByRole('link', { name: 'View walk' }).click({ timeout: 20000 });
-  await expect(page.getByText('Start directions')).toBeVisible();
+  await openPlan(page);
+  await expect(startButton(page)).toBeVisible({ timeout: 30_000 });
 }
 
 /**
@@ -210,7 +206,7 @@ test('@reports pin while walking, finish after arrival with a covered photo, the
       now() + interval '24 hours') returning id`;
 
   try {
-    await page.getByText('Start directions').click();
+    await startWalking(page);
     await expect.poll(() => page.evaluate(() => window.watches)).toBe(1);
     await page.evaluate(() => window.fixes([window.trail[0]!]));
     await expect(page.getByText(/to go$/)).toBeVisible();
@@ -254,7 +250,7 @@ test('@reports pin while walking, finish after arrival with a covered photo, the
     expect(await sql!`select 1 from report_votes where report_id = ${votedOn}`).toHaveLength(0);
 
     // Finish the pin: what was in the way, then a photo.
-    await page.getByRole('link', { name: 'Finish your report' }).click();
+    await page.getByRole('button', { name: 'Finish your report' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Finish your report' })).toBeVisible();
     await expect(page.getByText('Step 1 of 3')).toBeVisible();
     await expect(page.getByText('You pinned this while walking. What did you see?')).toBeVisible();
@@ -360,7 +356,6 @@ for (const theme of ['light', 'night'] as const) {
     await page.goto('/report/new');
     await page.getByRole('radio', { name: 'Flooding' }).check();
     await page.getByRole('button', { name: /^Pin/ }).first().click();
-    await page.getByRole('link', { name: 'Review pin' }).click();
     await expect(page.getByRole('heading', { name: 'Ready to send' })).toBeVisible();
     await checkScreen(page);
     await shot(page, info, `10-send-${theme}`);
@@ -429,7 +424,7 @@ test('@reports a moderator approves and rejects real photos from the private sto
       await page.goto('/report/new');
       await page.getByRole('radio', { name: kind }).check();
       await page.getByRole('button', { name: /^Pin/ }).first().click();
-      await page.getByRole('link', { name: 'Review pin' }).click();
+      await expect(page.getByRole('heading', { name: 'Ready to send' })).toBeVisible();
       await page.getByRole('button', { name: 'Add a photo' }).click();
       const chooser = page.waitForEvent('filechooser');
       await page.getByRole('button', { name: 'Add a photo' }).click();

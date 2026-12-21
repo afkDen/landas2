@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router';
 import { useOnline } from '../app/offline/online';
-import { Civic, Path } from '../community/Civic';
 import { m } from '../i18n';
 import { getPin } from '../offline/outbox';
-import { Turtle } from '../ui/Turtle';
+import { MapCard } from '../map/MapCard';
+import { Col, Page, PageGrid, Section } from '../ui/Page';
+import { EmptyPage, ErrorState, LoadingRows } from '../ui/States';
 import { HazardArt } from './HazardArt';
 import { hazardUi } from './hazards';
 import { FLAG_REASONS, PROXIMITY_M, distanceM, isHazard, type FlagReason, type PublicState } from './rules';
+import { ReportSteps } from './ReportSteps';
 import './report.css';
 
 /**
@@ -70,58 +72,52 @@ function Report({ id }: { id: string }) {
   const ui = view ? hazardUi(view.hazard) : undefined;
   const title = view ? (ui?.label() ?? m.route_report()) : loaded === 'missing' ? m.report_view_missing_title() : m.route_report();
   // The state is said once, beside the picture; the heading's line says what this page is for.
-  const intro = view
-    ? view.state === 'ended'
-      ? m.report_view_intro_ended()
-      : m.report_view_intro()
-    : loaded === 'missing'
-      ? m.report_view_missing()
-      : loaded === 'error'
-        ? m.report_view_error()
-        : m.app_loading();
+  const lead = view ? (view.state === 'ended' ? m.report_view_intro_ended() : m.report_view_intro()) : undefined;
 
   return (
-    <Civic
-      title={title}
-      intro={intro}
-      className="rp-page rp-view"
-      note={
-        <>
-          <Turtle state={view?.state === 'ended' ? 'success' : 'explaining'} size={128} />
-          <p>{m.report_view_note()}</p>
-        </>
-      }
-    >
-      {loaded === undefined && <p role="status" className="rp-hint">{m.app_loading()}</p>}
-      {loaded === 'error' && (
-        <div className="rp-note" role="alert">
-          <p>{online ? m.report_view_error() : m.queue_offline()}</p>
-          <button type="button" className="btn btn-secondary" onClick={() => setAttempt((n) => n + 1)}>
-            {m.atlas_civic_retry()}
-          </button>
+    <Page title={title} lead={lead} back={{ to: view ? `/#17/${view.lat.toFixed(5)}/${view.lon.toFixed(5)}` : '/', label: m.report_done_map() }}>
+      {loaded === undefined && <LoadingRows count={2} />}
+      {loaded === 'missing' && (
+        <div className="r2-card">
+          <EmptyPage title={m.report_view_missing_title()} object="report" actions={
+            <Link className="r2-btn r2-btn-primary" to="/">{m.report_done_map()}</Link>
+          }>
+            {m.report_view_missing()}
+          </EmptyPage>
         </div>
       )}
-      {view && (
-        <>
-          <div className="rp-view-head">
-            {isHazard(view.hazard) && <HazardArt hazard={view.hazard} />}
-            <p className="rp-lead">{STATE[view.state](view.lasting)}</p>
-          </div>
-          {view.photo && <ReportPhoto photo={view.photo} />}
-          {view.state !== 'ended' &&
-            (view.yours ? <p className="rp-note">{m.report_view_yours()}</p> : <AskNearby view={view} />)}
-          <details className="rp-more" data-disclosure="more">
-            <summary>{m.report_view_more()}</summary>
-            <p>{m.report_view_more_near()}</p>
-            <p>{view.lasting ? m.report_view_more_lasting() : m.report_view_more_temporary()}</p>
-            <p>{m.report_view_more_photo()}</p>
-          </details>
-        </>
+      {loaded === 'error' && (
+        <ErrorState title={online ? m.report_view_error() : m.queue_offline()} onRetry={() => setAttempt((n) => n + 1)} retryLabel={m.atlas_civic_retry()} />
       )}
-      <Path to="/" icon="home">
-        {m.report_done_map()}
-      </Path>
-    </Civic>
+      {view && (
+        <PageGrid>
+          <Col>
+            <div className="r2-card rp-view-head">
+              {isHazard(view.hazard) && <HazardArt hazard={view.hazard} />}
+              <div>
+                <p className="rp-lead">{STATE[view.state](view.lasting)}</p>
+                {ui && <p className="r2-sub">{ui.hint()}</p>}
+              </div>
+            </div>
+            {view.photo && <ReportPhoto photo={view.photo} />}
+            {view.state !== 'ended' &&
+              (view.yours ? <p className="rp-note">{m.report_view_yours()}</p> : <AskNearby view={view} />)}
+            <details className="r2-card rp-more" data-disclosure="more">
+              <summary>{m.report_view_more()}</summary>
+              <p>{m.report_view_more_near()}</p>
+              <p>{view.lasting ? m.report_view_more_lasting() : m.report_view_more_temporary()}</p>
+              <p>{m.report_view_more_photo()}</p>
+            </details>
+          </Col>
+          <Col>
+            <Section title={m.share_report_where_title()} id="rp-where">
+              <MapCard lon={view.lon} lat={view.lat} linkText={m.share_report_open_map()} />
+            </Section>
+            {view.state !== 'ended' && <ReportSteps />}
+          </Col>
+        </PageGrid>
+      )}
+    </Page>
   );
 }
 
@@ -170,7 +166,7 @@ function AskNearby({ view }: { view: View }) {
 
   if (answer === 'thanks')
     return (
-      <section className="rp-ask" aria-labelledby="rp-ask-title">
+      <section className="r2-card rp-ask" aria-labelledby="rp-ask-title">
         <h2 id="rp-ask-title">{m.report_view_ask_title()}</h2>
         <p ref={status} tabIndex={-1} role="status" className="rp-lead">
           {m.report_ask_thanks()}
@@ -180,14 +176,14 @@ function AskNearby({ view }: { view: View }) {
 
   const busy = answer === 'locating' || answer === 'sending';
   return (
-    <section className="rp-ask" aria-labelledby="rp-ask-title">
+    <section className="r2-card rp-ask" aria-labelledby="rp-ask-title">
       <h2 id="rp-ask-title">{m.report_view_ask_title()}</h2>
       <p className="rp-hint">{m.report_view_ask_hint()}</p>
       <div className="rp-answers">
-        <button type="button" className="btn btn-secondary" disabled={busy || !online} onClick={() => send('yes')}>
+        <button type="button" className="r2-btn r2-btn-secondary" disabled={busy || !online} onClick={() => send('yes')}>
           {m.report_view_still_there()}
         </button>
-        <button type="button" className="btn btn-secondary" disabled={busy || !online} onClick={() => send('no')}>
+        <button type="button" className="r2-btn r2-btn-secondary" disabled={busy || !online} onClick={() => send('no')}>
           {m.report_view_cleared()}
         </button>
       </div>
@@ -201,7 +197,7 @@ function AskNearby({ view }: { view: View }) {
       {answer === 'signin' && (
         <div className="rp-note" role="alert">
           <p>{m.report_view_signin()}</p>
-          <Link className="btn btn-secondary" to={'/signin?next=' + encodeURIComponent('/report/' + view.id)}>
+          <Link className="r2-btn r2-btn-secondary" to={'/signin?next=' + encodeURIComponent('/report/' + view.id)}>
             {m.route_signin()}
           </Link>
         </div>
@@ -236,13 +232,13 @@ function ReportPhoto({ photo }: { photo: NonNullable<View['photo']> }) {
   }
 
   return (
-    <figure className="rp-view-photo">
+    <figure className="r2-card rp-view-photo">
       <img src={photo.url} alt={m.report_view_photo_alt()} width={photo.width ?? undefined} height={photo.height ?? undefined} />
       <figcaption>
         {state === 'sent' ? (
           <p role="status">{m.report_flag_thanks()}</p>
         ) : !open ? (
-          <button type="button" className="btn btn-quiet" onClick={() => setOpen(true)}>
+          <button type="button" className="r2-link" onClick={() => setOpen(true)}>
             {m.report_flag_button()}
           </button>
         ) : (
@@ -263,10 +259,10 @@ function ReportPhoto({ photo }: { photo: NonNullable<View['photo']> }) {
               ))}
             </fieldset>
             <div className="rp-row">
-              <button type="submit" className="btn btn-secondary" disabled={!reason || state === 'sending'}>
+              <button type="submit" className="r2-btn r2-btn-secondary" disabled={!reason || state === 'sending'}>
                 {state === 'sending' ? m.atlas_civic_sending() : m.report_flag_send()}
               </button>
-              <button type="button" className="btn btn-quiet" onClick={() => setOpen(false)}>
+              <button type="button" className="r2-link" onClick={() => setOpen(false)}>
                 {m.report_flag_cancel()}
               </button>
             </div>

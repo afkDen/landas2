@@ -19,7 +19,7 @@ import { DEFAULT_FIT_STATE } from './fit';
 import type { MapPalette } from './palette';
 import { placeLayers } from '../places/map-style';
 import { mapLight, type SunPosition } from '../modes/sun';
-import { LAMP_LAYER as LAMP_ID, streetLayers } from './street';
+import { CROSSINGS_SOURCE, LAMP_LAYER as LAMP_ID, ONEWAY_LAYER, STREET_LAMP_LAYER, carriagewayLayers, streetLayers } from './street';
 import { metres, zoomInterp } from './expr';
 
 export interface StyleOptions {
@@ -82,7 +82,7 @@ export const FONT_SEMIBOLD = 'Atkinson Hyperlegible Next SemiBold';
 export const FONT_ITALIC = 'Atkinson Hyperlegible Next Italic';
 
 /** Layers a "street details here?" check reads (MapView): the pedestrian hit layer plus the exception lines. */
-export { FIT_LAYERS, LAMP_LAYER } from './street';
+export { CROSSING_LAYERS, CROSSINGS_SOURCE, FIT_LAYERS, HIT_LAYER, LAMP_LAYER, POINT_LAYER } from './street';
 export const ROAD_LAYERS = ['road-path', 'road-edge', 'road'];
 export const FLOOD_LAYER = 'flood-hatch';
 
@@ -94,10 +94,12 @@ type Interp = ExpressionSpecification;
 /** Road edge extra (px) by zoom: thin at district zoom, a clear edge at street zoom. */
 const edgeAdd = (z: number) => (z <= 14 ? 0.5 : z >= 17 ? 1.6 : 0.5 + ((z - 14) / 3) * 1.1);
 
-/** Carriageway width by road class (metres), until real widths are in the tiles (SCREENS.md "Data needed"). */
+/** Carriageway width by road class (metres). From street zoom the mapped widths draw over it (street.ts). */
 const ROAD_M: ExpressionSpecification = ['match', ['coalesce', ['get', 'kind_detail'], ''],
   ['motorway', 'trunk'], 22, 'primary', 16, 'secondary', 13, 'tertiary', 10.5,
   ['residential', 'unclassified', 'living_street'], 7, 'service', 4.5, 7];
+/** From z17 the class-width road thins to a bed under the mapped one, so it never shows past a narrower street's edge. */
+const BED = (z: number) => (z >= 17 ? 0.6 : 1);
 
 /**
  * Seas and places far from the Philippines carry names in other scripts (the South China Sea is labelled in Chinese);
@@ -122,12 +124,12 @@ const isTextLayer = (l: LayerSpecification) => l.type === 'symbol' && layoutOf(l
 /** Among icons, the higher layer wins a collision: reported problems, then stations, transit and rest stops, then street detail. */
 const iconRank = (id: string) => (id.startsWith('report-') ? 4 : id.startsWith('stations-') ? 3 : id.startsWith('stops-') ? 2 : 1);
 /**
- * Scenery drawn with icons that must never hide a label: street trees and the lamp dots along lit streets draw under
- * every label and are placed after them, so a lamp that would touch a name is the one left out (street.ts).
+ * Scenery drawn with icons that must never hide a label: lamp dots and one-way arrows draw under every label and are
+ * placed after them, so a lamp that would touch a name is the one left out (street.ts).
  */
-const SCENERY_BELOW = new Set(['street-tree', LAMP_ID]);
+const SCENERY_BELOW = new Set([LAMP_ID, STREET_LAMP_LAYER, ONEWAY_LAYER]);
 /** The walker's own marks (location now; route and selection layers join above them at run time). */
-const OWN_MARKS = new Set(['me']);
+const OWN_MARKS = new Set(['me-halo', 'me']);
 
 /**
  * Map icons always sit on top (owner, 2026-12-21). MapLibre places symbols from the top layer down, so every icon layer
@@ -169,6 +171,8 @@ export function buildStyle(o: StyleOptions): StyleSpecification {
   const roadEdge = hc ? p.ink2 : p.roadEdge ?? p.casing;
   const asphalt = hc ? p.sunk : p.asphalt ?? p.road;
   const asphaltEdge = hc ? p.ink2 : p.asphaltEdge ?? p.casing;
+  const street = { palette: p, highContrast: hc, fitVisible: o.layers.fit };
+  const bed = o.layers.fit ? BED : undefined;
   const halo = { 'text-halo-color': land, 'text-halo-width': 1.5 } as const;
   // Roads are white on land at district zoom and turn asphalt by street zoom, so white sidewalks and zebras read.
   const roadFill: Interp = ['interpolate', ['linear'], ['zoom'], 15.5, road, 17, asphalt];
@@ -192,14 +196,25 @@ export function buildStyle(o: StyleOptions): StyleSpecification {
       // DESIGN §10: the hatch rises from 25 % to 40 % in rain mode (the pattern itself carries the 40 %).
       paint: { 'fill-pattern': `pattern-flood-${p.theme}`, 'fill-opacity': o.modes?.rain || o.layers.flood ? (night ? 0.15 : 0.2) : 0 },
     },
+    // Street trees (z16 `street` layer): a pale canopy with a soft edge, about 8 m across, under everything that is built or named. Shade
+    // to feel, not marks to count.
+    {
+      id: 'street-tree', type: 'circle', source: 'pedestrian', 'source-layer': 'street', minzoom: 17,
+      filter: ['all', ['==', ['geometry-type'], 'Point'], ['==', ['get', 'kind'], 'tree']],
+      layout: { visibility: hc ? 'none' : 'visible' },
+      paint: {
+        'circle-color': p.jade ?? park, 'circle-opacity': p.theme === 'light' ? 0.09 : 0.05, 'circle-blur': 0.7,
+        'circle-radius': metres(5, 0), 'circle-pitch-alignment': 'map',
+      },
+    },
     // Buildings: flat, quiet footprints from 14; from 16 a fine edge so blocks read at street zoom.
     { id: 'buildings', type: 'fill', source: 'basemap', 'source-layer': 'buildings', minzoom: 14, paint: { 'fill-color': bldg } },
     {
       id: 'building-outline', type: 'line', source: 'basemap', 'source-layer': 'buildings', minzoom: 16,
       paint: { 'line-color': hc ? p.ink2 : p.bldgEdge ?? p.casing, 'line-width': zoomInterp([[16, 0.5], [18, 1], [20, 1.5]]) },
     },
-    // Street zoom (z16 data, docs/DATA.md): mapped road and walkway surfaces fade in as the roads turn asphalt, and
-    // street trees sit on the sidewalks as soft dots. Both stay quiet: they set the scene, the walk lines carry meaning.
+    // Street zoom (z16 data, docs/DATA.md): mapped road and walkway surfaces fade in as the roads turn
+    // asphalt. They set the scene; the walk lines carry meaning.
     {
       id: 'road-area', type: 'fill', source: 'pedestrian', 'source-layer': 'road_areas', minzoom: 16,
       paint: {
@@ -207,54 +222,45 @@ export function buildStyle(o: StyleOptions): StyleSpecification {
         'fill-opacity': zoomInterp([[16, 0], [17, 1]]),
       },
     },
-    // Street trees (z16 `street` layer, docs/DATA.md): soft scenery under the labels, like the parks. They never hide a
-    // street name, so they are not one of the map icons that sit on top.
+    // What stands on the street that a walker uses, close up only: doors (with steps, step-free or not known), crossing
+    // buttons and beeping signals. Small and in the map's own grey: indigo is kept for "for you". A chosen place or
+    // station marks its own doors at every zoom (places/door-layers.ts).
     {
-      id: 'street-tree', type: 'symbol', source: 'pedestrian', 'source-layer': 'street', minzoom: 17,
-      filter: ['all', ['==', ['geometry-type'], 'Point'], ['==', ['get', 'kind'], 'tree']],
-      layout: {
-        visibility: hc ? 'none' : 'visible', 'icon-image': 'tree', 'icon-size': zoomInterp([[17, 10 / 24], [20, 16 / 24]]),
-        'icon-allow-overlap': true, 'icon-ignore-placement': true,
-      },
-      paint: { 'icon-color': p.jade ?? park, 'icon-opacity': 0.55 },
-    },
-    // What stands on the street that a walker uses: entrances (with steps, step-free or not known) and crossing buttons
-    // and beeping signals. Map icons: they sit above the labels (iconsOnTop). Entrances wear the brand ink.
-    {
-      id: 'street-detail', type: 'symbol', source: 'pedestrian', 'source-layer': 'street', minzoom: 17,
+      id: 'street-detail', type: 'symbol', source: 'pedestrian', 'source-layer': 'street', minzoom: 18,
       filter: ['all', ['==', ['geometry-type'], 'Point'], ['any',
         ['==', ['get', 'kind'], 'entrance'],
         ['all', ['==', ['get', 'kind'], 'traffic_signals'], ['any', ['==', ['get', 'button'], 'yes'], ['==', ['get', 'audible'], 'yes']]],
       ]] as FilterSpecification,
       layout: {
-        'icon-image': ['match', ['get', 'kind'],
+        'icon-image': ['concat', 'pin-street-', ['match', ['get', 'kind'],
           'traffic_signals', ['case', ['==', ['get', 'audible'], 'yes'], 'beeps', 'button-to-cross'],
           ['case',
             ['any', ['==', ['get', 'wheelchair'], 'yes'], ['==', ['get', 'entrance'], 'step_free']], 'entrance-step-free',
             ['==', ['get', 'entrance'], 'staircase'], 'entrance-steps',
-            'entrance']],
-        'icon-size': zoomInterp([[17, 12 / 24], [20, 18 / 24]]),
+            'entrance']], `-${p.theme}${hc ? '-hc' : ''}`],
+        'icon-size': zoomInterp([[18, 16 / 24], [20, 22 / 24]]),
         'icon-allow-overlap': false,
         'symbol-sort-key': ['match', ['get', 'kind'], 'entrance', 0, 1],
-      },
-      paint: {
-        'icon-color': ['match', ['get', 'kind'], 'entrance', hc ? p.ink : p.fits, p.ink2],
-        'icon-halo-color': land, 'icon-halo-width': 1,
       },
     },
     // Paths in the base map: a fine line at district zoom; from 15 the pedestrian layer draws them as walks.
     roadLayer('road-path', ['==', ['get', 'kind'], 'path'], { 'line-color': hc ? p.ink2 : p.walkEdge ?? p.casing, 'line-width': zoomInterp([[14, 0.6], [16, 1], [18, 1.5]]) }, 14),
     // Roads at their real width by class; minor roads have no edge below 13 (one street, one line).
     roadLayer('road-edge', ['all', isRoad, ['!=', ['get', 'kind_detail'], 'service']] as FilterSpecification,
-      { 'line-color': roadLine, 'line-width': metres(ROAD_M, hc ? 1.5 : 1, edgeAdd) }, 12),
-    roadLayer('road', isRoad as FilterSpecification, { 'line-color': roadFill, 'line-width': metres(ROAD_M, hc ? 1.5 : 1) }, 6),
+      { 'line-color': roadLine, 'line-width': metres(ROAD_M, hc ? 1.5 : 1, edgeAdd, true, bed) }, 12),
+    roadLayer('road', isRoad as FilterSpecification, { 'line-color': roadFill, 'line-width': metres(ROAD_M, hc ? 1.5 : 1, undefined, true, bed) }, 6),
+    ...carriagewayLayers(street),
     {
       id: 'rail', type: 'line', source: 'basemap', 'source-layer': 'roads', minzoom: 11,
       filter: ['==', ['get', 'kind'], 'rail'],
-      paint: { 'line-color': p.ink3, 'line-width': zoomInterp([[11, 0.8], [16, 2]]), 'line-dasharray': ['literal', [3, 2]] },
+      // The tracks run high over the street: a landmark from afar, a trace once the sidewalks and crossings show.
+      paint: {
+        'line-color': p.ink3, 'line-width': zoomInterp([[11, 0.8], [16, 2]]), 'line-dasharray': ['literal', [3, 2]],
+        'line-opacity': zoomInterp([[16, 1], [17, hc ? 1 : 0.4]]),
+      },
     },
     // ---- pedestrian layers: street detail and fit exceptions (street.ts) ----
-    ...streetLayers({ palette: p, highContrast: hc, fitVisible: o.layers.fit }),
+    ...streetLayers(street),
     // Reported floods (closed for every profile): an achuete-ringed area about the closure's 40 m, plus the sign.
     {
       id: 'flood-report-area', type: 'circle', source: 'reported-floods', minzoom: 12,
@@ -309,7 +315,9 @@ export function buildStyle(o: StyleOptions): StyleSpecification {
       layout: {
         // Road names follow the carriageway, on the road itself once it is wide enough to hold them.
         'symbol-placement': 'line', 'text-field': ['get', 'name'], 'text-font': [FONT_SEMIBOLD],
-        'text-size': zoomInterp([[14, 12], [18, 15]]), 'text-max-angle': 30, 'symbol-spacing': 240,
+        'text-size': zoomInterp([[14, 12], [18, 15]]), 'text-max-angle': 30,
+        // Close enough together that a name a station or signal pushes away comes back a few steps along.
+        'symbol-spacing': 190,
       },
       paint: { 'text-color': label, ...halo },
     },
@@ -343,6 +351,7 @@ export function buildStyle(o: StyleOptions): StyleSpecification {
       },
       paint: { 'text-color': label, ...halo },
     },
+    { id: 'me-halo', type: 'circle', source: 'me', paint: { 'circle-color': p.fits, 'circle-opacity': 0.18, 'circle-radius': 20 } },
     {
       id: 'me', type: 'circle', source: 'me',
       paint: { 'circle-color': p.fits, 'circle-radius': 8, 'circle-stroke-color': p.surface, 'circle-stroke-width': 3 },
@@ -371,6 +380,7 @@ export function buildStyle(o: StyleOptions): StyleSpecification {
         bounds: [118.2992, 5.9101, 125.7456, 16.4443], attribution: o.credits.flood,
       },
       me: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
+      [CROSSINGS_SOURCE]: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
       'places-stops': { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
       'places-stations': { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
       'reported-floods': {

@@ -12,7 +12,15 @@ export const appRoutes: RouteObject[] = [
     errorElement: <ErrorPage />,
     HydrateFallback: LoadingFallback,
     children: [
-      { index: true, lazy: localized(() => import('../map/HomePage')) },
+      {
+        // One map for home, search, a place and a station: it stays while the task over it changes.
+        lazy: localized(() => import('../map/HomePage'), true),
+        children: [
+          { index: true, lazy: localized(() => import('../map/HomePanel'), true) },
+          { path: 'place/:id', lazy: localized(() => import('../places/PlacePage')) },
+          { path: 'station/:id', lazy: localized(() => import('../places/StationPage')) },
+        ],
+      },
       { path: 'saved', lazy: localized(() => import('./hubs/SavedPage')) },
       { path: 'help', lazy: localized(() => import('./hubs/HelpPage')) },
       { path: 'you', lazy: localized(() => import('./hubs/YouPage')) },
@@ -24,8 +32,6 @@ export const appRoutes: RouteObject[] = [
       { path: 'report/:id', lazy: localized(() => import('../reports/ReportPage')) },
       { path: 'me/reports', lazy: localized(() => import('../reports/MyReportsPage')) },
       { path: 'moderation', lazy: localized(() => import('../reports/ModerationPage')) },
-      { path: 'place/:id', lazy: localized(() => import('../places/PlacePage')) },
-      { path: 'station/:id', lazy: localized(() => import('../places/StationPage')) },
       { path: 'hatid/new', lazy: localized(() => import('../hatid/NewHatidPage')) },
       { path: 'h/:id', lazy: localized(() => import('../hatid/HatidViewerPage')) },
       { path: 'offline', lazy: localized(() => import('../offline/OfflinePage')) },

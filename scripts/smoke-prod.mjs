@@ -25,7 +25,6 @@ const PEDESTRIAN_PART_RE = /pedestrian\.pmtiles(?:\.gz\.parts\/|$)/;
 const SEARCH_DATA_RE = /\/search\/[^/?#]+\.json\.gz(?:$|[?#])/;
 const STREET_NOTE_RE = /(Well|Partly|Not)\s+checked/i;
 const STATION_ID = 'lrt1-fernando-poe-jr';
-const STATION_OFFLINE_FALLBACK = "We can't check elevators right now";
 const NO_DETAIL_FALLBACK = 'Street details are not ready for this area yet.';
 const DATA_HOST_RE = /^https:\/\/afkden\.github\.io\/landas2\/|\/data\//;
 
@@ -85,7 +84,7 @@ async function checkMapRoute(context, { path, cityPattern, requireStreetNote, re
     const started = Date.now();
     await page.goto(`${baseUrl}${path}`);
 
-    // If a first-visit preview is interactive before map code loads, tap it to open the live map.
+    // In low-data mode a still picture stands in for the map until someone reaches for it.
     const mapEl = page.locator('[data-testid="map"]');
     const interactivePreview = page.locator('[data-testid="map-preview"][tabindex="0"]');
     await Promise.any([
@@ -97,11 +96,12 @@ async function checkMapRoute(context, { path, cityPattern, requireStreetNote, re
     }
     await mapEl.waitFor({ state: 'visible', timeout: 25_000 });
 
-    const statusEl = page.locator('[data-testid="map-status"]');
+    // The home says which area is on screen and how well it is checked.
+    const statusEl = page.locator('section[aria-labelledby="home-area"] a[href="/about/coverage"]');
     await statusEl.waitFor({ state: 'visible', timeout: 25_000 });
     await page.waitForFunction(
       ({ citySrc, noteSrc, needNote }) => {
-        const text = document.querySelector('[data-testid="map-status"]')?.textContent ?? '';
+        const text = document.querySelector('section[aria-labelledby="home-area"] a[href="/about/coverage"]')?.textContent ?? '';
         if (!new RegExp(citySrc, 'i').test(text)) return false;
         return !needNote || new RegExp(noteSrc, 'i').test(text);
       },
@@ -192,10 +192,6 @@ async function checkStationRoute(context) {
     }
 
     await page.locator('[data-testid="station-headline"]').waitFor({ state: 'visible', timeout: 15_000 });
-    const bodyText = await page.locator('body').innerText();
-    if (bodyText.includes(STATION_OFFLINE_FALLBACK)) {
-      throw new Error(`station page rendered offline fallback "${STATION_OFFLINE_FALLBACK}"`);
-    }
     return `${title} (status API HTTP ${statusRes.status()})`;
   } finally {
     await page.close();

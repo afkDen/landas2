@@ -1,5 +1,6 @@
 /** Guest and legacy pins are drafts. Only an explicit Send can bind a draft to
- * a signed-in publisher. Reconnect retries only that publisher's approved pins. */
+ * a signed-in publisher. Reconnect retries only that publisher's approved pins, and
+ * the pins whose Send was pressed without signal (sendLater). */
 import { announce, db, OUTBOX_CHANNEL, type QueuedReport } from './db';
 
 export const REPORTS_ENDPOINT = '/api/reports';
@@ -33,6 +34,38 @@ export async function updatePin(id: string, patch: { hazard?: string; photo?: Bl
   await tx.done;
   announce(OUTBOX_CHANNEL, { type: 'updated' });
   return item;
+}
+
+/** Send was pressed without signal: the next connection sends it. Null when the pin is gone or already bound. */
+export async function sendWhenOnline(id: string): Promise<QueuedReport | null> {
+  const store = await db();
+  const tx = store.transaction('outbox', 'readwrite');
+  const item = await tx.store.get(id);
+  if (!item || !item.hazard) {
+    await tx.done;
+    return null;
+  }
+  if (!item.publisher) {
+    item.sendLater = 'waiting';
+    await tx.store.put(item);
+  }
+  await tx.done;
+  announce(OUTBOX_CHANNEL, { type: 'updated' });
+  return item;
+}
+
+/** Nobody is signed in: pins waiting for signal become drafts that ask for a sign-in. */
+async function handBack(): Promise<void> {
+  const store = await db();
+  const waiting = (await listOutbox()).filter((p) => p.sendLater === 'waiting');
+  if (!waiting.length) return;
+  const tx = store.transaction('outbox', 'readwrite');
+  for (const { id } of waiting) {
+    const item = await tx.store.get(id);
+    if (item?.sendLater === 'waiting') await tx.store.put({ ...item, sendLater: 'signin' });
+  }
+  await tx.done;
+  announce(OUTBOX_CHANNEL, { type: 'updated' });
 }
 
 export async function getPin(id: string): Promise<QueuedReport | undefined> {
@@ -105,7 +138,7 @@ const isJson = (res: Response) =>
 async function send(selected: Set<string>, fetchFn: Fetch): Promise<FlushResult> {
   const store = await db();
   // A pin dropped while walking is sent only after the walker has chosen the problem.
-  const pins = (await listOutbox()).filter((p) => !!p.hazard && (selected.size ? selected.has(p.id) : !!p.publisher));
+  const pins = (await listOutbox()).filter((p) => !!p.hazard && (selected.size ? selected.has(p.id) : !!p.publisher || p.sendLater === 'waiting'));
   let sent = 0;
   let photoFailed = 0;
   let needsSignIn = false;
@@ -116,6 +149,7 @@ async function send(selected: Set<string>, fetchFn: Fetch): Promise<FlushResult>
   try {
     const res = await fetchFn(REPORTS_ENDPOINT + '/publisher', request);
     needsSignIn = res.status === 401 || res.status === 403;
+    if (needsSignIn) await handBack();
     if (res.status !== 200 || !isJson(res)) return result();
     publisher = (await res.json()).publisher;
     if (typeof publisher !== 'string' || !/^[a-f0-9]{64}$/.test(publisher)) return result();
@@ -131,8 +165,9 @@ async function send(selected: Set<string>, fetchFn: Fetch): Promise<FlushResult>
     const item = await tx.store.get(pin.id);
     if (!item || (item.publisher && item.publisher !== publisher)) continue;
     if (!item.publisher) {
-      if (!selected.has(item.id)) continue;
+      if (!selected.has(item.id) && item.sendLater !== 'waiting') continue;
       item.publisher = publisher;
+      delete item.sendLater;
       await tx.store.put(item);
     }
     approved.push(item);

@@ -1,0 +1,34 @@
+/* A task over the map: src/reports/MapTask.tsx. Shell, sheet and panel come from src/app/shell.css. */
+.map-task .map-shell-map { bottom: min(var(--sheet-h, 48%), calc(100% - 9rem)); }
+.map-task .map-shell-fabs { bottom: auto; top: calc(var(--s4) + env(safe-area-inset-top)); }
+.map-task .map-canvas { position: absolute; inset: 0; }
+.map-task .r2-sheet { border-top: 1px solid var(--card-line); }
+.map-task .r2-back { margin-left: 0; }
+.map-task .r2-panel-body > div:first-child > .r2-back { margin-left: calc(-1 * var(--s2)); }
+.map-task h1 { font-size: var(--fs-screen); line-height: 1.15; }
+.map-task .r2-sheet-foot > .r2-btn-primary, .map-task .r2-panel-foot > .r2-btn-primary { flex: 1; }
+@media (min-width: 1024px) {
+  .map-task .map-shell-map { bottom: auto; }
+  .map-task .map-shell-fabs { top: var(--s5); }
+}
+/* The offline line sits over the bottom edge where the bar is hidden: lift the pinned action clear of it. */
+@media (max-width: 1023.98px) {
+  .shell[data-nav='hidden']:has(.shell-offline) .map-task .r2-sheet { padding-bottom: 2.75rem; }
+}
+
+/* The spot: a pin whose tip is the middle of the map. */
+.mt-pin { position: absolute; z-index: 10; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; }
+.mt-pin::after {
+  content: ''; position: absolute; left: -.5rem; top: -.2rem; width: 1rem; height: .4rem; border-radius: 50%;
+  background: var(--ink); opacity: .28;
+}
+.mt-pin-head {
+  position: absolute; left: -1.5rem; bottom: .25rem; display: grid; place-items: center; width: 3rem; height: 3rem;
+  border-radius: 50% 50% 50% 0; rotate: -45deg; transform-origin: 50% 50%; background: var(--tayum); color: var(--on-tayum);
+  box-shadow: 0 0 0 3px var(--card), var(--shadow-1); translate: 0 -.6rem; transition: translate var(--t-ui) var(--ease-out);
+}
+.mt-pin-head .icon { rotate: 45deg; width: 1.5rem; height: 1.5rem; }
+.mt-pin[data-lifted] .mt-pin-head { translate: 0 -1.1rem; }
+.mt-off { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; padding: var(--s8) var(--s5); text-align: center; color: var(--ink-2); }
+/* The map's round buttons keep their size at double text, so their marks do too. */
+[data-text='double'] .map-task .r2-fab .icon { width: .875rem; height: .875rem; }
