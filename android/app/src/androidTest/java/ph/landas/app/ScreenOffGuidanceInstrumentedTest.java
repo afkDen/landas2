@@ -24,6 +24,7 @@ import androidx.test.uiautomator.UiDevice;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.PluginCall;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -167,6 +168,42 @@ public class ScreenOffGuidanceInstrumentedTest {
         assertEquals("Marked pedestrian crossing ahead.", LandasGuidanceService.getLastPromptText());
         synchronized (receivedFixes) {
             assertTrue("Expected all 4 Manila walk fixes to dispatch", receivedFixes.size() >= 4);
+        }
+    }
+
+    @Test
+    public void aPoorReadingDoesNotReachThePageWhileAGoodOneIsFresh() throws Exception {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        List<Float> received = new ArrayList<>();
+        LandasGuidanceService.setListener(
+            new LandasGuidanceService.Listener() {
+                @Override
+                public void onLocationFix(double lat, double lon, float accuracy, long timestampMs, @Nullable Float speedMps) {
+                    // The emulator sends readings of its own; the ones sent here are all north of 60.
+                    if (lat > 60) {
+                        synchronized (received) {
+                            received.add(accuracy);
+                        }
+                    }
+                }
+
+                @Override
+                public void onLocationError(String code, String message) {
+                    // Not part of this test.
+                }
+            }
+        );
+        ContextCompat.startForegroundService(context, new Intent(context, LandasGuidanceService.class));
+        assertTrue(waitUntil(() -> LandasGuidanceService.isRunning() && LandasGuidanceService.getInstance() != null, 15000));
+
+        LandasGuidanceService service = LandasGuidanceService.getInstance();
+        // An hour ahead, so the emulator's own readings are never the fresh ones.
+        long start = System.currentTimeMillis() + 3_600_000L;
+        for (float[] step : new float[][] { { 0, 5 }, { 1, 5 }, { 2, 30 }, { 3, 5 }, { 17, 40 }, { 18, 40 } }) {
+            service.injectLocationFix(60.5, 121, step[1], start + (long) (step[0] * 1000));
+        }
+        synchronized (received) {
+            assertEquals(Arrays.asList(5f, 5f, 5f, 40f), received);
         }
     }
 
