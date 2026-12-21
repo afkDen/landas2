@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { m } from '../i18n';
 import { cellAt } from '../modes/grid';
+import { reportsChanged } from '../modes/store';
 import { mine } from '../offline/outbox';
 import { ASK } from './hazards';
 import { pickQuestions, type Candidate, type Fix, type Question } from './post-trip';
@@ -76,6 +77,7 @@ export function PostTrip({ walked }: { walked: () => readonly Fix[] }) {
           setFailed(true);
           return;
         }
+        if (res.ok) reportsChanged();
       } catch {
         setFailed(true);
         return;

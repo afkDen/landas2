@@ -7,6 +7,7 @@ import { m } from '../i18n';
 import { type MapArchives, resolveArchives } from '../map/archives';
 import { assetBaseUrl, dataBaseUrl } from '../map/data-url';
 import { fitStateFor } from '../map/fit';
+import { loadMapView } from '../map/load-view';
 import { MapGuard } from '../map/MapGuard';
 import type { MapPanZoomEvent, MapViewState } from '../map/MapView';
 import { useSky } from '../map/sky';
@@ -16,7 +17,7 @@ import { Panel } from '../ui/Panel';
 import { Sheet, type SheetRest } from '../ui/Sheet';
 import './map-task.css';
 
-const MapView = lazy(() => import('../map/MapView').then((mod) => ({ default: mod.MapView })));
+const MapView = lazy(() => loadMapView().then((mod) => ({ default: mod.MapView })));
 const QUIET = { fit: true, flood: false, stations: true, rest: false, transit: false };
 
 export interface TaskMapProps {

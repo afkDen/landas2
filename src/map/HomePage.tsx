@@ -18,6 +18,7 @@ import { type MapArchives, resolveArchives } from './archives';
 import { COVERAGE_MIN_ZOOM } from './coverage';
 import { assetBaseUrl, dataBaseUrl } from './data-url';
 import { fitStateFor } from './fit';
+import { loadMapView } from './load-view';
 import { useLayerChoice } from './layer-choice';
 import { useMapLayers } from './layers';
 import { MapChip } from './MapChip';
@@ -35,7 +36,7 @@ import './find.css';
 
 // The map library is most of this screen's code, so it loads right after the first paint. In low-data mode a small
 // drawing of the country stands in until the walker reaches for the map.
-const loadMapModule = () => import('./MapView');
+const loadMapModule = loadMapView;
 const MapView = lazy(() => loadMapModule().then((mod) => ({ default: mod.MapView })));
 const loadOptions = () => withMessages(() => import('./MapOptions'));
 const MapOptions = lazy(() => loadOptions().then((mod) => ({ default: mod.MapOptions })));
@@ -407,7 +408,7 @@ export function Component() {
           <div className="map-notice" role="status">
             <p>{broken ? m.map_load_error_body() : notice}</p>
             {broken && (
-              <button type="button" className="r2-btn r2-btn-secondary" onClick={loadError ? () => window.location.reload() : retry}>
+              <button type="button" className="r2-btn r2-btn-secondary" onClick={retry}>
                 {m.map_load_error_button()}
               </button>
             )}

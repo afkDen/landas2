@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useState } from 'react';
 import { Link } from 'react-router';
 import { m } from '../i18n';
+import { reportsChanged } from '../modes/store';
 import { MapCard } from '../map/MapCard';
 import { useStreetNames } from '../places/walk-times';
 import { Icon } from '../ui/Icon';
@@ -36,6 +37,7 @@ async function decide(path: string, body: unknown): Promise<boolean> {
   const res = await fetch(path, {
     ...request, method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
   }).catch(() => null);
+  if (res?.ok) reportsChanged();
   return !!res?.ok;
 }
 

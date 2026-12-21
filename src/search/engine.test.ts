@@ -163,11 +163,22 @@ describe('search worker API over a MessageChannel', () => {
     expect(r.stale).toBe(false);
   });
   test('an older reply arriving after a newer query is marked stale', async () => {
-    const first = client.search('Quiapo', { near: QUIAPO });
-    const second = client.search('Quiapo Church', { near: QUIAPO });
-    const [a, b] = await Promise.all([first, second]);
+    const fresh = new SearchApi(); // it still has to read its data when the second query comes
+    fresh.init({ dataBaseUrl: 'unused' }, fileReader());
+    const [a, b] = await Promise.all([
+      fresh.search('Quiapo', { near: QUIAPO }, 1), fresh.search('Quiapo Church', { near: QUIAPO }, 2),
+    ]);
     expect(b.stale).toBe(false);
     expect(a.stale).toBe(true);
+  });
+});
+
+describe('a place whose name holds the name of a town or province', () => {
+  test('"Rizal Park" from Ermita is the park nearby, not a park in Rizal', async () => {
+    const ermita: LngLat = [120.985, 14.582];
+    const first = async (english: boolean) => (await engine.search('Rizal Park', { near: ermita, english })).results[0];
+    expect(await first(true)).toMatchObject({ name: 'Rizal Park', kind: 'park', area: 'Ermita, Manila' });
+    expect(await first(false)).toMatchObject({ name: 'Parkeng Rizal', kind: 'park', area: 'Ermita, Manila' });
   });
 });
 

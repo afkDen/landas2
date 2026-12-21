@@ -1,6 +1,7 @@
 /** Guest and legacy pins are drafts. Only an explicit Send can bind a draft to
  * a signed-in publisher. Reconnect retries only that publisher's approved pins, and
  * the pins whose Send was pressed without signal (sendLater). */
+import { reportsChanged } from '../modes/store';
 import { announce, db, OUTBOX_CHANNEL, type QueuedReport } from './db';
 
 export const REPORTS_ENDPOINT = '/api/reports';
@@ -192,6 +193,7 @@ async function send(selected: Set<string>, fetchFn: Fetch): Promise<FlushResult>
       const receipt = await res.json();
       if (receipt?.stored !== true || receipt.client_id !== item.id) break;
       rememberMine(receipt.id);
+      reportsChanged();
     } catch {
       break;
     }

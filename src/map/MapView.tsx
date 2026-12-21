@@ -6,7 +6,7 @@ import { PMTiles, Protocol } from 'pmtiles';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ResolvedTheme } from '../app/display';
 import { m } from '../i18n';
-import { type MapArchives, archiveProtocol } from './archives';
+import { type MapArchives, archiveProtocol, forgetArchive } from './archives';
 import { type FitState } from './fit';
 import { parseMapHash, prefersReducedMotion } from './motion';
 import { readPalette } from './palette';
@@ -22,6 +22,7 @@ import type { StreetPick } from './inspect';
 import { INSPECT_ZOOM, inspectAt, streetFeatures, streetNear } from './inspect-map';
 import { spotCrossings } from './crossings';
 import { forgetSteps } from './step-aside';
+import { tryAgain } from './try-again';
 
 /** Whole Philippines (the basemap extract's box), the first view when the address has no map position. */
 export const PH_BOUNDS: [[number, number], [number, number]] = [[116.9, 4.5], [126.7, 21.2]];
@@ -46,6 +47,7 @@ export interface MapViewProps {
   archives: MapArchives;
   assetBase: string;
   onView: (v: MapViewState) => void;
+  /** The street map could not be read, also after trying again. One missing tile, icon or font never says this. */
   onLoadError: () => void;
   /** The map can take the screen: it has drawn everything once, or the walker is moving it already. */
   onDrawn?: () => void;
@@ -283,15 +285,6 @@ export function MapView(props: MapViewProps) {
       if (!hasPosition) map.fitBounds(PH_BOUNDS, { padding: 16, animate: false });
     });
 
-    let everIdle = false;
-    // One part failing is not a map that did not load: judge by what drew, once the map rests or 8 seconds later.
-    let trouble: number | undefined;
-    const settleTrouble = () => {
-      if (trouble === undefined) return;
-      clearTimeout(trouble);
-      trouble = undefined;
-      if (!map.queryRenderedFeatures().some((f) => f.source === 'basemap')) latest.current.onLoadError();
-    };
     let shown = false;
     const drawn = () => {
       if (!shown) latest.current.onDrawn?.();
@@ -316,8 +309,6 @@ export function MapView(props: MapViewProps) {
     // data-idle lets tests and evidence scripts wait until every tile and glyph has drawn.
     map.on('idle', () => {
       if (linking()) return; // it draws once more when they are ready, then rests
-      everIdle = true;
-      settleTrouble();
       drawn();
       el.dataset.idle = 'true';
       report();
@@ -346,19 +337,15 @@ export function MapView(props: MapViewProps) {
       const zoom = map.getZoom();
       latest.current.onView({ lon: c.lng, lat: c.lat, zoom, streetDetail: zoom >= STREET_ZOOM ? 'shown' : 'zoomed-out' });
     }
-    map.on('error', (event) => {
-      const e = event as unknown as { error?: Error; sourceId?: string };
-      const msg = e.error?.message ?? '';
-      if (/glyph|range/i.test(msg)) return; // a missing glyph range falls back to local fonts: cosmetic
-      if (e.sourceId === 'pedestrian') {
-        pedestrianFailed.current = true;
-        return;
-      }
-      if (e.sourceId === 'flood') return;
-      if (!everIdle && (e.sourceId === 'basemap' || !e.sourceId)) trouble ??= window.setTimeout(settleTrouble, 8_000);
+    const stopTrying = tryAgain(map, {
+      onMissing: (source, missing) => {
+        if (source === 'pedestrian') pedestrianFailed.current = missing;
+      },
+      onLost: () => latest.current.onLoadError(),
+      onAgain: (source) => forgetArchive(latest.current.archives[source as keyof MapArchives]),
     });
     return () => {
-      clearTimeout(trouble);
+      stopTrying();
       el.removeEventListener('keydown', onKeyDown);
       latest.current.onMap?.(null);
       setLayerMap(null);

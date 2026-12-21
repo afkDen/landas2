@@ -14,14 +14,17 @@
  * Two homes: a plain field on a page (plan a walk), and the map home, where `shell` turns it into one task: only the field
  * until it is opened, then results that stay while the phone's keyboard comes and goes, and Escape leaves it.
  */
-import { type ReactNode, useCallback, useEffect, useId, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useLocale } from '../i18n';
 import { m } from '../i18n/paraglide/messages.js';
+import { useSaved } from '../places/use-saved';
 import { Icon } from '../ui/Icon';
 import { whenQuiet } from '../app/quiet';
 import { getSearch } from './client';
 import type { BBox, LngLat, SearchResponse, SearchResult } from './engine';
 import { kindIcon, kindLabel } from './kinds';
 import { readRecent } from './recent';
+import { savedMatches, withSaved, type OwnPlace } from './saved-matches';
 import './search.css';
 
 const TYPE_PAUSE_MS = 120;
@@ -91,12 +94,18 @@ export function SearchBox({ onSelect, bbox, near, focusOnEntry, shell, initialQu
   const trimmed = query.trim();
   const showingRecent = trimmed.length === 0;
   const settled = response !== null && response.query === query;
-  const options: SearchResult[] = showingRecent
-    ? recent
-    : settled && trimmed.length >= 2
-      ? (response?.results ?? NONE)
-      : NONE;
-  const noMatch = !showingRecent && settled && response.results.length === 0 && trimmed.length >= 2;
+  const locale = useLocale();
+  const { places, shortcuts } = useSaved();
+  const own = useMemo(() => {
+    const all: OwnPlace[] = places.map((place) => ({ place }));
+    if (shortcuts.work) all.unshift({ place: shortcuts.work, label: m.shell_saved_work() });
+    if (shortcuts.home) all.unshift({ place: shortcuts.home, label: m.shell_saved_home() });
+    return savedMatches(query, all);
+  }, [places, shortcuts, query]);
+  const found = settled && trimmed.length >= 2 ? response.results : NONE;
+  const matches = useMemo(() => withSaved(own, found), [own, found]);
+  const options = showingRecent ? recent : matches;
+  const noMatch = !showingRecent && settled && options.length === 0 && trimmed.length >= 2;
   const offlineMiss = noMatch && (response.offline || !online);
   const expanded = !closed && (open || !!shell) && options.length > 0;
   useEffect(() => onOptions?.(options), [onOptions, options]);
@@ -108,7 +117,7 @@ export function SearchBox({ onSelect, bbox, near, focusOnEntry, shell, initialQu
     const slowTimer = window.setTimeout(() => !cancelled && setSlow(true), SLOW_MS);
     const timer = window.setTimeout(async () => {
       try {
-        const res = await getSearch().search(query, { bbox, near });
+        const res = await getSearch().search(query, { bbox, near, english: locale === 'en' });
         if (cancelled || res.stale) return;
         // The same words asked again (the map settled on a spot) keep the walker's place in the list.
         setResponse(res);
@@ -122,7 +131,7 @@ export function SearchBox({ onSelect, bbox, near, focusOnEntry, shell, initialQu
       window.clearTimeout(timer);
       window.clearTimeout(slowTimer);
     };
-  }, [query, trimmed, bbox, near, retry, closed]);
+  }, [query, trimmed, bbox, near, retry, closed, locale]);
 
   useEffect(() => {
     if (focusOnEntry) inputRef.current?.focus();
@@ -322,8 +331,9 @@ export function SearchBox({ onSelect, bbox, near, focusOnEntry, shell, initialQu
         aria-label={showingRecent ? m.search_recent_aria() : m.search_results_aria()}
         hidden={!expanded}
       >
-        {options.map((r, i) => (
-          <li
+        {options.map((r, i) => {
+          const saved = !showingRecent && i < own.length;
+          return (<li
             key={`${r.id}-${i}`}
             id={optionId(i)}
             role="option"
@@ -336,11 +346,11 @@ export function SearchBox({ onSelect, bbox, near, focusOnEntry, shell, initialQu
               if (active !== i) setActive(i);
             }}
           >
-            <Icon name={kindIcon(r.kind)} className="srch-opt-icon" />
+            <Icon name={saved ? 'saved' : kindIcon(r.kind)} className="srch-opt-icon" />
             <span className="srch-opt-text">
               <span className="srch-opt-name">{r.name}</span>
               <span className="srch-opt-meta">
-                <span>{kindLabel(r.kind)}</span>
+                <span>{saved ? (r.id === shortcuts.home?.id ? m.shell_saved_home() : r.id === shortcuts.work?.id ? m.shell_saved_work() : m.shell_saved_title()) : kindLabel(r.kind)}</span>
                 {r.area && <span className="srch-opt-area">{r.area}</span>}
               </span>
               {note?.(r) && <span className="srch-opt-note">{note(r)}</span>}
@@ -348,8 +358,8 @@ export function SearchBox({ onSelect, bbox, near, focusOnEntry, shell, initialQu
               {!online && r.fromDevice && <span className="srch-opt-note">{m.search_result_downloaded()}</span>}
             </span>
             {end && <span className="srch-opt-end">{end(r)}</span>}
-          </li>
-        ))}
+          </li>);
+        })}
       </ul>
 
       {slow && !settled && !closed && <p className="srch-note">{m.search_status_searching()}</p>}
