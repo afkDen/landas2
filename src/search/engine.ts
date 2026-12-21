@@ -359,6 +359,13 @@ export class SearchEngine {
     // only follows places that matched with at most one typo.
     found.sort((a, b) => Number(a.far) - Number(b.far) || b.score - a.score);
 
+    // A bus or jeepney stop often carries the name of the place it serves. The place itself comes first.
+    const twin = (stop: Scored) => found.findLastIndex((p) => p.kind !== 'stop' && searchKey(p.name) === searchKey(stop.name) && km([p.lon, p.lat], [stop.lon, stop.lat]) < 0.5);
+    for (let i = found.length - 1; i >= 0; i--) {
+      const at = found[i]!.kind === 'stop' ? twin(found[i]!) : -1;
+      if (at > i) found.splice(at, 0, ...found.splice(i, 1));
+    }
+
     const results: SearchResult[] = [];
     for (const r of found) {
       const dup = results.some((x) => x.id === r.id || (x.kind === r.kind && searchKey(x.name) === searchKey(r.name) && km([x.lon, x.lat], [r.lon, r.lat]) < 0.4));

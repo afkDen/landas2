@@ -49,7 +49,7 @@ export function MapStill({ gone, onShown, onGone }: { gone: boolean; onShown: ()
       </picture>
       {!gone && (
         <p className="map-still-credit">
-          <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">{m.app_credit_osm()}</a>
+          <a data-scope="credits" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">{m.app_credit_osm()}</a>
         </p>
       )}
     </div>

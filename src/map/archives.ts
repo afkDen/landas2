@@ -111,14 +111,19 @@ export function partReads(layout: PartsLayout, offset: number, length: number): 
   return reads;
 }
 
-/** Bytes `start..start+length-1` of one part. Anything but exactly those bytes throws (a missing part is a 404). */
-async function readPart(read: PartRead, fetchFn: Fetch, signal?: AbortSignal): Promise<Uint8Array> {
-  const res = await fetchFn(read.url, { headers: { Range: `bytes=${read.start}-${read.start + read.length - 1}` }, signal });
+/**
+ * Bytes `start..start+length-1` of one part. Anything but exactly those bytes throws (a missing part is a 404).
+ * Chrome's own cache can answer a range with only the first bytes of it, left there by a read that was cancelled while
+ * the map moved. That short answer is asked for once more, past the cache.
+ */
+async function readPart(read: PartRead, fetchFn: Fetch, signal?: AbortSignal, cache?: RequestCache): Promise<Uint8Array> {
+  const res = await fetchFn(read.url, { headers: { Range: `bytes=${read.start}-${read.start + read.length - 1}` }, signal, ...(cache && { cache }) });
   if (res.status !== 206 && res.status !== 200) throw new Error(`archive part ${read.url} answered HTTP ${res.status}`);
   const bytes = new Uint8Array(await res.arrayBuffer());
   // A server that ignores Range sends the whole part; take the slice only when it really is the whole part.
   if (res.status === 200 && bytes.byteLength === read.partLength) return bytes.subarray(read.start, read.start + read.length);
   if (res.status === 206 && bytes.byteLength === read.length) return bytes;
+  if (res.status === 206 && bytes.byteLength < read.length && !cache) return readPart(read, fetchFn, signal, 'no-store');
   throw new Error(`archive part ${read.url} sent ${bytes.byteLength} bytes for ${read.length} (HTTP ${res.status})`);
 }
 

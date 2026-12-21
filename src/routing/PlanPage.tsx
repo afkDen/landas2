@@ -109,8 +109,8 @@ function Planner({ profile }: { profile: Profile }) {
     <>
       <Stops plan={plan} edit={show} />
       <Conditions plan={plan} profile={profile} />
-      <WalkModeNote modes={plan.modes} />
       <Outcome plan={plan} profile={profile} target={target} inspect={inspect} />
+      <WalkModeNote modes={plan.modes} />
       {route && (
         <>
           <button ref={why} type="button" className="r2-link walk-start" onClick={() => show('why')}>

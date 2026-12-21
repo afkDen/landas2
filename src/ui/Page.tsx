@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { m } from '../i18n';
 import { Icon } from './Icon';
@@ -18,6 +18,14 @@ export function Page({ title, lead, titleId, back, actions, children, labelledBy
   labelledBy?: string;
 }) {
   const id = titleId ?? 'page-title';
+  // A screen reader's list of tabs and the browser's history tell these pages apart by name.
+  useEffect(() => {
+    const before = document.title;
+    document.title = `${title} | ${m.app_wordmark()}`;
+    return () => {
+      document.title = before;
+    };
+  }, [title]);
   return (
     <section className="r2-page" aria-labelledby={labelledBy ?? id}>
       <div className="r2-page-inner">

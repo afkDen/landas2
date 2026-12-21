@@ -120,7 +120,9 @@ export function StreetsMap({ lines, current, area, pickable, onPick, label }: {
     if (moved.current) return;
     const { clientWidth: w, clientHeight: h } = mapNow.getContainer();
     const pad = Math.min(focusOnOne ? 88 : 48, w / 5, h / 5);
-    mapNow.fitBounds([[view[0], view[1]], [view[2], view[3]]], { padding: { top: pad, left: pad, right: pad, bottom: pad + 20 }, maxZoom: 18, duration: 0 });
+    // On a phone the Back control covers the top: the word Start or End over a mark stays below it.
+    const top = focusOnOne && w < 640 ? Math.max(pad, Math.min(100, h / 3)) : pad;
+    mapNow.fitBounds([[view[0], view[1]], [view[2], view[3]]], { padding: { top, left: pad, right: pad, bottom: pad + 20 }, maxZoom: 18, duration: 0 });
   });
   useEffect(() => {
     if (!map) return;

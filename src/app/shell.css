@@ -2,6 +2,8 @@
    a bottom bar on the phone and a rail on the desktop, the three page layouts (map + task surface, content grid,
    focused task) and the map sheet and panel. Sizes in rem so the shell grows with text. Tokens only. */
 html[data-text='double'] { font-size: 200%; }
+/* The welcome lines are already large; doubled again they push the button under them off a phone's screen. */
+@media (max-width: 1023.98px) { html[data-text='double'] .r2-hero :is(h1, .r2-hero-title) { font-size: 1.25rem; } }
 html[data-text='large'] { font-size: 125%; }
 html[data-motion='off'] *,
 html[data-motion='off'] *::before,
@@ -69,7 +71,8 @@ html[data-motion='off'] :is(.btn, .r2-btn):active { transform: none; }
 /* ---------- main and its three layouts ---------- */
 .app-main { min-height: 100dvh; min-width: 0; }
 .app-main:focus { outline: none; }
-.app-main-home { height: 100dvh; overflow: hidden; }
+/* clip, not hidden: moving focus could scroll a hidden box and lift the sheet off the bottom bar. */
+.app-main-home { height: 100dvh; overflow: hidden; overflow: clip; }
 
 /* 1. Map + task surface: phone sheet over a full map, desktop panel beside it */
 .map-shell { position: relative; height: 100dvh; overflow: hidden; background: var(--map-land); isolation: isolate; }
@@ -211,5 +214,11 @@ html[data-motion='off'] :is(.btn, .r2-btn):active { transform: none; }
 @media (min-width: 1024px) {
   .shell-offline, .shell[data-nav='hidden'] .shell-offline { left: var(--rail-w); bottom: auto; top: 0; }
 }
+/* The map, place and station screens fill the window under the line, so it never covers Directions or the search. */
+.shell:has(> .shell-offline):has(> .app-main-home) { display: flex; flex-direction: column; height: 100dvh; overflow: hidden; }
+.shell:has(> .app-main-home) > .shell-offline { position: static; flex: none; padding-top: calc(var(--s1) + env(safe-area-inset-top)); }
+.shell:has(> .shell-offline) > .app-main-home { flex: 1; height: auto; min-height: 0; padding-bottom: 0; }
+.shell:has(> .shell-offline) > .app-main-home :is(.map-shell, .r2-panel) { height: 100%; }
+@media (min-width: 1024px) { .shell:has(> .app-main-home) > .shell-offline { margin-left: var(--rail-w); } }
 /* The title that receives focus after a navigation is a landmark for screen readers, not a control: no ring. */
 .app-main h1[tabindex='-1']:focus { outline: none; box-shadow: none; }

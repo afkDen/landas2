@@ -44,6 +44,13 @@ describe('finds places by English and Filipino names and place words', () => {
   test('a place word plus a name: "simbahan quiapo" puts Quiapo Church first', async () => {
     expect((await names('simbahan quiapo'))[0]).toBe('Quiapo Church | church');
   });
+  test('a place comes before the bus or jeepney stop named after it', async () => {
+    for (const place of ['Swiss-Belhotel Blulane', 'Padre Herrera Street', 'National Museum of Natural History']) {
+      const got = (await names(place)).filter((n) => n.startsWith(`${place} |`));
+      expect(got.length).toBeGreaterThan(1);
+      expect(got[0]).not.toBe(`${place} | stop`);
+    }
+  });
   test('rail stations by name, with or without the line', async () => {
     expect(await names('Pedro Gil')).toContain('Pedro Gil | station');
     expect((await names('LRT Pedro Gil'))[0]).toBe('Pedro Gil | station');

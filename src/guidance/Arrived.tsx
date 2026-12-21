@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { m } from '../i18n';
 import { formatDistance } from '../i18n/format';
@@ -32,6 +32,11 @@ export function Arrived({ to, distanceM, pins, hatidStopped, finish, children }:
   const saved = [shortcuts.home, shortcuts.work, ...places].some((p) => p?.id === to.id);
   // Offered only for a place that was not kept before; once offered, the row stays so a tap can be undone.
   const [offerSave] = useState(!saved);
+  // The walking controls are gone, and with them the keyboard's place: it goes on from the title.
+  const title = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (!document.activeElement || document.activeElement === document.body) title.current?.focus({ preventScroll: true });
+  }, []);
   const leave = (path: string, state?: unknown) => {
     finish(false);
     void navigate(path, { state });
@@ -59,7 +64,7 @@ export function Arrived({ to, distanceM, pins, hatidStopped, finish, children }:
       <div className="guide-arrived">
         <Turtle size={112} state="success" />
         <div>
-          <div role="status"><h1 className="r2-title">{m.guide_arrived()}</h1></div>
+          <div role="status"><h1 ref={title} tabIndex={-1} className="r2-title">{m.guide_arrived()}</h1></div>
           <p>{to.name}</p>
         </div>
       </div>

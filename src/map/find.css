@@ -53,6 +53,12 @@
 .srch[data-shell] .srch-opt-name { font-size: var(--fs-row); line-height: 1.3; }
 .srch[data-shell] :is(.srch-opt-meta, .srch-opt-note, .srch-hint) { font-size: var(--fs-sub); }
 .srch-opt-end { flex: none; color: var(--ink-2); font-size: var(--fs-sub); }
+/* Very large text: the minutes go under the name, so no word is squeezed until it breaks. */
+.srch[data-shell] .srch-list { container-type: inline-size; }
+@container (max-width: 17rem) {
+  .srch[data-shell] .srch-opt { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s1) var(--s3); }
+  .srch-opt-end { grid-column: 2; }
+}
 .srch-opt-end .num { color: var(--ink); font-size: var(--fs-num); font-weight: 700; }
 .srch[data-shell] .srch-examples button { border-color: var(--card-line); }
 
