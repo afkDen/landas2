@@ -119,9 +119,9 @@
 .hatid-pin > .hatid-mark[data-kind='start'] { left: -.4375rem; top: -.4375rem; }
 .hatid-pin > .hatid-mark[data-kind='goal'] { left: -.8125rem; bottom: .3125rem; }
 .hatid-pin-label {
-  left: 0; translate: -50% 0; width: max-content; max-width: 11rem; padding: .125rem var(--s2); border-radius: var(--r-xs);
+  left: 0; translate: -50% 0; width: max-content; max-width: 7.5rem; padding: .125rem var(--s2); border-radius: var(--r-xs);
   background: var(--card); color: var(--ink); font: 700 var(--fs-sub)/1.3 var(--font-sans); text-align: center; box-shadow: var(--shadow-1);
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  overflow-wrap: break-word; text-wrap: balance;
 }
 .hatid-pin[data-kind='you'] { z-index: 2; }
 .hatid-pin[data-kind='you'] > .hatid-pin-label { bottom: 1.25rem; background: var(--tayum); color: var(--on-tayum); font-size: var(--fs-row); }

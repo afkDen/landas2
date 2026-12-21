@@ -101,10 +101,10 @@ export function WalkMap({ route, at, walker, to, label }: {
     if (points.length < 2) return;
     const xs = points.map((p) => p[0]);
     const ys = points.map((p) => p[1]);
-    // Room for larger names and buttons at double text.
+    // Room for a name of two lines beside the map's buttons, and for larger ones at double text.
     const big = document.documentElement.dataset.text === 'double';
     mapNow.fitBounds([[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]], {
-      padding: { top: 72, bottom: big ? 64 : 56, left: big ? 96 : 72, right: big ? 136 : 80 }, maxZoom: 17, duration: animate && !prefersReducedMotion() ? 500 : 0,
+      padding: { top: 72, bottom: big ? 64 : 56, left: big ? 96 : 72, right: big ? 136 : 124 }, maxZoom: 17, duration: animate && !prefersReducedMotion() ? 500 : 0,
     });
   };
 
