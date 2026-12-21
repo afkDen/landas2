@@ -214,15 +214,15 @@ test('@reports pin while walking, finish after arrival with a covered photo, the
     await walk(page, 1, third);
 
     // One tap: place and time are saved, directions keep going, nothing is spoken over them.
-    await page.getByRole('button', { name: 'Pin a problem' }).click();
-    await expect(page.getByText('Pinned. Finish it after you arrive.')).toBeVisible();
+    await page.getByRole('button', { name: 'Report a problem' }).click();
+    await expect(page.getByText('Reported. Finish it after you arrive.')).toBeVisible();
     await expect(page.getByText(/to go$/)).toBeVisible();
     await shot(page, info, '01-walking-pinned');
 
     await walk(page, third + 1, trail.length - 1);
     await page.evaluate(() => window.fixes([window.trail.at(-1)!]));
     await expect(page.getByText('You’ve arrived.')).toBeVisible();
-    await expect(page.getByText('You pinned a problem on the way.')).toBeVisible();
+    await expect(page.getByText('You reported a problem on the way.')).toBeVisible();
 
     // After arrival: at most two yes/no questions, only about problems on the streets just walked.
     const question = page.getByRole('region', { name: 'A quick question' });
@@ -253,7 +253,7 @@ test('@reports pin while walking, finish after arrival with a covered photo, the
     await page.getByRole('button', { name: 'Finish your report' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Finish your report' })).toBeVisible();
     await expect(page.getByText('Step 1 of 3')).toBeVisible();
-    await expect(page.getByText('You pinned this while walking. What did you see?')).toBeVisible();
+    await expect(page.getByText('You reported this while walking. What did you see?')).toBeVisible();
     await checkScreen(page);
     await shot(page, info, '03-finish-kind');
     await page.getByRole('button', { name: /Blocked sidewalk/ }).click();
@@ -355,7 +355,7 @@ for (const theme of ['light', 'night'] as const) {
     }, theme);
     await page.goto('/report/new');
     await page.getByRole('radio', { name: 'Flooding' }).check();
-    await page.getByRole('button', { name: /^Pin/ }).first().click();
+    await page.getByRole('button', { name: /^Report this spot/ }).first().click();
     await expect(page.getByRole('heading', { name: 'Ready to send' })).toBeVisible();
     await checkScreen(page);
     await shot(page, info, `10-send-${theme}`);
@@ -423,7 +423,7 @@ test('@reports a moderator approves and rejects real photos from the private sto
     for (const kind of ['Construction', 'Street light out']) {
       await page.goto('/report/new');
       await page.getByRole('radio', { name: kind }).check();
-      await page.getByRole('button', { name: /^Pin/ }).first().click();
+      await page.getByRole('button', { name: /^Report this spot/ }).first().click();
       await expect(page.getByRole('heading', { name: 'Ready to send' })).toBeVisible();
       await page.getByRole('button', { name: 'Add a photo' }).click();
       const chooser = page.waitForEvent('filechooser');

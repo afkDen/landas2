@@ -1062,61 +1062,61 @@
     "note": "Walking directions. no voice."
   },
   "atlas_needs_pin": {
-    "note": "Saved problem pin. atlas needs pin."
+    "note": "Saved problem report. atlas needs pin."
   },
   "offline_outbox_signin": {
-    "note": "Saved problem pin. offline outbox signin."
+    "note": "Saved problem report. offline outbox signin."
   },
   "queue_draft": {
-    "note": "Saved problem pin. queue draft."
+    "note": "Saved problem report. queue draft."
   },
   "queue_approved": {
-    "note": "Saved problem pin. queue approved."
+    "note": "Saved problem report. queue approved."
   },
   "queue_expired": {
-    "note": "Saved problem pin. queue expired."
+    "note": "Saved problem report. queue expired."
   },
   "queue_offline": {
-    "note": "Saved problem pin. queue offline."
+    "note": "Saved problem report. queue offline."
   },
   "queue_retry": {
-    "note": "Saved problem pin. queue retry."
+    "note": "Saved problem report. queue retry."
   },
   "queue_review": {
-    "note": "Saved problem pin. queue review."
+    "note": "Saved problem report. queue review."
   },
   "queue_remove": {
-    "note": "Saved problem pin. queue remove."
+    "note": "Saved problem report. queue remove."
   },
   "queue_confirm": {
-    "note": "Saved problem pin. queue confirm."
+    "note": "Saved problem report. queue confirm."
   },
   "queue_warning": {
-    "note": "Saved problem pin. queue warning."
+    "note": "Saved problem report. queue warning."
   },
   "queue_keep": {
-    "note": "Saved problem pin. queue keep."
+    "note": "Saved problem report. queue keep."
   },
   "queue_removed": {
-    "note": "Saved problem pin. queue removed."
+    "note": "Saved problem report. queue removed."
   },
   "queue_error": {
-    "note": "Saved problem pin. queue error."
+    "note": "Saved problem report. queue error."
   },
   "queue_failed": {
-    "note": "Saved problem pin. queue failed."
+    "note": "Saved problem report. queue failed."
   },
   "queue_account": {
-    "note": "Saved problem pin. queue account."
+    "note": "Saved problem report. queue account."
   },
   "queue_more": {
-    "note": "Saved problem pin. queue more."
+    "note": "Saved problem report. queue more."
   },
   "queue_time": {
-    "note": "Saved problem pin. queue time."
+    "note": "Saved problem report. queue time."
   },
   "queue_sent": {
-    "note": "Saved problem pin. queue sent."
+    "note": "Saved problem report. queue sent."
   },
   "settings_device_title": {
     "note": "Settings page section heading for local device data."

@@ -410,7 +410,7 @@ Pair with the resting turtle (DESIGN §15), one plain line, one action.
 |---|---|---|
 | Saved places | "No saved places yet. Tap the heart on a place to keep it here." | "Search for a place" |
 | Downloaded areas | "No downloaded areas yet. Download your area to get directions without signal." | "Download an area" |
-| My reports | "You haven't reported anything yet. Pin a barrier when you see one on your walk." | "How reporting works" |
+| My reports | "You haven't reported anything yet. Report a problem when you see one on your walk." | "How reporting works" |
 | No problems nearby | "No problems reported near you." | none |
 | Mapathons | "No mapathons near you right now. You can still check streets on your own." | "Check a street" |
 | Profiles | "Make a profile for someone you help, like a parent or a friend." | "Add a profile" |
@@ -470,7 +470,7 @@ Reversible actions get an Undo, not a dialog. Irreversible ones always say "This
 | Arrived, entrance unknown | "You've arrived at Mercury Drug. We don't know where the step-free entrance is." | "You have arrived. We don't know where the step-free entrance is." |
 | Post-trip question (at most two, AC16) | "Was the curb ramp at Pedro Gil corner usable?" | none |
 | Report sent | "Report sent. People nearby will be asked to confirm it." | none |
-| Pin dropped while walking | "Pinned. Finish it after you arrive." | "Pinned." |
+| Report saved while walking | "Reported. Finish it after you arrive." | none |
 | Saved | "Saved." | none |
 | Download done | "Ermita is ready to use without signal." | none |
 
@@ -780,7 +780,6 @@ ever spliced inside a sentence.
 | `voice_hatid_checkin` | Overdue or stop check-in | "Are you OK? Tap I'm OK on the screen." | Problem ahead |
 | `voice_ligtas_on` | Night starts (first in session) | "Ligtas, night walking, is on. Routes favor lit streets." | none |
 | `voice_rain_on` | Rain mode | "Rain mode is on. Routes favor covered paths." | none |
-| `voice_pinned` | One-tap pin | "Pinned." | none |
 | `voice_ended` | Walk ended early | "Walk ended." | none |
 
 `{problemSentence}` comes from the report category, each a full sentence in the message file:
