@@ -1,10 +1,14 @@
 #!/usr/bin/env bash
-# Runs the instrumentation tests on a started emulator (.github/workflows/android.yml): the walk with the screen off,
-# then the real app without signal, with signal, and restarted without signal.
+# Runs the instrumentation tests on a started emulator (.github/workflows/android.yml): the real app
+# without signal, with signal and restarted without signal, then the walk with the screen off.
 set -euo pipefail
 
 app=ph.landas.app
+mkdir -p screenshots
 adb wait-for-device
+adb logcat -c || true
+adb logcat > logcat.log &
+trap 'kill $! 2>/dev/null || true' EXIT
 adb install -r -t android-artifacts/app-debug.apk
 adb install -r -t android-artifacts/app-debug-androidTest.apk
 adb shell dumpsys package com.google.android.webview | grep -m1 versionName || true
@@ -16,13 +20,9 @@ run() {
   echo "== $1"
   adb shell am instrument -w -e debug false -e class "$app.$1" "$app.test/androidx.test.runner.AndroidJUnitRunner" | tee last.log
   cat last.log >> instrumentation.log
-  if ! grep -q "OK (" last.log; then
-    adb logcat -d -t 400 > logcat.log || true
-    screenshots
-    exit 1
-  fi
+  adb pull "/sdcard/Android/data/$app/files/." screenshots || true
+  grep -q "OK (" last.log
 }
-screenshots() { adb pull "/sdcard/Android/data/$app/files" screenshots || true; }
 airplane() { adb shell cmd connectivity airplane-mode "$1"; sleep 5; }
 
 airplane enable
@@ -34,4 +34,3 @@ adb shell am force-stop "$app"
 run LiveSiteInstrumentedTest#restartWithoutSignalOpensTheMap
 airplane disable
 run ScreenOffGuidanceInstrumentedTest
-screenshots
