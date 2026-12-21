@@ -1,0 +1,138 @@
+/* Planning and walking: the map screens after home (docs/design/round2/SCREENS.md W3). Both fill the window under the
+   offline line and the sharing line, whatever height those take, so nothing pinned to an edge is ever covered. */
+.shell:has(.walk-shell) { display: flex; flex-direction: column; height: 100dvh; overflow: hidden; }
+.shell:has(.walk-shell) .app-main { flex: 1; min-height: 0; }
+.shell:has(.walk-shell) .shell-offline { position: static; flex: none; padding-top: calc(var(--s1) + env(safe-area-inset-top)); }
+@media (min-width: 1024px) { .shell:has(.walk-shell) .shell-offline { margin-left: var(--rail-w); } }
+.walk-shell.map-shell { height: 100%; }
+.walk-shell .r2-panel { height: auto; }
+.walk-map-live { position: absolute; inset: 0; }
+.walk-shell .plc-sketch { position: absolute; inset: 0; width: 100%; height: 100%; max-height: none; border-radius: 0; }
+
+.walk-shell .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib {
+  margin: 0; padding: 0 var(--s2); border-radius: var(--r-sm) 0 0 0; background: var(--panel); color: var(--ink-2);
+  font: 400 min(var(--fs-tab), 1rem, 18px)/1.35 var(--font-ui);
+}
+.walk-shell .maplibregl-ctrl-attrib a { color: var(--ink-2); }
+.walk-shell .maplibregl-ctrl-attrib-inner { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--s1); }
+
+/* ---------- plan ---------- */
+.walk-back { position: absolute; z-index: 15; top: calc(var(--s4) + env(safe-area-inset-top)); left: calc(var(--s4) + env(safe-area-inset-left)); }
+@media (max-width: 1023.98px) {
+  /* The middle rest point is a little over half here, so the first way shows whole above the Start button. */
+  .plan.map-shell[data-sheet='half'] { --sheet-h: 59% !important; }
+  html[data-text='double'] .plan.map-shell[data-sheet='half'] { --sheet-h: 66% !important; }
+  /* Choosing a spot needs the map, not the sheet. */
+  .plan.map-shell[data-picking][data-sheet='half'] { --sheet-h: 16rem !important; }
+  html[data-text='double'] .plan.map-shell[data-picking][data-sheet='half'] { --sheet-h: 13.5rem !important; }
+  /* The map ends at the sheet's edge, so the framed walk is always in the part one can see. */
+  .plan .map-shell-map { bottom: min(calc(var(--sheet-h, 59%) - var(--r-sheet)), calc(100% - 9rem)); }
+  .plan .maplibregl-ctrl-bottom-right { bottom: var(--r-sheet); }
+  .plan .r2-sheet-body { gap: var(--s4); }
+}
+.walk-head { display: grid; gap: var(--s2); justify-items: start; }
+.walk-start { justify-self: start; padding-inline: 0; }
+.walk-sub-head { display: grid; gap: var(--s2); justify-items: start; }
+.walk-sub-head h2:focus { outline: none; box-shadow: none; }
+.plan .r2-sheet-foot > .r2-btn-primary, .plan .r2-panel-foot > .r2-btn-primary { flex: 1; min-width: 0; padding-inline: var(--s3); }
+.walk-share { width: var(--search-h); min-height: var(--search-h); padding: 0; flex: none; }
+.walk-hold { background: var(--surface-2); box-shadow: none; }
+
+/* from and to */
+.walk-stops { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.walk-stop {
+  position: relative; display: block; width: 100%; min-height: 3.25rem; padding: var(--s2) var(--s2) var(--s2) 3rem; border: 0; background: none;
+  color: var(--ink); font: inherit; text-align: start; cursor: pointer;
+}
+.walk-stop + .walk-stop::after { content: ''; position: absolute; top: 0; left: 3rem; right: 0; border-top: 1px solid var(--card-line); }
+.walk-stop small { display: block; color: var(--ink-2); font-size: var(--fs-tab); line-height: 1.3; }
+.walk-stop b { display: block; font-size: var(--fs-row); line-height: 1.3; overflow-wrap: anywhere; }
+.walk-stop[data-empty] b { color: var(--tayum); }
+.walk-stop::before {
+  content: ''; position: absolute; left: var(--s4); top: calc(50% - .4375rem); width: .875rem; height: .875rem; border: 3px solid var(--tayum);
+  border-radius: 50%; background: var(--card); z-index: 1;
+}
+.walk-stop[data-side='to']::before { border-radius: 4px; background: var(--tayum); }
+.walk-stops > div { position: relative; }
+.walk-stops > div::before {
+  content: ''; position: absolute; left: calc(var(--s4) + .375rem); top: 25%; bottom: 25%; width: 2px; background: var(--line-strong);
+}
+.walk-swap {
+  display: grid; place-items: center; width: var(--tap); height: var(--tap); margin-inline: var(--s1) var(--s2); border: 0; border-radius: var(--r-ctl);
+  background: var(--surface-2); color: var(--ink); cursor: pointer;
+}
+.walk-swap .icon { transition: transform var(--t-ui) var(--ease-out); }
+.walk-swap:active .icon { transform: rotate(180deg); }
+
+@media (max-width: 1023.98px) {
+  /* Very large text on a phone: the ring and the square already say which is the start, so the ways come into view sooner. */
+  html[data-text='double'] .walk-stop { padding-inline-start: 1.75rem; }
+  html[data-text='double'] .walk-stop::before { left: var(--s2); width: .625rem; height: .625rem; top: calc(50% - .3125rem); }
+  html[data-text='double'] .walk-stop + .walk-stop::after { left: 1.75rem; }
+  html[data-text='double'] .walk-stops > div::before { left: calc(var(--s2) + .25rem); }
+  html[data-text='double'] .walk-stop small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+
+.walk-chips { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.walk-chips .r2-chip { min-height: var(--tap); max-width: 100%; }
+.walk-caret { rotate: 90deg; transition: rotate var(--t-ui) var(--ease-out); }
+[aria-expanded='true'] > .walk-caret { rotate: -90deg; }
+.walk-leave label { display: grid; gap: var(--s2); font-weight: 700; }
+.walk-leave input {
+  min-height: var(--tap); width: 100%; min-width: 0; padding: var(--s2) var(--s3); border: 1.5px solid var(--line-strong); border-radius: var(--r-ctl);
+  background: var(--card); color: var(--ink); font: inherit;
+}
+.walk-avoid { font-size: var(--fs-sub); color: var(--ink-2); }
+
+.walk-choices { display: grid; gap: var(--s3); }
+.walk-choices .r2-route { transition: border-color var(--t-ui) ease, background-color var(--t-ui) ease; }
+.walk-choices .time { white-space: nowrap; }
+.walk-choices .report .icon { color: var(--lit-ink); }
+
+/* why this route */
+.walk-reasons { margin: 0; padding-inline-start: 1.2em; display: grid; gap: var(--s2); }
+.walk-watch { display: grid; gap: var(--s3); }
+.walk-watch p:has(> .icon) { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s3); }
+.walk-watch .icon { color: var(--blocked); }
+.walk-watch.report .icon { color: var(--lit-ink); }
+.walk-street { justify-items: start; }
+.walk-street:focus { outline: none; box-shadow: none; }
+.walk-parts summary { min-height: var(--tap); padding-block: var(--s3); color: var(--tayum); font-weight: 700; cursor: pointer; }
+.walk-parts ol {
+  margin: 0; padding: 0; list-style: none; max-height: 24rem; overflow: auto; border: 1px solid var(--card-line); border-radius: var(--r-card);
+}
+.walk-parts li + li { border-top: 1px solid var(--card-line); }
+
+/* change a stop */
+.walk-stop-edit { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s5); }
+.walk-stop-edit :is(.srch-hint, .srch-examples) { display: none; }
+.plan .r2-btn:disabled { opacity: .5; cursor: default; }
+/* the spot being chosen: whatever is under this mark, in the middle of the map one can see */
+.walk-pin {
+  position: absolute; z-index: 5; top: 50%; left: 50%; width: 1.75rem; height: 1.75rem; translate: -50% -50%; border: 4px solid var(--panel);
+  border-radius: 50%; background: var(--tayum); box-shadow: var(--shadow-2), 0 0 0 .5rem var(--focus-halo); pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) { .walk-swap:active .icon { transform: none; } }
+
+/* slope and ground along the walk */
+.habi { display: grid; gap: var(--s1); padding: var(--s4); }
+.habi-head { display: grid; gap: 2px; }
+.habi-label { font-size: var(--fs-row); font-weight: 700; }
+.habi-hint { font-size: var(--fs-sub); color: var(--ink-2); }
+.habi-track {
+  display: flex; align-items: flex-end; gap: 2px; min-height: var(--tap); padding: var(--s2) 0; cursor: ew-resize; touch-action: none;
+  user-select: none; border-radius: var(--r-xs);
+}
+.habi-cell {
+  flex: 1 1 0; min-width: 4px; height: 14px; border-radius: var(--r-cell); background: var(--fits);
+  transition: transform var(--t-press) var(--ease-out);
+}
+.habi-cell[data-known='false'] { background: transparent; border: 1px dashed var(--unknown); }
+.habi-cell[data-hazard] { border: 0; }
+.habi-cell[data-hazard='rough'] { height: 18px; background: var(--luyang); box-shadow: inset 0 3px 0 var(--blocked); }
+.habi-cell[data-hazard='steep'] { height: 22px; background: var(--luyang); box-shadow: inset 0 4px 0 var(--blocked); }
+.habi-cell[data-hazard='steps'] { height: 26px; background: var(--blocked); box-shadow: inset 0 3px 0 var(--ink); }
+.habi-cell[data-active='true'] { outline: 2px solid var(--focus); outline-offset: 1px; transform: translateY(-2px); }
+.habi-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); flex-wrap: wrap; }
+.habi-readout { flex: 1 1 12rem; font-size: var(--fs-sub); font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { .habi-cell { transition: none; } }

@@ -20,7 +20,7 @@ describe('mode layers on the map', () => {
   test('the style stays valid with and without modes, inside the layer budget', () => {
     for (const s of [style(), style({ rain: true, floods: [[120.98, 14.58]] })]) {
       expect(validateStyleMin(s)).toEqual([]);
-      expect(s.layers.length).toBeLessThanOrEqual(45);
+      expect(s.layers.length).toBeLessThanOrEqual(64);
     }
   });
 

@@ -3,20 +3,24 @@ import { Link, useLocation, useNavigate } from 'react-router';
 import { setActiveProfile, useActiveProfile, useSavedProfiles } from '../app/active-profile';
 import { m } from '../i18n';
 import { BASE_PROFILES } from '../routing/profiles';
-import { buildProfile, isBase, isSaved, type Saved } from './saved';
+import { profileIcon } from './icons';
+import { isSaved, type Saved } from './saved';
 import type { Profile, SourceRef } from '../routing/types';
 import { Icon } from '../ui/Icon';
+import { Card, Col, Page, PageGrid, Rows, Section } from '../ui/Page';
 import { Turtle } from '../ui/Turtle';
 import standards from './standards.json';
 import './needs.css';
 
 const options = [
-  ['standard', 'standard', m.profile_base_standard_name, m.atlas_needs_standard],
-  ['wheelchair', 'wheelchair', m.profile_base_wheelchair_name, m.atlas_needs_wheels],
-  ['cane_senior', 'cane', m.profile_base_cane_senior_name, m.atlas_needs_cane],
-  ['blind_low_vision', 'low-vision', m.profile_base_blind_low_vision_name, m.atlas_needs_blind],
-  ['ligtas_night', 'ligtas-night', m.profile_base_ligtas_night_name, m.atlas_needs_night],
+  ['standard', m.profile_base_standard_name, m.atlas_needs_standard],
+  ['wheelchair', m.profile_base_wheelchair_name, m.atlas_needs_wheels],
+  ['cane_senior', m.profile_base_cane_senior_name, m.atlas_needs_cane],
+  ['blind_low_vision', m.profile_base_blind_low_vision_name, m.atlas_needs_blind],
+  ['ligtas_night', m.profile_base_ligtas_night_name, m.atlas_needs_night],
 ] as const;
+
+const nameOf = (base: Profile['base']) => options.find(([id]) => id === base)![1]();
 
 const welcomeKey = 'landas.needs.welcome.v1';
 
@@ -39,121 +43,103 @@ function dismissWelcome() {
 export function Component() {
   const active = useActiveProfile();
   const saved = useSavedProfiles();
-  const [choice, setChoice] = useState(active.id);
-  const selected = saved.find((p) => p.id === choice);
-  const profile = selected ? buildProfile(selected) : BASE_PROFILES[isBase(choice) ? choice : 'standard'];
-  const [editing, setEditing] = useState(false);
+  const own = saved.find((p) => p.id === active.id);
+  const [editing, setEditing] = useState<'new' | 'edit' | null>(null);
   const [error, setError] = useState('');
   const { state } = useLocation();
   const [welcome] = useState(firstVisit);
   const navigate = useNavigate();
+  const back = state?.fromPlan ? '/plan' : '/you';
 
   function apply(id: string, entries = saved) {
     dismissWelcome();
-    if (!setActiveProfile(id, entries)) {
-      setChoice(id);
-      setEditing(false);
-      setError(m.needs_storage());
-      return;
-    }
-    void navigate(state?.fromPlan ? '/plan' : '/');
+    setEditing(null);
+    if (!setActiveProfile(id, entries)) setError(m.needs_storage());
+    else void navigate(state?.fromPlan ? '/plan' : '/');
   }
-  return (
-    <section className="folio">
-      <header className="folio-heading">
-        <h1>{m.atlas_needs_title()}</h1>
-        <p>{m.atlas_needs_intro()}</p>
-      </header>
-      <div className="folio-note needs-intro">
-        <Turtle state={welcome ? 'idle' : 'explaining'} size={88} />
-        <div>
-          {welcome && <strong>{m.atlas_needs_welcome()}</strong>}
-          {welcome && <p>{m.needs_welcome()}</p>}
-          <p>{m.atlas_needs_privacy()}</p>
-          {welcome && (
-            <Link to="/" onClick={dismissWelcome}>
-              {m.atlas_needs_skip()}
-            </Link>
-          )}
-        </div>
-      </div>
-      {editing ? (
+  if (editing)
+    return (
+      <Page title={editing === 'edit' ? m.needs_edit() : m.needs_new()}>
         <Editor
-          profile={profile}
-          entry={selected}
+          profile={active}
+          entry={editing === 'edit' ? own : undefined}
           entries={saved}
           apply={apply}
-          cancel={() => setEditing(false)}
+          cancel={() => setEditing(null)}
           remove={() => {
-            const id = active.id === choice ? 'standard' : active.id;
-            setChoice(id);
-            setEditing(false);
-            if (
-              !setActiveProfile(
-                id,
-                saved.filter((p) => p.id !== choice),
-              )
-            )
-              setError(m.needs_storage());
+            setEditing(null);
+            if (!setActiveProfile(active.base, saved.filter((p) => p.id !== active.id))) setError(m.needs_storage());
           }}
-          active={active.id === choice}
         />
-      ) : (
-        <form
-          className="folio-body needs-form"
-          onSubmit={(event) => {
-            event.preventDefault();
-            apply(choice);
-          }}
-        >
-          <fieldset className="needs-options">
-            <legend className="t-title">{m.atlas_needs_choose()}</legend>
-            {saved.map((p) => {
-              const [, icon, name] = options.find(([base]) => base === p.base)!;
-              return (
-                <label key={p.id} className="needs-row">
-                  <Icon name={`profile-${icon}`} size={32} />
-                  <span>
-                    <strong>{p.name}</strong>
-                    <small>{m.needs_based({ profile: name() })}</small>
-                  </span>
-                  <input
-                    type="radio"
-                    name="profile"
-                    value={p.id}
-                    checked={p.id === choice}
-                    onChange={() => setChoice(p.id)}
-                  />
-                </label>
-              );
-            })}
-            {options.map(([id, icon, name, hint]) => (
-              <label className="needs-row" key={id}>
-                <Icon name={`profile-${icon}`} size={32} />
-                <span>
-                  <strong>{name()}</strong>
-                  <small>{hint()}</small>
-                </span>
-                <input type="radio" name="profile" value={id} checked={id === choice} onChange={() => setChoice(id)} />
-              </label>
-            ))}
-          </fieldset>
-          <button className="btn btn-primary" type="submit">
-            <Icon name="state-ok" />
-            {m.atlas_needs_apply_button()}
-          </button>
-          {error && (
-            <p role="alert">
-              {error} <Link to="/">{m.atlas_needs_skip()}</Link>
-            </p>
-          )}
-          <button type="button" className="btn btn-secondary" onClick={() => setEditing(true)}>
-            {selected ? m.needs_edit() : m.needs_new()}
-          </button>
-          <Limits profile={profile} />
-        </form>
+      </Page>
+    );
+  const tile = (id: string, base: Profile['base'], name: string, line: string) => (
+    <li key={id}>
+      <button type="button" className="needs-tile" aria-pressed={active.id === id} onClick={() => apply(id)}>
+        <Icon name={profileIcon(base)} variant="duo" />
+        <b>{name}</b>
+        <span className="needs-line">{line}</span>
+        <span className="needs-use">
+          {active.id === id && <Icon name="state-ok" weight="bold" />}
+          {active.id === id ? m.walk_needs_on() : m.walk_needs_use()}
+        </span>
+      </button>
+    </li>
+  );
+  return (
+    <Page title={m.atlas_needs_title()} lead={m.atlas_needs_intro()} back={{ to: back }}>
+      {welcome && (
+        <div className="r2-hero ok r2-decal">
+          <div>
+            <h2 className="r2-hero-title">{m.atlas_needs_welcome()}</h2>
+            <p>{m.needs_welcome()}</p>
+            <div className="r2-actions">
+              <Link className="r2-btn r2-btn-secondary" to="/" onClick={dismissWelcome}>
+                {m.atlas_needs_skip()}
+              </Link>
+            </div>
+          </div>
+          <Turtle state="idle" size={132} />
+        </div>
       )}
-    </section>
+      {error && (
+        <p role="alert">
+          {error} <Link to="/">{m.atlas_needs_skip()}</Link>
+        </p>
+      )}
+      {saved.length > 0 && (
+        <Section title={m.walk_needs_yours()} id="needs-own">
+          <ul className="needs-tiles">
+            {saved.map((p) => tile(p.id, p.base, p.name, m.needs_based({ profile: nameOf(p.base) })))}
+          </ul>
+        </Section>
+      )}
+      <Section title={m.atlas_needs_choose()} id="needs-all">
+        <ul className="needs-tiles">{options.map(([id, name, hint]) => tile(id, id, name(), hint()))}</ul>
+      </Section>
+      <PageGrid>
+        <Section title={m.walk_needs_what()} id="needs-what">
+          <Limits profile={active} />
+        </Section>
+        <Col>
+          <Card pad>
+            <div className="needs-own-card">
+              <Turtle state="explaining" size={88} />
+              <div>
+                <h2 className="r2-section-title">{own ? own.name : m.walk_needs_none()}</h2>
+                <p className="r2-sub">{m.atlas_needs_privacy()}</p>
+              </div>
+            </div>
+            <button type="button" className="r2-btn r2-btn-secondary" onClick={() => setEditing(own ? 'edit' : 'new')}>
+              {own ? m.needs_edit() : m.needs_new()}
+            </button>
+            {own && (
+              <button type="button" className="r2-link" onClick={() => setEditing('new')}>{m.needs_new()}</button>
+            )}
+          </Card>
+        </Col>
+      </PageGrid>
+    </Page>
   );
 }
 
@@ -165,46 +151,33 @@ function source(ref: SourceRef) {
   return item?.pdfPage ? m.needs_page({ source: name, page: item.pdfPage }) : name;
 }
 
+/** What the profile in use asks of a street, one plain line each; the standard behind each number is one tap away. */
 function Limits({ profile }: { profile: Profile }) {
   const { stairsAllowed, maxInclinePermille, minWidthCm, maxKerbMm, speedMps } = profile.limits;
   const none = m.atlas_needs_unlimited();
   const rows = [
-    [m.atlas_needs_stairs(), stairsAllowed.value ? m.atlas_needs_allowed() : m.atlas_needs_avoid(), stairsAllowed],
-    [
-      m.atlas_needs_slope(),
-      maxInclinePermille.value === null ? none : m.atlas_needs_rise({ rise: maxInclinePermille.value / 10 }),
-      maxInclinePermille,
-    ],
-    [
-      m.atlas_needs_width(),
-      minWidthCm.value === null ? none : m.atlas_needs_cm({ length: minWidthCm.value }),
-      minWidthCm,
-    ],
-    [
-      m.atlas_needs_curb(),
-      maxKerbMm.value === null ? none : m.atlas_needs_cm({ length: maxKerbMm.value / 10 }),
-      maxKerbMm,
-    ],
-    [m.atlas_needs_speed(), m.atlas_needs_pace({ speed: speedMps.value }), speedMps],
+    ['steps', m.atlas_needs_stairs(), stairsAllowed.value ? m.atlas_needs_allowed() : m.atlas_needs_avoid(), stairsAllowed],
+    ['ramp', m.atlas_needs_slope(), maxInclinePermille.value === null ? none : m.atlas_needs_rise({ rise: maxInclinePermille.value / 10 }), maxInclinePermille],
+    ['lanes', m.atlas_needs_width(), minWidthCm.value === null ? none : m.atlas_needs_cm({ length: minWidthCm.value }), minWidthCm],
+    ['curb-high', m.atlas_needs_curb(), maxKerbMm.value === null ? none : m.atlas_needs_cm({ length: maxKerbMm.value / 10 }), maxKerbMm],
+    ['profile-standard', m.atlas_needs_speed(), m.atlas_needs_pace({ speed: speedMps.value }), speedMps],
   ] as const;
   return (
-    <details className="needs-facts" data-disclosure="more">
-      <summary>{m.place_more_button()}</summary>
-      <dl>
-        {rows.map(([label, value, limit]) => {
-          return (
-            <div key={label}>
-              <dt>
-                {label}
-                <small>{source(limit.source)}</small>
-              </dt>
-              <dd>{value}</dd>
+    <>
+      <Rows rows={rows.map(([icon, title, value]) => ({ key: icon, icon, title, sub: value }))} />
+      <p className="r2-sub">{profile.missingData === 'cautious' ? m.needs_cautious() : m.atlas_needs_unknown()}</p>
+      <details className="needs-facts" data-disclosure="more">
+        <summary>{m.walk_needs_why()}</summary>
+        <dl>
+          {rows.map(([icon, title, , limit]) => (
+            <div key={icon}>
+              <dt>{title}</dt>
+              <dd>{source(limit.source)}</dd>
             </div>
-          );
-        })}
-      </dl>
-      <p>{profile.missingData === 'cautious' ? m.needs_cautious() : m.atlas_needs_unknown()}</p>
-    </details>
+          ))}
+        </dl>
+      </details>
+    </>
   );
 }
 
@@ -215,7 +188,6 @@ function Editor({
   apply,
   cancel,
   remove,
-  active,
 }: {
   profile: Profile;
   entry?: Saved;
@@ -223,7 +195,6 @@ function Editor({
   apply: (id: string, entries: Saved[]) => void;
   cancel: () => void;
   remove: () => void;
-  active: boolean;
 }) {
   const [error, setError] = useState('');
   const [confirm, setConfirm] = useState(false);
@@ -238,10 +209,9 @@ function Editor({
     ['maxKerbMm', m.needs_curb(), 10, 0, 100, 0.1],
     ['speedMps', m.needs_speed(), 1, 0.1, 10, 0.01],
   ] as const;
-  const [, , baseName] = options.find(([id]) => id === profile.base)!;
   return (
     <form
-      className="folio-body needs-form needs-editor"
+      className="r2-card r2-card-pad needs-editor"
       onSubmit={(event) => {
         event.preventDefault();
         if (confirm) return;
@@ -249,7 +219,7 @@ function Editor({
         const name = String(data.get('name')).trim();
         if (
           entries.some((p) => p.id !== entry?.id && p.name.toLowerCase() === name.toLowerCase()) ||
-          options.some(([, , label]) => label().toLowerCase() === name.toLowerCase())
+          options.some(([, label]) => label().toLowerCase() === name.toLowerCase())
         ) {
           setError(m.needs_duplicate());
           return;
@@ -275,7 +245,7 @@ function Editor({
         apply(id, [next, ...entries.filter((p) => p.id !== id)]);
       }}
     >
-      <h2 className="t-title">{m.needs_based({ profile: baseName() })}</h2>
+      <p className="r2-sub">{m.needs_based({ profile: nameOf(profile.base) })}</p>
       <label>
         {m.needs_name()}
         <input ref={nameField} name="name" defaultValue={entry?.name} required maxLength={32} autoComplete="off" />
@@ -346,24 +316,24 @@ function Editor({
       {entry && confirm ? (
         <div key="confirm" role="group">
           <strong>{m.needs_confirm({ name: entry.name })}</strong>
-          {active && <p>{m.needs_default()}</p>}
-          <button className="btn btn-secondary" type="button" onClick={remove}>
+          <p>{m.needs_default()}</p>
+          <button className="r2-btn r2-btn-secondary" type="button" onClick={remove}>
             {m.needs_delete()}
           </button>
-          <button className="btn btn-quiet" type="button" onClick={() => setConfirm(false)}>
+          <button className="r2-link" type="button" onClick={() => setConfirm(false)}>
             {m.needs_keep()}
           </button>
         </div>
       ) : (
-        <div>
-          <button className="btn btn-primary" type="submit">
+        <div className="r2-actions">
+          <button className="r2-btn r2-btn-primary" type="submit">
             {m.needs_save()}
           </button>
-          <button className="btn btn-secondary" type="button" onClick={cancel}>
+          <button className="r2-btn r2-btn-secondary" type="button" onClick={cancel}>
             {m.needs_cancel()}
           </button>
           {entry && (
-            <button className="btn btn-quiet" type="button" onClick={() => setConfirm(true)}>
+            <button className="r2-link" type="button" onClick={() => setConfirm(true)}>
               {m.needs_delete()}
             </button>
           )}
