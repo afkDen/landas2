@@ -1,8 +1,8 @@
 /// <reference lib="webworker" />
 /// <reference types="vite/client" />
-import { clientsClaim } from 'workbox-core';
 import { cleanupOutdatedCaches, createHandlerBoundToURL, precacheAndRoute } from 'workbox-precaching';
 import { NavigationRoute, registerRoute } from 'workbox-routing';
+import { canReload } from './app/update-rules';
 import { partOf } from './map/archives';
 import { AREAS_CHANNEL, CLEAR_DEVICE_CHANNEL, closeDb } from './offline/db';
 import { RANGE_CACHE, rangeRead } from './offline/range-cache';
@@ -141,7 +141,7 @@ try {
 }
 
 self.addEventListener('message', (event) => {
-  if (event.data?.type === 'SKIP_WAITING') void self.skipWaiting();
+  if (event.data?.type === 'USE_NEW_VERSION') event.waitUntil(answerSwitch(event));
   if (event.data?.type === 'AREAS_CHANGED') forgetIndex();
   if (event.data?.type === 'RELEASE_STORAGE') {
     forgetIndex();
@@ -237,9 +237,51 @@ self.addEventListener('notificationclick', (event) => {
   );
 });
 
-// The first install takes over open pages at once, so the first visit is ready for the next one without signal.
-// Later updates wait for every tab to close, so a page never mixes two builds.
-self.addEventListener('install', () => {
-  if (!self.registration.active) void self.skipWaiting();
+/**
+ * Taking over from an older version. A page must never mix two builds, so every open tab reloads when this one starts,
+ * and it only starts when no tab would lose something (src/app/update-rules.ts). A page asks when it opens or when a
+ * person comes back to it (src/app/update.ts); the page that asked reloads itself.
+ */
+const SWITCH_MARK = 'landas-switches-itself';
+let toReload: string[] = [];
+
+async function otherTabs(askingId?: string): Promise<readonly WindowClient[]> {
+  const tabs = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+  return tabs.filter((tab) => tab.id !== askingId);
+}
+
+async function takeOver(askingId?: string): Promise<boolean> {
+  const tabs = await otherTabs(askingId);
+  if (!tabs.every((tab) => canReload(new URL(tab.url).pathname))) return false;
+  toReload = tabs.map((tab) => tab.id);
+  void self.skipWaiting();
+  return true;
+}
+
+async function answerSwitch(event: ExtendableMessageEvent): Promise<void> {
+  const agreed = await takeOver((event.source as WindowClient | null)?.id);
+  event.ports[0]?.postMessage(agreed);
+}
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    (async () => {
+      // The first install starts at once, so the first visit is ready for the next one without signal.
+      if (!self.registration.active) void self.skipWaiting();
+      // Versions from before this mark never ask, so they are replaced once without being asked.
+      else if (!(await caches.has(SWITCH_MARK))) await takeOver();
+    })(),
+  );
 });
-clientsClaim();
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    (async () => {
+      await caches.open(SWITCH_MARK);
+      await self.clients.claim();
+      const tabs = (await otherTabs()).filter((tab) => toReload.includes(tab.id));
+      // Not awaited: a reloading tab waits until this file is active, so waiting for the tab would block both.
+      for (const tab of tabs) void tab.navigate(tab.url).catch(() => null);
+    })(),
+  );
+});
