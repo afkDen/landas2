@@ -56,9 +56,9 @@ web app for screen-off guidance.
 | Auth | Passkeys (`@simplewebauthn/server` 14 + browser) + one-time recovery codes; signed HttpOnly session cookies | No passwords, no email provider account; phishing-resistant |
 | Files | Vercel Blob: `landas2-photos` (public, approved photos only) and `landas2-private` (uploads awaiting moderation) | Already created in `sin1`; private until a moderator approves |
 | Push | Web Push with VAPID (`web-push` 4) | Free, no provider account; Hatid overdue/arrival notices and opt-in "one of your reports changed" messages |
-| Scheduled server work | Vercel Workflow (`workflow` 5, durable `sleep` until a Hatid deadline) + a 10-minute GitHub Actions sweep as a safety net | Vercel Hobby cron is daily only |
+| Scheduled server work | Vercel Queues (`@vercel/queue` 0.12): each Hatid share leaves itself a delayed message for the next moment something is due. A GitHub Actions sweep every 5 minutes is the safety net | GitHub starts scheduled runs late, so the sweep alone cannot tell a contact on time |
 | Weather | Open-Meteo, called only from `/api/weather` on a coarse 0.1° grid, cached 15 min per cell (stale up to 3 h on failure), shared budget of 8,000 upstream calls a day; moderator/LGU overrides in `weather_overrides` | Users' positions never reach a third party; per-IP limits not hit |
-| Photo privacy | Client-side: canvas re-encode (drops EXIF/GPS), MediaPipe Tasks Vision 1.4 face detector, manual blur brush required before upload | Nothing un-blurred ever leaves the phone |
+| Photo privacy | Client-side: canvas re-encode (drops EXIF/GPS), MediaPipe Tasks Vision 1.5 face detector (`@mediapipe/tasks-vision`), manual blur brush required before upload | Nothing un-blurred ever leaves the phone |
 | Tests | Vitest 5 (units, router golden tests), Playwright 1.66 + `@axe-core/playwright` 4.14 (phone 390×844 + desktop 1440×900 projects), Lighthouse CI 0.17, pytest for the pipeline; `tsx` 4.23 runs the `db:*` scripts and the local API server | Every AC is checked in a real browser at both sizes with saved evidence |
 | CI/CD | GitHub Actions: CI → Vercel prebuilt deploys (already live); data pipeline → Pages; APK → GitHub Releases | All free on a public repo |
 
