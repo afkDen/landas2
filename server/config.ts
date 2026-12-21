@@ -27,6 +27,18 @@ export function rpIdFor(origin: string | null): string | null {
   return new URL(origin).hostname;
 }
 
+/**
+ * The origin Android puts in a passkey answer made inside the LANDAS app: the SHA-256 of the certificate the release is
+ * signed with, base64url. Android fills it in, not the page, and only for an app named in
+ * public/.well-known/assetlinks.json, where the same fingerprint is in hex.
+ */
+export const ANDROID_PASSKEY_ORIGIN = 'android:apk-key-hash:yx51lvWNuZXBrbyH0YwK_4D-Ym9drUtWGQreCw-FtKs';
+
+/** Who may have made a passkey answer to this request: the site itself, or our own app showing the site. */
+export function passkeyOrigins(origin: string | null): string[] {
+  return origin && allowedOrigins().includes(origin) ? [origin, ANDROID_PASSKEY_ORIGIN] : [];
+}
+
 export function authSecret(): string {
   const secret = process.env.AUTH_SECRET;
   if (!secret || secret.length < 32) throw new Error('AUTH_SECRET is not set (32+ characters)');

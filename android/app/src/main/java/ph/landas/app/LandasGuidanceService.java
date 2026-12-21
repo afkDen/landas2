@@ -56,7 +56,8 @@ public class LandasGuidanceService extends Service implements TextToSpeech.OnIni
 
     private static final long WAKE_LOCK_TIMEOUT_MS = 6L * 60L * 60L * 1000L;
     private static final long LOCATION_MIN_TIME_MS = 1000L;
-    private static final float LOCATION_MIN_DISTANCE_M = 1.0f;
+    /** Zero: someone waiting at a crossing still needs a reading every second, or the walk looks like a lost signal. */
+    private static final float LOCATION_MIN_DISTANCE_M = 0.0f;
 
     public interface Listener {
         void onLocationFix(double lat, double lon, float accuracy, long timestampMs, @Nullable Float speedMps);
@@ -109,6 +110,7 @@ public class LandasGuidanceService extends Service implements TextToSpeech.OnIni
     @Nullable
     private volatile VoiceEngine voiceEngineOverride;
     private boolean locationUpdatesRegistered = false;
+    private final LocationFilter locationFilter = new LocationFilter();
     private volatile String notificationTitle = DEFAULT_TITLE;
     private volatile String notificationBody = DEFAULT_BODY;
     private volatile String notificationStopLabel = DEFAULT_STOP_LABEL;
@@ -119,7 +121,8 @@ public class LandasGuidanceService extends Service implements TextToSpeech.OnIni
             Float speed = location.hasSpeed() ? location.getSpeed() : null;
             float accuracy = location.hasAccuracy() ? location.getAccuracy() : 25.0f;
             long timestampMs = location.getTime() > 0 ? location.getTime() : System.currentTimeMillis();
-            dispatchLocationFix(location.getLatitude(), location.getLongitude(), accuracy, timestampMs, speed);
+            boolean satellite = LocationManager.GPS_PROVIDER.equals(location.getProvider());
+            dispatchLocationFix(location.getLatitude(), location.getLongitude(), accuracy, timestampMs, speed, satellite);
         }
 
         @Override
@@ -317,11 +320,11 @@ public class LandasGuidanceService extends Service implements TextToSpeech.OnIni
     }
 
     public void injectLocationFix(double lat, double lon, float accuracy, long timestampMs) {
-        dispatchLocationFix(lat, lon, accuracy, timestampMs, null);
+        dispatchLocationFix(lat, lon, accuracy, timestampMs, null, true);
     }
 
     public void injectLocationFix(double lat, double lon, float accuracy, long timestampMs, @Nullable Float speedMps) {
-        dispatchLocationFix(lat, lon, accuracy, timestampMs, speedMps);
+        dispatchLocationFix(lat, lon, accuracy, timestampMs, speedMps, true);
     }
 
     public void deliverPrompt(String text, String lang, @Nullable long[] timings, float rate, float volume) {
@@ -487,8 +490,18 @@ public class LandasGuidanceService extends Service implements TextToSpeech.OnIni
         }
     }
 
-    private void dispatchLocationFix(double lat, double lon, float accuracy, long timestampMs, @Nullable Float speedMps) {
+    private void dispatchLocationFix(
+        double lat,
+        double lon,
+        float accuracy,
+        long timestampMs,
+        @Nullable Float speedMps,
+        boolean satellite
+    ) {
         if (!Double.isFinite(lat) || !Double.isFinite(lon)) {
+            return;
+        }
+        if (!locationFilter.accept(satellite, accuracy, timestampMs)) {
             return;
         }
         Listener listener = LISTENER_REF.get();

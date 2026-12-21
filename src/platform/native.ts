@@ -22,6 +22,12 @@ export interface LandasGuidancePlugin extends Plugin {
   stopSpeech(): Promise<void>;
   vibrate(options: { timings: number[] }): Promise<{ vibrated: boolean }>;
   stopVibration(): Promise<void>;
+  /** Whether passkeys work inside the app: the phone's WebView has to support them. */
+  passkeys(): Promise<{ available: boolean }>;
+  /** Opens the sign-in page of the website in the phone's browser. */
+  openInBrowser(): Promise<{ opened: boolean }>;
+  /** Asks the phone where to keep a text file and writes it there. */
+  saveFile(options: { name: string; text: string; type: string }): Promise<{ saved: boolean }>;
   addListener(
     eventName: 'location',
     listenerFunc: (payload: NativeLocationPayload) => void,
@@ -124,6 +130,33 @@ export async function hasNativeVoice(lang = 'en-PH'): Promise<boolean | null> {
   } catch {
     // UNIMPLEMENTED (older shell) or UNAVAILABLE: unknown, so the caller keeps its own fallback.
     return null;
+  }
+}
+
+export async function nativePasskeys(): Promise<boolean> {
+  if (!isNativeAndroid()) return false;
+  try {
+    return (await LandasGuidance.passkeys())?.available === true;
+  } catch {
+    return false;
+  }
+}
+
+export async function openInBrowser(): Promise<boolean> {
+  if (!isNativeAndroid()) return false;
+  try {
+    return (await LandasGuidance.openInBrowser())?.opened === true;
+  } catch {
+    return false;
+  }
+}
+
+export async function saveNativeFile(options: { name: string; text: string; type: string }): Promise<boolean> {
+  if (!isNativeAndroid()) return false;
+  try {
+    return (await LandasGuidance.saveFile(options))?.saved === true;
+  } catch {
+    return false;
   }
 }
 

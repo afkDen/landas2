@@ -11,7 +11,7 @@ import type {
 import { and, eq, isNull } from 'drizzle-orm';
 import { z } from 'zod';
 import { hatidSessions, passkeys, recoveryCodes, sessions, users } from '../../db/schema.js';
-import { RP_NAME, rpIdFor } from '../config.js';
+import { RP_NAME, passkeyOrigins, rpIdFor } from '../config.js';
 import { hashRecoveryCode, newHandle, newRecoveryCode, randomToken, sha256Hex } from '../crypto.js';
 import type { Db } from '../db.js';
 import { clearSessionCookie } from '../http/cookies.js';
@@ -81,7 +81,7 @@ async function verifyAssertion(
     verified = await verifyAuthenticationResponse({
       response,
       expectedChallenge: challenge,
-      expectedOrigin: ctx.origin ?? '',
+      expectedOrigin: passkeyOrigins(ctx.origin),
       expectedRPID: rpId(ctx),
       requireUserVerification: true,
       credential: {
@@ -107,7 +107,7 @@ async function verifyNewPasskey(ctx: Ctx, challenge: string, response: Registrat
     const v = await verifyRegistrationResponse({
       response,
       expectedChallenge: challenge,
-      expectedOrigin: ctx.origin ?? '',
+      expectedOrigin: passkeyOrigins(ctx.origin),
       expectedRPID: rpId(ctx),
       requireUserVerification: true,
     });
