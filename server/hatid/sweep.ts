@@ -4,11 +4,12 @@ import type { Db } from '../db.js';
 import { fanOut } from './push.js';
 
 /**
- * Check-in messages for Hatid (SPEC AC20). Three triggers run the same idempotent step, so a missed one is covered
- * by the next (THREAT_MODEL H7, docs/DECISIONS.md "Hatid check-in triggers on the Hobby plan"):
- * 1. every walker update and every viewer poll checks its own session at once;
- * 2. those same requests sweep every due session, at most once a minute per server instance;
- * 3. a GitHub Actions schedule calls GET /api/cron/hatid every five minutes with CRON_SECRET.
+ * Check-in messages for Hatid (SPEC AC20). Four triggers run the same idempotent step, so a missed one is covered
+ * by the next (THREAT_MODEL H7, docs/DECISIONS.md "Hatid check-ins wake themselves"):
+ * 1. every share leaves itself a delayed message for its next due moment (wake.ts), so nobody has to be online;
+ * 2. every walker update and every viewer poll checks its own session at once;
+ * 3. those same requests sweep every due session, at most once a minute per server instance;
+ * 4. a GitHub Actions schedule calls GET /api/cron/hatid. It is meant for every five minutes and can run hours late.
  * Each message is claimed with a conditional UPDATE before it is sent, so two triggers never both send it.
  */
 
@@ -55,13 +56,16 @@ export function timingOf(row: TimingRow): Timing {
   };
 }
 
+/** A share that ran out this recently can still tell its contacts, if every trigger was late. */
+const LATE_TELL = sql`interval '6 hours'`;
+
 const COLUMN = { checkin: sql`checkin_push_at`, stop: sql`stop_told_at`, overdue: sql`overdue_told_at` } as const;
 
 /** Claims one message for this cycle. True only for the one caller that should send it. */
 async function claim(db: Db, id: string, what: 'checkin' | Kind, cycleStart: number, now: number): Promise<boolean> {
   const col = COLUMN[what];
   const res = await db.execute(sql`update hatid_sessions set ${col} = ${new Date(now).toISOString()}::timestamptz
-    where id = ${id} and expires_at > now()
+    where id = ${id} and expires_at > now() - ${LATE_TELL}
       and (${col} is null or ${col} < ${new Date(cycleStart).toISOString()}::timestamptz)
     returning id`);
   return res.rows.length === 1;
@@ -107,18 +111,18 @@ export async function expireShares(db: Db): Promise<{ expired: number; purged: n
   return { expired: expired.rows.length, purged: purged.rows.length };
 }
 
-/** Every session with something possibly due, and the expired ones removed. */
+/** Every session with something possibly due, then the expired ones removed: telling comes before deleting. */
 export async function sweep(db: Db, now = Date.now()): Promise<{ checked: number; sent: number; expired: number; purged: number }> {
-  const { expired, purged } = await expireShares(db);
   const stopMs = HATID.stopAskMs;
   const res = await db.execute<TimingRow>(sql`select ${TIMING_COLUMNS} from hatid_sessions
-    where expires_at > now()
+    where expires_at > now() - ${LATE_TELL}
       and (snooze_until is null or snooze_until <= now())
       and (deadline_at + make_interval(secs => grace_s) <= now()
         or still_since + make_interval(secs => ${stopMs / 1000}) <= now())
     limit 200`);
   let sent = 0;
   for (const row of res.rows as TimingRow[]) sent += await act(db, row, now);
+  const { expired, purged } = await expireShares(db);
   return { checked: res.rows.length, sent, expired, purged };
 }
 
