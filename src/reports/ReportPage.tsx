@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router';
 import { useOnline } from '../app/offline/online';
 import { m } from '../i18n';
+import { reportsChanged } from '../modes/store';
 import { getPin } from '../offline/outbox';
 import { MapCard } from '../map/MapCard';
 import { Col, Page, PageGrid, Section } from '../ui/Page';
@@ -146,6 +147,7 @@ function AskNearby({ view }: { view: View }) {
               body: JSON.stringify({ answer: value, ...here }),
             });
             // Every counted or ignored answer gets the same thanks (the server never says which rule applied).
+            if (res.ok) reportsChanged();
             setAnswer(res.ok ? 'thanks' : res.status === 401 || res.status === 403 ? 'signin' : 'failed');
           } catch {
             setAnswer('failed');

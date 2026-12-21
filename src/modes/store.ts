@@ -25,6 +25,10 @@ const TICK_MS = 60_000;
 const REPORTS_KEY = 'landas.reports.v1';
 const MAX_REPORT_CELLS = 48;
 const REPORT_CELL_KEEP_MS = 7 * 86_400_000;
+/** When this person last sent a report or answered one on this phone. */
+const REPORTS_CHANGED_KEY = 'landas.reports.changed.v1';
+/** An answer this soon after the change may have left the server before it. */
+const CHANGE_SETTLES_MS = 10_000;
 /** Cells a downloaded area keeps (an area larger than this keeps its centre cells only). */
 const MAX_AREA_CELLS = 36;
 
@@ -112,6 +116,20 @@ function saveReports() {
   write(REPORTS_KEY, reportCells);
 }
 
+/** A cell nobody asked for yet, one asked for too long ago, or one asked for before this person's own last change. */
+function isDue(id: string): boolean {
+  const cell = reportCells[id];
+  if (!cell || Date.now() - cell.fetchedAt >= REFRESH_MS) return true;
+  const changedAt = Number(read<number>(REPORTS_CHANGED_KEY));
+  return changedAt > 0 && cell.fetchedAt < changedAt + CHANGE_SETTLES_MS;
+}
+
+/** This person's own report or answer reached the server: the map and the router must know it now. */
+export function reportsChanged() {
+  write(REPORTS_CHANGED_KEY, Date.now());
+  void refreshReports(true);
+}
+
 /** Asks for one cell's reports. Resolves true when the cell's answer arrived. */
 async function fetchReportCell(id: string, kept = false): Promise<boolean> {
   if (reportsInflight.has(id)) return false;
@@ -132,12 +150,11 @@ async function fetchReportCell(id: string, kept = false): Promise<boolean> {
   }
 }
 
-/** Refreshes the reports for the place on screen (and walk cells) that are older than the refresh interval. */
+/** Refreshes the reports for the place on screen (and walk cells) that are due. */
 async function refreshReports(force = false) {
-  const now = Date.now();
   const here = placeKnown ? cellAt(place.lat, place.lon)?.id : undefined;
   const want = [...new Set([here, ...walkCells])].filter((id): id is string => !!id);
-  const due = want.filter((id) => force || !reportCells[id] || now - reportCells[id]!.fetchedAt >= REFRESH_MS);
+  const due = want.filter((id) => force || isDue(id));
   if (!due.length) return;
   const got = await Promise.all(due.map((id) => fetchReportCell(id)));
   if (got.some(Boolean)) {
@@ -275,7 +292,7 @@ export function setWalkPlaces(points: ReadonlyArray<{ lon: number; lat: number }
   if (ids.join() === walkCells.join()) return;
   walkCells = ids;
   changed();
-  const missing = ids.filter((id) => !reportCells[id] || Date.now() - reportCells[id]!.fetchedAt >= REFRESH_MS);
+  const missing = ids.filter(isDue);
   if (missing.length) {
     void Promise.all(missing.map((id) => fetchReportCell(id))).then((got) => {
       if (got.some(Boolean)) {
