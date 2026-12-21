@@ -13,6 +13,8 @@
  * The map is built only once this resolves: until then the home screen shows its panel and a quiet placeholder, and
  * the map library is not downloaded at all when no archive can be reached.
  */
+import { again } from '../app/again';
+
 export interface MapArchives {
   basemap: string;
   pedestrian: string;
@@ -146,17 +148,29 @@ export async function readSplit(layout: PartsLayout, offset: number, length: num
   return out;
 }
 
+/** A read that fails is tried again after these pauses. */
+const READ_PAUSES = [400, 1200];
+
 /** A pmtiles `Source` for a split archive, keyed by the archive URL so `pmtiles://<url>` in the style finds it. */
 export class PartsSource implements RangeSource {
   constructor(
     readonly layout: PartsLayout,
     private readonly fetchFn: Fetch = (i, o) => fetch(i, o),
+    /** A read failed for good. */
+    private readonly onFail?: () => void,
+    private readonly pauses: readonly number[] = READ_PAUSES,
   ) {}
   getKey() {
     return this.layout.url;
   }
   async getBytes(offset: number, length: number, signal?: AbortSignal) {
-    const bytes = await readSplit(this.layout, offset, length, this.fetchFn, signal);
+    let bytes: Uint8Array;
+    try {
+      bytes = await again(() => readSplit(this.layout, offset, length, this.fetchFn, signal), this.pauses, signal);
+    } catch (error) {
+      if (!signal?.aborted) this.onFail?.();
+      throw error;
+    }
     const data = bytes.byteOffset === 0 && bytes.byteLength === bytes.buffer.byteLength ? bytes.buffer : bytes.slice().buffer;
     return { data: data as ArrayBuffer };
   }
@@ -192,7 +206,8 @@ let sharedProtocol: unknown = null;
 export function archiveProtocol<P>(lib: PMTilesLib<P>): P & { tile: unknown } {
   if (sharedProtocol) return sharedProtocol as P & { tile: unknown };
   const protocol = new lib.Protocol();
-  const add = (layout: PartsLayout) => protocol.add(new lib.PMTiles(new PartsSource(layout)) as never);
+  // PMTiles keeps a failed answer for as long as it lives, so after a failure the next read starts with a new one.
+  const add = (layout: PartsLayout): void => protocol.add(new lib.PMTiles(new PartsSource(layout, undefined, () => add(layout))) as never);
   for (const layout of layouts.values()) add(layout);
   listeners.add(add);
   sharedProtocol = protocol;
@@ -211,6 +226,7 @@ export function flatArchives(dataBase: string): MapArchives {
 
 async function readLatest(dataBase: string, fetchFn: Fetch, signal?: AbortSignal): Promise<unknown> {
   const res = await fetchFn(`${dataBase}/latest.json`, { cache: 'no-cache', signal });
+  if (res.status >= 500) throw new Error(`latest.json answered HTTP ${res.status}`);
   if (!res.ok || !/json/i.test(res.headers.get('content-type') ?? '')) return null;
   return res.json();
 }
@@ -225,7 +241,7 @@ const asked = new Map<string, Promise<unknown>>();
 export function latestJson(dataBase: string): Promise<unknown> {
   let answer = asked.get(dataBase);
   if (!answer) {
-    answer = readLatest(dataBase, (i, o) => fetch(i, o));
+    answer = again(() => readLatest(dataBase, (i, o) => fetch(i, o)), [500, 1500, 3000]);
     asked.set(dataBase, answer);
     const forget = () => asked.delete(dataBase);
     answer.then((json) => json ?? forget(), forget);

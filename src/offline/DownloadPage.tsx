@@ -11,6 +11,7 @@ import { useActiveProfile } from '../app/active-profile';
 import { useDisplay } from '../app/display';
 import { useOnline } from '../app/offline/online';
 import { m } from '../i18n';
+import { loadMapView } from '../map/load-view';
 import { MapGuard } from '../map/MapGuard';
 import { resolveArchives, type MapArchives } from '../map/archives';
 import { assetBaseUrl, dataBaseUrl } from '../map/data-url';
@@ -31,7 +32,7 @@ import { resolveDataSource } from './source';
 import { progressWords, sizeWords } from './words';
 import './offline.css';
 
-const MapView = lazy(() => import('../map/MapView').then((mod) => ({ default: mod.MapView })));
+const MapView = lazy(() => loadMapView().then((mod) => ({ default: mod.MapView })));
 
 type Way = 'city' | 'barangay' | 'map';
 const WAYS: readonly Way[] = ['city', 'barangay', 'map'];

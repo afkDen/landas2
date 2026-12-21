@@ -14,6 +14,7 @@ import { buildStyle } from '../map/style';
 import { ZoomButtons } from '../reports/MapTask';
 import type { Cell } from './api';
 import { MARK, type Group } from './marks';
+import { tryAgain } from '../map/try-again';
 
 let protocolAdded = false;
 function ensureProtocol() {
@@ -210,10 +211,13 @@ export function ConsoleMap({
     // The panel can change width after the map starts (fonts, the lazy chunk, a rotated phone): keep the canvas filled.
     const resize = new ResizeObserver(() => target.resize());
     resize.observe(node);
+    // A tile or icon that did not arrive is asked for again; the cells and the list beside the map never wait for it.
+    const stopTrying = tryAgain(target, { onMissing: () => undefined, onLost: () => undefined });
     map.current = target;
     setLive(target);
     styled.current = `${display.resolved}|${display.highContrast}`;
     return () => {
+      stopTrying();
       resize.disconnect();
       target.remove();
       map.current = null;

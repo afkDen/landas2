@@ -18,10 +18,11 @@ import { distanceM } from '../places/data';
 import { askHere, useHere } from '../places/here';
 import { hazardUi } from '../reports/hazards';
 import { Icon } from '../ui/Icon';
+import { loadMapView } from '../map/load-view';
 import { Rows, Section } from '../ui/Page';
 import { EmptyState, ErrorState, LoadingRows } from '../ui/States';
 
-const MapView = lazy(() => import('../map/MapView').then((mod) => ({ default: mod.MapView })));
+const MapView = lazy(() => loadMapView().then((mod) => ({ default: mod.MapView })));
 const NEAR_M = 1500;
 const SHOWN = 4;
 /** A report that has not arrived by now is not coming on this connection. */

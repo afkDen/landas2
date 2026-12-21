@@ -221,6 +221,19 @@ describe('split archives', () => {
     expect(data.byteLength).toBe(4);
   });
 
+  test('PartsSource reads again after a failure and says when it gives up', async () => {
+    const { fetchFn } = splitFetcher(layout, payload);
+    let failures = 2;
+    const weak: typeof fetchFn = (url, init) => (failures-- > 0 ? Promise.reject(new TypeError('Failed to fetch')) : fetchFn(url, init));
+    let gaveUp = 0;
+    const src = new PartsSource(layout, weak, () => gaveUp++, [0, 0]);
+    expect(new Uint8Array((await src.getBytes(3, 4)).data)).toEqual(payload.subarray(3, 7));
+    expect(gaveUp).toBe(0);
+    failures = 3;
+    await expect(src.getBytes(3, 4)).rejects.toThrow('Failed to fetch');
+    expect(gaveUp).toBe(1);
+  });
+
   test('archiveRangeReader uses split reads only for registered split URLs, and partOf parses part paths', () => {
     const v3 = 'https://data.example/split3';
     parseLatest(

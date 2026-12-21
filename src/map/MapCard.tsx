@@ -6,10 +6,11 @@ import { Icon } from '../ui/Icon';
 import { type MapArchives, resolveArchives } from './archives';
 import { assetBaseUrl, dataBaseUrl } from './data-url';
 import { fitStateFor } from './fit';
+import { loadMapView } from './load-view';
 import { MapGuard } from './MapGuard';
 import { useSky } from './sky';
 
-const MapView = lazy(() => import('./MapView').then((mod) => ({ default: mod.MapView })));
+const MapView = lazy(() => loadMapView().then((mod) => ({ default: mod.MapView })));
 
 interface Props {
   lon: number;
