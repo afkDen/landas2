@@ -30,7 +30,7 @@ export function ReportMessages() {
   }
 
   return (
-    <section className="rp-messages" aria-labelledby="rp-messages-title">
+    <section className="r2-card r2-card-pad rp-messages" aria-labelledby="rp-messages-title">
       <h3 id="rp-messages-title">{m.report_push_heading()}</h3>
       <p role="status">
         {state === 'on'
@@ -44,11 +44,11 @@ export function ReportMessages() {
                 : m.report_push_off()}
       </p>
       {state === 'on' ? (
-        <button type="button" className="btn btn-quiet" disabled={busy} onClick={() => void change(false)}>
+        <button type="button" className="r2-link" disabled={busy} onClick={() => void change(false)}>
           {m.report_push_stop()}
         </button>
       ) : state !== 'refused' && state !== 'home-screen' ? (
-        <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => void change(true)}>
+        <button type="button" className="r2-btn r2-btn-secondary" disabled={busy} onClick={() => void change(true)}>
           {m.report_push_start()}
         </button>
       ) : null}

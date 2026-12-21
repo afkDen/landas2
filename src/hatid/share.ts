@@ -133,6 +133,8 @@ export function startPublisher(): void {
     } catch (err) {
       if (err instanceof ApiError && err.status === 404) {
         busy = false;
+        // The walker's own stop or arrival got there first: keep the reason it gave.
+        if (getShare()?.id !== share.id) return;
         return ended('stopped');
       }
       failures++;

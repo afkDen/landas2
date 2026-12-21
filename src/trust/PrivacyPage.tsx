@@ -1,5 +1,6 @@
-﻿import { m } from '../i18n';
-import { Info, Topic } from './Info';
+import { m } from '../i18n';
+import { Rows, Section } from '../ui/Page';
+import { Info, Topic, Topics } from './Info';
 
 export function Component() {
   return (
@@ -7,11 +8,28 @@ export function Component() {
       title={m.route_privacy()}
       intro={m.atlas_info_local()}
       tip={m.mode_rain_more_privacy()}
-      to="/account"
-      link={m.route_account()}
+      name="privacy"
+      side={(
+        <Section title={m.share_trust_control()} id="info-control">
+          <Rows rows={[
+            { key: 'account', icon: 'you', tone: 'ok', title: m.route_account(), sub: m.share_trust_account_sub(), to: '/account' },
+            { key: 'device', icon: 'pocket', tone: 'ok', title: m.share_trust_device(), sub: m.share_trust_device_sub(), to: '/settings#set-device' },
+          ]} />
+        </Section>
+      )}
     >
+      <Section title={m.share_trust_keep()} id="info-keep">
+        <Rows rows={[
+          { key: 'phone', icon: 'pocket', tone: 'ok', title: m.share_trust_phone(), sub: m.share_trust_phone_sub() },
+          { key: 'who', icon: 'you', tone: 'ok', title: m.share_trust_who(), sub: m.share_account_private_sub() },
+          { key: 'reports', icon: 'camera', tone: 'ok', title: m.share_trust_reports(), sub: m.share_trust_reports_sub() },
+          { key: 'hatid', icon: 'share', tone: 'ok', title: m.share_trust_hatid(), sub: m.share_trust_hatid_sub() },
+        ]} />
+      </Section>
+      <Topics>
       <Topic title={m.atlas_info_device()}>
         <p>{m.atlas_info_more_device()}</p>
+        <p>{m.share_trust_more_map()}</p>
         <p>{m.trust_privacy_more_device()}</p>
       </Topic>
       <Topic title={m.atlas_info_send()}>
@@ -33,6 +51,7 @@ export function Component() {
         <p>{m.trust_privacy_more_gap()}</p>
         <a href="https://privacy.gov.ph/data-subject-rights/">{m.trust_privacy_more_npc()}</a>
       </Topic>
+      </Topics>
     </Info>
   );
 }

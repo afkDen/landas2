@@ -78,15 +78,15 @@ function CheckIn({ kind, deadlineAt, tellAt, told }: { kind: 'stop' | 'overdue';
         {told ? m.hatid_checkin_told() : tellAt ? m.hatid_checkin_tell({ time: formatClock(new Date(tellAt)) }) : null}
       </p>
       <div className="hatid-checkin-actions">
-        <button ref={first} type="button" className="btn btn-primary" disabled={busy} onClick={() => void answer('ok')}>
+        <button ref={first} type="button" className="r2-btn r2-btn-primary" disabled={busy} onClick={() => void answer('ok')}>
           <Icon name="state-ok" />
           {m.hatid_checkin_ok_button()}
         </button>
-        <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => void answer('more')}>
+        <button type="button" className="r2-btn r2-btn-secondary" disabled={busy} onClick={() => void answer('more')}>
           {m.hatid_checkin_more_button()}
         </button>
         {!told && (
-          <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => void answer('tell')}>
+          <button type="button" className="r2-btn r2-btn-secondary" disabled={busy} onClick={() => void answer('tell')}>
             {m.hatid_checkin_tell_button()}
           </button>
         )}

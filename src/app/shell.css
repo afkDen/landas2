@@ -34,7 +34,7 @@ html[data-motion='off'] :is(.btn, .r2-btn):active { transform: none; }
   color: var(--ink-2); font: 600 var(--fs-tab)/1.15 var(--font-sans); text-align: center; overflow-wrap: anywhere; text-decoration: none;
 }
 .app-nav-tab .pill {
-  display: grid; place-items: center; width: var(--pill-w); height: var(--pill-h); border-radius: var(--r-chip);
+  display: grid; place-items: center; width: min(var(--pill-w), 100%); height: var(--pill-h); border-radius: var(--r-chip);
   transition: background-color var(--t-ui) var(--ease-out);
 }
 .app-nav-tab[aria-current='page'] { color: var(--ink); font-weight: 700; }
@@ -182,21 +182,13 @@ html[data-motion='off'] :is(.btn, .r2-btn):active { transform: none; }
 .folio:not(:has(> .folio-note)) { max-width: calc(var(--focus-card) + 12rem); }
 .folio-note:has(> .r2-mapcard) { display: block; padding: 0; background: none; border: 0; }
 /* The old heavy ink rule under a folio heading gives way to a grouped card (higher specificity: route CSS loads later). */
-.app-main .folio > .folio-body:is(.acct-card, .civic-sheet, .hatid-sheet),
-.app-main .folio.plc > .folio-body,
-.app-main .folio.atlas-info > .folio-body {
+.app-main .folio > .folio-body.civic-sheet {
   border: 1px solid var(--card-line); border-radius: var(--r-card); background: var(--card); padding: var(--s5);
 }
 .app-main .folio > .folio-body > :first-child { margin-top: 0; }
 @media (min-width: 1024px) {
-  .app-main .folio > .folio-body:is(.acct-card, .civic-sheet, .hatid-sheet),
-  .app-main .folio.plc > .folio-body,
-  .app-main .folio.atlas-info > .folio-body { padding: var(--s6); }
+  .app-main .folio > .folio-body.civic-sheet { padding: var(--s6); }
 }
-
-/* A place's icon sits beside its name, not stacked above it as a feature-card tile. */
-.app-main .plc-head { flex-direction: row; align-items: center; }
-.app-main .plc-head .plc-plate { flex: none; }
 
 /* ---------- map card (src/map/MapCard.tsx): the streets around one place, with its pin ---------- */
 .r2-mapcard { margin: 0; overflow: hidden; padding: 0; width: 100%; }
@@ -226,30 +218,9 @@ html[data-motion='off'] :is(.btn, .r2-btn):active { transform: none; }
   html[data-text='double'] .folio:has(> .folio-note) > :is(.folio-body, .folio-note) { grid-column: auto; grid-row: auto; position: static; }
 }
 
-/* ---------- screens with their own map shell, until their wave rebuilds them ---------- */
-/* Plan keeps its own sheet: the old header is gone and the bar hides there, so it fills the screen. */
-.app-main .plan-shell { height: 100dvh; }
-@media (min-width: 1024px) {
-  .shell .app-main-wide:has(.plan-shell) { margin-left: var(--rail-w); }
-}
-
-/* ---------- display settings (src/profiles/SettingsPage.tsx), in grouped cards ---------- */
-.display-settings { display: grid; gap: var(--s3); }
-.display-settings h2 { font-size: var(--fs-section); }
-.display-settings fieldset {
-  border: 1px solid var(--card-line); border-radius: var(--r-card); background: var(--card); padding: var(--s4) var(--s5); min-width: 0; margin: 0;
-}
-.display-settings legend { float: left; width: 100%; padding: 0; margin-bottom: var(--s1); }
-.display-settings legend + * { clear: both; }
-.display-settings legend, .display-option { font-weight: 700; font-size: var(--fs-row); }
-.display-settings p, .display-option small { display: block; color: var(--ink-2); font-size: var(--fs-sub); font-weight: 400; line-height: 1.4; }
-.theme-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(8em, 100%), 1fr)); gap: var(--s2); margin-block: var(--s3) 0; }
-.theme-options label {
-  cursor: pointer; display: flex; align-items: center; gap: var(--s2); font-size: var(--fs-label); font-weight: 600;
-  border: 1px solid var(--line-strong); padding: var(--s2) var(--s3); min-height: var(--tap); border-radius: var(--r-ctl); background: var(--card);
-}
-.theme-options input { margin: 0; width: 1.25rem; height: 1.25rem; flex: none; }
-.theme-options label:has(:checked) { background: var(--tayum-soft); border-color: var(--tayum); box-shadow: inset 0 0 0 1px var(--tayum); }
+/* ---------- a choice with a switch, as a card of its own (walk options, the needs editor) ---------- */
+.display-option { font-weight: 700; font-size: var(--fs-row); }
+.display-option small { display: block; color: var(--ink-2); font-size: var(--fs-sub); font-weight: 400; line-height: 1.4; }
 .display-option {
   display: flex; justify-content: space-between; gap: var(--s4); align-items: center; padding: var(--s4) var(--s5); cursor: pointer;
   background: var(--card); border: 1px solid var(--card-line); border-radius: var(--r-card);
@@ -264,8 +235,6 @@ html[data-motion='off'] :is(.btn, .r2-btn):active { transform: none; }
 }
 .display-option input:checked { background: var(--tayum); border-color: var(--tayum); }
 .display-option input:checked::before { background: var(--on-tayum); transform: translateX(1rem); }
-.settings-links { display: flex; flex-wrap: wrap; column-gap: var(--s3); }
-.display-settings .btn { margin-top: var(--s2); justify-self: start; }
 @media (forced-colors: active) {
   .display-option input { appearance: auto; }
   .display-option input::before { display: none; }

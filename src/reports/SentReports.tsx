@@ -4,6 +4,7 @@ import { useOnline } from '../app/offline/online';
 import { m } from '../i18n';
 import { formatLongDate } from '../i18n/format';
 import { Icon } from '../ui/Icon';
+import { Notice, Rows } from '../ui/Page';
 import { hazardUi } from './hazards';
 import { ReportMessages } from './ReportMessages';
 
@@ -63,22 +64,24 @@ export function SentReports() {
     };
   }, [online]);
 
-  if (!online || reports === undefined || reports === 'signed-out') return null;
+  if (!online || reports === undefined) return null;
   return (
-    <section aria-labelledby="rp-sent-title">
-      <h2 id="rp-sent-title">{m.report_sent_title()}</h2>
-      {reports === 'error' ? (
-        <p>{m.report_sent_error()}</p>
+    <section className="r2-section" aria-labelledby="rp-sent-title">
+      <h2 id="rp-sent-title" className="r2-section-title">{m.report_sent_title()}</h2>
+      {reports === 'signed-out' ? (
+        <Rows rows={[{ key: 'in', icon: 'you', title: m.route_signin(), sub: m.share_reports_signin(), to: '/signin?next=%2Fme%2Freports' }]} />
+      ) : reports === 'error' ? (
+        <Notice title={m.report_sent_error()} />
       ) : !reports.length ? (
-        <p>{m.report_sent_empty()}</p>
+        <p className="r2-card r2-card-pad r2-sub">{m.report_sent_empty()}</p>
       ) : (
-        <ul className="rp-sent">
+        <ul className="r2-card rp-sent">
           {reports.map((r) => {
             const ui = hazardUi(r.hazard);
             const photo = PHOTO[r.photo];
             return (
               <li key={r.id + r.day + r.hazard}>
-                <Icon name={ui?.icon ?? 'report'} />
+                <span className="lead"><Icon name={ui?.icon ?? 'report'} variant="tint" /></span>
                 <div>
                   <strong className="rp-sent-name">
                     {PUBLIC.has(r.state) ? (

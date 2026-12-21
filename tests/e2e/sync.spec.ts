@@ -71,10 +71,19 @@ async function savePlace(page: Page, place: { id: string; name: string; lon: num
   }, place);
 }
 
+/** One tap uses a profile and goes to the map; its limits are changed back on the needs screen. */
+async function pickProfile(page: Page, name: string) {
+  const tile = page.locator('.needs-tile').filter({ hasText: new RegExp(`^${name}`) });
+  if ((await tile.getAttribute('aria-pressed')) === 'true') return;
+  await tile.click();
+  await expect(page).toHaveURL(/\/$/);
+  await page.goto('/profiles');
+}
+
 /** Makes a saved profile through the needs screen, as a walker would. */
 async function makeProfile(page: Page, name: string, speed: string) {
   await page.goto('/profiles');
-  await page.getByRole('radio', { name: /^Wheelchair/ }).check();
+  await pickProfile(page, 'Wheelchair');
   await page.getByRole('button', { name: 'Make a copy with my limits', exact: true }).click();
   await page.getByLabel('Profile name').fill(name);
   await page.getByLabel(/^Travel speed/).fill(speed);
@@ -83,7 +92,7 @@ async function makeProfile(page: Page, name: string, speed: string) {
 }
 
 async function editSpeed(page: Page, name: string, speed: string) {
-  await page.getByRole('radio', { name: new RegExp(`^${name}`) }).check();
+  await pickProfile(page, name);
   await page.getByRole('button', { name: 'Edit this profile', exact: true }).click();
   await page.getByLabel(/^Travel speed/).fill(speed);
   await page.getByRole('button', { name: 'Save and use', exact: true }).click();

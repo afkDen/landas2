@@ -11,17 +11,21 @@ import { useActiveProfile } from '../app/active-profile';
 import { useDisplay } from '../app/display';
 import { useOnline } from '../app/offline/online';
 import { m } from '../i18n';
+import { MapGuard } from '../map/MapGuard';
 import { resolveArchives, type MapArchives } from '../map/archives';
 import { assetBaseUrl, dataBaseUrl } from '../map/data-url';
 import { fitStateFor } from '../map/fit';
 import { getSearch } from '../search/client';
 import type { SearchResult } from '../search/engine';
-import { Turtle } from '../ui/Turtle';
 import { Icon } from '../ui/Icon';
+import { Notice, Page, PageGrid, Rows, Section } from '../ui/Page';
+import { ErrorState, LoadingRows } from '../ui/States';
 import { keepAreaReports } from '../modes/store';
 import { listAreas } from './db';
 import { downloadArea, NoSpaceError, NoStorageError, type Progress } from './download';
 import { AreaTooBigError, planArea, type AreaChoice, type AreaPlan } from './plan';
+import { useLowData } from './low-data';
+import { boxShape, frame, PictureMap } from './PictureMap';
 import type { BBox } from './pmtiles-plan';
 import { resolveDataSource } from './source';
 import { progressWords, sizeWords } from './words';
@@ -60,6 +64,7 @@ const slug = (s: string) =>
 
 export function Component() {
   const online = useOnline();
+  const lowData = useLowData();
   const [params] = useSearchParams();
   const [way, setWay] = useState<Way>('city');
   const [stage, setStage] = useState<Stage>({ s: 'choose' });
@@ -133,16 +138,31 @@ export function Component() {
     setStage({ s: 'choose' });
   };
 
+  const chosen = stage.s === 'checking' ? stage.choice
+    : stage.s === 'confirm' || stage.s === 'downloading' ? stage.plan.choice
+      : stage.s === 'error' ? stage.choice : undefined;
+
+  const picture = !!chosen && !lowData;
+  // Beside the list while choosing; under the size once the area's map takes the side.
+  const gets = (
+    <>
+        <Section title={m.share_offline_get()} id="off-get">
+          <Rows rows={[
+            { key: 'map', icon: 'layers', tone: 'ok', title: m.share_offline_map(), sub: m.share_offline_map_sub() },
+            { key: 'way', icon: 'navigate', tone: 'ok', title: m.share_offline_way(), sub: m.share_offline_way_sub() },
+            { key: 'find', icon: 'search', tone: 'ok', title: m.share_offline_find(), sub: m.share_offline_find_sub() },
+          ]} />
+        </Section>
+        <p className="off-quiet">{m.share_offline_wifi()}</p>
+    </>
+  );
   return (
-    <section className="folio">
-      <header className="folio-heading">
-        <h1>{m.offline_new_title()}</h1>
-        <p>{m.atlas_needs_area()}</p>
-      </header>
-      <div className="folio-body off-page">
+    <Page title={m.offline_new_title()} lead={m.atlas_needs_area()} back={{ to: '/offline', label: m.offline_title() }}>
+      <PageGrid>
+      <div className="r2-col off-new">
         {stage.s === 'choose' && (
           <>
-            {!online && <p className="off-chip">{m.offline_confirm_no_signal()}</p>}
+            {!online && <Notice tone="warn" title={m.offline_confirm_no_signal()} />}
             <fieldset className="off-ways">
               <legend className="sr">{m.offline_new_choose_label()}</legend>
               {WAYS.map((w) => (
@@ -163,7 +183,7 @@ export function Component() {
         )}
 
         {stage.s !== 'choose' && (
-          <div className="off-confirm" tabIndex={-1} ref={statusRef} aria-live="polite">
+          <div className="r2-card off-confirm" tabIndex={-1} ref={statusRef} aria-live="polite">
             {stage.s === 'checking' && (
               <p className="off-busy">
                 <span className="off-spinner" aria-hidden="true" />
@@ -176,11 +196,11 @@ export function Component() {
                   {m.offline_confirm_size({ placeName: stage.plan.choice.name, size: sizeWords(stage.plan.bytes) })}
                 </h2>
                 <div className="off-actions">
-                  <button type="button" className="btn btn-primary" onClick={() => download(stage.plan)}>
+                  <button type="button" className="r2-btn r2-btn-primary" onClick={() => download(stage.plan)}>
                     <Icon name="download" />
                     {m.offline_confirm_button()}
                   </button>
-                  <button type="button" className="btn btn-quiet" onClick={back}>
+                  <button type="button" className="r2-btn r2-btn-tonal" onClick={back}>
                     {m.offline_confirm_other_button()}
                   </button>
                 </div>
@@ -201,7 +221,7 @@ export function Component() {
                   aria-hidden="true"
                 />
                 <div className="off-actions">
-                  <button type="button" className="btn btn-secondary" onClick={() => ctrl.current?.abort()}>
+                  <button type="button" className="r2-btn r2-btn-secondary" onClick={() => ctrl.current?.abort()}>
                     {m.offline_progress_cancel_button()}
                   </button>
                 </div>
@@ -214,7 +234,7 @@ export function Component() {
                   {m.offline_done({ placeName: stage.name })}
                 </p>
                 <div className="off-actions">
-                  <Link className="btn btn-primary" to="/offline">
+                  <Link className="r2-btn r2-btn-primary" to="/offline">
                     {m.offline_done_button()}
                   </Link>
                 </div>
@@ -233,15 +253,15 @@ export function Component() {
                 </p>
                 <div className="off-actions">
                   {stage.kind === 'space' ? (
-                    <Link className="btn btn-primary" to="/offline">
+                    <Link className="r2-btn r2-btn-primary" to="/offline">
                       {m.offline_confirm_space_button()}
                     </Link>
                   ) : (stage.kind === 'failed' || stage.kind === 'signal') && stage.choice ? (
-                    <button type="button" className="btn btn-primary" onClick={() => start(stage.choice!)}>
+                    <button type="button" className="r2-btn r2-btn-primary" onClick={() => start(stage.choice!)}>
                       {m.offline_confirm_retry_button()}
                     </button>
                   ) : null}
-                  <button type="button" className="btn btn-quiet" onClick={back}>
+                  <button type="button" className="r2-btn r2-btn-tonal" onClick={back}>
                     {m.offline_confirm_other_button()}
                   </button>
                 </div>
@@ -249,18 +269,23 @@ export function Component() {
             )}
           </div>
         )}
+        {picture && gets}
       </div>
-      <div className="folio-note folio-tip">
-        <Turtle state={stage.s === 'done' ? 'success' : stage.s === 'checking' ? 'thinking' : 'explaining'} size={88} />
-        <p>{m.offline_confirm_body()}</p>
+      <div className="r2-col off-side">
+        {picture && (
+          <PictureMap key={chosen.id} shapes={[boxShape(chosen.bbox)]} view={frame([chosen.bbox])} label={m.share_offline_choice({ place: chosen.name })} />
+        )}
+        {!picture && gets}
       </div>
-    </section>
+      </PageGrid>
+    </Page>
   );
 }
 
 function CityList({ onChoose }: { onChoose: (c: AreaChoice) => void }) {
   const [packs, setPacks] = useState<PackEntry[] | null | 'error'>(null);
   const [filter, setFilter] = useState('');
+  const [attempt, setTry] = useState(0);
   const id = useId();
   useEffect(() => {
     let alive = true;
@@ -280,14 +305,14 @@ function CityList({ onChoose }: { onChoose: (c: AreaChoice) => void }) {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [attempt]);
   const shown = useMemo(() => {
     if (!Array.isArray(packs)) return [];
     const q = slug(filter);
     return q ? packs.filter((p) => slug(p.name).includes(q)) : packs;
   }, [packs, filter]);
 
-  if (packs === 'error') return <p className="off-note">{m.offline_new_cities_error()}</p>;
+  if (packs === 'error') return <ErrorState title={m.offline_new_cities_error()} onRetry={() => setTry(attempt + 1)} />;
   return (
     <div className="off-choose">
       <label className="off-label" htmlFor={id}>
@@ -302,26 +327,21 @@ function CityList({ onChoose }: { onChoose: (c: AreaChoice) => void }) {
         onChange={(e) => setFilter(e.target.value)}
       />
       {packs === null ? (
-        <p className="off-busy">
-          <span className="off-spinner" aria-hidden="true" />
-        </p>
+        <LoadingRows />
       ) : shown.length === 0 ? (
-        <p className="off-note">{m.offline_new_city_none()}</p>
+        <p className="off-quiet">{m.offline_new_city_none()}</p>
       ) : (
-        <ul className="off-pick" aria-label={m.offline_new_city_tab()}>
+        <ul className="r2-card r2-rows off-pick" aria-label={m.offline_new_city_tab()}>
           {shown.map((p) => (
             <li key={p.id}>
               <button
                 type="button"
-                className="off-pick-item"
+                className="r2-row off-pick-item"
                 onClick={() => onChoose({ id: p.id, name: p.name, kind: p.kind, bbox: p.bbox })}
               >
-                <Icon name="place" size={20} />
-                <span className="off-pick-name">{p.name}</span>
-                <span className="off-pick-size">{p.kind === 'region' ? m.search_kind_region() : null}</span>
-                <svg className="off-pick-chev" viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M9 6l6 6-6 6" />
-                </svg>
+                <span className="lead" aria-hidden="true"><Icon name="place" variant="tint" /></span>
+                <span className="text"><b>{p.name}</b>{p.kind === 'region' && <span>{m.search_kind_region()}</span>}</span>
+                <Icon name="chevron-right" className="chev" />
               </button>
             </li>
           ))}
@@ -371,14 +391,14 @@ function BarangaySearch({ onChoose }: { onChoose: (c: AreaChoice) => void }) {
         value={q}
         onChange={(e) => setQ(e.target.value)}
       />
-      {results && results.length === 0 && <p className="off-note">{m.offline_new_barangay_none()}</p>}
+      {results && results.length === 0 && <p className="off-quiet">{m.offline_new_barangay_none()}</p>}
       {results && results.length > 0 && (
-        <ul className="off-pick" aria-label={m.offline_new_barangay_tab()}>
+        <ul className="r2-card r2-rows off-pick" aria-label={m.offline_new_barangay_tab()}>
           {results.map((r) => (
             <li key={r.id}>
               <button
                 type="button"
-                className="off-pick-item"
+                className="r2-row off-pick-item"
                 onClick={() =>
                   onChoose({
                     id: `brgy-${slug(`${r.name} ${r.area}`)}`,
@@ -388,12 +408,9 @@ function BarangaySearch({ onChoose }: { onChoose: (c: AreaChoice) => void }) {
                   })
                 }
               >
-                <Icon name="place" size={20} />
-                <span className="off-pick-name">{r.name}</span>
-                <span className="off-pick-size">{r.area}</span>
-                <svg className="off-pick-chev" viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M9 6l6 6-6 6" />
-                </svg>
+                <span className="lead" aria-hidden="true"><Icon name="place" variant="tint" /></span>
+                <span className="text"><b>{r.name}</b><span>{r.area}</span></span>
+                <Icon name="chevron-right" className="chev" />
               </button>
             </li>
           ))}
@@ -446,7 +463,7 @@ function MapBox({ onChoose }: { onChoose: (c: AreaChoice) => void }) {
     });
   };
 
-  if (archives === null || failed) return <p className="off-note">{m.offline_new_map_error()}</p>;
+  if (archives === null || failed) return <p className="off-quiet">{m.offline_new_map_error()}</p>;
   const zoomedIn = zoom >= MIN_MAP_ZOOM;
   return (
     <div className="off-choose">
@@ -455,23 +472,25 @@ function MapBox({ onChoose }: { onChoose: (c: AreaChoice) => void }) {
         {archives === undefined ? (
           <p className="off-busy">{m.offline_new_map_loading()}</p>
         ) : (
-          <Suspense fallback={<p className="off-busy">{m.offline_new_map_loading()}</p>}>
-            <MapView
-              theme={display.resolved}
-              highContrast={display.highContrast}
-              fitState={fitState}
-              layers={layers}
-              archives={archives}
-              assetBase={assetBaseUrl()}
-              onView={(v) => setZoom(v.zoom)}
-              onLoadError={() => setFailed(true)}
-              onMap={onMap}
-            />
-          </Suspense>
+          <MapGuard onFail={() => setFailed(true)}>
+            <Suspense fallback={<p className="off-busy">{m.offline_new_map_loading()}</p>}>
+              <MapView
+                theme={display.resolved}
+                highContrast={display.highContrast}
+                fitState={fitState}
+                layers={layers}
+                archives={archives}
+                assetBase={assetBaseUrl()}
+                onView={(v) => setZoom(v.zoom)}
+                onLoadError={() => setFailed(true)}
+                onMap={onMap}
+              />
+            </Suspense>
+          </MapGuard>
         )}
         <div ref={frameRef} className={zoomedIn ? 'off-frame' : 'off-frame off-frame-off'} aria-hidden="true" />
       </div>
-      <button type="button" className="btn btn-primary off-primary" disabled={!zoomedIn} onClick={use}>
+      <button type="button" className="r2-btn r2-btn-primary" disabled={!zoomedIn} onClick={use}>
         {m.offline_new_map_button()}
       </button>
     </div>

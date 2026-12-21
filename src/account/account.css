@@ -1,256 +1,63 @@
-.acct .btn { white-space: normal; text-align: center; padding-block: var(--s3); }
-.acct .btn:disabled { opacity: .6; cursor: wait; }
-.acct .btn-text { color: var(--tayum); text-decoration: underline; }
-.acct-card { border-top: 2px solid var(--ink); padding-top: var(--s5); }
-.acct .acct-actions:first-child, .acct-status:empty + .acct-actions, .acct .acct-hint:first-child, .acct .field-label:first-child { margin-top: 0; }
-.acct-title:focus:not(:focus-visible) { outline: none; }
-.acct .acct-safe {
-  margin-top: 0; padding: var(--s5); background: var(--surface);
-  border: 1px solid var(--line); border-radius: var(--r-md);
-}
-.acct-safe .btn { align-self: start; }
+/* Sign in, account, recovery codes and backup: src/account. Page, cards, rows and buttons are the shared r2 classes. */
+.acct-status:empty { position: absolute; }
+.acct-status { color: var(--ink-2); font-weight: 600; }
+.acct-lead { font-size: var(--fs-row); font-weight: 600; line-height: 1.4; }
+.r2-focus-card h1:focus:not(:focus-visible), .r2-page-head h1:focus:not(:focus-visible) { outline: none; }
 
-.acct .acct-handle { color: var(--ink); font-size: var(--fs-title); margin-top: 0; }
-.acct .acct-label { margin-top: var(--s6); }
-.acct .acct-section:last-child .btn, .acct-dialog .btn-quiet { color: var(--blocked); }
-.acct .acct-status:not(:empty), .acct .acct-error { margin-bottom: var(--s4); }
-.acct-subtitle {
-  margin: 0 0 var(--s2);
-  font: var(--wt-title) var(--fs-title)/var(--lh-tight) var(--font-title);
-}
+/* who you are */
+.acct-id { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s4); align-items: center; padding: var(--s5); }
+.r2-card > .disclosure { --disclosure-pad: var(--s5); }
+.acct-id + .disclosure { border-top: 1px solid var(--card-line); }
+.acct-face { display: grid; place-items: center; width: 4rem; height: 4rem; border-radius: 50%; background: var(--tayum-soft); color: var(--tayum); --icon: 2.25rem; }
+.acct-id h2 { font-size: var(--fs-sub); font-weight: 400; color: var(--ink-2); }
+.acct-handle { font-size: var(--fs-num); font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
 
-.acct-body {
-  margin: 0 0 var(--s3);
-}
+/* leaving: each button says what it does */
+.acct-out { display: grid; gap: var(--s2); justify-items: start; }
+.acct-out + .acct-out { padding-top: var(--s4); border-top: 1px solid var(--card-line); }
+.acct-delete { color: var(--blocked); }
 
-.acct-hint,
-.acct-label {
-  margin: 0 0 var(--s3);
-  color: var(--ink-2);
-}
-.acct-label {
-  margin-bottom: 0;
-  font-size: 1rem;
-  font-weight: 600;
-}
+/* sign in: two ways in, one card */
+.acct-task { display: grid; grid-template-columns: minmax(0, 1fr); }
+.acct-task > :is([role='status'], [role='alert']):not(:empty) { margin: var(--s5) var(--s5) 0; }
+.acct-choice { display: grid; gap: var(--s2); justify-items: start; padding: var(--s5); }
+.acct-choice h2 { font-size: var(--fs-section); line-height: 1.25; }
+.acct-choice .r2-btn { margin-top: var(--s2); min-width: min(100%, 18rem); }
+.acct-choice .r2-link { padding-inline: 0; }
+.acct-choice + .acct-choice, .acct-task > .disclosure { border-top: 1px solid var(--card-line); }
 
-.acct-handle {
-  margin: 0 0 var(--s2);
-  font-size: 1.25rem;
-  font-weight: 700;
-  overflow-wrap: anywhere;
-}
+/* recovery codes: one per row, always on the same two lines */
+.codes { margin: 0; padding: var(--s1) var(--s4); list-style: none; background: var(--surface-2); border-radius: var(--r-ctl); }
+.code { padding: var(--s2) 0; font-size: 1.125rem; font-weight: 600; letter-spacing: .04em; word-spacing: .15em; line-height: 1.4; }
+.code-line { display: block; overflow-wrap: anywhere; }
+.code + .code { border-top: 1px solid var(--line); }
 
-.acct-section {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s2);
-  margin-top: var(--s6);
-  padding-top: var(--s6);
-  border-top: 1px solid var(--line);
+.acct-form { display: grid; gap: var(--s2); }
+.acct-form label { font-size: var(--fs-row); font-weight: 700; }
+.acct-form .r2-btn { margin-top: var(--s3); }
+.acct-code {
+  width: 100%; min-height: var(--search-h); padding: 0 var(--s4); border: 1.5px solid var(--line-strong); border-radius: var(--r-ctl);
+  background: var(--card); color: var(--ink); font: inherit; letter-spacing: .06em;
 }
-.acct-section .acct-hint,
-.acct-section .acct-subtitle {
-  margin-bottom: 0;
-}
+.acct-code[aria-invalid='true'] { border-color: var(--blocked); }
+.acct-error { padding: var(--s3) var(--s4); background: var(--blocked-soft); border-radius: var(--r-ctl); font-weight: 600; }
 
-.acct-actions {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s3);
-  margin-top: var(--s6);
-}
-.acct-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s2);
-}
-.acct-row .btn {
-  flex: 1 1 10rem;
-}
-
-.acct-status:empty {
-  display: none;
-}
-.acct-status {
-  margin: var(--s3) 0 0;
-  color: var(--ink-2);
-}
-
-.acct-error {
-  margin: var(--s3) 0 0;
-  padding: var(--s3) var(--s4);
-  border: 1px solid var(--luyang);
-  background: var(--luyang-soft);
-  border-radius: var(--r-sm);
-}
-
-.acct-notice {
-  margin: 0 0 var(--s6);
-  padding: var(--s3) var(--s4) 0;
-  background: var(--tayum-soft);
-  border-radius: var(--r-md);
-}
-.acct-notice > p {
-  margin: 0;
-  font-weight: 600;
-}
-
-/* ---------- More info (DESIGN §12.1) */
-.disclosure {
-  margin-top: var(--s2);
-}
-.disclosure-button {
-  display: flex;
-  width: 100%;
-  min-height: var(--tap);
-  align-items: center;
-  justify-content: space-between;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--tayum);
-  font: inherit;
-  font-size: 1rem;
-  font-weight: 700;
-  text-align: left;
-  cursor: pointer;
-}
-.disclosure-chevron {
-  flex: none;
-  transition: transform var(--t-ui) var(--ease-out);
-}
-.disclosure-button[aria-expanded='true'] .disclosure-chevron {
-  transform: rotate(180deg);
-}
-.disclosure-panel {
-  padding: 0 0 var(--s3);
-}
-.disclosure-panel p {
-  margin: 0 0 var(--s2);
-}
-@media (prefers-reduced-motion: reduce) {
-  .disclosure-chevron,
-  .btn {
-    transition: none;
-  }
-}
-
-/* ---------- recovery codes */
-.codes {
-  margin: var(--s4) 0;
-  padding: var(--s1) var(--s4);
-  list-style: none;
-  background: var(--surface-2);
-  border-radius: var(--r-md);
-}
-/* One code per row, always on the same two lines. */
-.code {
-  padding: var(--s2) 0;
-  font-size: 1.125rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  word-spacing: 0.15em;
-  line-height: 1.4;
-}
-.code-line {
-  display: block;
-  overflow-wrap: anywhere;
-}
-.code + .code {
-  border-top: 1px solid var(--line);
-}
-
-/* ---------- form */
-.field-label {
-  display: block;
-  margin-top: var(--s4);
-  font-size: 1rem;
-  font-weight: 600;
-}
-.field {
-  box-sizing: border-box;
-  width: 100%;
-  min-height: var(--tap-primary);
-  margin-top: var(--s2);
-  padding: var(--s3) var(--s4);
-  border: 2px solid var(--line-strong);
-  border-radius: var(--r-sm);
-  background: var(--surface);
-  color: var(--ink);
-  font: inherit;
-  letter-spacing: 0.06em;
-}
-.field[aria-invalid='true'] {
-  border-color: var(--ink);
-}
-
-/* ---------- confirm dialog */
+.acct-actions { display: flex; flex-wrap: wrap; gap: var(--s3); }
 .acct-dialog {
-  max-width: min(28rem, calc(100vw - 32px));
-  padding: var(--s6);
-  border: 0;
-  border-radius: var(--r-lg);
-  background: var(--surface);
-  color: var(--ink);
-  box-shadow: var(--shadow-2);
+  max-width: min(28rem, calc(100vw - 2 * var(--s4))); padding: var(--s6); border: 0; border-radius: var(--r-card);
+  background: var(--card); color: var(--ink); box-shadow: var(--shadow-2);
 }
-.acct-dialog::backdrop {
-  background: var(--scrim);
-}
+.acct-dialog::backdrop { background: color-mix(in srgb, var(--ink) 45%, transparent); }
+.acct-dialog h2 { font-size: var(--fs-section); margin-bottom: var(--s2); }
+.acct-dialog .acct-actions { margin-top: var(--s5); }
 
-/* ---------- backup of needs and places (SPEC AC5) */
-/* What the copy holds: a small index card, so the yes is given to a list you can read, not to a paragraph. */
-.backup-kept-list {
-  margin: 0 0 var(--s4);
-  padding: var(--s4) var(--s5);
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
-}
-.backup-kept-list .acct-label { margin: 0 0 var(--s2); }
-.backup-kept-list ul { margin: 0; padding: 0; list-style: none; }
-.backup-kept-list li {
-  display: flex;
-  gap: var(--s3);
-  align-items: center;
-  min-height: var(--tap);
+/* backup */
+.acct-never { display: flex; gap: var(--s2); align-items: start; color: var(--ink-2); font-size: var(--fs-sub); line-height: 1.4; }
+.acct-never .icon { flex: none; }
+.backup-state {
+  display: flex; gap: var(--s3); align-items: center; padding: var(--s4) var(--s5); border-radius: var(--r-card); background: var(--tayum-soft);
   font-weight: 600;
 }
-.backup-kept-list li + li { border-top: 1px solid var(--line); }
-.backup-kept-list .icon { flex: none; color: var(--tayum); }
-.backup-never {
-  margin: var(--s3) 0 0;
-  padding-top: var(--s3);
-  border-top: 1px dashed var(--line-strong);
-  color: var(--ink-2);
-}
-.acct .acct-card > .acct-hint { margin: 0 0 var(--s3); }
-
-.backup-state,
-.backup-done {
-  display: flex;
-  gap: var(--s3);
-  align-items: center;
-  margin: 0 0 var(--s4);
-  padding: var(--s3) var(--s4);
-  border-radius: var(--r-md);
-  background: var(--tayum-soft);
-  color: var(--ink);
-  font-weight: 600;
-}
-.backup-state .icon,
-.backup-done .icon { flex: none; color: var(--tayum); }
-.backup-state[data-phase='waiting'],
-.backup-state[data-phase='error'] { background: var(--unknown-soft); }
-.backup-state[data-phase='waiting'] .icon,
-.backup-state[data-phase='error'] .icon { color: var(--ink-2); }
-.acct .backup-off { color: var(--blocked); }
-.acct-notice-line {
-  margin: 0 0 var(--s4);
-  padding: var(--s3) var(--s4);
-  border-left: 4px solid var(--tayum);
-  background: var(--surface-2);
-  font-weight: 600;
-}
-.acct-section .backup-link { align-self: start; }
+.backup-state .icon { flex: none; color: var(--tayum); }
+.backup-state:is([data-phase='waiting'], [data-phase='error']) { background: var(--unknown-soft); }
+.backup-state:is([data-phase='waiting'], [data-phase='error']) .icon { color: var(--ink-2); }

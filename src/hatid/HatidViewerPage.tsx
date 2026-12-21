@@ -1,22 +1,19 @@
-﻿import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useParams } from 'react-router';
 import { Disclosure } from '../account/Disclosure';
 import '../account/account.css';
 import { ApiError } from '../account/api';
-import { useDisplay } from '../app/display';
 import { m } from '../i18n';
 import { formatClock, formatDistance } from '../i18n/format';
-import { resolveArchives } from '../map/archives';
-import { dataBaseUrl } from '../map/data-url';
-import { useLowData } from '../offline/low-data';
-import type { Route } from '../routing/types';
+import { MapTask } from '../reports/MapTask';
 import { Icon } from '../ui/Icon';
+import { FocusCard } from '../ui/Page';
+import { LoadingRows } from '../ui/States';
 import { call, needsHomeScreen, pushSupported, subscribe, type EndedView, type ViewerView } from './api';
 import { SID_RE, importKey, keyFromHash, open, posLabel, randomText, unpackBox, type Position, type SharedRoute } from './crypto';
 import { TIME_MARK, dropFollow, getFollow, saveFollow } from './follows';
 import { HATID, freshness, remainingAlong, type Kind } from './rules';
-import '../places/places.css';
-import '../routing/trip.css';
+import { WalkMap, WalkMark } from './WalkMap';
 import './hatid.css';
 
 /**
@@ -157,7 +154,7 @@ export function Component() {
         <Safety name={route?.name ?? null} />
       </Page>
     );
-  if (!view || !route) return <section className="hatid-viewer" aria-busy="true" />;
+  if (!view || !route) return <FocusCard><LoadingRows count={2} /></FocusCard>;
 
   const deadline = view.deadline_at;
   // When the server cannot be reached, lateness is worked out here (THREAT_MODEL H7). Otherwise the server's
@@ -169,14 +166,24 @@ export function Component() {
 
 function Page({ title, intro, children, live }: { title: string; intro: string; children?: React.ReactNode; live?: boolean }) {
   return (
-    <section className="hatid-viewer hatid-viewer-single">
-      <header className="hatid-viewer-head">
-        <p className="hatid-kicker">{m.hatid_viewer_kicker()}</p>
-        <h1>{title}</h1>
+    <FocusCard labelledBy="hatid-title">
+      <header className="hatid-head">
+        <p className="r2-sub">{m.hatid_viewer_kicker()}</p>
+        <h1 id="hatid-title">{title}</h1>
         <p role={live ? 'status' : undefined}>{intro}</p>
       </header>
-      <div className="hatid-viewer-side">{children}</div>
-    </section>
+      {children}
+    </FocusCard>
+  );
+}
+
+/** Always in reach; red only when the walk needs attention, so a calm walk looks calm. */
+function Call911({ urgent }: { urgent: boolean }) {
+  return (
+    <a className={urgent ? 'r2-btn hatid-sos' : 'r2-btn r2-btn-secondary hatid-call'} href="tel:911">
+      <Icon name="call" />
+      {m.hatid_viewer_call_button()}
+    </a>
   );
 }
 
@@ -184,11 +191,8 @@ function Safety({ name }: { name: string | null }) {
   return (
     <div className="hatid-safety">
       {name && <p>{m.hatid_viewer_cannot({ name })}</p>}
-      <a className="btn hatid-sos" href="tel:911">
-        <Icon name="call" />
-        {m.hatid_viewer_call_button()}
-      </a>
-      <p className="hatid-hint">{m.hatid_viewer_aid()}</p>
+      <Call911 urgent={false} />
+      <p className="r2-sub">{m.hatid_viewer_aid()}</p>
     </div>
   );
 }
@@ -231,32 +235,51 @@ function Live({
   const announcement = `${headline} ${fresh === 'old' ? freshText : ''}`.trim();
 
   return (
-    <section className="hatid-viewer" data-alert={alert ?? undefined}>
-      <header className="hatid-viewer-head">
-        <p className="hatid-kicker">{m.hatid_viewer_kicker()}</p>
+    <MapTask
+      label={m.route_hatid_viewer()}
+      className="hatid-viewer"
+      map={
+        <WalkMap
+          route={route.line}
+          at={pos}
+          walker={name}
+          to={route.to}
+          label={m.hatid_viewer_map_aria({ name, placeName: route.to })}
+        />
+      }
+      foot={<Call911 urgent={!!alert} />}
+    >
+      <header className="hatid-head" data-alert={alert ?? undefined}>
+        <p className="r2-sub">{m.hatid_viewer_kicker()}</p>
         <h1>{headline}</h1>
-        {!alert && <p className="hatid-arrive">{m.hatid_viewer_arrive({ time: formatClock(new Date(view.deadline_at)) })}</p>}
       </header>
-      <div className="hatid-viewer-side">
-        <ul className="hatid-ledger">
-          <li key={pos?.seq ?? 0} data-tone={fresh === 'old' || !pos ? 'warn' : undefined} data-pulse={pos ? '' : undefined}>
-            <span className="hatid-ledger-mark" aria-hidden="true" />
-            {freshText}
-          </li>
-          {pos && left > 30 && <li>{m.hatid_viewer_left({ distance: formatDistance(left) })}</li>}
-          {offline && <li data-tone="warn">{m.hatid_viewer_offline()}</li>}
-        </ul>
-        <p className="sr" role="status" aria-live="polite">
-          {announcement}
-        </p>
-        <Messages sid={sid} name={name} to={route.to} view={view} />
-        <Safety name={name} />
-        <Disclosure label={m.hatid_more_button()}>
-          <p>{m.hatid_viewer_more_private()}</p>
-        </Disclosure>
+      {offline && <p className="hatid-note">{m.hatid_viewer_offline()}</p>}
+      <ul className="r2-card r2-rows hatid-marks">
+        <li key={pos?.seq ?? 0} className="r2-row" data-tone={fresh === 'old' || !pos ? 'warn' : undefined} data-pulse={pos ? '' : undefined}>
+          <WalkMark kind="you" />
+          <span className="text"><b>{name}</b><span>{freshText}</span></span>
+        </li>
+        <li className="r2-row">
+          <WalkMark kind="goal" />
+          <span className="text">
+            <b>{route.to}</b>
+            {!alert && <span className="hatid-arrive">{m.hatid_viewer_arrive({ time: formatClock(new Date(view.deadline_at)) })}</span>}
+            {pos && left > 30 && <span>{m.hatid_viewer_left({ distance: formatDistance(left) })}</span>}
+          </span>
+        </li>
+      </ul>
+      <p className="sr" role="status" aria-live="polite">
+        {announcement}
+      </p>
+      <Messages sid={sid} name={name} to={route.to} view={view} />
+      <div className="hatid-safety">
+        <p>{m.hatid_viewer_cannot({ name })}</p>
+        <p className="r2-sub">{m.hatid_viewer_aid()}</p>
       </div>
-      <ViewerMap route={route} pos={pos} />
-    </section>
+      <Disclosure label={m.hatid_more_button()}>
+        <p>{m.hatid_viewer_more_private()}</p>
+      </Disclosure>
+    </MapTask>
   );
 }
 
@@ -271,17 +294,17 @@ function Messages({ sid, name, to, view }: { sid: string; name: string; to: stri
       alive = false;
     };
   }, [sid]);
-  if (!view.push) return <p className="hatid-hint">{m.hatid_viewer_push_unavailable()}</p>;
-  if (state === 'on') return <p className="hatid-hint" role="status">{m.hatid_viewer_push_on()}</p>;
-  if (state === 'refused') return <p className="hatid-hint" role="status">{m.hatid_viewer_push_off()}</p>;
+  if (!view.push) return <p className="r2-sub">{m.hatid_viewer_push_unavailable()}</p>;
+  if (state === 'on') return <p className="r2-sub" role="status">{m.hatid_viewer_push_on()}</p>;
+  if (state === 'refused') return <p className="r2-sub" role="status">{m.hatid_viewer_push_off()}</p>;
   if (!pushSupported() || needsHomeScreen())
-    return <p className="hatid-hint">{needsHomeScreen() ? m.hatid_viewer_push_ios() : m.hatid_viewer_push_off()}</p>;
+    return <p className="r2-sub">{needsHomeScreen() ? m.hatid_viewer_push_ios() : m.hatid_viewer_push_off()}</p>;
   return (
-    <div className="hatid-push">
+    <div className="r2-card r2-card-pad hatid-push">
       <p>{m.hatid_viewer_push_body({ name })}</p>
       <button
         type="button"
-        className="btn btn-primary"
+        className="r2-btn r2-btn-secondary"
         disabled={state === 'busy'}
         onClick={async () => {
           setState('busy');
@@ -306,98 +329,5 @@ function Messages({ sid, name, to, view }: { sid: string; name: string; to: stri
         {m.hatid_active_push_button()}
       </button>
     </div>
-  );
-}
-
-/** The walk on the real map with the walker's dot; a drawn sketch stays underneath when the map cannot load. */
-function ViewerMap({ route, pos }: { route: SharedRoute; pos: Position | null }) {
-  const host = useRef<HTMLDivElement>(null);
-  const handle = useRef<{ setFocus: (at: { lon: number; lat: number } | null) => void; dispose: () => void } | null>(null);
-  const { resolved, highContrast } = useDisplay();
-  const lowData = useLowData();
-  const lon = pos?.lon;
-  const lat = pos?.lat;
-  const at = lon !== undefined && lat !== undefined ? { lon, lat } : null;
-  const atRef = useRef<{ lon: number; lat: number } | null>(null);
-  const routes = useMemo(
-    () => [{ kind: 'easiest', geometry: route.line, distanceM: route.distanceM } as unknown as Route],
-    [route],
-  );
-
-  useEffect(() => {
-    if (lowData || !host.current || route.line.length < 2) return;
-    const ctrl = new AbortController();
-    void (async () => {
-      const archives = await resolveArchives(dataBaseUrl(), undefined, ctrl.signal);
-      if (!archives || ctrl.signal.aborted || !host.current) return;
-      const { createRouteMap } = await import('../routing/inset');
-      if (ctrl.signal.aborted || !host.current) return;
-      handle.current = createRouteMap({
-        container: host.current,
-        archives,
-        theme: resolved,
-        highContrast,
-        routes,
-        selectedIndex: 0,
-        focusAt: atRef.current,
-        interactive: true,
-      });
-    })().catch(() => {});
-    return () => {
-      ctrl.abort();
-      handle.current?.dispose();
-      handle.current = null;
-    };
-  }, [routes, resolved, highContrast, lowData, route.line.length]);
-
-  useEffect(() => {
-    const next = lon !== undefined && lat !== undefined ? { lon, lat } : null;
-    atRef.current = next;
-    handle.current?.setFocus(next);
-  }, [lon, lat]);
-
-  return (
-    <figure className="hatid-map">
-      <div
-        className="trip-inset"
-        role="img"
-        aria-label={m.hatid_viewer_map_aria({ name: route.name, placeName: route.to })}
-        data-at={at ? `${at.lat.toFixed(5)},${at.lon.toFixed(5)}` : undefined}
-      >
-        <Sketch line={route.line} at={at} />
-        {!lowData && <div ref={host} aria-hidden="true" className="trip-map" data-interactive="true" />}
-      </div>
-      <a className="trip-credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">
-        {m.app_credit_osm()}
-      </a>
-    </figure>
-  );
-}
-
-/** The route as a drawn line with the walker's dot: always there, even on low data or without WebGL. */
-function Sketch({ line, at }: { line: Array<[number, number]>; at: { lon: number; lat: number } | null }) {
-  if (line.length < 2) return null;
-  const W = 320;
-  const H = 180;
-  const pad = 16;
-  const k = Math.cos((line[0]![1] * Math.PI) / 180);
-  const pts = at ? [...line, [at.lon, at.lat] as [number, number]] : line;
-  const xs = pts.map(([x]) => x * k);
-  const ys = pts.map(([, y]) => y);
-  const [minX, maxX, minY, maxY] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-  const scale = Math.min((W - 2 * pad) / Math.max(maxX - minX, 1e-9), (H - 2 * pad) / Math.max(maxY - minY, 1e-9));
-  const ox = (W - (maxX - minX) * scale) / 2;
-  const oy = (H - (maxY - minY) * scale) / 2;
-  const project = ([x, y]: [number, number]) => [ox + (x * k - minX) * scale, H - (oy + (y - minY) * scale)] as const;
-  const d = line.map((p, i) => `${i ? 'L' : 'M'}${project(p)[0].toFixed(1)} ${project(p)[1].toFixed(1)}`).join(' ');
-  const [ex, ey] = project(line[line.length - 1]!);
-  const dot = at ? project([at.lon, at.lat]) : null;
-  return (
-    <svg className="plc-sketch hatid-sketch" viewBox={`0 0 ${W} ${H}`} aria-hidden="true" preserveAspectRatio="xMidYMid meet">
-      <path d={d} className="plc-sketch-casing" />
-      <path d={d} className="plc-sketch-line" />
-      <circle cx={ex} cy={ey} r="7" className="plc-sketch-end" />
-      {dot && <circle cx={dot[0]} cy={dot[1]} r="8" className="hatid-sketch-you" />}
-    </svg>
   );
 }

@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+import { openPlan, startButton, startWalking } from './walking';
 
 type Point = [number, number];
 declare global {
@@ -111,19 +112,28 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-async function plan(page: Page) {
-  await page.goto('/plan?profile=standard');
-  const to = page.getByRole('group', { name: 'To', exact: true });
-  await to.getByRole('combobox').fill('Quiapo Church');
-  await to.getByRole('option').first().click();
-  await page.getByText('Use my location').click();
-  await page.getByRole('link', { name: 'View walk' }).click({ timeout: 20000 });
-  await expect(page.getByText('Start directions')).toBeVisible();
-}
-async function evidence(page: Page, info: TestInfo, name: string) {
-  await page.evaluate(() => document.fonts.ready.then(() => true));
+async function fits(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  await page.screenshot({ path: 'docs/evidence/guidance/' + name + '-' + info.project.name + '.png' });
+}
+/** Voice, sound and vibration are behind More while walking. */
+async function options(page: Page) {
+  await page.getByRole('button', { name: 'More', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Walk options' });
+  await expect(dialog).toBeVisible();
+  return { dialog, close: () => dialog.getByRole('button', { name: 'Close' }).click() };
+}
+async function confirmVoice(page: Page, langs: string[]) {
+  const { dialog, close } = await options(page);
+  await dialog.getByLabel('Voice and sounds').check();
+  await dialog.getByText('Test voice').click();
+  await voices(page, langs);
+  await dialog.getByText('I heard it').click({ timeout: 5000 });
+  await close();
+}
+async function vibrate(page: Page) {
+  const { dialog, close } = await options(page);
+  await dialog.getByLabel('Vibration').check();
+  await close();
 }
 async function voices(page: Page, langs: string[]) {
   await page.evaluate((list) => {
@@ -132,27 +142,25 @@ async function voices(page: Page, langs: string[]) {
   }, langs);
 }
 async function start(page: Page) {
-  await page.getByText('Start directions').click();
+  await openPlan(page);
+  await startWalking(page);
   await expect.poll(() => page.evaluate(() => window.watches)).toBe(1);
   await page.evaluate(() => window.fixes([window.trail[0]!]));
   await expect(page.getByText(/to go$/)).toBeVisible();
 }
 
-test('@guidance confirmed local voice, pocket lock, real walk to arrival', async ({ page }, info) => {
-  await plan(page);
-  await page.getByLabel('Vibration').check();
-  await page.getByText('Test voice').click();
-  await voices(page, ['en-GB', 'en-US', 'en-PH']);
-  await page.getByText('I heard it').click({ timeout: 5000 });
-  await evidence(page, info, 'ready');
+test('@guidance confirmed local voice, pocket lock, real walk to arrival', async ({ page }) => {
   await start(page);
-  await evidence(page, info, 'walking');
+  await vibrate(page);
+  await confirmVoice(page, ['en-GB', 'en-US', 'en-PH']);
+  await fits(page);
   expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([]);
-  await page.getByText('Pocket view').click();
+  const { dialog } = await options(page);
+  expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([]);
+  await dialog.getByRole('button', { name: 'Pocket view' }).click();
   const unlock = page.getByText('Hold to unlock');
   await unlock.click();
   await expect(unlock).toBeVisible();
-  await evidence(page, info, 'pocket');
   await unlock.click({ delay: 1550 });
   await expect(unlock).toBeHidden();
   await page.context().setOffline(true);
@@ -165,6 +173,10 @@ test('@guidance confirmed local voice, pocket lock, real walk to arrival', async
     window.fixes([window.trail.at(-1)!]);
   });
   await expect(page.getByText('You’ve arrived.')).toBeVisible();
+  // Arriving says how far it was and offers what is left to do; nothing is scored.
+  await expect(page.getByText(/^That was about [\d.,]+ k?m\./)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Was anything in the way?' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Finish walk' })).toBeVisible();
   const spoken = await page.evaluate(() => window.spoken);
   expect(spoken.every((s) => s.startsWith('en-PH '))).toBeTruthy();
   expect(spoken.join(' ')).toMatch(/Turn (left|right)/);
@@ -175,32 +187,34 @@ test('@guidance confirmed local voice, pocket lock, real walk to arrival', async
     1,
     [100, 80, 100, 80, 500],
   ]);
-  await evidence(page, info, 'arrived');
+  await fits(page);
 });
 
-test('@guidance missing clips preserve vibration, drift reroutes, stop releases sensors', async ({
-  page,
-}, info) => {
+test('@guidance missing clips preserve vibration, drift reroutes, ending releases sensors', async ({ page }) => {
   await page.route('**/guidance/*.mp3', (route) => route.abort());
-  await plan(page);
+  await start(page);
   await voices(page, ['en-GB']);
-  await page.getByLabel('Vibration').check();
-  await page.getByText('Test voice').click();
-  await expect(page.getByText(/Voice unavailable/)).toBeVisible();
+  const { dialog, close } = await options(page);
+  await dialog.getByLabel('Voice and sounds').check();
+  await dialog.getByLabel('Vibration').check();
+  await dialog.getByText('Test voice').click();
+  await expect(dialog.getByText(/Voice unavailable/)).toBeVisible();
   expect(await page.evaluate(() => window.buzzes.at(-1))).toEqual([60]);
   expect(await page.evaluate(() => window.spoken)).toEqual([]);
-  await start(page);
+  await close();
   const away: Point = [120.9883936, 14.5769264];
   await page.evaluate((p) => window.fixes([p]), away);
   await expect(page.getByText('Repeat')).toBeDisabled();
   await page.evaluate((p) => window.fixes([p], 10000), away);
   await expect(page.getByText('New route found.')).toBeVisible({ timeout: 15000 });
-  await evidence(page, info, 'rerouted');
-  await page.getByText('Stop directions').click();
+  await fits(page);
+  await page.getByRole('button', { name: 'End', exact: true }).click();
+  await expect(page).toHaveURL(/\/plan$/);
+  await expect(startButton(page)).toBeVisible({ timeout: 15000 });
   await expect.poll(() => page.evaluate(() => [window.watches, window.releaseCount])).toEqual([0, 1]);
 });
 
-test('@guidance closure offer, delayed reroute cannot restore lost position', async ({ page }, info) => {
+test('@guidance closure offer, delayed reroute cannot restore lost position', async ({ page }) => {
   let floods: { lon: number; lat: number }[] = [];
   await page.route('**/api/weather?**', (route) =>
     route.fulfill({
@@ -215,14 +229,13 @@ test('@guidance closure offer, delayed reroute cannot restore lost position', as
       },
     }),
   );
-  await plan(page);
-  await page.getByLabel('Vibration').check();
   await start(page);
+  await vibrate(page);
   const [lon, lat] = await page.evaluate(() => window.trail[Math.floor(window.trail.length / 2)]!);
   floods = [{ lon, lat }];
   await page.evaluate(() => window.dispatchEvent(new Event('online')));
   await expect(page.getByText('Flood reported ahead.')).toBeVisible();
-  await evidence(page, info, 'closure');
+  await fits(page);
   await page.evaluate(() => {
     window.delayRoute = true;
   });
@@ -260,11 +273,8 @@ test('@guidance closure offer, delayed reroute cannot restore lost position', as
 
 test('@guidance losing a confirmed voice falls back to clips and stale fixes expire', async ({ page }) => {
   await page.clock.install();
-  await plan(page);
-  await voices(page, ['en-PH']);
-  await page.getByText('Test voice').click();
-  await page.getByText('I heard it').click();
   await start(page);
+  await confirmVoice(page, ['en-PH']);
   await voices(page, ['en-GB']);
   await expect(page.getByText(/Using short recordings/)).toBeVisible();
   const clip = page.waitForResponse((r) => r.url().includes('/guidance/') && r.url().endsWith('.mp3'), {
@@ -295,11 +305,8 @@ test('@guidance repeat looks ahead after a turn and navigation away releases the
   page,
 }, info) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await plan(page);
-  await voices(page, ['en-PH']);
-  await page.getByText('Test voice').click();
-  await page.getByText('I heard it').click();
   await start(page);
+  await confirmVoice(page, ['en-PH']);
   const turn = await page.evaluate(() => {
     // Measure from the spoken cue, independently of the spacing of street vertices.
     let sinceCue = 0;
@@ -321,7 +328,7 @@ test('@guidance repeat looks ahead after a turn and navigation away releases the
   expect(await page.evaluate(() => window.spoken.at(-1))).not.toBe(turn);
   const width = info.project.name === 'phone' ? 360 : 768;
   await page.setViewportSize({ width, height: 840 });
-  await evidence(page, info, 'after-turn-' + width);
+  await fits(page);
   // Walking hides the main navigation; the browser's back button leaves the walk without stopping it first.
   await page.goBack();
   await expect.poll(() => page.evaluate(() => [window.watches, window.releaseCount])).toEqual([0, 1]);

@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { m } from '../i18n';
-import { Civic } from '../community/Civic';
 import { Icon } from '../ui/Icon';
+import { Page, PageGrid } from '../ui/Page';
+import { LoadingRows } from '../ui/States';
 import { hazardUi } from './hazards';
 import type { FlagReason } from './rules';
 import './report.css';
@@ -116,20 +117,20 @@ function PhotoReview({ photo, done }: { photo: QueuePhoto; done: () => void }) {
         <div className="rp-note" role="alert">
           <p>{m.console_mod_reject_ask()}</p>
           <div className="rp-row">
-            <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => void act('reject')}>
+            <button type="button" className="r2-btn r2-btn-secondary" disabled={busy} onClick={() => void act('reject')}>
               {m.console_mod_reject_photo()}
             </button>
-            <button type="button" className="btn btn-quiet" disabled={busy} onClick={() => setAsking(false)}>
+            <button type="button" className="r2-link" disabled={busy} onClick={() => setAsking(false)}>
               {m.console_mod_keep()}
             </button>
           </div>
         </div>
       ) : (
         <div className="rp-row">
-          <button type="button" className="btn btn-secondary" disabled={busy || blocked || !checked} onClick={() => void act('approve')}>
+          <button type="button" className="r2-btn r2-btn-secondary" disabled={busy || blocked || !checked} onClick={() => void act('approve')}>
             {m.console_mod_approve()}
           </button>
-          <button type="button" className="btn btn-quiet" disabled={busy} onClick={() => setAsking(true)}>
+          <button type="button" className="r2-link" disabled={busy} onClick={() => setAsking(true)}>
             {m.console_mod_reject_photo()}
           </button>
         </div>
@@ -166,20 +167,20 @@ function ReportReview({ report, done }: { report: QueueReport; done: () => void 
         <div className="rp-note" role="alert">
           <p>{m.console_mod_reject_report_ask()}</p>
           <div className="rp-row">
-            <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => void act('reject')}>
+            <button type="button" className="r2-btn r2-btn-secondary" disabled={busy} onClick={() => void act('reject')}>
               {m.console_mod_reject()}
             </button>
-            <button type="button" className="btn btn-quiet" disabled={busy} onClick={() => setAsking(false)}>
+            <button type="button" className="r2-link" disabled={busy} onClick={() => setAsking(false)}>
               {m.console_mod_keep()}
             </button>
           </div>
         </div>
       ) : (
         <div className="rp-row">
-          <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => void act('verify')}>
+          <button type="button" className="r2-btn r2-btn-secondary" disabled={busy} onClick={() => void act('verify')}>
             {report.held ? m.console_mod_release() : m.console_mod_verify()}
           </button>
-          <button type="button" className="btn btn-quiet" disabled={busy} onClick={() => setAsking(true)}>
+          <button type="button" className="r2-link" disabled={busy} onClick={() => setAsking(true)}>
             {m.console_mod_reject()}
           </button>
         </div>
@@ -249,17 +250,17 @@ function PairReview({ pair, done }: { pair: Pair; done: () => void }) {
         <div className="rp-note" role="alert">
           <p>{m.console_mod_pair_ask({ from: name(other), into: name(keep) })}</p>
           <div className="rp-row">
-            <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => void merge()}>
+            <button type="button" className="r2-btn r2-btn-secondary" disabled={busy} onClick={() => void merge()}>
               {m.console_mod_pair_merge()}
             </button>
-            <button type="button" className="btn btn-quiet" disabled={busy} onClick={() => setAsking(false)}>
+            <button type="button" className="r2-link" disabled={busy} onClick={() => setAsking(false)}>
               {m.console_mod_pair_cancel()}
             </button>
           </div>
         </div>
       ) : (
         <div className="rp-row">
-          <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => setAsking(true)}>
+          <button type="button" className="r2-btn r2-btn-secondary" disabled={busy} onClick={() => setAsking(true)}>
             {m.console_mod_pair_merge()}
           </button>
         </div>
@@ -308,20 +309,20 @@ function FlaggedReview({ photo, done }: { photo: Flagged; done: () => void }) {
         <div className="rp-note" role="alert">
           <p>{m.console_mod_flag_remove_ask()}</p>
           <div className="rp-row">
-            <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => void act('remove')}>
+            <button type="button" className="r2-btn r2-btn-secondary" disabled={busy} onClick={() => void act('remove')}>
               {m.console_mod_flag_remove()}
             </button>
-            <button type="button" className="btn btn-quiet" disabled={busy} onClick={() => setAsking(false)}>
+            <button type="button" className="r2-link" disabled={busy} onClick={() => setAsking(false)}>
               {m.console_mod_keep()}
             </button>
           </div>
         </div>
       ) : (
         <div className="rp-row">
-          <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => void act('keep')}>
+          <button type="button" className="r2-btn r2-btn-secondary" disabled={busy} onClick={() => void act('keep')}>
             {m.console_mod_flag_keep()}
           </button>
-          <button type="button" className="btn btn-quiet" disabled={busy} onClick={() => setAsking(true)}>
+          <button type="button" className="r2-link" disabled={busy} onClick={() => setAsking(true)}>
             {m.console_mod_flag_remove()}
           </button>
         </div>
@@ -352,78 +353,78 @@ export function Component() {
 
   return (
     <div data-scope="console">
-      <Civic title={m.console_mod_title()} intro={m.console_mod_intro()}>
-        {queue === undefined && <p role="status">{m.app_loading()}</p>}
+      <Page title={m.console_mod_title()} lead={m.console_mod_intro()}>
+        {queue === undefined && <LoadingRows />}
         {queue === 'signin' && (
-          <>
+          <div className="r2-card r2-card-pad rp-mod-signin">
             <p>{m.console_mod_signin()}</p>
-            <Link className="btn btn-primary" to="/signin?next=%2Fmoderation">
+            <Link className="r2-btn r2-btn-primary" to="/signin?next=%2Fmoderation">
               {m.route_signin()}
             </Link>
-          </>
+          </div>
         )}
         {queue === 'denied' && <p>{m.console_mod_denied()}</p>}
         {queue === 'error' && (
           <div className="rp-note" role="alert">
             <p>{m.console_mod_failed()}</p>
-            <button type="button" className="btn btn-secondary" onClick={load}>
+            <button type="button" className="r2-btn r2-btn-secondary" onClick={load}>
               {m.console_mod_retry()}
             </button>
           </div>
         )}
         {queue && typeof queue === 'object' && (
-          <>
-            <section aria-labelledby="mod-photos">
-              <h2 id="mod-photos">{m.console_mod_photos()}</h2>
+          <PageGrid>
+            <section className="r2-section" aria-labelledby="mod-photos">
+              <h2 id="mod-photos" className="r2-section-title">{m.console_mod_photos()}</h2>
               {queue.photos.length ? (
-                <ul className="rp-sent">
+                <ul className="r2-card rp-sent">
                   {queue.photos.map((p) => (
                     <PhotoReview key={p.id} photo={p} done={() => drop('photos', p.id)} />
                   ))}
                 </ul>
               ) : (
-                <p>{m.console_mod_photos_empty()}</p>
+                <p className="r2-card r2-card-pad r2-sub">{m.console_mod_photos_empty()}</p>
               )}
             </section>
-            <section aria-labelledby="mod-reports">
-              <h2 id="mod-reports">{m.console_mod_reports()}</h2>
+            <section className="r2-section" aria-labelledby="mod-reports">
+              <h2 id="mod-reports" className="r2-section-title">{m.console_mod_reports()}</h2>
               {queue.reports.length ? (
-                <ul className="rp-sent">
+                <ul className="r2-card rp-sent">
                   {queue.reports.map((r) => (
                     <ReportReview key={r.id} report={r} done={() => drop('reports', r.id)} />
                   ))}
                 </ul>
               ) : (
-                <p>{m.console_mod_reports_empty()}</p>
+                <p className="r2-card r2-card-pad r2-sub">{m.console_mod_reports_empty()}</p>
               )}
             </section>
-            <section aria-labelledby="mod-pairs">
-              <h2 id="mod-pairs">{m.console_mod_pairs()}</h2>
+            <section className="r2-section" aria-labelledby="mod-pairs">
+              <h2 id="mod-pairs" className="r2-section-title">{m.console_mod_pairs()}</h2>
               {queue.pairs.length ? (
-                <ul className="rp-sent">
+                <ul className="r2-card rp-sent">
                   {queue.pairs.map((p) => (
                     <PairReview key={p.a.id + p.b.id} pair={p} done={merged} />
                   ))}
                 </ul>
               ) : (
-                <p>{m.console_mod_pairs_empty()}</p>
+                <p className="r2-card r2-card-pad r2-sub">{m.console_mod_pairs_empty()}</p>
               )}
             </section>
-            <section aria-labelledby="mod-flagged">
-              <h2 id="mod-flagged">{m.console_mod_flagged()}</h2>
+            <section className="r2-section" aria-labelledby="mod-flagged">
+              <h2 id="mod-flagged" className="r2-section-title">{m.console_mod_flagged()}</h2>
               {queue.flagged.length ? (
-                <ul className="rp-sent">
+                <ul className="r2-card rp-sent">
                   {queue.flagged.map((f) => (
                     <FlaggedReview key={f.id} photo={f} done={() => drop('flagged', f.id)} />
                   ))}
                 </ul>
               ) : (
-                <p>{m.console_mod_flagged_empty()}</p>
+                <p className="r2-card r2-card-pad r2-sub">{m.console_mod_flagged_empty()}</p>
               )}
             </section>
-          </>
+          </PageGrid>
         )}
-      </Civic>
+      </Page>
     </div>
   );
 }

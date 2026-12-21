@@ -1,4 +1,4 @@
-/* Reports: finish a pin, check a photo, my reports, post-trip questions (DESIGN.md §5, §6, §9). */
+/* Reports: pin a problem, finish it, check a photo, my reports, post-trip questions. */
 .rp-flow,
 .rp-section,
 .rp-check {
@@ -12,8 +12,7 @@
   font-variant-numeric: tabular-nums;
 }
 .rp-step-title {
-  font: var(--wt-title) var(--fs-title) / var(--lh-tight) var(--font-title);
-  letter-spacing: var(--tr-title);
+  font: 700 var(--fs-section) / 1.25 var(--font-sans);
   color: var(--ink);
 }
 .rp-step-title:focus {
@@ -57,15 +56,16 @@
   margin-bottom: var(--s3);
 }
 .rp-kind {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  gap: var(--s4);
-  min-height: 64px;
+  gap: var(--s3);
+  min-height: var(--row-h);
   width: 100%;
-  padding: var(--s3) var(--s2);
-  border: 0;
-  border-bottom: 1px solid var(--line);
-  background: transparent;
+  padding: var(--s3) var(--s4);
+  border: 1px solid var(--card-line);
+  border-top-width: 0;
+  background: var(--card);
   color: var(--ink);
   font: inherit;
   text-align: start;
@@ -73,35 +73,144 @@
   transition: background-color var(--t-ui) ease;
 }
 .rp-kind:first-of-type {
-  border-top: 1px solid var(--line);
+  border-top-width: 1px;
+  border-radius: var(--r-card) var(--r-card) 0 0;
 }
-.rp-kind .icon {
-  color: var(--tayum);
-  flex: none;
+.rp-kind:last-of-type {
+  border-radius: 0 0 var(--r-card) var(--r-card);
 }
 .rp-kind strong {
   display: block;
-  font-size: 1.0625rem;
+  font-size: var(--fs-row);
 }
 .rp-kind small {
   display: block;
   color: var(--ink-2);
-  font-size: var(--fs-label);
+  font-size: var(--fs-sub);
 }
 .rp-kind[aria-pressed='true'] {
   background: var(--tayum-soft);
 }
 .rp-kind:disabled {
   cursor: not-allowed;
-  color: var(--ink-3);
-}
-.rp-kind:disabled .icon {
-  color: var(--ink-3);
+  color: var(--ink-2);
 }
 @media (hover: hover) and (pointer: fine) {
   .rp-kind:not(:disabled):hover {
-    background: var(--surface-2);
+    background: var(--hover);
   }
+}
+/* The glyph tile of a row outside the shared row component. */
+:is(.rp-kind, .saved-pin, .rp-sent) .lead {
+  display: grid;
+  place-items: center;
+  width: var(--tile);
+  height: var(--tile);
+  border-radius: var(--r-ctl);
+  background: var(--luyang-soft);
+  color: var(--ink);
+  --icon-tint: var(--luyang);
+}
+
+/* Where the pin is, in words, with the way to move it. */
+.rp-spot {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: var(--s3);
+  align-items: center;
+  padding: var(--s2) var(--s2) var(--s2) var(--s4);
+}
+.rp-spot > .icon {
+  color: var(--ink);
+  --icon-tint: var(--tayum);
+}
+.rp-spot-name {
+  font-weight: 700;
+  font-size: var(--fs-row);
+}
+.rp-here {
+  width: var(--tap);
+  padding: 0;
+}
+.rp-new .r2-sheet-body {
+  gap: var(--s4);
+}
+/* My reports: the kinds of problem as links that start a report. */
+a.rp-tile {
+  text-decoration: none;
+}
+
+/* What is in the way: six tiles, two or three to a row. */
+.rp-tiles {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.rp-tiles legend {
+  padding: 0;
+  margin-bottom: var(--s3);
+}
+.rp-tiles .rp-error {
+  margin-bottom: var(--s3);
+}
+.rp-tile-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 6.5rem), 1fr));
+  gap: var(--s2);
+}
+.rp-tile {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: var(--s2);
+  min-height: 6rem;
+  padding: var(--s3) var(--s2);
+  border: 1.5px solid var(--card-line);
+  border-radius: var(--r-card);
+  background: var(--card);
+  color: var(--ink);
+  font-weight: 600;
+  font-size: var(--fs-sub);
+  line-height: 1.25;
+  text-align: center;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  --icon-tint: var(--lit-ink);
+  transition: background-color var(--t-ui) ease, border-color var(--t-ui) ease, transform var(--t-press) var(--ease-out);
+}
+.rp-tile:active {
+  transform: scale(0.98);
+}
+.rp-tile input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.rp-tile:has(input:checked) {
+  background: var(--tayum-soft);
+  border-color: var(--tayum);
+  box-shadow: inset 0 0 0 1.5px var(--tayum);
+}
+.rp-tile:has(input:focus-visible) {
+  outline: var(--focus-w) solid var(--focus);
+  outline-offset: 2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .rp-tile:not(:has(input:checked)):hover {
+    background: var(--hover);
+  }
+}
+.rp-steps {
+  margin: 0;
+}
+.rp-steps > .r2-row {
+  background: transparent;
 }
 
 /* The pinned foot: primary first, quiet beside or under it. */
@@ -113,30 +222,36 @@
   gap: var(--s3);
 }
 .rp-foot {
-  border-top: 1px solid var(--line);
-  padding-top: var(--s4);
 }
-.rp-foot .btn-primary {
-  flex: 1 1 16rem;
+.rp-foot .r2-btn-primary {
+  flex: 1 1 14rem;
 }
-.rp-foot .btn .icon,
-.rp-section > .btn .icon {
-  margin-inline-end: var(--s2);
+/* Over the map, the step's action stays in reach while the sheet scrolls. */
+.map-task .rp-foot {
+  position: sticky;
+  bottom: calc(-1 * var(--s5));
+  z-index: 1;
+  margin-inline: calc(-1 * var(--s5));
+  padding: var(--s3) var(--s5);
+  background: var(--panel);
+  border-top: 1px solid var(--card-line);
 }
 
 /* Ready to send. */
 .rp-summary {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  gap: var(--s2) var(--s4);
+  gap: 0 var(--s3);
   align-items: center;
-  padding: var(--s4) 0;
-  border-block: 1px solid var(--line);
+  padding: var(--s3) var(--s4);
+  border: 1px solid var(--card-line);
+  border-radius: var(--r-card);
+  background: var(--card);
 }
 .rp-summary > .icon {
-  color: var(--tayum);
+  color: var(--ink);
 }
-.rp-summary > .btn {
+.rp-summary > .r2-link {
   grid-column: 2;
   justify-self: start;
   padding-inline: 0;
@@ -199,10 +314,11 @@
 .rp-note {
   display: grid;
   gap: var(--s3);
-  padding: var(--s3) var(--s4);
+  justify-items: start;
+  padding: var(--s4);
   background: var(--luyang-soft);
   color: var(--ink);
-  border-radius: var(--r-sm);
+  border-radius: var(--r-card);
 }
 .rp-error {
   color: var(--blocked);
@@ -250,11 +366,11 @@
 }
 
 /* Done. */
-.rp-done {
-  justify-items: start;
+.rp-done .rp-foot {
+  width: 100%;
 }
 
-/* My reports: sent reports as ruled rows. */
+/* My reports: sent reports as rows in one card. */
 .rp-sent {
   display: grid;
   gap: 0;
@@ -265,14 +381,12 @@
 .rp-sent li {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  gap: var(--s1) var(--s4);
+  gap: var(--s1) var(--s3);
   align-items: start;
-  padding: var(--s4) 0;
-  border-bottom: 1px solid var(--line);
+  padding: var(--s4);
 }
-.rp-sent .icon {
-  color: var(--tayum);
-  margin-top: 2px;
+.rp-sent > li + li {
+  border-top: 1px solid var(--card-line);
 }
 .rp-sent strong {
   font-size: 1.0625rem;
@@ -299,13 +413,13 @@
   display: grid;
   gap: var(--s3);
   width: 100%;
-  border-top: 2px solid var(--ink);
-  padding-top: var(--s4);
   text-align: start;
 }
+.rp-ask.r2-card {
+  padding: var(--s5);
+}
 .rp-ask h2 {
-  font: var(--wt-title) var(--fs-title) / var(--lh-tight) var(--font-title);
-  letter-spacing: var(--tr-title);
+  font: 700 var(--fs-section) / 1.25 var(--font-sans);
 }
 .rp-ask-question {
   font-size: var(--fs-lead);
@@ -316,7 +430,7 @@
   flex-wrap: wrap;
   gap: var(--s2);
 }
-.rp-answers .btn {
+.rp-answers > * {
   flex: 1 1 7rem;
 }
 
@@ -324,8 +438,7 @@
 .rp-mod-item {
   display: grid;
   gap: var(--s3);
-  padding: var(--s4) 0;
-  border-bottom: 1px solid var(--line);
+  padding: var(--s4);
 }
 .rp-mod-item h3 {
   display: flex;
@@ -368,9 +481,8 @@
 .rp-view-head {
   display: flex;
   align-items: center;
-  gap: var(--s4);
-  padding-bottom: var(--s4);
-  border-bottom: 1px solid var(--line);
+  gap: var(--s5);
+  padding: var(--s5);
 }
 .rp-art {
   flex: none;
@@ -402,6 +514,7 @@
   display: grid;
   gap: var(--s2);
   margin: 0;
+  padding: var(--s4);
   justify-items: start;
 }
 .rp-view-photo img {
@@ -414,8 +527,14 @@
 .rp-view-photo figcaption {
   width: 100%;
 }
-.rp-view-photo .btn-quiet {
+.rp-view-photo .r2-link {
   padding-inline: 0;
+}
+.r2-card.rp-more {
+  padding: var(--s1) var(--s5);
+}
+.r2-card.rp-more[open] {
+  padding-bottom: var(--s5);
 }
 .rp-flag {
   display: grid;
@@ -429,9 +548,6 @@
 }
 .rp-flag legend {
   margin-bottom: var(--s2);
-}
-.rp-view .rp-ask {
-  border-top-width: 2px;
 }
 
 /* My reports: a calm "Updated" marker beside the name (noticed once, never pulsing). */
@@ -459,8 +575,6 @@
 }
 .rp-messages {
   display: grid;
-  gap: var(--s3);
-  margin-top: var(--s5);
   justify-items: start;
 }
 .rp-messages h3 {
@@ -475,6 +589,9 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
   gap: var(--s3) var(--s5);
+}
+.rp-mod-signin {
+  justify-items: start;
 }
 .rp-mod-side {
   display: grid;
@@ -507,4 +624,58 @@
   display: list-item;
   padding: 0;
   border: 0;
+}
+
+/* Pins saved on this phone: one card each. */
+.saved-pin {
+  display: grid;
+  gap: var(--s2);
+  padding: var(--s4);
+}
+.saved-pin h3 {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  font: 700 var(--fs-row) / 1.3 var(--font-sans);
+}
+.saved-pin h3 a {
+  color: inherit;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 4px;
+}
+.saved-pin summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--tap);
+  color: var(--tayum);
+  font-weight: 600;
+  cursor: pointer;
+}
+.saved-pin details {
+  color: var(--ink-2);
+  font-size: var(--fs-label);
+}
+.pin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2) var(--s4);
+}
+.pin-confirm,
+.saved-pin > [role='alert'] {
+  display: grid;
+  gap: var(--s3);
+  padding: var(--s4);
+  border-radius: var(--r-ctl);
+  background: var(--luyang-soft);
+  color: var(--ink);
+}
+.rp-notice:empty {
+  display: none;
+}
+.rp-notice {
+  font-weight: 700;
+}
+.rp-tiles-3 {
+  grid-template-columns: repeat(auto-fit, minmax(max(6.5rem, 30%), 1fr));
 }

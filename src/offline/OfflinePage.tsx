@@ -1,21 +1,25 @@
 /**
- * Downloaded areas (DESIGN.md §11.9, SPEC AC12–AC13): what is saved on this phone, its size, whether it is ready,
- * remove it, and the low-data switch. One primary action: "Download an area". Dates and the self-test sit behind
+ * Downloaded areas (SPEC AC12-AC13): what is saved on this phone, where it is, its size, whether it is ready, and
+ * what works there without signal. One primary action: "Download an area". Dates and the self-test sit behind
  * "More info".
  */
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
+import { Disclosure } from '../account/Disclosure';
 import { useOnline } from '../app/offline/online';
 import { m } from '../i18n';
 import { formatLongDate } from '../i18n/format';
-import { Turtle } from '../ui/Turtle';
 import { Icon } from '../ui/Icon';
+import { Card, Col, Notice, Page, PageGrid, Rows, Section } from '../ui/Page';
+import { EmptyArt } from '../ui/States';
 import { checkArea, type CheckResult } from './check';
 import { AREAS_CHANNEL, listAreas, OUTBOX_CHANNEL, type SavedArea } from './db';
 import { keepAreaReports } from '../modes/store';
 import { removeArea } from './download';
-import { setLowData, useLowData } from './low-data';
+import { useLowData } from './low-data';
+import { LowDataSwitch } from './LowDataSwitch';
 import { listOutbox } from './outbox';
+import { boxShape, frame, PictureMap } from './PictureMap';
 import { resolveDataSource } from './source';
 import { sizeWords } from './words';
 import './offline.css';
@@ -43,7 +47,6 @@ export function Component() {
   const [latestVersion, setLatestVersion] = useState<number | null>(null);
   const [removing, setRemoving] = useState<SavedArea | null>(null);
   const supported = typeof navigator !== 'undefined' && !!navigator.storage?.getDirectory;
-  const switchId = useId();
 
   const refresh = useCallback(() => {
     void listAreas().then(setAreas);
@@ -59,137 +62,136 @@ export function Component() {
 
   const used = (areas ?? []).reduce((s, a) => s + a.bytes, 0);
 
+  const shapes = useMemo(() => (areas ?? []).map((a) => boxShape(a.bbox)), [areas]);
+  const spots = useMemo(
+    () => (areas ?? []).map((a) => ({ id: a.id, name: a.name, lon: (a.bbox[0] + a.bbox[2]) / 2, lat: (a.bbox[1] + a.bbox[3]) / 2 })),
+    [areas],
+  );
+  const some = !!areas?.length;
+  const download = supported ? (
+    <Link className="r2-btn r2-btn-primary" to="/offline/new">
+      <Icon name="download" weight="bold" />
+      {m.offline_download_button()}
+    </Link>
+  ) : (
+    <Notice tone="warn" title={m.offline_storage_unsupported()} />
+  );
+
   return (
-    <section className="folio">
-      <header className="folio-heading">
-        <h1>{m.offline_title()}</h1>
-        <p>{m.atlas_needs_offline()}</p>
-      </header>
-      <div className="folio-body off-page">
-        {!online && (
-          <p className="off-chip">
-            <Icon name="info" size={20} />
-            {m.offline_no_signal_note()}
-          </p>
-        )}
-        {waiting > 0 && <p className="off-note">{m.offline_outbox_waiting({ count: waiting })}</p>}
-
-        {areas && areas.length === 0 && (
-          <div className="off-empty">
-            <Turtle state="empty" size={116} />
-            <p>{m.offline_empty_body()}</p>
-          </div>
-        )}
-        {areas && areas.length > 0 && (
-          <ul className="off-list" aria-label={m.offline_title()}>
-            {areas.map((a) => (
-              <AreaRow
-                key={a.id}
-                area={a}
-                online={online}
-                update={latestVersion !== null && a.dataVersion !== null && latestVersion > a.dataVersion}
-                onRemove={() => setRemoving(a)}
-              />
-            ))}
-          </ul>
-        )}
-
-        {supported ? (
-          <Link className="btn btn-primary off-primary" to="/offline/new">
-            <Icon name="download" />
-            {m.offline_download_button()}
-          </Link>
-        ) : (
-          <p className="off-note">{m.offline_storage_unsupported()}</p>
-        )}
-        {used > 0 && <p className="off-quiet">{m.offline_space_used({ size: sizeWords(used) })}</p>}
-
-        <div className="off-switch-row">
+    <Page
+      title={m.offline_title()}
+      lead={m.atlas_needs_offline()}
+      back={{ to: '/saved', label: m.shell_saved_title() }}
+      actions={some && supported ? download : undefined}
+    >
+      {!online && <Notice icon="download" title={m.offline_no_signal_note()} />}
+      {areas && !some && (
+        <section className="r2-hero r2-decal" aria-labelledby="off-empty">
           <div>
-            <label htmlFor={switchId} className="off-switch-label">
-              {m.offline_lowdata_label()}
-            </label>
-            <p className="off-quiet" id={`${switchId}-hint`}>
-              {m.offline_lowdata_hint()}
-            </p>
+            <h2 id="off-empty" className="t-brand r2-hero-title">{m.share_offline_hero()}</h2>
+            <p>{m.offline_empty_body()}</p>
+            <div className="r2-actions">{download}</div>
           </div>
-          <button
-            id={switchId}
-            type="button"
-            role="switch"
-            aria-checked={lowData}
-            aria-describedby={`${switchId}-hint`}
-            className="off-switch"
-            onClick={() => setLowData(!lowData)}
-          >
-            <span className="off-switch-knob" />
-          </button>
-        </div>
-
-        {removing && <RemoveDialog area={removing} onClose={() => setRemoving(null)} />}
-      </div>
-    </section>
+          <EmptyArt object="download" turtle="explaining" size={150} />
+        </section>
+      )}
+      <PageGrid>
+        <Col>
+          {some && (
+            <Section title={m.shell_saved_offline()} id="off-areas">
+              <ul className="off-list" aria-labelledby="off-areas">
+                {areas.map((a) => (
+                  <AreaRow
+                    key={a.id}
+                    area={a}
+                    online={online}
+                    update={latestVersion !== null && a.dataVersion !== null && latestVersion > a.dataVersion}
+                    onRemove={() => setRemoving(a)}
+                  />
+                ))}
+              </ul>
+              {!supported && download}
+              <p className="off-quiet">{m.offline_space_used({ size: sizeWords(used) })}</p>
+            </Section>
+          )}
+          <Section title={m.share_offline_works()} id="off-works">
+            <Rows rows={[
+              { key: 'map', icon: 'layers', tone: 'ok', title: m.share_offline_map(), sub: m.share_offline_map_sub() },
+              { key: 'way', icon: 'navigate', tone: 'ok', title: m.share_offline_way(), sub: m.share_offline_way_sub() },
+              { key: 'find', icon: 'search', tone: 'ok', title: m.share_offline_find(), sub: m.share_offline_find_sub() },
+              { key: 'pin', icon: 'report', tone: 'ok', title: m.share_offline_pin(), sub: m.share_offline_pin_sub() },
+            ]} />
+          </Section>
+        </Col>
+        <Col>
+          {some && !lowData && (
+            <PictureMap shapes={shapes} places={spots} view={frame(areas.map((a) => a.bbox))} label={m.share_offline_picture()} />
+          )}
+          <Section title={m.share_offline_data()} id="off-data">
+            <Card>
+              <LowDataSwitch />
+            </Card>
+          </Section>
+          <Section title={m.share_offline_needs()} id="off-needs">
+            <Rows rows={[
+              { key: 'rain', icon: 'mode-rain', title: m.share_offline_rain(), sub: m.share_offline_rain_sub() },
+              { key: 'hatid', icon: 'share', title: m.share_offline_hatid(), sub: m.share_offline_hatid_sub() },
+            ]} />
+            {waiting > 0 && (
+              <Notice icon="report" title={m.offline_outbox_waiting({ count: waiting })} action={(
+                <Link className="r2-link" to="/me/reports">{m.route_my_reports()}</Link>
+              )} />
+            )}
+          </Section>
+        </Col>
+      </PageGrid>
+      {removing && <RemoveDialog area={removing} onClose={() => setRemoving(null)} />}
+    </Page>
   );
 }
 
-function AreaRow({
-  area,
-  online,
-  update,
-  onRemove,
-}: {
+function AreaRow({ area, online, update, onRemove }: {
   area: SavedArea;
   online: boolean;
   update: boolean;
   onRemove: () => void;
 }) {
-  const [open, setOpen] = useState(false);
   const [check, setCheck] = useState<'running' | CheckResult | null>(null);
-  const moreId = useId();
   const [old] = useState(() => Date.now() - area.savedAt > MONTH_MS);
   const ok = check && check !== 'running' && check.route && check.newWay && check.search !== false;
 
   return (
-    <li className="off-row">
-      <div className="off-row-head">
+    <li className="r2-card off-area">
+      <div className="off-area-head">
+        <span className="off-area-tile" data-update={update || undefined} aria-hidden="true">
+          <Icon name={update ? 'download' : 'state-ok'} variant="tint" />
+        </span>
         <div>
-          <h2 className="off-row-name">{area.name}</h2>
-          <p className="off-row-meta">
+          <h3>{area.name}</h3>
+          <p>
+            {update ? m.offline_area_update_note() : m.offline_area_ready()}
+            <span aria-hidden="true"> · </span>
             <span>{sizeWords(area.bytes)}</span>
-            <span className={update ? 'off-state off-state-update' : 'off-state'}>
-              <Icon name={update ? 'download' : 'state-ok'} size={16} />
-              {update ? m.offline_area_update_note() : m.offline_area_ready()}
-            </span>
           </p>
         </div>
-        <button type="button" className="btn btn-quiet" onClick={onRemove}>
-          {m.offline_area_remove_button()}
-        </button>
+        <div className="r2-actions">
+          {update && online && (
+            <Link className="r2-btn r2-btn-secondary" to={`/offline/new?update=${encodeURIComponent(area.id)}`}>
+              {m.offline_area_update_button()}
+            </Link>
+          )}
+          <button type="button" className="r2-btn r2-btn-tonal" onClick={onRemove}>
+            {m.offline_area_remove_button()}
+          </button>
+        </div>
       </div>
-      {old && <p className="off-note">{m.offline_area_old_body({ placeName: area.name })}</p>}
-      {update && online && (
-        <Link className="btn btn-secondary" to={`/offline/new?update=${encodeURIComponent(area.id)}`}>
-          {m.offline_area_update_button()}
-        </Link>
-      )}
-      <button
-        type="button"
-        className="off-more"
-        aria-expanded={open}
-        aria-controls={moreId}
-        onClick={() => setOpen(!open)}
-      >
-        {m.offline_area_more_button()}
-        <svg className="off-chev" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M6 9l6 6 6-6" />
-        </svg>
-      </button>
-      <div id={moreId} hidden={!open} className="off-more-panel" data-disclosure="more">
+      {old && <p className="off-old">{m.offline_area_old_body({ placeName: area.name })}</p>}
+      <Disclosure label={m.offline_area_more_button()}>
         <p>{m.offline_area_more_saved({ date: formatLongDate(new Date(area.savedAt)) })}</p>
         <p>{m.offline_area_more_what()}</p>
         <button
           type="button"
-          className="btn btn-secondary"
+          className="r2-btn r2-btn-secondary"
           disabled={check === 'running'}
           onClick={() => {
             setCheck('running');
@@ -213,7 +215,7 @@ function AreaRow({
             </>
           )}
         </p>
-      </div>
+      </Disclosure>
     </li>
   );
 }
@@ -233,12 +235,12 @@ function RemoveDialog({ area, onClose }: { area: SavedArea; onClose: () => void 
       <p>{m.offline_area_remove_confirm_body()}</p>
       {failed && <p role="alert">{m.atlas_needs_remove_error()}</p>}
       <div className="off-dialog-actions">
-        <button type="button" className="btn btn-secondary" onClick={() => ref.current?.close()}>
+        <button type="button" className="r2-btn r2-btn-secondary" onClick={() => ref.current?.close()}>
           {m.offline_area_remove_keep_button()}
         </button>
         <button
           type="button"
-          className="btn btn-primary"
+          className="r2-btn r2-btn-primary"
           disabled={busy}
           onClick={async () => {
             setBusy(true);

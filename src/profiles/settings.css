@@ -1,0 +1,89 @@
+/* Settings: src/profiles/SettingsPage.tsx. One card per setting: its name, what it does, then the choice with a picture of it. */
+.set-group { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); padding: var(--s5); margin: 0; }
+.set-group > legend { float: left; width: 100%; padding: 0; font-size: var(--fs-row); font-weight: 700; line-height: 1.3; }
+.set-group > legend + p { clear: both; margin-top: calc(-1 * var(--s3)); }
+.set-group > p { color: var(--ink-2); font-size: var(--fs-sub); line-height: 1.4; }
+.set-group > p:empty { display: none; }
+.set-group .low-data { padding: 0; }
+#set-look, #set-language, #set-alerts, #set-data, #set-device { scroll-margin-top: var(--s8); }
+
+/* choices */
+.set-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5em), 1fr)); gap: var(--s3); }
+.set-themes { grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.9em), 1fr)); }
+.set-options.set-themes label { align-content: start; padding: var(--s2); }
+.set-options label {
+  display: grid; align-content: end; gap: var(--s2); min-height: var(--tap); padding: var(--s3); border: 1.5px solid var(--line-strong);
+  border-radius: var(--r-ctl); background: var(--card); cursor: pointer; transition: background-color var(--t-ui) ease;
+}
+.set-options label:has(:checked) { border-color: var(--tayum); background: var(--tayum-soft); box-shadow: inset 0 0 0 1px var(--tayum); }
+.set-options label:has(:focus-visible) { outline: var(--focus-w) solid var(--focus); outline-offset: 2px; }
+.set-name { display: flex; align-items: center; gap: var(--s2); font-size: var(--fs-label); font-weight: 600; line-height: 1.25; }
+.set-name input { flex: none; width: 1.25rem; height: 1.25rem; margin: 0; accent-color: var(--tayum); }
+.set-name input:focus-visible { outline: none; }
+@media (hover: hover) and (pointer: fine) { .set-options label:not(:has(:checked)):hover { background: var(--hover); } }
+
+/* the small picture of the app */
+.set-mini { display: block; overflow: hidden; border: 1px solid var(--line-strong); border-radius: var(--r-sm); aspect-ratio: 120 / 76; background: var(--map-land); }
+.set-mini svg { display: block; width: 100%; height: 100%; }
+.set-mini .land { fill: var(--map-land); }
+.set-mini .bldg { fill: var(--map-bldg); }
+.set-mini :is(.edge, .road, .way, .text) { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.set-mini .edge { stroke: var(--map-casing); stroke-width: 9; }
+.set-mini .road { stroke: var(--map-road); stroke-width: 6; }
+.set-mini .way { stroke: var(--route); stroke-width: 4.5; }
+.set-mini .goal { fill: var(--route); stroke: var(--card); stroke-width: 2; }
+.set-mini .card { fill: var(--card); stroke: var(--card-line); }
+.set-mini .text { stroke: var(--ink); stroke-width: 3; }
+.set-mini .button { fill: var(--tayum); }
+.set-mini[data-contrast='high'] .edge { stroke-width: 11; }
+.set-mini[data-contrast='high'] .way { stroke-width: 6; }
+.set-split { display: grid; }
+.set-split > * { grid-area: 1 / 1; }
+.set-split > :last-child { clip-path: polygon(62% 0, 100% 0, 100% 100%, 38% 100%); }
+
+.set-size { display: flex; align-items: end; min-height: 3.5rem; font-weight: 700; line-height: 1; font-size: 1.125rem; }
+.set-size::before { content: 'Aa'; }
+.set-size[data-size='large'] { font-size: 1.5rem; }
+.set-size[data-size='double'] { font-size: 2.25rem; }
+html[data-text='double'] .set-size[data-size='double'] { font-size: 1.5rem; }
+html[data-text='double'] .set-size { min-height: 0; }
+
+.set-compare { display: grid; grid-template-columns: repeat(2, minmax(0, 12rem)); gap: var(--s3); font-size: var(--fs-sub); color: var(--ink-2); }
+.set-compare > span { display: grid; gap: var(--s2); align-content: start; }
+.set-motion { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.set-motion > .low-data { grid-column: 1; }
+.set-motion > :is(.turtle, .pawikan) { grid-column: 2; grid-row: 1; }
+@media (max-width: 40em) {
+  .set-options label:has(.set-size) { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  .set-size { order: 1; min-height: 2.25rem; align-items: center; }
+  .set-motion { grid-template-columns: minmax(0, 1fr); }
+  .set-motion > :is(.turtle, .pawikan) { display: none; }
+}
+
+/* Desktop: the map stays in sight while the looks beside it are chosen, where the window is tall enough for it. */
+.set-side { align-self: stretch; min-width: 0; }
+@media (min-width: 1024px) and (min-height: 700px) {
+  html:not([data-text='double']) .set-side .set-map { position: sticky; top: var(--s6); }
+  html:not([data-text='double']) .set-side .r2-mapcard-map { aspect-ratio: auto; height: clamp(20rem, 100dvh - 20rem, 36rem); }
+}
+.set-map figcaption { display: grid; gap: 2px; padding: var(--s3) var(--s4); }
+.set-map figcaption b { font-size: var(--fs-row); }
+.set-map figcaption span { color: var(--ink-2); font-size: var(--fs-sub); line-height: 1.4; }
+
+/* clearing this device */
+.set-warning { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s2); padding: var(--s3) var(--s4); border-radius: var(--r-ctl); background: var(--luyang-soft); }
+.set-warning > .icon { margin-top: 2px; color: var(--ink); }
+.set-warning .r2-link { padding-inline: 0; }
+.set-done { padding: var(--s3) var(--s4); border-radius: var(--r-ctl); background: var(--tayum-soft); font-weight: 600; }
+/* Out of the layout while empty, but still there for screen readers to hear when it fills. */
+.device-settings [role='status']:empty { position: absolute; padding: 0; background: none; }
+.set-dialog {
+  max-width: min(30rem, calc(100vw - 2 * var(--s4))); padding: var(--s6); border: 0; border-radius: var(--r-card);
+  background: var(--card); color: var(--ink); box-shadow: var(--shadow-2);
+}
+.set-dialog[open] { display: grid; gap: var(--s4); }
+.set-dialog::backdrop { background: color-mix(in srgb, var(--ink) 45%, transparent); }
+.set-dialog h2 { font-size: var(--fs-section); }
+.set-working:empty { display: none; }
+.set-dialog-actions { display: flex; flex-wrap: wrap; gap: var(--s3); }
+.set-confirm { color: var(--blocked); }

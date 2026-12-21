@@ -1,5 +1,6 @@
 import { useId, useState } from 'react';
 import type { ReactNode } from 'react';
+import './disclosure.css';
 
 /**
  * The "More info" / "Why?" control from DESIGN.md §12.1: a full-width text button that opens a region in place,

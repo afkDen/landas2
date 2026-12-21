@@ -98,13 +98,13 @@ export function PostTrip({ walked }: { walked: () => readonly Fix[] }) {
             {ASK[q.hazard as keyof typeof ASK]()}
           </p>
           <div className="rp-answers">
-            <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => void answer('yes')}>
+            <button type="button" className="r2-btn r2-btn-secondary" disabled={busy} onClick={() => void answer('yes')}>
               {m.report_ask_yes()}
             </button>
-            <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => void answer('no')}>
+            <button type="button" className="r2-btn r2-btn-secondary" disabled={busy} onClick={() => void answer('no')}>
               {m.report_ask_no()}
             </button>
-            <button type="button" className="btn btn-quiet" disabled={busy} onClick={() => void answer('skip')}>
+            <button type="button" className="r2-link" disabled={busy} onClick={() => void answer('skip')}>
               {m.report_ask_skip()}
             </button>
           </div>

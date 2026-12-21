@@ -1,5 +1,6 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
+import { changeStop, openPlan, startButton, startWalking } from './walking';
 
 /**
  * Losing signal during active walking directions (SPEC AC12). A real area is saved first (the real download, the real
@@ -99,6 +100,13 @@ async function openControlled(page: Page, path: string) {
   await page.waitForFunction(() => !!navigator.serviceWorker?.controller, null, { timeout: 30_000 });
 }
 
+/** The plan for a place near the start, then the real destination by searching for it: from the phone when offline. */
+async function planTo(page: Page, c: Case) {
+  await openPlan(page, { name: 'Near here', lat: c.start.latitude + 0.0015, lon: c.start.longitude });
+  await changeStop(page, 'to', c.destination);
+  await expect(startButton(page)).toBeVisible({ timeout: 30_000 });
+}
+
 async function download(page: Page, c: Case) {
   await page.goto('/offline/new');
   await page.getByLabel('Find your city').fill(c.search);
@@ -178,15 +186,9 @@ test.describe('@offline-walk signal lost during walking directions', () => {
       await download(page, c);
 
       // 2. Plan the walk with signal, then start directions.
-      await page.goto('/plan?profile=standard');
+      await planTo(page, c);
       await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
-      const to = page.getByRole('group', { name: 'To', exact: true });
-      await to.getByRole('combobox').fill(c.destination);
-      await to.getByRole('option', { name: c.destination }).first().click();
-      await page.getByText('Use my location').click();
-      await page.getByRole('link', { name: 'View walk' }).click({ timeout: 30_000 });
-      await expect(page.getByText('Start directions')).toBeVisible();
-      await page.getByText('Start directions').click();
+      await startWalking(page);
       const planned = await page.evaluate(() => window.trail);
       expect(planned.length).toBeGreaterThan(5);
       const length = cumulative(planned).at(-1)!;
@@ -290,6 +292,8 @@ test.describe('@offline-walk signal lost during walking directions', () => {
     const seen = { worker: false, mark: false, stops: false };
     page.on('requestfailed', (r) => {
       if (/\/data\/latest\.json$/.test(r.url())) return;
+      // Leaving a screen while its map still reads cancels the read; that is not a missing file.
+      if (r.failure()?.errorText === 'net::ERR_ABORTED') return;
       if (criticalRe.test(r.url())) failedCritical.push(`${r.url()} (${r.failure()?.errorText ?? 'failed'})`);
     });
     page.on('response', (r) => {
@@ -336,22 +340,15 @@ test.describe('@offline-walk signal lost during walking directions', () => {
     await expect(page.getByRole('listitem').filter({ hasText: 'Pateros' })).toBeVisible();
     await expectBrandMark();
 
-    // 3. Full reload of /plan: plan a walk offline, verify the route inset map renders, then move to /go and reroute.
-    await page.goto('/plan?profile=standard');
-    await page.reload();
+    // 3. Plan a walk offline with the map drawn from the saved files, then go straight into guidance and reroute.
+    await planTo(page, pateros);
     await expectBrandMark();
-    const to = page.getByRole('group', { name: 'To', exact: true });
-    await to.getByRole('combobox').fill(pateros.destination);
-    await to.getByRole('option', { name: pateros.destination }).first().click();
-    await page.getByText('Use my location').click();
-    await expect(page.getByRole('link', { name: 'View walk' })).toBeVisible({ timeout: 30_000 });
-    await expect(page.locator('.trip-map[data-ready]')).toBeVisible({ timeout: 30_000 });
-    await page.getByRole('link', { name: 'View walk' }).click();
+    await expect(page.locator('[data-testid=map][data-idle=true]')).toBeVisible({ timeout: 30_000 });
 
-    // 4. On /go: verify route inset + brand mark, start directions, and reroute off-route while offline.
-    await expect(page.getByText('Start directions')).toBeVisible();
+    // 4. On /go: the map stays, and leaving the way finds a new one while offline.
+    await startWalking(page);
+    await expect(page.locator('[data-testid=map][data-idle=true]')).toBeVisible({ timeout: 30_000 });
     await expectBrandMark();
-    await page.getByText('Start directions').click();
     const planned = await page.evaluate(() => window.trail);
     expect(planned.length).toBeGreaterThan(5);
     await at(context, planned[0]!);
@@ -377,7 +374,7 @@ test.describe('@offline-walk signal lost during walking directions', () => {
     // 5. Full reload of /go offline renders the walk screen cleanly with brand mark.
     await page.goto('/go');
     await page.reload();
-    await expect(page.getByRole('heading', { level: 1, name: 'Walk' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'No walk yet' })).toBeVisible();
     await expectBrandMark();
 
     // 6. Low-data mode ([data-low-data]) persists across offline reloads and keeps planning/rerouting working.
@@ -398,15 +395,9 @@ test.describe('@offline-walk signal lost during walking directions', () => {
     await expectBrandMark();
     await shot(page, '06-low-data-offline', pateros, project);
 
-    await page.locator('a[href="/plan"]:visible').first().click();
-    await expect(page).toHaveURL(/\/plan$/);
+    await planTo(page, pateros);
     await expect(page.locator('html')).toHaveAttribute('data-low-data', '');
-    const toLowData = page.getByRole('group', { name: 'To', exact: true });
-    await toLowData.getByRole('combobox').fill(pateros.destination);
-    await toLowData.getByRole('option', { name: pateros.destination }).first().click();
-    await page.getByText('Use my location').click();
-    await page.getByRole('link', { name: 'View walk' }).click({ timeout: 30_000 });
-    await page.getByText('Start directions').click();
+    await startWalking(page);
     const lowDataTrail = await page.evaluate(() => window.trail);
     expect(lowDataTrail.length).toBeGreaterThan(5);
     await at(context, lowDataTrail[0]!);

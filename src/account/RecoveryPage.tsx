@@ -1,9 +1,11 @@
-import { AccountNote } from './AccountNote';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { m } from '../i18n/paraglide/messages.js';
+import { Icon } from '../ui/Icon';
+import { Card, Col, Notice, Page, PageGrid, Rows, Section } from '../ui/Page';
 import { ApiError, api, getMe } from './api';
+import { AccountGives, WithoutAccount } from './Benefits';
 import { PasskeyError, addPasskey } from './passkey';
 import './account.css';
 
@@ -62,79 +64,103 @@ export function Component() {
 
   if (step === 'passkey') {
     return (
-      <div className="acct">
-        <section className="folio" aria-labelledby="add-title">
-          <header className="folio-heading">
-            <h1 id="add-title" className="acct-title" tabIndex={-1} ref={heading}>
-              {m.settings_recovery_passkey_title()}
-            </h1>
-            <p className="acct-body">{m.settings_recovery_passkey_body()}</p>
-          </header>
-          <div className="folio-body acct-card">
-            {error ? (
-              <p className="acct-error" role="alert">
-                {error}
-              </p>
-            ) : null}
-            <p role="status" className="acct-status">
-              {busy ? m.settings_signin_working() : ''}
-            </p>
-            <div className="acct-actions">
-              <button type="button" className="btn btn-primary" disabled={busy} onClick={finish}>
-                {m.settings_recovery_passkey_button()}
-              </button>
+      <section className="r2-page" aria-labelledby="add-title">
+        <div className="r2-page-inner">
+          <header className="r2-page-head">
+            <div>
+              <h1 id="add-title" tabIndex={-1} ref={heading}>{m.settings_recovery_passkey_title()}</h1>
+              <p>{m.settings_recovery_passkey_body()}</p>
             </div>
-          </div>
-          <AccountNote />
-        </section>
-      </div>
+          </header>
+          <PageGrid>
+            <Col>
+              <Card pad>
+                {error && <div role="alert"><Notice tone="problem" title={error} /></div>}
+                <p role="status" className="acct-status">{busy ? m.settings_signin_working() : ''}</p>
+                <p className="r2-sub">{m.settings_signin_hint()}</p>
+                <div>
+                  <button type="button" className="r2-btn r2-btn-primary" disabled={busy} onClick={finish}>
+                    {m.settings_recovery_passkey_button()}
+                  </button>
+                </div>
+              </Card>
+              <AccountGives />
+              <Section title={m.share_recovery_about()} id="recovery-about">
+                <Rows rows={[{ key: 'used', icon: 'state-ok', tone: 'ok', title: m.share_recovery_used(), sub: m.share_recovery_used_sub() }]} />
+              </Section>
+            </Col>
+            <Col>
+              <Section title={m.settings_signin_more_what_title()} id="recovery-what">
+                <Card pad><p className="r2-sub">{m.settings_signin_more_what_body()}</p></Card>
+              </Section>
+              <WithoutAccount />
+            </Col>
+          </PageGrid>
+        </div>
+      </section>
     );
   }
 
   return (
-    <div className="acct">
-      <form className="folio" aria-labelledby="recovery-title" onSubmit={submit} noValidate>
-        <header className="folio-heading">
-          <h1 id="recovery-title" className="acct-title">
-            {m.settings_recovery_title()}
-          </h1>
-          <p className="acct-body">{m.settings_recovery_body()}</p>
-        </header>
-        <div className="folio-body acct-card">
-          <label className="field-label" htmlFor={inputId}>
-            {m.settings_recovery_label()}
-          </label>
-          <input
-            id={inputId}
-            className="field"
-            name="code"
-            value={code}
-            onChange={(e) => setCode(e.target.value)}
-            autoComplete="one-time-code"
-            autoCapitalize="characters"
-            autoCorrect="off"
-            spellCheck={false}
-            inputMode="text"
-            aria-invalid={error ? true : undefined}
-            aria-describedby={error ? `${inputId}-error` : undefined}
-            required
-          />
-          {error ? (
-            <p id={`${inputId}-error`} className="acct-error" role="alert">
-              {error}
-            </p>
-          ) : null}
-          <div className="acct-actions">
-            <button type="submit" className="btn btn-primary" disabled={busy}>
-              {m.settings_recovery_button()}
-            </button>
-            <Link className="btn btn-text" to="/signin">
-              {m.settings_recovery_back_button()}
-            </Link>
-          </div>
-        </div>
-        <AccountNote codes busy={busy} />
-      </form>
-    </div>
+    <Page
+      title={m.settings_recovery_title()}
+      lead={m.settings_recovery_body()}
+      titleId="recovery-title"
+      back={{ to: '/signin', label: m.settings_recovery_back_button() }}
+    >
+      <PageGrid>
+        <Col>
+          <Card pad>
+            <form className="acct-form" onSubmit={submit} noValidate>
+              <label htmlFor={inputId}>{m.settings_recovery_label()}</label>
+              <input
+                id={inputId}
+                className="acct-code"
+                name="code"
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+                autoComplete="one-time-code"
+                autoCapitalize="characters"
+                autoCorrect="off"
+                spellCheck={false}
+                inputMode="text"
+                aria-invalid={error ? true : undefined}
+                aria-describedby={error ? `${inputId}-error` : `${inputId}-hint`}
+                required
+              />
+              {error ? (
+                <p id={`${inputId}-error`} className="acct-error" role="alert">{error}</p>
+              ) : (
+                <p id={`${inputId}-hint`} className="r2-sub">{m.share_recovery_hint()}</p>
+              )}
+              <button type="submit" className="r2-btn r2-btn-primary" disabled={busy}>
+                {m.settings_recovery_button()}
+              </button>
+            </form>
+          </Card>
+          <Section title={m.share_recovery_none()} id="recovery-none">
+            <Card pad>
+              <p className="r2-sub">{m.share_recovery_none_sub()}</p>
+              <div>
+                <Link className="r2-btn r2-btn-secondary" to="/signin">
+                  <Icon name="you" />
+                  {m.settings_signin_new_button()}
+                </Link>
+              </div>
+            </Card>
+          </Section>
+        </Col>
+        <Col>
+          <Section title={m.share_recovery_about()} id="recovery-about">
+            <Rows rows={[
+              { key: 'where', icon: 'save', tone: 'ok', title: m.share_recovery_where(), sub: m.share_recovery_where_sub() },
+              { key: 'once', icon: 'state-ok', tone: 'ok', title: m.share_recovery_once(), sub: m.share_recovery_once_sub() },
+              { key: 'next', icon: 'you', tone: 'ok', title: m.share_recovery_next(), sub: m.share_recovery_next_sub() },
+            ]} />
+          </Section>
+          <WithoutAccount />
+        </Col>
+      </PageGrid>
+    </Page>
   );
 }

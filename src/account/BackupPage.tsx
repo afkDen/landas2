@@ -3,8 +3,10 @@ import { Link } from 'react-router';
 import { m } from '../i18n/paraglide/messages.js';
 import { useBackupStatus, isOn, start, turnOff, turnOn, dismissStopped, type Status } from '../sync/engine';
 import { Icon } from '../ui/Icon';
-import { Turtle } from '../ui/Turtle';
+import { Card, Col, Notice, Page, PageGrid, Rows, Section } from '../ui/Page';
+import { EmptyArt, LoadingRows } from '../ui/States';
 import { ApiError, api, getMe } from './api';
+import { AccountGives } from './Benefits';
 import { Disclosure } from './Disclosure';
 import './account.css';
 
@@ -110,162 +112,144 @@ export function Component() {
     }
   }
 
-  const errorBox = error ? (
-    <p className="acct-error" role="alert">
-      {error}
-    </p>
-  ) : null;
-
-  const note = (
-    <aside className="folio-note">
-      <Turtle state={busy || status.phase === 'working' ? 'thinking' : view.kind === 'on' ? 'success' : 'explaining'} size={140} />
-      <div>
-        <h2>{m.settings_backup_note_title()}</h2>
-        <p>{m.settings_backup_note_body()}</p>
-      </div>
-    </aside>
-  );
+  const errorBox = error && <div role="alert"><Notice tone="problem" title={error} /></div>;
+  const back = { to: '/account', label: m.settings_account_title() };
 
   if (view.kind === 'loading') {
     return (
-      <div className="acct">
-        <p role="status">{m.app_loading()}</p>
-      </div>
+      <Page title={m.settings_backup_label()} back={back}>
+        <LoadingRows label={m.app_loading()} />
+      </Page>
     );
   }
 
   if (view.kind === 'signed-out') {
     return (
-      <div className="acct">
-        <section className="folio" aria-labelledby="backup-title">
-          <header className="folio-heading">
-            <h1 id="backup-title" className="acct-title">
-              {m.settings_backup_label()}
-            </h1>
-            <p className="acct-body">{m.settings_backup_signed_out()}</p>
-          </header>
-          <div className="folio-body acct-card">
-            {errorBox}
-            <div className="acct-actions">
-              <Link className="btn btn-primary" to="/signin?next=/account/backup">
-                {m.settings_signin_title()}
-              </Link>
+      <Page
+        title={m.settings_backup_label()}
+        back={back}
+      >
+        <section className="r2-hero r2-decal" aria-labelledby="backup-hero">
+          <div>
+            <h2 id="backup-hero" className="t-brand r2-hero-title">{m.settings_backup_note_title()}</h2>
+            <p>{m.settings_backup_signed_out()}</p>
+            <div className="r2-actions">
+              <Link className="r2-btn r2-btn-primary" to="/signin?next=/account/backup">{m.settings_signin_title()}</Link>
             </div>
           </div>
-          {note}
+          <EmptyArt object="saved" turtle="explaining" size={150} />
         </section>
-      </div>
+        {errorBox}
+        <PageGrid>
+          <Col><Kept /><Private /></Col>
+          <Col><Works /></Col>
+        </PageGrid>
+      </Page>
     );
   }
 
   if (view.kind === 'off-done') {
     return (
-      <div className="acct">
-        <section className="folio" aria-labelledby="backup-title">
-          <header className="folio-heading">
-            <h1 id="backup-title" className="acct-title" tabIndex={-1} ref={heading}>
-              {m.settings_backup_off_done_title()}
-            </h1>
+      <section className="r2-page" aria-labelledby="backup-title">
+        <div className="r2-page-inner">
+          <header className="r2-page-head">
+            <h1 id="backup-title" tabIndex={-1} ref={heading}>{m.settings_backup_off_done_title()}</h1>
           </header>
-          <div className="folio-body acct-card">
-            <p className="backup-done" role="status">
-              <Icon name="state-ok" />
-              <span>{m.settings_backup_off_done_body()}</span>
-            </p>
-            <div className="acct-actions">
-              <Link className="btn btn-primary" to="/account">
-                {m.settings_backup_back_button()}
-              </Link>
-            </div>
-          </div>
-          {note}
-        </section>
-      </div>
+          <PageGrid>
+            <Col>
+              <p className="backup-state" role="status">
+                <Icon name="state-ok" />
+                <span>{m.settings_backup_off_done_body()}</span>
+              </p>
+              <div>
+                <Link className="r2-btn r2-btn-primary" to="/account">{m.settings_backup_back_button()}</Link>
+              </div>
+              <AccountGives />
+            </Col>
+            <Col><Works /></Col>
+          </PageGrid>
+        </div>
+      </section>
     );
   }
 
   if (view.kind === 'on') {
     return (
-      <div className="acct">
-        <section className="folio" aria-labelledby="backup-title">
-          <header className="folio-heading">
-            <h1 id="backup-title" className="acct-title" tabIndex={-1} ref={heading}>
-              {m.settings_backup_on_title()}
-            </h1>
-            <p className="acct-body">{m.settings_backup_on_body()}</p>
-          </header>
-          <div className="folio-body acct-card">
-            {errorBox}
-            <p className="backup-state" role="status" data-phase={status.phase}>
-              <Icon name={status.phase === 'waiting' || status.phase === 'error' ? 'state-unknown' : 'state-ok'} />
-              <span>{statusText(status)}</span>
-            </p>
-            {status.copies > 0 && <p className="acct-notice-line">{m.settings_backup_copies()}</p>}
-            {status.restored > 0 && <p className="acct-notice-line">{m.settings_backup_restored()}</p>}
-            <Kept />
-            <Disclosure label={m.settings_backup_more_button()}>
-              <More />
-            </Disclosure>
-            <div className="acct-actions">
-              <Link className="btn btn-secondary" to="/account">
-                {m.settings_backup_back_button()}
+      <section className="r2-page" aria-labelledby="backup-title">
+        <div className="r2-page-inner">
+          <header className="r2-page-head">
+            <div>
+              <Link className="r2-back" to="/account">
+                <Icon name="back" weight="bold" />
+                {back.label}
               </Link>
-              <button type="button" className="btn btn-quiet backup-off" disabled={busy} onClick={() => dialog.current?.showModal()}>
-                {m.settings_backup_off_button()}
-              </button>
+              <h1 id="backup-title" tabIndex={-1} ref={heading}>{m.settings_backup_on_title()}</h1>
+              <p>{m.settings_backup_on_body()}</p>
             </div>
-          </div>
-          {note}
-        </section>
+          </header>
+          {errorBox}
+          <PageGrid>
+            <Col>
+              <p className="backup-state" role="status" data-phase={status.phase}>
+                <Icon name={status.phase === 'waiting' || status.phase === 'error' ? 'state-unknown' : 'state-ok'} />
+                <span>{statusText(status)}</span>
+              </p>
+              {status.copies > 0 && <Notice title={m.settings_backup_copies()} />}
+              {status.restored > 0 && <Notice title={m.settings_backup_restored()} />}
+              <Kept />
+              <Private />
+            </Col>
+            <Col>
+              <Section title={m.share_backup_stop()} id="backup-stop">
+                <Card pad>
+                  <p className="r2-sub">{m.share_backup_stop_sub()}</p>
+                  <div className="r2-actions">
+                    <button type="button" className="r2-btn r2-btn-secondary" disabled={busy} onClick={() => dialog.current?.showModal()}>
+                      {m.settings_backup_off_button()}
+                    </button>
+                  </div>
+                </Card>
+              </Section>
+              <Card>
+                <Disclosure label={m.settings_backup_more_button()}>
+                  <More />
+                </Disclosure>
+              </Card>
+            </Col>
+          </PageGrid>
+        </div>
         <dialog ref={dialog} className="acct-dialog" aria-labelledby="backup-off-title" aria-describedby="backup-off-body">
-          <h2 id="backup-off-title" className="acct-subtitle">
-            {m.settings_backup_off_title()}
-          </h2>
-          <p id="backup-off-body" className="acct-body">
-            {m.settings_backup_off_body()}
-          </p>
+          <h2 id="backup-off-title">{m.settings_backup_off_title()}</h2>
+          <p id="backup-off-body">{m.settings_backup_off_body()}</p>
           <div className="acct-actions">
-            <button type="button" className="btn btn-primary" onClick={() => dialog.current?.close()}>
+            <button type="button" className="r2-btn r2-btn-primary" onClick={() => dialog.current?.close()}>
               {m.settings_backup_off_keep_button()}
             </button>
-            <button type="button" className="btn btn-quiet" onClick={() => void off()}>
+            <button type="button" className="r2-btn r2-btn-tonal" onClick={() => void off()}>
               {m.settings_backup_off_confirm_button()}
             </button>
           </div>
         </dialog>
-      </div>
+      </section>
     );
   }
 
   // The question: its own screen, its own yes.
   return (
-    <div className="acct">
-      <section className="folio" aria-labelledby="backup-title">
-        <header className="folio-heading">
-          <h1 id="backup-title" className="acct-title">
-            {m.settings_backup_title()}
-          </h1>
-          <p className="acct-body">{m.settings_backup_ask_body()}</p>
-        </header>
-        <div className="folio-body acct-card">
-          {status.stopped ? (
-            <p className="acct-notice-line" role="status">
-              {status.stopped === 'other_account' ? m.app_error_backup_other_account() : m.settings_backup_stopped()}
-            </p>
-          ) : null}
-          {errorBox}
+    <Page title={m.settings_backup_title()} lead={m.settings_backup_ask_body()} back={back}>
+      {status.stopped && (
+        <div role="status">
+          <Notice title={status.stopped === 'other_account' ? m.app_error_backup_other_account() : m.settings_backup_stopped()} />
+        </div>
+      )}
+      {errorBox}
+      <PageGrid>
+        <Col>
           <Kept />
-          <p className="acct-hint">{m.settings_backup_ask_what()}</p>
-          {view.elsewhere && <p className="acct-hint">{m.settings_backup_elsewhere()}</p>}
-          <p className="acct-hint">{m.settings_backup_ask_stay()}</p>
-          <p className="acct-hint">{m.settings_backup_ask_off()}</p>
-          <Disclosure label={m.settings_backup_more_button()}>
-            <More />
-          </Disclosure>
           <div className="acct-actions">
             <button
               type="button"
-              className="btn btn-primary"
+              className="r2-btn r2-btn-primary"
               disabled={busy}
               onClick={() => {
                 dismissStopped();
@@ -274,38 +258,63 @@ export function Component() {
             >
               {m.settings_backup_yes_button()}
             </button>
-            <Link className="btn btn-secondary" to="/account">
-              {m.settings_backup_no_button()}
-            </Link>
+            <Link className="r2-btn r2-btn-secondary" to="/account">{m.settings_backup_no_button()}</Link>
           </div>
-        </div>
-        {note}
-      </section>
-    </div>
+          <Private />
+        </Col>
+        <Col>
+          {view.elsewhere && <Notice title={m.settings_backup_elsewhere()} />}
+          <Works />
+          <Card>
+            <Disclosure label={m.settings_backup_more_button()}>
+              <More />
+            </Disclosure>
+          </Card>
+        </Col>
+      </PageGrid>
+    </Page>
   );
 }
 
 /** Exactly what the copy holds, and what it never holds (the consent names it on the main screen). */
 function Kept() {
   return (
-    <div className="backup-kept-list">
-      <p className="acct-label">{m.settings_backup_list_title()}</p>
-      <ul>
-        <li>
-          <Icon name="profile-wheelchair" />
-          <span>{m.settings_backup_list_needs()}</span>
-        </li>
-        <li>
-          <Icon name="save" />
-          <span>{m.settings_backup_list_places()}</span>
-        </li>
-        <li>
-          <Icon name="home" />
-          <span>{m.settings_backup_list_home()}</span>
-        </li>
-      </ul>
-      <p className="backup-never">{m.settings_backup_list_never()}</p>
-    </div>
+    <Section title={m.settings_backup_list_title()} id="backup-kept">
+      <Rows rows={[
+        { key: 'needs', icon: 'profile-wheelchair', tone: 'ok', title: m.settings_backup_list_needs() },
+        { key: 'places', icon: 'save', tone: 'ok', title: m.settings_backup_list_places() },
+        { key: 'home', icon: 'home', tone: 'ok', title: m.settings_backup_list_home() },
+      ]} />
+      <p className="acct-never">
+        <Icon name="info" size={20} />
+        <span>{m.settings_backup_list_never()}</span>
+      </p>
+    </Section>
+  );
+}
+
+/** How the backup behaves: where it goes, that it waits for a yes, and how it ends. */
+function Works() {
+  return (
+    <Section title={m.share_backup_how()} id="backup-how">
+      <Rows rows={[
+        { key: 'every', icon: 'pocket', title: m.share_backup_where(), sub: m.settings_backup_ask_what() },
+        { key: 'yes', icon: 'state-ok', title: m.share_backup_your_call(), sub: m.settings_backup_ask_stay() },
+        { key: 'stop', icon: 'close', title: m.share_backup_stop(), sub: m.settings_backup_ask_off() },
+      ]} />
+    </Section>
+  );
+}
+
+/** Who can read the copy, in the open: this is health information. */
+function Private() {
+  return (
+    <Section title={m.share_backup_who()} id="backup-who">
+      <Rows rows={[
+        { key: 'you', icon: 'you', title: m.settings_backup_more_who() },
+        { key: 'lock', icon: 'state-ok', title: m.settings_backup_more_lock() },
+      ]} />
+    </Section>
   );
 }
 
@@ -314,8 +323,6 @@ function More() {
     <>
       <p>{m.settings_backup_more_shared()}</p>
       <p>{m.settings_backup_more_not()}</p>
-      <p>{m.settings_backup_more_who()}</p>
-      <p>{m.settings_backup_more_lock()}</p>
       <p>{m.settings_backup_more_both()}</p>
       <p>{m.settings_backup_more_idle()}</p>
     </>

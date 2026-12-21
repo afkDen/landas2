@@ -9,7 +9,8 @@ const banned = bannedRules(JSON.parse(readFileSync('src/i18n/banned-terms.json',
 
 async function checkAccessibilityAndPlainCopy(page: Page) {
   await page.evaluate(() => document.fonts.ready);
-  const text = await page.evaluate(() => document.body.innerText);
+  // The map's credit is required on every map, the one in the settings preview included.
+  const text = (await page.evaluate(() => document.body.innerText)).replaceAll('© OpenStreetMap', '');
   expect(bannedHits(text, ['walker'], banned), text).toEqual([]);
   expect(await page.locator(':is(.btn-primary, .r2-btn-primary):visible').count()).toBeLessThanOrEqual(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
@@ -63,6 +64,7 @@ async function seedDeviceStorage(page: Page) {
       'landas.search.recent',
       JSON.stringify([{ id: 'place:1', name: 'Pedro Gil Station' }]),
     );
+    localStorage.setItem('landas.map.view.v1', JSON.stringify({ lon: 120.985, lat: 14.583, zoom: 16 }));
     sessionStorage.setItem('landas.session.note', 'draft');
 
     await new Promise<void>((resolve, reject) => {
@@ -209,6 +211,7 @@ test.describe('@clear-device local data removal', () => {
     const afterKeep = await readStorageSnapshot(page);
     expect(afterKeep.localKeys).toEqual([
       'landas.display.v1',
+      'landas.map.view.v1',
       'landas.profile.active.v1',
       'landas.search.recent',
       'landas:plan:saved',

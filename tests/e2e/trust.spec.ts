@@ -29,13 +29,15 @@ test.describe('@trust', () => {
     for (const city of ['Manila', 'Cebu City', 'Cuartero']) {
       await search.fill(city);
       const row = cities.rows.find((r) => r[cities.columns.indexOf('name')] === city)!;
-      const summary = page.getByText('More info for ' + city, { exact: true });
+      const summary = page.locator('summary', { hasText: 'More info for ' + city });
       const item = page.getByRole('listitem').filter({ has: summary });
       await expect(summary).toBeVisible();
       if (city === 'Cebu City') {
         await expect(page.getByText(/Cebu City Health Department/)).toHaveCount(0);
       }
-      expect(bannedHits(await page.locator('main').innerText(), [], rules)).toEqual([]);
+      // The map's credit is required on every map.
+      const text = (await page.locator('main').innerText()).replaceAll('© OpenStreetMap', '');
+      expect(bannedHits(text, [], rules)).toEqual([]);
       await summary.press('Enter');
       const expected = ['tier', 'checked', 'sidewalk', 'crossing_known', 'lit'].map((k) => {
         const value = row[cities.columns.indexOf(k)];
@@ -47,7 +49,7 @@ test.describe('@trust', () => {
       if (city !== 'Cuartero') await capture(page, info, city === 'Manila' ? 'manila' : 'cebu');
     }
     await page.getByRole('link', { name: 'Data sources and licences' }).click();
-    await page.getByText('Place names and borders', { exact: true }).click();
+    await page.locator('summary', { hasText: 'Place names and borders' }).click();
     await expect(page.getByText(/CC BY-IGO/)).toBeVisible();
     await capture(page, info, 'sources');
   });
@@ -59,7 +61,7 @@ test.describe('@trust', () => {
     expect(bannedHits(await page.locator('main').innerText(), [], rules)).toEqual([]);
     await capture(page, info, 'safety');
     await page.goto('/privacy');
-    await page.getByText('Who handles my data?', { exact: true }).press('Enter');
+    await page.locator('summary', { hasText: 'Who handles my data?' }).press('Enter');
     await expect(page.getByText(/RA 10173/)).toBeVisible();
     await expect(page.getByText(/privacy contact are not listed/)).toBeVisible();
     await capture(page, info, 'privacy');

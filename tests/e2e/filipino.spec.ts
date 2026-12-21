@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { openPlan, startButton, startWalking } from './walking';
 import { mkdirSync } from 'node:fs';
 
 const EVIDENCE_DIR = 'docs/evidence/m4-filipino';
@@ -33,16 +34,9 @@ async function saveEvidence(page: Page, filename: string) {
 }
 
 async function planFilipinoWalk(page: Page) {
-  await page.goto('/plan?profile=standard');
+  await openPlan(page);
   await expect(page.locator('html')).toHaveAttribute('lang', 'fil');
-  await expect(page.getByRole('heading', { level: 1, name: 'Magplano ng lakad' })).toBeVisible();
-
-  const to = page.getByRole('group', { name: 'Papunta sa', exact: true });
-  await to.getByRole('combobox').fill('Quiapo Church');
-  await to.getByRole('option').first().click();
-
-  await page.getByRole('button', { name: 'Gamitin ang lokasyon ko' }).first().click();
-  await expect(page.getByRole('link', { name: 'Tingnan ang lakad' })).toBeVisible({ timeout: 20_000 });
+  await expect(startButton(page, 'fil')).toBeVisible({ timeout: 20_000 });
 }
 
 test.describe('@filipino switching, core routes, and clear-device reset', () => {
@@ -68,7 +62,7 @@ test.describe('@filipino switching, core routes, and clear-device reset', () => 
     await expect(filRadio).toBeFocused();
     await expect(page.getByRole('heading', { level: 1, name: 'Mga setting' })).toBeVisible();
     await expect(page.getByRole('navigation', { name: 'Pangunahin' }).getByRole('link', { name: 'Mapa', exact: true })).toBeVisible();
-    await expect(page.locator('legend', { hasText: 'Wika' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: 'Wika' })).toBeVisible();
     await expect(page.locator('legend', { hasText: 'Tema' })).toBeVisible();
 
     if (info.project.name === 'phone') {
@@ -88,7 +82,7 @@ test.describe('@filipino switching, core routes, and clear-device reset', () => 
     await expect(page.locator('html')).toHaveAttribute('lang', 'fil');
     await expect(page.getByRole('heading', { level: 1, name: 'Saan ka pupunta?' })).toBeVisible();
     await expect(page.getByRole('navigation', { name: 'Pangunahin' }).getByRole('link', { name: 'Ikaw' })).toBeVisible();
-    await expect(page.getByRole('link', { name: /Magplano ng lakad/ })).toBeVisible();
+    await expect(page.getByRole('combobox').first()).toBeVisible();
     if (info.project.name === 'phone') {
       await saveEvidence(page, 'home-fil-phone.png');
     } else {
@@ -105,7 +99,7 @@ test.describe('@filipino switching, core routes, and clear-device reset', () => 
     await page.goto('/profiles');
     await expect(page.locator('html')).toHaveAttribute('lang', 'fil');
     await expect(page.getByRole('heading', { level: 1, name: 'Mga kailangan mo' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Gamitin ang profile' })).toBeVisible();
+    await expect(page.locator('.needs-tile')).toHaveCount(5);
     if (info.project.name === 'phone') {
       await saveEvidence(page, 'profiles-fil-phone.png');
     } else {
@@ -120,7 +114,7 @@ test.describe('@filipino switching, core routes, and clear-device reset', () => 
     // Plan a walk in Filipino and verify route cards + disclosure panel.
     await planFilipinoWalk(page);
     await page.getByText('Bakit ang rutang ito?').click();
-    await expect(page.locator('.trip-map')).toHaveAttribute('data-ready', '', { timeout: 15_000 });
+    await expect(page.locator('[data-testid=map][data-idle=true]')).toBeVisible({ timeout: 30_000 });
     if (info.project.name === 'desktop') {
       await saveEvidence(page, 'plan-fil-desktop.png');
     } else {
@@ -242,9 +236,8 @@ test.describe('@filipino Filipino voice guidance and honest fallback', () => {
 
     // Case 1: local fil-PH voice exists -> speaks Filipino cues.
     await planFilipinoWalk(page);
-    await page.getByRole('link', { name: 'Tingnan ang lakad' }).click();
-    await expect(page).toHaveURL(/\/go$/);
-    await expect(page.getByRole('heading', { level: 1, name: 'Ang lakad mo' })).toBeVisible();
+    await startWalking(page, 'fil');
+    await expect.poll(() => page.evaluate(() => window.watches)).toBe(1);
 
     await page.evaluate(() => {
       window.voices = [
@@ -254,13 +247,13 @@ test.describe('@filipino Filipino voice guidance and honest fallback', () => {
       speechSynthesis.dispatchEvent(new Event('voiceschanged'));
     });
 
+    await page.getByRole('button', { name: 'Iba pa', exact: true }).click();
+    await page.getByLabel('Boses at mga tunog').check();
     await page.getByRole('button', { name: 'Subukan ang boses' }).click();
     expect(await page.evaluate(() => window.spoken)).toContain('fil-PH Ito ay halimbawa ng gabay sa paglakad.');
     await page.getByRole('button', { name: 'Narinig ko' }).click();
-    await expect(page.getByText('Babasahin nang malakas ng telepono mo ang mga direksyon.')).toBeVisible();
-
-    await page.getByRole('button', { name: 'Simulan ang gabay' }).click();
-    await expect.poll(() => page.evaluate(() => window.watches)).toBe(1);
+    await expect(page.getByText('Babasahin nang malakas ng telepono mo ang mga direksyon.').first()).toBeVisible();
+    await page.keyboard.press('Escape');
     await page.evaluate(() => {
       for (const [i, [x, y]] of window.trail.entries()) {
         const [a, b] = window.trail[i - 1] ?? [x, y];
@@ -278,8 +271,8 @@ test.describe('@filipino Filipino voice guidance and honest fallback', () => {
 
     // Case 2: missing local Filipino voice -> honest fallback notice, vibration/tones, zero MP3s.
     await planFilipinoWalk(page);
-    await page.getByRole('link', { name: 'Tingnan ang lakad' }).click();
-    await expect(page).toHaveURL(/\/go$/);
+    await startWalking(page, 'fil');
+    await expect.poll(() => page.evaluate(() => window.watches)).toBe(1);
 
     await page.evaluate(() => {
       window.spoken = [];
@@ -292,10 +285,11 @@ test.describe('@filipino Filipino voice guidance and honest fallback', () => {
       speechSynthesis.dispatchEvent(new Event('voiceschanged'));
     });
 
+    await page.getByRole('button', { name: 'Iba pa', exact: true }).click();
     await page.getByLabel('Panginginig').check();
     await page.getByRole('button', { name: 'Subukan ang boses' }).click();
     await expect(
-      page.getByText('Walang boses na Filipino dito. Teksto, tunog, at panginginig ang gamit.'),
+      page.getByRole('dialog').getByText('Walang boses na Filipino dito. Teksto, tunog, at panginginig ang gamit.'),
     ).toBeVisible();
     expect(await page.evaluate(() => window.spoken)).toEqual([]);
     expect(await page.evaluate(() => window.buzzes.length)).toBeGreaterThan(0);
@@ -308,8 +302,7 @@ test.describe('@filipino Filipino voice guidance and honest fallback', () => {
       await assertAccessibleAndNoOverflow(page);
     }
 
-    await page.getByRole('button', { name: 'Simulan ang gabay' }).click();
-    await expect.poll(() => page.evaluate(() => window.watches)).toBe(1);
+    await page.keyboard.press('Escape');
     await page.evaluate(() => window.fixes([window.trail[0]!]));
     await expect(page.getByText(/\d\s*(?:m|km)\s+pa$/)).toBeVisible();
     await page.getByRole('button', { name: 'Ulitin' }).click();
@@ -318,16 +311,16 @@ test.describe('@filipino Filipino voice guidance and honest fallback', () => {
     ).toBeVisible();
     expect(await page.evaluate(() => window.audioRequests)).toEqual([]);
     expect(mp3Requests).toEqual([]);
-    await page.getByRole('button', { name: 'Ihinto ang gabay' }).click();
+    await page.getByRole('button', { name: 'Tapusin', exact: true }).click();
   });
 
   test('@filipino a language change in another tab updates the open page body, not only the header', async ({
     page,
     context,
   }) => {
-    await page.goto('/plan');
-    await expect(page.getByRole('heading', { level: 1, name: 'Plan a walk' })).toBeVisible();
-    await page.getByRole('group', { name: 'To', exact: true }).getByRole('combobox').fill('Quiapo');
+    await openPlan(page);
+    await page.locator('.walk-stop[data-side=from]').click();
+    await page.getByRole('combobox').fill('Quiapo');
 
     const other = await context.newPage();
     await other.goto('/settings');
@@ -335,12 +328,12 @@ test.describe('@filipino Filipino voice guidance and honest fallback', () => {
     await expect(other.locator('html')).toHaveAttribute('lang', 'fil');
 
     await expect(page.locator('html')).toHaveAttribute('lang', 'fil');
-    await expect(page.getByRole('heading', { level: 1, name: 'Magplano ng lakad' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Saan ka magsisimula?' })).toBeVisible();
     // The page renders again in place: what the walker typed stays.
-    await expect(page.getByRole('combobox').nth(1)).toHaveValue('Quiapo');
+    await expect(page.getByRole('combobox')).toHaveValue('Quiapo');
 
     await other.getByRole('radio', { name: 'English' }).check();
-    await expect(page.getByRole('heading', { level: 1, name: 'Plan a walk' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Where do you start?' })).toBeVisible();
     await other.close();
   });
 });
