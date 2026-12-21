@@ -17,6 +17,7 @@
 import { type ReactNode, useCallback, useEffect, useId, useRef, useState } from 'react';
 import { m } from '../i18n/paraglide/messages.js';
 import { Icon } from '../ui/Icon';
+import { whenQuiet } from '../app/quiet';
 import { getSearch } from './client';
 import type { BBox, LngLat, SearchResponse, SearchResult } from './engine';
 import { kindIcon, kindLabel } from './kinds';
@@ -127,10 +128,11 @@ export function SearchBox({ onSelect, bbox, near, focusOnEntry, shell, initialQu
     if (focusOnEntry) inputRef.current?.focus();
   }, [focusOnEntry]);
 
-  // Warm the worker (and the small national list) as soon as the field is on screen.
+  // Warm the worker (and the small national list) as soon as the field is in use, or once the map has drawn.
   useEffect(() => {
+    if (closed) return whenQuiet(() => void getSearch().ready());
     void getSearch().ready();
-  }, []);
+  }, [closed]);
 
   // Say what changed, in plain words, once typing pauses.
   useEffect(() => {

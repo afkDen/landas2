@@ -8,7 +8,7 @@ import {
   type LocalDataSummary,
 } from '../app/clear-device';
 import { setDisplay, useDisplay, type ResolvedTheme } from '../app/display';
-import { m, setAppLocale, useLocale, type AppLocale } from '../i18n';
+import { m, prepareLocales, setAppLocale, useLocale, type AppLocale } from '../i18n';
 import { useLowData } from '../offline/low-data';
 import { LowDataSwitch } from '../offline/LowDataSwitch';
 import { TaskMap } from '../reports/MapTask';
@@ -48,6 +48,7 @@ export function Component() {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const navigatingRef = useRef(false);
   useEffect(() => () => cleanup.current(), []);
+  useEffect(prepareLocales, []);
   useEffect(
     () =>
       listenDeviceClear(() => {

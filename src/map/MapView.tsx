@@ -14,6 +14,7 @@ import { type PlacePick, STATION_TAP_LAYERS, STOP_TAP_LAYERS, attachPlaceLayers 
 import { drawLamp } from './lamp';
 import { drawPin } from './pins';
 import { reapplyLayers, setLayerMap } from './layers';
+import { linkAhead } from './link-ahead';
 import type { SunPosition } from '../modes/sun';
 import { CROSSINGS_SOURCE, FIT_LAYERS, REPORT_LAYERS, ROAD_LAYERS, STREET_ZOOM, buildStyle, type MapModes } from './style';
 import type { ReportPick } from './ReportCard';
@@ -46,6 +47,8 @@ export interface MapViewProps {
   assetBase: string;
   onView: (v: MapViewState) => void;
   onLoadError: () => void;
+  /** The map can take the screen: it has drawn everything once, or the walker is moving it already. */
+  onDrawn?: () => void;
   onMap?: (map: MapLibreMap | null) => void;
   /** ID of the keyboard-instructions paragraph linked to the canvas via aria-describedby. */
   describedBy?: string;
@@ -176,6 +179,7 @@ export function MapView(props: MapViewProps) {
       // a phone a long main-thread pause before the first frame.
       validateStyle: false,
     });
+    const linking = linkAhead(map);
     // Lamp marks are drawn from the live tokens the first time a theme needs them (lamp.ts).
     map.setMissingStyleImageResolver((id) => {
       const image = drawLamp(id) ?? drawPin(id, map);
@@ -280,6 +284,12 @@ export function MapView(props: MapViewProps) {
     });
 
     let everIdle = false;
+    let shown = false;
+    const drawn = () => {
+      if (!shown) latest.current.onDrawn?.();
+      shown = true;
+    };
+    map.on('movestart', drawn);
     const report = () => {
       const c = map.getCenter();
       const zoom = map.getZoom();
@@ -297,7 +307,9 @@ export function MapView(props: MapViewProps) {
     };
     // data-idle lets tests and evidence scripts wait until every tile and glyph has drawn.
     map.on('idle', () => {
+      if (linking()) return; // it draws once more when they are ready, then rests
       everIdle = true;
+      drawn();
       el.dataset.idle = 'true';
       report();
       if (map.getZoom() < CROSSING_ZOOM || !latest.current.layers.fit) return;

@@ -4,7 +4,9 @@ import { Outlet, useLocation, useNavigate } from 'react-router';
 import { useActiveProfile } from '../app/active-profile';
 import { useDisplay } from '../app/display';
 import { useOnline } from '../app/offline/online';
+import { holdForMap, mapSettled, whenIdle, whenQuiet } from '../app/quiet';
 import { m } from '../i18n';
+import { withMessages } from '../i18n/reactive';
 import { applyModes } from '../modes/modes';
 import { setModePlace, useModes } from '../modes/store';
 import { isLowData } from '../offline/low-data';
@@ -20,11 +22,12 @@ import { useLayerChoice } from './layer-choice';
 import { useMapLayers } from './layers';
 import { MapChip } from './MapChip';
 import { MapGuard } from './MapGuard';
-import { MapOptions } from './MapOptions';
 import { MapPreview } from './MapPreview';
+import { MapStill } from './MapStill';
 import type { MapPanZoomEvent, MapViewState } from './MapView';
 import { parseMapHash, prefersReducedMotion } from './motion';
 import { type MapShell, type Spot, useOpenCard } from './shell';
+import { LAST_VIEW, START, startView } from './start';
 import { useSky } from './sky';
 import { useArea } from './use-area';
 import './map.css';
@@ -34,45 +37,17 @@ import './find.css';
 // drawing of the country stands in until the walker reaches for the map.
 const loadMapModule = () => import('./MapView');
 const MapView = lazy(() => loadMapModule().then((mod) => ({ default: mod.MapView })));
-
-/** Where the map was last looking, kept on this device only and rounded to about 100 m. */
-const LAST_VIEW = 'landas.map.view.v1';
-/** A first visit starts on a Manila street corner with a station, close enough to see sidewalks and crossings. */
-const START = { lon: 120.98452, lat: 14.58262, zoom: 16.5 };
-
-function lastView(): { lon: number; lat: number; zoom: number } {
-  try {
-    const v = JSON.parse(localStorage.getItem(LAST_VIEW) ?? 'null') as { lon?: unknown; lat?: unknown; zoom?: unknown } | null;
-    if ([v?.lon, v?.lat, v?.zoom].every((n) => typeof n === 'number' && Number.isFinite(n))) return v as { lon: number; lat: number; zoom: number };
-  } catch {
-    /* storage blocked or damaged: start from the default place */
-  }
-  return START;
-}
+const loadOptions = () => withMessages(() => import('./MapOptions'));
+const MapOptions = lazy(() => loadOptions().then((mod) => ({ default: mod.MapOptions })));
 
 function rememberView(v: MapViewState) {
+  // A first visit that never leaves the start keeps it, picture and all.
+  if (Math.abs(v.lon - START.lon) < 0.0005 && Math.abs(v.lat - START.lat) < 0.0005 && v.zoom === START.zoom) return;
   try {
     localStorage.setItem(LAST_VIEW, JSON.stringify({ lon: Number(v.lon.toFixed(3)), lat: Number(v.lat.toFixed(3)), zoom: Math.round(v.zoom * 2) / 2 }));
   } catch {
     /* storage blocked: the next visit starts at the default place */
   }
-}
-
-/** Runs `fn` once the current frame is on the glass and the browser has a quiet moment. Returns a cancel. */
-function afterPaint(fn: () => void): () => void {
-  let idle = 0;
-  let timer = 0;
-  const frame = requestAnimationFrame(() => {
-    timer = window.setTimeout(() => {
-      if ('requestIdleCallback' in window) idle = window.requestIdleCallback(fn, { timeout: 300 });
-      else fn();
-    }, 0);
-  });
-  return () => {
-    cancelAnimationFrame(frame);
-    clearTimeout(timer);
-    if (idle) window.cancelIdleCallback(idle);
-  };
 }
 
 /** Glides to a spot (or so that all spots show); jumps when the walker asked for less motion. */
@@ -136,11 +111,25 @@ export function Component() {
   const [archives, setArchives] = useState<MapArchives | null | undefined>(undefined);
   const { area, areaOf } = useArea(archives, view);
   const [attempt, setAttempt] = useState(0);
-  const [start] = useState(lastView);
   /** The address names a spot on the map. */
   const [linked] = useState(() => parseMapHash(window.location.hash) !== null);
+  const [start] = useState(startView);
+  /**
+   * A picture of the view the map starts on, until the map itself has drawn. Only the first visit's start has one: a
+   * remembered or linked view waits on plain land, never on a picture of somewhere else.
+   */
+  const [still, setStill] = useState(start === START && !isLowData());
+  const [drawn, setDrawn] = useState(false);
+  const onDrawn = useCallback(() => {
+    setDrawn(true);
+    mapSettled();
+  }, []);
   const [mapWanted, setMapWanted] = useState(() => linked || !isLowData());
   const [slow, setSlow] = useState(false);
+  const startNow = useRef(() => {});
+  const pictureShown = useRef(() => {});
+  const hasPicture = useRef(still);
+  const onShown = useCallback(() => pictureShown.current(), []);
   const previewRef = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<MapLibreMap | null>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
@@ -151,8 +140,13 @@ export function Component() {
   useEffect(() => {
     if (!mapWanted) return;
     const ctrl = new AbortController();
-    // The panel paints first; then the map's code and the data check share the line.
-    const cancel = afterPaint(() => {
+    holdForMap();
+    // The screen and its picture paint first; the map's code and the data check then share the line. Reaching for the
+    // map skips the wait.
+    let begun = false;
+    const begin = () => {
+      if (begun) return;
+      begun = true;
       const code = loadMapModule().catch(() => null);
       resolveArchives(dataBaseUrl(), undefined, ctrl.signal).then(
         async (found) => {
@@ -161,20 +155,36 @@ export function Component() {
         },
         () => undefined,
       );
-    });
-    // Say that the map is loading only when it is taking a while.
-    const wait = window.setTimeout(() => setSlow(true), 1500);
+    };
+    startNow.current = begin;
+    let idle = () => {};
+    const quietly = () => {
+      idle();
+      idle = whenIdle(begin, 1200);
+    };
+    pictureShown.current = quietly;
+    const first = window.setTimeout(quietly, hasPicture.current ? 1500 : 0);
+    // Say that the map is loading only when it is taking a while; its picture already says what it will show.
+    const wait = window.setTimeout(() => setSlow(true), hasPicture.current ? 8000 : 1500);
     return () => {
-      cancel();
+      clearTimeout(first);
+      idle();
       clearTimeout(wait);
       ctrl.abort();
+      mapSettled();
     };
   }, [attempt, mapWanted]);
 
   const wakeMap = (event: { target: EventTarget }) => {
-    if (mapWanted || !(event.target instanceof Element) || !event.target.closest('.map-preview, .map-side')) return;
+    if (mapWanted) return startNow.current();
+    if (!(event.target instanceof Element) || !event.target.closest('.map-preview, .map-side')) return;
     setMapWanted(true);
   };
+  // With no map to come, nothing waits for one.
+  useEffect(() => {
+    if (archives === null || loadError || cannotDraw) mapSettled();
+  }, [archives, loadError, cannotDraw]);
+  useEffect(() => whenQuiet(() => void loadOptions().catch(() => undefined)), []);
   const retry = () => {
     setLoadError(false);
     setArchives(undefined);
@@ -252,11 +262,13 @@ export function Component() {
     });
   }, []);
 
+  const forgetPlace = useRef(() => {});
   const onView = useCallback((v: MapViewState) => {
     rememberView(v);
     setView(v);
     // The modes' clock and weather follow the place on screen once it is close enough to name a town.
-    if (v.zoom >= 10) setModePlace(v.lat, v.lon);
+    forgetPlace.current();
+    if (v.zoom >= 10) forgetPlace.current = whenQuiet(() => setModePlace(v.lat, v.lon));
   }, []);
 
   // ---------- what a screen reader hears when the map moves ----------
@@ -317,10 +329,12 @@ export function Component() {
   else if (view?.streetDetail === 'missing' && layerChoice.layers.fit) notice = m.map_no_detail_body();
   else if (!mapWanted) notice = m.offline_lowdata_on_note();
   const broken = !cannotDraw && (loadError || archives === null);
+  // Not when the map is on its way to somewhere else: the walker's own place, a place or station page, a linked spot.
+  const picture = still && !here.at && location.pathname === '/' && !location.hash && mapWanted && !broken && !cannotDraw;
 
   const shell = useMemo<MapShell>(
-    () => ({ map, cannotDraw, view, area, modes, profile, online, wide, frame }),
-    [map, cannotDraw, view, area, modes, profile, online, wide, frame],
+    () => ({ map, cannotDraw, view, start, area, modes, profile, online, wide, frame }),
+    [map, cannotDraw, view, start, area, modes, profile, online, wide, frame],
   );
 
   return (
@@ -328,8 +342,9 @@ export function Component() {
       <Outlet context={shell} />
 
       {/* In low-data mode reaching for the map (a touch, a scroll, a key or focus) loads the real one. */}
-      <div className="map-shell-map home-map" role="region" aria-label={m.map_canvas_aria()}
+      <div className="map-shell-map home-map" role="region" aria-label={m.map_canvas_aria()} data-waiting={picture && !drawn ? '' : undefined}
         onPointerDownCapture={wakeMap} onWheelCapture={wakeMap} onKeyDownCapture={wakeMap} onFocusCapture={wakeMap}>
+        {picture && <MapStill gone={drawn} onShown={onShown} onGone={() => setStill(false)} />}
         {(!mapWanted || broken || cannotDraw || (isLowData() && !view)) && <MapPreview ref={previewRef} interactive={!mapWanted} describedBy={hintId} />}
         <p id={hintId} className="sr">{m.map_twin_keyboard_hint()}</p>
         <p className="sr" role="status" aria-live="polite" aria-atomic="true" data-testid="map-live-announce">{liveAnnounce}</p>
@@ -345,6 +360,7 @@ export function Component() {
                 assetBase={assetBase}
                 start={start}
                 onView={onView}
+                onDrawn={onDrawn}
                 onLoadError={() => setLoadError(true)}
                 onMap={onMap}
                 describedBy={hintId}
@@ -383,8 +399,8 @@ export function Component() {
         )}
 
         {optionsOpen && !cannotDraw && (
-          <MapOptions id={optionsId} choice={layerChoice} sky={sky.choice} modes={modes} profile={profile} night={dark}
-            lamps={fitState.fitLitMatters} fitState={fitState} online={online} onClose={closeOptions} />
+          <Suspense fallback={null}><MapOptions id={optionsId} choice={layerChoice} sky={sky.choice} modes={modes} profile={profile} night={dark}
+            lamps={fitState.fitLitMatters} fitState={fitState} online={online} onClose={closeOptions} /></Suspense>
         )}
 
         {(notice || broken) && (

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { m } from '../../i18n';
+import { whenQuiet } from '../quiet';
 import './status.css';
 
 const SHOW_MS = 6000;
@@ -37,15 +38,15 @@ export function OfflineStatus() {
       const { flushChecks: send } = await import('../../community/queue');
       await send().catch(() => null);
     };
-    const start = window.setTimeout(() => {
+    const start = whenQuiet(() => {
       void flush();
       void flushChecks();
-    }, 0);
+    });
     window.addEventListener('online', flush);
     window.addEventListener('online', flushChecks);
     return () => {
       alive = false;
-      clearTimeout(start);
+      start();
       clearTimeout(timer);
       window.removeEventListener('online', flush);
       window.removeEventListener('online', flushChecks);

@@ -36,6 +36,8 @@ export interface MapShell {
   /** This phone has no way to draw the map; `map` stays null. */
   cannotDraw: boolean;
   view: MapViewState | null;
+  /** Where the map starts, known before it draws. */
+  start: { lon: number; lat: number; zoom: number };
   area: CoverageArea | null;
   modes: ModeState;
   profile: Profile;

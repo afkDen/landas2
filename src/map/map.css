@@ -25,6 +25,21 @@
 }
 .home[data-sheet='full'] .map-notice { visibility: hidden; }
 
+/* The first view as a picture (MapStill.tsx), centred like the live map and never scaled, so streets stay where they
+   are when the map fades in over it. */
+.map-still { overflow: hidden; pointer-events: none; }
+.map-still img { position: absolute; top: 50%; left: 50%; width: 480px; height: 480px; max-width: none; transform: translate(-50%, -50%); }
+@media (min-width: 481px) { .map-still img { width: 1600px; height: 1100px; } }
+.map-still-credit {
+  position: absolute; left: 0; bottom: var(--r-sheet); margin: 0; padding: 0 var(--s2); border-radius: 0 var(--r-sm) 0 0;
+  background: var(--panel); color: var(--ink-2); font: 400 var(--fs-cap)/1.35 var(--font-ui); pointer-events: auto;
+}
+.map-still-credit a { display: inline-flex; align-items: center; min-height: 32px; color: var(--ink-2); text-decoration: underline; text-underline-offset: 0.2em; }
+@media (min-width: 1024px) { .map-still-credit { left: auto; right: 0; bottom: 0; border-radius: var(--r-sm) 0 0 0; } }
+.home-map > .map-canvas.maplibregl-map { transition: opacity .3s ease; }
+.home-map[data-waiting] > .map-canvas.maplibregl-map { opacity: 0; }
+.home-map[data-waiting] .maplibregl-control-container { visibility: hidden; }
+
 /* map credit: the one data-source name on walker screens, required by the ODbL (DESIGN §10) */
 .home .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib {
   margin: 0; padding: 0 var(--s2); border-radius: var(--r-sm) 0 0 0; background: var(--panel); color: var(--ink-2);

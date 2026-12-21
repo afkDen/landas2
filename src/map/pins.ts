@@ -30,7 +30,7 @@ type SpriteImage = { data: { width: number; height: number; data: Uint8Array | U
 const edge = (v: number) => Math.max(0, Math.min(1, (v - 192) / 24 + 0.5));
 
 function rgb(color: string): [number, number, number] {
-  const c = document.createElement('canvas').getContext('2d');
+  const c = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
   if (!c) return [0, 0, 0];
   c.fillStyle = color;
   c.fillRect(0, 0, 1, 1);
@@ -60,7 +60,7 @@ export function drawPin(id: string, map: Pick<MapLibreMap, 'getImage'>, el: Elem
   const size = BOX * RATIO;
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = size;
-  const ctx = canvas.getContext('2d');
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
   if (!ctx) return null;
   ctx.scale(RATIO, RATIO);
 
@@ -89,7 +89,7 @@ function drawChosen(glyph: SpriteImage, c: { fill: string; ink: string; ring: st
   const canvas = document.createElement('canvas');
   canvas.width = W * RATIO;
   canvas.height = H * RATIO;
-  const ctx = canvas.getContext('2d');
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
   if (!ctx) return null;
   ctx.scale(RATIO, RATIO);
   const drop = (inset: number) => {
@@ -115,7 +115,7 @@ function drawGlyph(ctx: CanvasRenderingContext2D, glyph: SpriteImage, ink: strin
   const g = document.createElement('canvas');
   g.width = gw;
   g.height = gh;
-  const gctx = g.getContext('2d');
+  const gctx = g.getContext('2d', { willReadFrequently: true });
   if (!gctx) return;
   const out = gctx.createImageData(gw, gh);
   const [r, gr, b] = rgb(ink);

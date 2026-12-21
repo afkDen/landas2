@@ -16,6 +16,8 @@
 .find-back-float { position: absolute; z-index: 16; top: calc(var(--s4) + env(safe-area-inset-top)); left: calc(var(--s4) + env(safe-area-inset-left)); }
 .map-shell[data-sheet='full'] .find-back-float { z-index: 21; }
 .find-min { white-space: nowrap; }
+/* A distance gives way to walking minutes without moving the words beside it. */
+.find-near .r2-row > .end { min-width: 3.25rem; justify-content: flex-end; }
 .r2-row .end.find-min { align-items: baseline; }
 .r2-section-head .r2-link { min-height: var(--tap); margin-block: calc(-1 * var(--s3)); padding-inline: 0; }
 

@@ -9,6 +9,7 @@
  */
 import { useEffect, useMemo, useState } from 'react';
 import { useActiveProfile } from '../app/active-profile';
+import { whenQuiet } from '../app/quiet';
 import { routeConditions } from '../modes/modes';
 import { getModes } from '../modes/store';
 import { personalAvoids } from '../routing/avoids';
@@ -72,8 +73,10 @@ export function useWalkTimes(places: readonly WalkTarget[], from?: Point | null)
     users++;
     const wanted = places.filter((p) => distanceM(start, p) <= WALK_REACH_M);
     // A short pause, so a map that is still moving or a word still being typed does not start walks nobody will see.
+    // On a first visit the map draws before the router's thread starts.
+    let forget = () => {};
     const pause = window.setTimeout(() => {
-      void (async () => {
+      forget = whenQuiet(() => void (async () => {
         const modes = getModes();
         for (const to of wanted) {
           const key = keyFor(start, to, profile, modes.night.on);
@@ -91,11 +94,12 @@ export function useWalkTimes(places: readonly WalkTarget[], from?: Point | null)
           }
           if (live) setAnswered((n) => n + 1);
         }
-      })();
+      })());
     }, 250);
     return () => {
       live = false;
       window.clearTimeout(pause);
+      forget();
       ctrl.abort();
       if (--users === 0) rest = window.setTimeout(letGo, REST_MS);
     };

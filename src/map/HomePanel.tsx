@@ -1,10 +1,13 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useNavigationType, useSearchParams } from 'react-router';
+import stationsFile from '../../data/stations/stations.json';
 import { savedName } from '../app/active-profile';
+import { whenQuiet } from '../app/quiet';
 import { m } from '../i18n';
+import { withMessages } from '../i18n/reactive';
 import { DEFAULT_PLACE } from '../modes/modes';
 import { isLowData } from '../offline/low-data';
-import { distanceM, loadStations, loadStops, matchStation, type StopsIndex } from '../places/data';
+import { distanceM, loadStops, matchStation, type StopsIndex } from '../places/data';
 import { askHere, useHere } from '../places/here';
 import { useSaved } from '../places/use-saved';
 import { nearestStations, stationDoor } from '../places/station-facts';
@@ -26,7 +29,11 @@ import { type HomeState, useBack, useMapShell, useOpenCard } from './shell';
 import { Surface } from './Surface';
 import { accessWords, reportStanding, stopIcon, stopLabel } from './words';
 
-const cards = { report: () => import('./ReportCard'), street: () => import('./StreetCard'), near: () => import('./NearCard') };
+const cards = {
+  report: () => withMessages(() => import('./ReportCard')),
+  street: () => withMessages(() => import('./StreetCard')),
+  near: () => withMessages(() => import('./NearCard')),
+};
 const ReportCard = lazy(() => cards.report().then((x) => ({ default: x.ReportCard })));
 const StreetCard = lazy(() => cards.street().then((x) => ({ default: x.StreetCard })));
 const NearCard = lazy(() => cards.near().then((x) => ({ default: x.NearCard })));
@@ -40,6 +47,9 @@ const REPORT_NEAR_M = 600;
 /** The last search of this visit, so Back from a place returns to its results. */
 let lastQuery = '';
 
+/** Part of this screen's own code, so the rows stand in their final place from the first render. */
+const stations = stationsFile as unknown as StationsData;
+
 type Row = RowProps & { key: string };
 const placeHref = (p: SearchResult) => `/place/${encodeURIComponent(p.id)}`;
 
@@ -48,12 +58,11 @@ export function Component() {
   const close = useBack();
   const card = (useLocation().state as HomeState)?.card;
   const open = !!card;
-  // Once the map is there its cards are fetched too, so the first tap opens one at once, also when the signal drops.
-  const { map, cannotDraw } = useMapShell();
-  const ready = !!map;
-  useEffect(() => {
-    if (ready) for (const load of Object.values(cards)) void load().catch(() => undefined);
-  }, [ready]);
+  // Once the map has drawn its cards are fetched too, so the first tap opens one at once, also when the signal drops.
+  const { cannotDraw } = useMapShell();
+  useEffect(() => whenQuiet(() => {
+    if (!isLowData()) for (const load of Object.values(cards)) void load().catch(() => undefined);
+  }, true), []);
   // Escape closes a card from anywhere on the map home; the map options and an open menu answer it first.
   useEffect(() => {
     if (!open) return;
@@ -146,16 +155,11 @@ function Home() {
 /** What a search row says beyond its name: how you get into a station, and the walk there when the location is known. */
 function useResultHints() {
   const [shown, setShown] = useState<SearchResult[]>([]);
-  const [stations, setStations] = useState<StationsData | null>(null);
-  const some = shown.some((p) => p.kind === 'station');
-  useEffect(() => {
-    if (some) void loadStations().then(setStations, () => undefined);
-  }, [some]);
   const times = useWalkTimes(isLowData() ? [] : shown.slice(0, 5));
   const note = useCallback((p: SearchResult) => {
-    const s = stations && p.kind === 'station' ? matchStation(stations, p) : null;
+    const s = p.kind === 'station' ? matchStation(stations, p) : null;
     return s ? accessWords(s) : undefined;
-  }, [stations]);
+  }, []);
   const end = useCallback((p: SearchResult) => <Minutes min={times.get(p.id)} />, [times]);
   return { onOptions: setShown, note, end };
 }
@@ -165,32 +169,25 @@ function useResultHints() {
  * anything is typed, search shows only what is near.
  */
 function HomeRows({ only }: { only?: 'near' }) {
-  const { cannotDraw, view, area, modes, profile, wide } = useMapShell();
+  const { cannotDraw, view, start, area, modes, profile, wide } = useMapShell();
   const here = useHere();
   const open = useOpenCard();
   const { places, shortcuts } = useSaved();
   const [recent] = useState(readRecent);
-  const [stations, setStations] = useState<StationsData | null>(null);
   const [stops, setStops] = useState<StopsIndex | null>(null);
-  useEffect(() => {
-    let live = true;
-    void loadStations().then((d) => live && setStations(d), () => undefined);
-    return () => {
-      live = false;
-    };
-  }, []);
 
-  // Near where the walker is; until that is known, near the middle of the map.
-  const lon = here.at?.lon ?? view?.lon;
-  const lat = here.at?.lat ?? view?.lat;
-  const far = !here.at && !!view && view.zoom < 10;
-  const from = useMemo(() => (lon === undefined || lat === undefined || far ? null : { lon, lat }), [lon, lat, far]);
-  const near = useMemo(() => (stations && from ? nearestStations(stations.stations, from, 3, WALK_REACH_M) : []), [stations, from]);
+  // Near where the walker is; until that is known, near the middle of the map, which is known before it draws.
+  const middle = view ?? start;
+  const lon = here.at?.lon ?? middle.lon;
+  const lat = here.at?.lat ?? middle.lat;
+  const far = !here.at && middle.zoom < 10;
+  const from = useMemo(() => (far ? null : { lon, lat }), [lon, lat, far]);
+  const near = useMemo(() => (from ? nearestStations(stations.stations, from, 3, WALK_REACH_M) : []), [from]);
 
   // Where no train runs, the nearest places to stop or rest answer the same question.
-  const noTrains = !!stations && !!from && near.length === 0;
+  const noTrains = !!from && near.length === 0;
   useEffect(() => {
-    if (noTrains && !isLowData()) void loadStops().then(setStops);
+    if (noTrains && !isLowData()) return whenQuiet(() => void loadStops().then(setStops));
   }, [noTrains]);
   const around = useMemo(() => {
     if (!noTrains || !from || !stops) return [];
@@ -212,7 +209,7 @@ function HomeRows({ only }: { only?: 'near' }) {
   const nearRows: Row[] = [
     ...near.map((s): Row => ({
       key: s.id, icon: 'station', title: s.name,
-      sub: m.find_place_station_line({ line: stations!.lines[s.line].name, fact: accessWords(s) }),
+      sub: m.find_place_station_line({ line: stations.lines[s.line].name, fact: accessWords(s) }),
       end: <Minutes min={times.get(s.id)} metres={distanceM(from!, s)} />, to: `/station/${encodeURIComponent(s.id)}`,
     })),
     ...around.map((s): Row => ({
@@ -238,7 +235,7 @@ function HomeRows({ only }: { only?: 'near' }) {
         {here.state === 'finding' ? m.find_locating() : m.find_use_location()}
       </button>
     )}>
-      {nearRows.length > 0 ? <Rows rows={nearRows} /> : from && stations && <Notice icon="station" title={m.find_near_none()} />}
+      {nearRows.length > 0 ? <div className="find-near"><Rows rows={nearRows} /></div> : from && <Notice icon="station" title={m.find_near_none()} />}
       {!here.at && !cannotDraw && nearRows.length > 0 && <p className="r2-sub">{here.state === 'off' ? m.find_location_off() : m.find_near_from_map()}</p>}
     </Section>
   );

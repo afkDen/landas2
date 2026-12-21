@@ -14,9 +14,9 @@ export const appRoutes: RouteObject[] = [
     children: [
       {
         // One map for home, search, a place and a station: it stays while the task over it changes.
-        lazy: localized(() => import('../map/HomePage')),
+        lazy: localized(() => import('../map/HomePage'), true),
         children: [
-          { index: true, lazy: localized(() => import('../map/HomePanel')) },
+          { index: true, lazy: localized(() => import('../map/HomePanel'), true) },
           { path: 'place/:id', lazy: localized(() => import('../places/PlacePage')) },
           { path: 'station/:id', lazy: localized(() => import('../places/StationPage')) },
         ],

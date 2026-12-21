@@ -44,6 +44,8 @@ async function plainAndAccessible(page: Page) {
   for (const line of text.split('\n')) if (/\d/.test(line)) expect(line, 'only sizes and steps carry numbers').toMatch(/\bMB\b|\bGB\b|^\d+ reports? |^Step \d of \d$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
   expect(await page.locator(':is(.btn-primary, .r2-btn-primary):visible').count()).toBeLessThanOrEqual(1);
+  // A step that is still fading in reads as low contrast: measure it once its entrance is over.
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getTiming().iterations === Infinity));
   const axe = await new AxeBuilder({ page }).exclude('.maplibregl-canvas').analyze();
   expect(axe.violations).toEqual([]);
 }

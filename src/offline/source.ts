@@ -9,7 +9,7 @@
  * Offline, the service worker answers `latest.json` with the copy of the newest saved area (src/sw.ts), so this
  * resolves to the version that is on the phone.
  */
-import { flatArchives, parseLatest, type MapArchives } from '../map/archives';
+import { flatArchives, latestJson, parseLatest, type MapArchives } from '../map/archives';
 import { dataBaseUrl } from '../map/data-url';
 
 export interface DataSource {
@@ -53,18 +53,21 @@ export function flatSource(root: string): DataSource {
   return { root, folder: root, prefix: '', dataVersion: null, archives: flatArchives(root), latest: null };
 }
 
+async function readLatest(root: string, ownFetch?: Fetch): Promise<unknown> {
+  if (!ownFetch) return latestJson(root);
+  const res = await ownFetch(`${root}/latest.json`, { cache: 'no-cache' });
+  return res.ok && /json/i.test(res.headers.get('content-type') ?? '') ? res.json() : null;
+}
+
 let shared: Promise<DataSource> | null = null;
 
 /** Reads latest.json once per page; falls back to the flat local layout. Never throws. */
-export function resolveDataSource(root = dataBaseUrl(), fetchFn: Fetch = (i, o) => fetch(i, o)): Promise<DataSource> {
+export function resolveDataSource(root = dataBaseUrl(), ownFetch?: Fetch): Promise<DataSource> {
   if (root === dataBaseUrl() && shared) return shared;
   const p = (async () => {
     try {
-      const res = await fetchFn(`${root}/latest.json`, { cache: 'no-cache' });
-      if (res.ok && /json/i.test(res.headers.get('content-type') ?? '')) {
-        const src = sourceFromLatest(root, await res.json());
-        if (src) return src;
-      }
+      const src = sourceFromLatest(root, await readLatest(root, ownFetch));
+      if (src) return src;
     } catch {
       /* no signal and nothing saved: the flat layout is the only guess left */
     }
