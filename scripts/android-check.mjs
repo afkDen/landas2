@@ -218,14 +218,14 @@ if (workflow) {
   }
 }
 
-// 8. Web release notice in NavigatePage.tsx
-const navPage = readText('src/guidance/NavigatePage.tsx');
-if (navPage) {
+// 8. Web release notice in WalkOptions.tsx
+const walkOptions = readText('src/guidance/WalkOptions.tsx');
+if (walkOptions) {
   check(
-    navPage.includes('https://github.com/afkDen/landas2/releases'),
-    'src/guidance/NavigatePage.tsx must link to GitHub Releases for the Android APK',
+    walkOptions.includes('https://github.com/afkDen/landas2/releases'),
+    'src/guidance/WalkOptions.tsx must link to GitHub Releases for the Android APK',
   );
-  check(navPage.includes('isNativeAndroid'), 'src/guidance/NavigatePage.tsx must gate the notice on !isNativeAndroid()');
+  check(walkOptions.includes('isNativeAndroid'), 'src/guidance/WalkOptions.tsx must gate the notice on !isNativeAndroid()');
 }
 
 if (failures.length > 0) {
