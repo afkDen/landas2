@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { m } from '../i18n/paraglide/messages.js';
+import { isNativeAndroid } from '../platform';
 import { Col, Notice, Page, PageGrid } from '../ui/Page';
 import { getMe, safeNext } from './api';
 import { AccountGives, WithoutAccount } from './Benefits';
+import { BrowserSignIn, usePasskeysHere } from './BrowserSignIn';
 import { Disclosure } from './Disclosure';
 import { PasskeyError, makeAccount, passkeysSupported, signInWithPasskey } from './passkey';
 import { RecoveryCodes } from './RecoveryCodes';
@@ -17,7 +19,8 @@ export function Component() {
   const next = safeNext(params.get('next'));
   const deleted = params.get('deleted') === '1';
   const [state, setState] = useState<State>({ step: 'start' });
-  const [error, setError] = useState<string | null>(passkeysSupported() ? null : m.settings_signin_error_unsupported());
+  const passkeys = usePasskeysHere();
+  const [error, setError] = useState<string | null>(passkeysSupported() || isNativeAndroid() ? null : m.settings_signin_error_unsupported());
 
   // Already signed in: go on. Half-way through a recovery: finish adding a passkey.
   useEffect(() => {
@@ -63,41 +66,46 @@ export function Component() {
             )}
             {error && <div role="alert"><Notice tone="problem" title={error} /></div>}
             <p role="status" className="acct-status">{working ? m.settings_signin_working() : ''}</p>
-            <div className="acct-choice">
-              <h2>{m.share_signin_have()}</h2>
-              <p className="r2-sub">{m.settings_signin_hint()}</p>
-              <button
-                type="button"
-                className="r2-btn r2-btn-primary"
-                disabled={working}
-                onClick={() =>
-                  run(async () => {
-                    await signInWithPasskey();
-                    navigate(next, { replace: true });
-                  })
-                }
-              >
-                {m.settings_signin_button()}
-              </button>
-              <Link className="r2-link" to="/signin/recovery">{m.settings_signin_recovery_button()}</Link>
-            </div>
-            <div className="acct-choice">
-              <h2>{m.share_signin_new()}</h2>
-              <p className="r2-sub">{m.share_signin_new_sub()}</p>
-              <button
-                type="button"
-                className="r2-btn r2-btn-secondary"
-                disabled={working}
-                onClick={() =>
-                  run(async () => {
-                    const { codes } = await makeAccount();
-                    setState({ step: 'codes', codes });
-                  })
-                }
-              >
-                {m.settings_signin_new_button()}
-              </button>
-            </div>
+            {passkeys && (
+              <>
+                <div className="acct-choice">
+                  <h2>{m.share_signin_have()}</h2>
+                  <p className="r2-sub">{m.settings_signin_hint()}</p>
+                  <button
+                    type="button"
+                    className="r2-btn r2-btn-primary"
+                    disabled={working}
+                    onClick={() =>
+                      run(async () => {
+                        await signInWithPasskey();
+                        navigate(next, { replace: true });
+                      })
+                    }
+                  >
+                    {m.settings_signin_button()}
+                  </button>
+                  <Link className="r2-link" to="/signin/recovery">{m.settings_signin_recovery_button()}</Link>
+                </div>
+                <div className="acct-choice">
+                  <h2>{m.share_signin_new()}</h2>
+                  <p className="r2-sub">{m.share_signin_new_sub()}</p>
+                  <button
+                    type="button"
+                    className="r2-btn r2-btn-secondary"
+                    disabled={working}
+                    onClick={() =>
+                      run(async () => {
+                        const { codes } = await makeAccount();
+                        setState({ step: 'codes', codes });
+                      })
+                    }
+                  >
+                    {m.settings_signin_new_button()}
+                  </button>
+                </div>
+              </>
+            )}
+            <BrowserSignIn only={!passkeys} />
             <Disclosure label={m.settings_signin_more_button()}>
               <h2>{m.settings_signin_more_what_title()}</h2>
               <p>{m.settings_signin_more_what_body()}</p>

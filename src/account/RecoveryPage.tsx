@@ -6,6 +6,7 @@ import { Icon } from '../ui/Icon';
 import { Card, Col, Notice, Page, PageGrid, Rows, Section } from '../ui/Page';
 import { ApiError, api, getMe } from './api';
 import { AccountGives, WithoutAccount } from './Benefits';
+import { BrowserSignIn, usePasskeysHere } from './BrowserSignIn';
 import { PasskeyError, addPasskey } from './passkey';
 import './account.css';
 
@@ -16,6 +17,7 @@ export function Component() {
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const passkeys = usePasskeysHere();
   const heading = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
@@ -62,6 +64,19 @@ export function Component() {
     }
   }
 
+  // A code works once and the next step makes a passkey, so it is not taken where a passkey cannot be made.
+  if (!passkeys) {
+    return (
+      <Page
+        title={m.settings_recovery_title()}
+        titleId="recovery-title"
+        back={{ to: '/signin', label: m.settings_recovery_back_button() }}
+      >
+        <Card pad><BrowserSignIn only /></Card>
+      </Page>
+    );
+  }
+
   if (step === 'passkey') {
     return (
       <section className="r2-page" aria-labelledby="add-title">
@@ -83,6 +98,7 @@ export function Component() {
                     {m.settings_recovery_passkey_button()}
                   </button>
                 </div>
+                <BrowserSignIn only={false} />
               </Card>
               <AccountGives />
               <Section title={m.share_recovery_about()} id="recovery-about">
