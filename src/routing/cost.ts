@@ -18,7 +18,7 @@ import {
   Covered, Structure,
 } from './graph-format';
 import { isOpenAt } from '../modes/opening-hours';
-import type { CheckId, GroundFacts, Issue, Profile } from './types';
+import type { BarrierName, CheckId, GroundFacts, Issue, Profile } from './types';
 
 export interface Assessment {
   blocked: boolean;
@@ -34,6 +34,9 @@ export interface Assessment {
 const EDGE_KIND_NAMES = Object.fromEntries(Object.entries(EdgeKind).map(([k, v]) => [v, k])) as Record<number, string>;
 const NODE_KIND_NAMES = Object.fromEntries(Object.entries(NodeKind).map(([k, v]) => [v, k])) as Record<number, string>;
 export const edgeKindName = (k: number): string => EDGE_KIND_NAMES[k] ?? 'path';
+/** The kinds a walker would call by name; anything else stays a plain barrier. */
+const BARRIER_NAMES: readonly BarrierName[] = ['gate', 'bollard', 'turnstile', 'stile', 'cycle_barrier'];
+export const barrierName = (b: number) => BARRIER_NAMES.find((name) => Barrier[name] === b);
 export const nodeKindName = (k: number): string => NODE_KIND_NAMES[k] ?? 'point';
 
 /** Busy roads without a known sidewalk cost more per metre (scaled by prefs.roadWeight). */

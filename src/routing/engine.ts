@@ -11,7 +11,7 @@ import { roundWalkMinutes } from '../i18n/format';
 import { crossingFacts } from './crossing-facts';
 import { openForPassage } from './passage';
 import { distE7, cutPolyline, projectOnPolyline, reversePolyline, toE7 } from './geo';
-import { edgeKindName, groundFacts, nodeKindName, type Assessment } from './cost';
+import { barrierName, edgeKindName, groundFacts, nodeKindName, type Assessment } from './cost';
 import { astar, globalNode, nodeXY, segKey, Cancelled, type CostMode, type PathEdge, type SearchContext, type SearchResult, type Snap } from './search';
 import { AVOIDED, BLOCKED_UNKNOWN, CLOSED, REPORTED, tablesFor } from './tables';
 import { NODE_STRIDE, type LoadedTile, type TileStore } from './tiles';
@@ -285,9 +285,10 @@ export class RoutingEngine {
       const rec = t.g.nodeAttr[local] as number;
       const kind = rec >= 0 ? nodeKindName(t.g.attrs[rec]!.kind) : 'corner';
       const crossing = kind === 'crossing' ? crossingFacts(t.g.attrs[rec]!) : undefined;
+      const barrier = kind === 'barrier' ? barrierName(t.g.attrs[rec]!.barrier) : undefined;
       points.push({
         index: coords.length / 2 - 1, x: t.g.nodeX[local] as number, y: t.g.nodeY[local] as number,
-        kind, issues, ...(crossing && { crossing }),
+        kind, issues, ...(crossing && { crossing }), ...(barrier && { barrier }),
       });
     };
 

@@ -110,7 +110,7 @@ export function WalkOptions({ alerts, feedback, say, sharing, pocket, close, cha
           </div>
         )}
         <p role="status" className="r2-sub">{feedback}</p>
-        <Rows rows={[{ key: 'pocket', icon: 'pocket', title: m.guide_pocket(), onClick: pocket }]} />
+        <Rows rows={[{ key: 'pocket', icon: 'pocket', title: m.guide_pocket(), sub: m.guide_pocket_how(), onClick: pocket }]} />
         {!sharing && (
           <Link className="r2-btn r2-btn-secondary" to="/hatid/new">
             <Icon name="share" />
