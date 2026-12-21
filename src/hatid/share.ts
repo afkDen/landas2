@@ -117,6 +117,7 @@ export function startPublisher(): void {
     const now = Date.now();
     const cadence = document.hidden ? SCREEN_OFF_MS : ON_SCREEN_MS;
     try {
+      if (share.arrived) return await stopShare('arrived');
       const freshFix = fix && now - fix.t < 60_000 ? fix : null;
       const stillS = stillness.stillS(now);
       const due = now - Math.max(sentAt, contactAt) >= cadence;
@@ -249,6 +250,8 @@ export async function answerCheckin(action: 'ok' | 'more' | 'tell'): Promise<voi
 export async function stopShare(reason: 'arrived' | 'stopped'): Promise<void> {
   const share = getShare();
   if (!share) return;
+  // Kept first: with no signal the publisher sends it later, so contacts are not told the walker is late.
+  if (reason === 'arrived' && !share.arrived) setShare({ ...share, arrived: true });
   try {
     await call('DELETE', `/api/hatid/${share.id}`, { reason });
   } catch (err) {

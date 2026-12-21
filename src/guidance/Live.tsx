@@ -147,10 +147,11 @@ export function Live({ walk, alerts, feedback, say, end, finish }: {
     return () => watch.disconnect();
   }, [arrived, wide]);
   // Arriving ends a Hatid share: contacts who turned on messages hear "has arrived", and the server deletes it.
+  const sharing = share?.id;
   useEffect(() => {
-    if (!arrived || !share) return;
+    if (!arrived || !sharing) return;
     void import('../hatid/share').then((mod) => mod.stopShare('arrived')).catch(() => {});
-  }, [arrived, share]);
+  }, [arrived, sharing]);
   const vertices = useMemo(() => alongLine(route.geometry), [route]);
   const parts = useMemo(() => legs(route), [route]);
 
