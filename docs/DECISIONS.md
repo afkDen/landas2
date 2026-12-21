@@ -5,6 +5,33 @@
 
 ## 2026-12-21
 
+**The Android app opens the live site instead of a copy of it.** The first build carried the pages inside the phone at
+`https://localhost`, where Capacitor answers every `/api` address with the app's own start page. Reported problems,
+weather, sending, sign-in and Hatid could not work, and nothing said so. *Choice:* `server.url` is
+`https://landas2.vercel.app`. Address, cookie, CSP and origin checks are then the website's own, and fixes reach the app
+without a new APK. Capacitor 8.7.1 adds its bridge as a document start script, for the site and the app's own error page
+only (`Bridge.java`, `MessageHandler.java`); it leaves site requests to the network and the service worker
+(`WebViewLocalServer.java`), so a restart without signal opens from the service worker. Every other address opens in the
+browser. The one bundled page, `android/shell/index.html`, shows when the first start has no signal. The Android workflow
+proves all of this on an emulator against the live site.
+*Passkeys:* the phone's WebView makes them in the app's name (`androidx.webkit`), tied to the site by
+`/.well-known/assetlinks.json`. Android then reports the app's certificate as the origin, so the server accepts exactly
+that one beside its own; challenge, site id and screen lock checks are unchanged. Where the WebView is too old, the
+sign-in page offers the browser instead. The `androidx.credentials` libraries in Google's guide are left out: the WebView
+asks the phone itself, and they add closed code.
+*Cost:* places and areas saved in version 1.0 belong to its old address and do not carry over; the first start of 1.1
+needs signal.
+*Rejected:* keeping the bundle and opening the API to its origin (sign-in, Hatid and sending would still have to leave the
+app, and each fix would wait for a new APK).
+
+**One poor location reading no longer stops the directions.** A reading less exact than 25 m is ignored while the last
+good one is under 15 seconds old, in the engine and in the Android service; after that the walk turns weak as before. The
+service uses network readings only when satellite ones stop, and asks for readings while the walker stands still.
+
+**A way that ends short of the place says so.** Ways end on the nearest usable street, up to 250 m away. From 30 m, the
+plan, the voice and the last screen give the distance instead of "You've arrived". Under 30 m is the usual step from
+street to door.
+
 **The map home opens with a picture of the map, and the live map takes over from it.** A first visit scored 50 to 55
 in Lighthouse mobile (gate 90): the largest paint came at 6.3 to 7.4 s and the page was blocked for about a second.
 *Choice:* (1) `index.html` shows an AVIF of the exact start view, one per theme and contrast, for phone and for wide

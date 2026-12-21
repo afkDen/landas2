@@ -166,15 +166,15 @@ the pipeline built (P2); `workflow_run` only fires after CI on our own `main` (I
 | A5 | T | **Injection** | L | H | Drizzle parameterised queries; raw SQL only through the tagged `sql` template; `sql.raw` banned by lint. Zod `.strict()` at every handler | account | **B** |
 | A6 | I | **Error leakage** | M | L | RFC 9457 problem+json with generic `detail`; stack traces only in server logs, and those logs never contain bodies, cookies or coordinates | account | |
 | A7 | D | **Economic DoS**: hammering endpoints to burn Vercel Hobby CPU, Neon CU-hours or Blob operations | M | M | A cheap per-instance pre-filter before the DB limiter. Cached public GETs (`s-maxage` on report tiles, the Hatid viewer is not cached, because each poll counts its viewer; it is limited to 60 polls a minute per IP). Body cap 16 KB. Kill switch and read-only mode in Edge Config. ADR-1 keeps navigation working. Vercel Firewall rate-limit rules where Hobby allows them (check the current allowance) | account, modes | |
-| A8 | S | **Passkeys inside the Capacitor WebView** fail, or tempt a weaker fallback (RP ID mismatch on `https://localhost`) | H | M | See §7.6: sign in through a Custom Tab with a verified App Link, and use a native bearer token in Keystore-backed storage. Never a password, never a token in `localStorage` | Android, account | **B** |
+| A8 | S | **Passkeys inside the Capacitor WebView** fail, or tempt a weaker fallback | H | M | See §7.6: the app shows the live site, so the RP ID and the cookie are the site's own; `assetlinks.json` names the app by its certificate and the server accepts that one app origin. Without WebView support, sign in in the browser. Never a password, never a token in `localStorage` | Android, account | **B** |
 
 ### 4.5 Device, offline and Android
 
 | ID | STRIDE | Threat | L | I | Mitigation | Owner | B |
 |---|---|---|---|---|---|---|---|
 | D1 | I | **Lost or shared phone** exposes profiles (A1), home and work (A4), pins | M | M | Rely on the device lock. "Clear all LANDAS data on this device" in settings (IndexedDB, OPFS, caches, service worker). No server copy exists to leak. Profiles never in URLs | profiles, offline | |
-| D2 | I | **Android cloud or ADB backup** copies WebView storage (profiles) to Google Drive | M | M | `android:allowBackup="false"` (or data-extraction rules excluding the WebView), `usesCleartextTraffic="false"`, WebView debugging off in release, no `server.url` in release config | Android | **B** |
-| D3 | E | **Deep-link hijack**: a Hatid link or a sign-in code captured by another app | L | H | No custom URL scheme. Only verified App Links (`assetlinks.json`) for sign-in callbacks. Hatid links open in the browser viewer | Android | **B** |
+| D2 | I | **Android cloud or ADB backup** copies WebView storage (profiles) to Google Drive | M | M | `android:allowBackup="false"` (or data-extraction rules excluding the WebView), `usesCleartextTraffic="false"`, WebView debugging off in release, `server.url` is the live HTTPS site only, no `allowNavigation` (`scripts/android-check.mjs`) | Android | **B** |
+| D3 | E | **Deep-link hijack**: a Hatid link or a sign-in code captured by another app | L | H | No custom URL scheme and no link filters: the app takes no links or sign-in codes. Hatid links open in the browser viewer | Android | **B** |
 | D4 | I | **Service worker caches personal API responses** | M | M | Runtime caching only for the shell and for Pages data. `/api/*` and `/h/*` are `NetworkOnly`. Authenticated responses are `Cache-Control: no-store` | offline | **B** |
 | D5 | I | **Third parties learn locations from tile requests**: GitHub sees IP plus z15 tiles, which follow a walker's route | H | L | Requests to Pages carry no cookies (`credentials: 'omit'`) and no referrer path. Prefer downloaded packs during navigation. Disclosed in the privacy notice (GitHub listed as a recipient) | map, offline, trust | |
 | D6 | I | **Analytics leaks** ids or paths | M | M | Only cookieless, aggregate analytics. `/h/*` excluded; ids stripped from paths; no coordinates in events | scaffold, trust | **B** |
@@ -368,9 +368,8 @@ No other cookies. No consent banner is needed because nothing non-essential is s
 
 ### 6.3 CORS
 
-The API is same-origin: no `Access-Control-Allow-Origin` header by default. The only exception is the Capacitor
-origin (`https://localhost`) on endpoints the native app calls, **without credentials** (the app sends a bearer token,
-§7.6). Never `*` on `/api/*`. Pages serving `*` for public data is fine.
+The API is same-origin: no `Access-Control-Allow-Origin` header, also for the Android app, which shows the site itself (§7.6).
+Never `*` on `/api/*`. Pages serving `*` for public data is fine.
 
 ### 6.4 Rate limits (Postgres token bucket; keys are HMAC(IP, daily salt) or the user id)
 
@@ -451,11 +450,12 @@ get "permission denied" on `hatid_sessions`, `users` and `reports`.
    pseudonymous, but one stable pseudonym across all reports still reconstructs movements (R7).
 5. **Kill switch and read-only mode in Edge Config** (research D proposed it; ARCHITECTURE omits it). *Why:* the
    answer to a brigading wave or a quota attack without a deploy (R1, A7).
-6. **Android sign-in through a Custom Tab plus a verified App Link**, exchanging a one-time code for a native bearer
-   token kept in Keystore-backed storage; the API accepts that token as well as the cookie. *Why:* WebAuthn in the
-   Capacitor WebView runs on origin `https://localhost`, which cannot match the web RP ID, and the cookie is
-   cross-site there (A8, D3). The Hatid per-session write token (item 7) also covers background publishing from the
-   foreground service.
+6. **Android sign-in on the live site inside the app** (changed 2026-12-21; first planned as a Custom Tab with a one-time
+   code). *Why:* the app now opens the site itself, so RP ID and cookie match (A8). The WebView asks for the passkey in the
+   app's name, `assetlinks.json` ties the release certificate to the site, and the server accepts
+   `android:apk-key-hash:` of that certificate beside the site's origin. *Added risk:* a script on the site could call the
+   app's plugin (location while walking, voice, vibration, save a file the person places). CSP stays as strict as on the
+   web, and no other origin gets the bridge.
 7. **Hatid schema additions:** `write_token_hash`, `last_seq`, `route_ciphertext` (bounded), `viewer_count`, a hard
    `expires_at` ≤ start + 12 h; plaintext inside the envelope carries `seq`, device time and status, with AAD = id ‖ seq.
    *Why:* H1, H3, H4. The route reveals the destination and must be encrypted like the positions.
@@ -523,8 +523,8 @@ Each item needs evidence (test name, screenshot, header dump or command output) 
       flips steps to ramps; `latest.json` downgrade is refused.
 - [ ] V19 CI: actions pinned by SHA; `deploy.yml` guards from §7.1 present; no job-level secrets; `npm ci --ignore-scripts`;
       gitleaks and `npm audit` clean or triaged; no `VITE_` secret names; bundle scan clean.
-- [ ] V20 Android: `allowBackup=false`, no cleartext, WebView debugging off in release, no custom scheme, only verified
-      App Links, APK hash and certificate fingerprint published; no background-location permission.
+- [ ] V20 Android: `allowBackup=false`, no cleartext, WebView debugging off in release, no custom scheme, no
+      link filters, APK hash and certificate fingerprint published; no background-location permission.
 - [ ] V21 Safety wording: no "safe" next to a crossing in the English catalogue; stale lift status shows Unknown
       after the TTL; the offline pack age warning appears above 30 days; the 911 notice is on Hatid start and `/safety`.
 - [ ] V22 Privacy notice covers §5.6 in English, its text lives in the message files; consent points in §5.3 exist in the UI (screenshots).
