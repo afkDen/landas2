@@ -42,6 +42,7 @@
     "@simplewebauthn/browser": "14.2.0",
     "@simplewebauthn/server": "14.2.0",
     "@vercel/blob": "2.9.0",
+    "@vercel/queue": "0.12.1",
     "comlink": "4.4.2",
     "drizzle-orm": "0.45.4",
     "idb": "8.0.4",

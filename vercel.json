@@ -10,6 +10,16 @@
   "installCommand": "npm ci",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
+  "functions": {
+    "api/queues/hatid.ts": {
+      "experimentalTriggers": [
+        {
+          "type": "queue/v2beta",
+          "topic": "hatid-due"
+        }
+      ]
+    }
+  },
   "crons": [
     {
       "path": "/api/cron/retention",

@@ -5,6 +5,16 @@
 
 ## 2026-12-21
 
+**Hatid check-ins wake themselves.** GitHub ran the five-minute sweep with gaps of 2 h 44 min to 6 h 12 min, so a
+contact whose page was closed was usually not told when the walker's phone died. *Choice:* each share leaves itself a
+delayed message on Vercel Queues for its next due moment (`server/hatid/wake.ts`), and the private function
+`api/queues/hatid.ts` sends what is due and leaves the next message. It holds the share's id and nothing else. The sweep
+stays as a safety net and now tells contacts before it deletes a share that ran out. *Why:* messages can wait up to
+7 days, the free plan includes a million queue calls a month, and it needs no new account
+(vercel.com/docs/queues, /pricing). A share uses about five. *Known limit:* Vercel Queues is in beta.
+*Rejected:* another scheduler (a new account), a GitHub job that never ends (not what it is for), functions that wait
+and call themselves (paid by the minute, stopped as loops).
+
 **The map home opens with a picture of the map, and the live map takes over from it.** A first visit scored 50 to 55
 in Lighthouse mobile (gate 90): the largest paint came at 6.3 to 7.4 s and the page was blocked for about a second.
 *Choice:* (1) `index.html` shows an AVIF of the exact start view, one per theme and contrast, for phone and for wide

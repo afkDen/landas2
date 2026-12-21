@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { HATID, Stillness, expiryFor, freshness, plan, remainingAlong, type Timing } from './rules';
+import { HATID, Stillness, expiryFor, freshness, nextDue, plan, remainingAlong, type Timing } from './rules';
 
 const min = 60_000;
 const t0 = Date.UTC(2026, 11, 19, 10, 0);
@@ -44,6 +44,17 @@ describe('overdue', () => {
     expect(plan({ ...base, graceS: 1800 }, t0 + 50 * min).ask).toBeNull();
     expect(plan({ ...base, graceS: 1800 }, t0 + 60 * min).ask).toBe('overdue');
   });
+});
+
+test('the next due moment walks through asking, telling and the end of the share', () => {
+  const late = base.deadlineAt + 10 * min;
+  const end = late + 60 * min;
+  expect(nextDue(base, end, t0)).toBe(late);
+  expect(nextDue(base, end, late)).toBe(late + 5 * min);
+  expect(nextDue(base, end, late + 5 * min)).toBe(end);
+  // Standing still falls due earlier than the arrival time; "I'm OK" moves everything later.
+  expect(nextDue({ ...base, stillSince: t0 }, end, t0)).toBe(t0 + 10 * min);
+  expect(nextDue({ ...base, snoozeUntil: late + 15 * min }, end, late)).toBe(late + 15 * min);
 });
 
 describe('unexpected stop', () => {
