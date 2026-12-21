@@ -1,59 +1,81 @@
-# Independent review — landas2
+# Release review
 
-> Read next by: polish, device, civic, and release stages.
-> Inputs read from disk: `SPEC.md`, `DESIGN.md`, `ARCHITECTURE.md`, `docs/ROADMAP.md`, `docs/RELEASE.md`, `docs/THREAT_MODEL.md`, `docs/OPERATIONS.md`, `docs/VOICE.md`, `git diff 1f40da4..d490425`, and saved captures under `docs/evidence/atlas/`, `docs/evidence/live-m3/`, and `docs/evidence/clear-device/`.
-> Detailed Milestone 3 review findings and verification output live in [docs/evidence/live-m3/review-m3.md](evidence/live-m3/review-m3.md). Features scoped to Milestones 4–8 remain open below before final Milestone 8 sign-off.
+Reviewed on 21 December 2026 at commit `f4c1572`. Line numbers refer to that commit. This review read the code, tests and pictures, the GitHub runs, and the live site without writing to it. Security had its own review the same week. The status of each criterion is in [RELEASE.md](RELEASE.md).
 
-## Acceptance criteria
+## Fix before release
 
-| Criterion (from SPEC.md) | Met / partly | Evidence (file, test, screenshot) |
-|---|---|---|
-| AC1: Vector map of Philippines, 3-channel profile fit, ODbL credit, area detail honesty | Partly | Live Manila and Cebu street layers with building footprints, fit lines, lit dots, and credit verified in `smoke-prod.mjs`, `src/map/style.ts`, `src/map/archives.ts`, and [live-m3 captures](evidence/live-m3/manila-phone.png). Smooth pan/zoom on mid-range Android, missing-pack fallback, and all-profile rendering checks remain open. |
-| AC2: Repeatable national OSM pipeline, graph, tiles, extract date, scheduled runs | Partly | `.github/workflows/data.yml` published `data/v202612161313/` (`data-check.mjs` passed across 56 basemap, 20 pedestrian, and 10 flood parts, 4,417 graph tiles, 22,125 stops, and 209 search shards); `tests/unit/publish-site.test.ts` (2 passed). Attribute diff gate and multi-week cron stability remain open. |
-| AC3: Plain coverage status, freshness behind More info, sparse-route honesty | Partly | Live status badges (`Manila · Partly checked`, `Cebu City · Not checked yet`) verified in [cebu-desktop.png](evidence/live-m3/cebu-desktop.png) and [trust evidence](evidence/trust/). Sparse-route warnings on additional non-Manila trips remain open. |
-| AC4: National search with Filipino place words and offline support | Partly | Live search (`Quiapo` -> `Quiapo Church`) verified in `smoke-prod.mjs` and [search-phone.png](evidence/live-m3/search-phone.png); `src/search/engine.test.ts` (32 passed) covers Filipino terms and device copies. Offline downloaded-area browser search checks remain open. |
-| AC5: Five base profiles, custom hard limits, missing-data setting, on-device storage, standards sources | Partly | `src/profiles/ProfilesPage.tsx`, `src/app/active-profile.ts`, `src/profiles/saved.test.ts` (3 passed), `tests/e2e/profiles.spec.ts`, and [profile captures](evidence/profiles/). Live trip checks across both entry points and storage-denial edge checks remain open. |
-| AC6: Three-state attributes, never route over known-bad, up to 3 ranked plain routes | Partly | `src/routing/engine.test.ts` (28 passed), `src/routing/cost.test.ts` (15 passed), `src/routing/api.test.ts` (3 passed). Full browser proof across all profiles on live data remains open. |
-| AC7: No-route explanation, specific blockers, closest reachable point | Partly | [Cebu barrier capture](evidence/plan/blocked-phone.png) and routing unit checks; independent route verification on additional blocked trips remains open. |
-| AC8: Segment inspection, why-not-this-way, personal avoid overrides | Partly | `tests/e2e/plan.spec.ts`, `src/routing/avoids.ts`. Live community hazard report integration remains open (Milestone 5). |
-| AC9: Night and rain modes, reported flood exclusion, active mode and data age shown | Partly | `src/modes/modes.test.ts` (14 passed), `src/modes/routing.test.ts` (13 passed), live `GET /api/weather?cell=145_1209` (`200`), `server/weather/weather.db.test.ts` (3 passed). Live UI toggles and flood-closure exclusions across all profiles remain open (Milestone 5). |
-| AC10: Pass-through venue hours with buffer, accessible entrances, later departures | Partly | `tests/e2e/plan.spec.ts`, `src/modes/opening-hours.test.ts` (8 passed), `src/routing/passage.test.ts` (1 passed). Real venue-corridor schedules and accessible-entrance linking remain open (Milestone 4). |
-| AC11: Turn-by-turn voice ladder, earcons, haptics, pocket view, off-route reroute | Partly | `src/guidance/engine/engine.test.ts` (17 passed), `src/guidance/engine/walk.test.ts` (4 passed). Real-device speech, vibration, pocket view, and live rerouting remain open (Milestone 4). |
-| AC12: Android PWA install, offline navigation and reroute, queued offline pins | Partly | `src/sw.ts`, `src/offline/serve.ts`, `src/offline/outbox.test.ts` (4 passed), `src/map/archives.test.ts` (14 passed). Real-device install, airplane-mode reroute, and reconnect sync proof remain open (Milestone 4). |
-| AC13: Download barangay/city/box area with size preview, low-data mode | Partly | `server/dev/data-files.test.ts` (9 passed serving local `packs/index.json`), `src/offline/pmtiles-plan.test.ts` (10 passed), `src/offline/low-data.ts`. Full browser downloads across city, barangay, and drawn box remain open (Milestone 4). |
-| AC14: Mid-walk hazard pin, finish after arrival, EXIF strip and face/plate blur | Partly | Local quick-pin queue exists in `src/offline/outbox.ts` and `src/reports/NewReportPage.tsx`. In-walk pin button, finish-after-arrival flow, and photo upload/blur pipeline remain open (Milestone 4–5). |
-| AC15: Live temporary/permanent reports, expiry, votes, merge, moderation, rate limits | Missing | `server/reports/routes.ts` handles authenticated `POST /api/reports` (`4` unit tests) and public flood queries, while report map layer, expiry UI, voting, duplicate merge, and moderator queue remain to be built (Milestone 5). |
-| AC16: Post-arrival two-question micro-validation with proximity and self-vote checks | Missing | Manual trip finish only (`src/guidance/NavigatePage.tsx`); post-trip question flow and checks endpoint remain to be built (Milestone 5). |
-| AC17: Station accessibility pages for LRT-1, LRT-2, MRT-3 with live lift status and stale fallback | Partly | Live `/api/stations/lrt1-fernando-poe-jr/status` (`200`) and [station captures](evidence/live-m3/station-phone.png); `src/places/status.test.ts` (5 passed); `server/places/places.db.test.ts` (5 passed). Full 3-line inspection and live status updates remain open (Milestone 5). |
-| AC18: Mapathons, offline guided audit checklist, disagreement moderation, progress | Partly | Private browser checklist at `/audit/local` (`src/community/AuditPage.tsx`). Shared bounded tasks, sync, and moderator disagreement review remain open (Milestone 6). |
-| AC19: Export verified fixes as OpenStreetMap edit suggestions for human review | Missing | Not yet built (Milestone 6). |
-| AC20: Expiring revocable E2E-encrypted Hatid safe-walk sharing and viewer alerts | Missing | `/hatid/new` and `/h/check-in` are static reminder screens (`hatid_sessions` schema and `server/retention.ts` purge exist); encrypted live updates, viewer, and overdue push remain to be built (Milestone 5). |
-| AC21: Jurisdiction-scoped LGU/PDAO console, k >= 5 grids, repairs, BP 344 CSV/PDF exports | Missing | `/console` currently shows public street coverage lookup only; role-gated console, k >= 5 heatmaps, repair workflow, and exports remain to be built (Milestone 6). |
-| AC22: Rest stops, transit stops, and stations displayed and routable with step-free status | Partly | `places/stops.json` (22,125 stops verified by `data-check.mjs`), stops rendered on live map, and station pages linked; routing to all rest/transit categories and step-free coverage remain open. |
-| AC23: WCAG 2.2 AA, TalkBack/NVDA, keyboard pan/zoom, 200% text, 44 px targets, axe | Partly | Automated axe passes on `tests/e2e/smoke.spec.ts` and `tests/e2e/clear-device.spec.ts`. Full multi-screen axe pass, 200% text, non-visual equivalents, and TalkBack/NVDA runs remain open (Milestone 7–8). |
-| AC24: Plain English across screens and prompts, brand glosses, message-file coverage | Partly | `messages/en.json` compiled by Paraglide; `tests/unit/plain-language.test.ts` (11 passed). Spoken prompt read-aloud and full-screen copy audit remain open (Milestone 7–8; note Milestone 4 Filipino guidance direction in `docs/ROADMAP.md`). |
-| AC25: Privacy by default, on-device profiles, self-service export/deletion, RBAC, append-only audit log | Partly | Live export/delete ([account-phone.png](evidence/live-m3/account-phone.png), [deleted-phone.png](evidence/live-m3/deleted-phone.png)), `server/me/data.db.test.ts` (8 passed), `server/retention.db.test.ts` (2 passed), `server/photos/blobs.test.ts` (5 passed), `server/db-grants.test.ts` (8 passed), and `src/app/clear-device.ts` (`clear-device.spec.ts`, [clear-device captures](evidence/clear-device/)). Hosted Vercel cron `retention.daily` `audit_log` confirmation, `BLOB_PRIVATE_READ_WRITE_TOKEN`, branch protection, and final security audit remain open. |
-| AC26: Throttled mid-range Android (< 5 s cold, < 2 s repeat) and Lighthouse gates (90/95/95/90) | Partly | `lighthouserc.json` enforced in `.github/workflows/ci.yml`; throttled slow-4G / 4x CPU cold/repeat timings across main public pages remain open (Milestone 4 & 8). |
-| AC27: Saved phone/desktop evidence, 6-persona walkthroughs in Manila + second city, >= 10 Google Maps comparisons | Partly | Evidence exists in `docs/evidence/atlas/`, `docs/evidence/live-m3/`, `docs/evidence/clear-device/`, and `docs/walkthroughs/m1/`. Milestone 3+ persona walkthroughs and final 10-trip head-to-head on the finished product remain open (Milestone 8). |
-| AC28: Public open-source repo, licence, README, contributing, conduct, attribution, reproducible pipeline | Partly | Public GitHub repository with `LICENSE`, `README.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, and `docs/data-attribution.md`. Independent clean pipeline rebuild and no-JS production response checks remain open (Milestone 8). |
-| AC29: Capacitor Android APK with foreground screen-off location, native TTS, and vibration | Missing | No `android/` project in the reviewed revision (Milestone 4). |
-| AC30: Plain-language automated scan, single primary action, disclosure panels, five-second tests | Partly | `tests/unit/plain-language.test.ts` (11 passed), `tests/unit/banned-terms.test.ts` (3 passed), and DOM checks in `clear-device.spec.ts`. Whole-app rendered scan and per-screen five-second walkthrough logs remain open (Milestone 7–8). |
+### Contacts are usually not told that a walker is late
 
-## Findings
+`.github/workflows/hatid-sweep.yml:10` and `server/hatid/sweep.ts:112`
 
-| Severity | Finding | Where | Fix / follow-up |
-|---|---|---|---|
-| should | Repository is already `public`, while `main` branch protection (`404`), a `production` deploy environment gate, and GitHub secret scanning / push protection remain disabled (maintainer-reserved). | `.github/workflows/deploy.yml`, `docs/ROADMAP.md`, `docs/OPERATIONS.md`, `docs/THREAT_MODEL.md` | Maintainer enables `main` branch protection, adds a `production` GitHub environment on `deploy.yml`, and enables GitHub secret scanning with push protection. |
-| should | Hosted Vercel cron execution of `GET /api/cron/retention` (`retention.daily` row in production `audit_log`) is not yet confirmed, and `BLOB_PRIVATE_READ_WRITE_TOKEN` is not yet provisioned on Vercel Production. | `vercel.json`, `server/retention.ts`, `server/photos/blobs.ts`, `docs/OPERATIONS.md`, `docs/RELEASE.md` | Inspect production `audit_log` after `18:00 UTC` cron run and provision `BLOB_PRIVATE_READ_WRITE_TOKEN` before Milestone 5 photo uploads ship. |
-| should | Local `HEAD` (`d490425`) is ahead of `origin/main` (`acbd34f`) and the working tree holds uncommitted edits in `.env.example`, `package.json`, and `package-lock.json`. | `apps/landas2` git workspace | Clean/revert unintended workspace edits, push milestone commits to `main`, and verify green GitHub Actions CI on the pushed SHA. |
-| should (resolved) | `scripts/smoke-prod.mjs` previously checked `pedestrian` HTTP 206 only on `[phone] Manila` and only failed on HTTP `>= 500` or `x-vercel-error`, so missing street tiles (`404` or `map_no_detail_body`) on Cebu City desktop would not fail the smoke script on their own. | `scripts/smoke-prod.mjs`, `src/map/MapView.tsx` | **Resolved in `scripts/smoke-prod.mjs`:** `attachContextListeners` now fails on any HTTP `>= 400` response on data-host URLs (`DATA_HOST_RE`), and `checkMapRoute` waits for `[data-testid="map"][data-idle="true"]`, rejects `"Street details are not ready for this area yet."`, and requires `pedestrian` HTTP `206` on both `[phone] Manila` and cold `[desktop] Cebu City` (verified `6/6` live on `https://landas2.vercel.app`). |
-| should | Milestone 3 persona walkthroughs across the six user groups in Manila and Cebu have not yet been re-run (`docs/walkthroughs/m1/` only), and `StationPage` still shows two adjacent walk links (`Plan a walk here` and `Walk here`). | `docs/walkthroughs/`, `src/places/StationPage.tsx`, `docs/evidence/live-m3/station-phone.png` | Re-run six-persona walkthroughs at Milestone 4 and consolidate Station walk actions during Milestone 4/7 UI work. |
-| could | `deletePhotoBlobs` routes public vs. private Blob refs by checking `startsWith('https://')` instead of separate parameters from DB columns; `retention.ts` relies on connection UTC timezone for `date_trunc('day', created_at)`. | `server/photos/blobs.ts`, `server/retention.ts` | Pass explicit `{ publicUrls, privateKeys }` in Milestone 5 photo deletion and qualify `date_trunc('day', created_at, 'UTC')`. |
-| could | Open confirmation `<dialog>` in a second tab stays open on cross-tab `DEVICE_CLEARED` broadcast; blocked multi-tab IndexedDB leaves `landas-offline` DB until retry while clearing `localStorage`, SW, OPFS, and caches. | `src/profiles/SettingsPage.tsx`, `src/app/clear-device.ts` | Close open clear-device modal on remote `DEVICE_CLEARED` notification if desired (current retry flow recovers cleanly). |
+When the walker's phone dies or loses signal and no contact has the page open, only the scheduled sweep can send the late message. It asks for a run every 5 minutes, but GitHub started 11 runs between 19 December 13:44 and 21 December 07:57 UTC, with gaps from 2 h 44 min to 6 h 12 min. A share expires one hour after the arrival time and its grace period. The sweep deletes expired shares before it looks for messages, so a sweep that comes too late sends nothing. The message is due 15 minutes after the arrival time and the share is gone at 70 minutes, so most such walks end in silence. The app says "If you are late, Hatid asks if you are OK. Then it tells your contacts."
 
-## Drift from decisions of record
+Send the overdue message before deleting an expired share, run the sweep from other server traffic too, and use a scheduler that keeps time. One free way is a GitHub job that stays running and calls the address every 5 minutes. Until that is proven, say in the app that contacts should keep the page open.
 
-- **Scope tier and language timing (`SPEC.md` vs. `docs/ROADMAP.md`):** `SPEC.md` sets English only for v1.0, whereas `docs/ROADMAP.md` ("Decisions taken for this roadmap" #1) incorporates the newer direction to ship Filipino and English guidance in Milestone 4 before release.
-- **Unimplemented Milestone 4–6 features remain honestly scoped (`DESIGN.md` §12, `docs/RELEASE.md`):** Hatid (`/hatid/new`, `/h/check-in`), public console (`/console`), mapathon checklist (`/audit/local`), and Android APK remain at their documented baseline placeholders/local tools until Milestones 4–6; no mock is presented as live.
-- **Deploy workflow environment gate (`docs/THREAT_MODEL.md` §4.7 I1, I4):** Fork-PR `workflow_run` guards are implemented in `.github/workflows/deploy.yml`, while the `production` GitHub environment gate, `main` branch protection, and GitHub secret-scanning push protection remain open on the now-public repository (maintainer-reserved).
-- **CI `npm ci` script policy (`docs/THREAT_MODEL.md` §6.6 I3):** `.github/workflows/ci.yml` and `.github/workflows/smoke.yml` still invoke `npm ci` without `--ignore-scripts`.
+### The Android app cannot reach the server
+
+`capacitor.config.ts:6`, `src/modes/store.ts:121` and `:164`, `src/account/api.ts:18`, `src/offline/outbox.ts:153`, `src/hatid/share.ts:286`
+
+The app loads its pages from inside the phone at `https://localhost`, and every server call uses a relative address such as `/api/reports`. Capacitor answers those with the app's own `index.html` (`WebViewLocalServer.java:504`), so no request leaves the phone. Reported floods and closed sidewalks never load, and the route can go straight through them with no notice. Reports stay on the phone and are removed after 30 days. Sign-in, backup and Hatid do not work. No test opens the app's web screens. This comes from reading the code and has not been watched on a phone.
+
+Read public reports and weather from the live address, with the server allowing that one origin. Open the live site in the browser for sign-in, Hatid and sending reports, or hide them in the app. Say on the plan when reports could not be loaded.
+
+### One poor location reading stops the directions
+
+`src/guidance/session.ts:234`, `src/guidance/engine/index.ts:181` and `LandasGuidanceService.java:836`
+
+Any reading less exact than 25 m sets the walk to weak at once, clears the last good position and cuts off the sentence being spoken. A new way being worked out at that moment is thrown away. Running the engine with readings of 5, 5, 30 and 5 m gives tracking, tracking, weak, tracking. The Android service makes this likely because it mixes satellite readings with network readings, which are often less exact than that.
+
+Ignore a poor reading while the last good one is under 15 seconds old, as already happens for a failed reading. On Android, use network readings only when there is no satellite reading.
+
+## Fix soon
+
+### Standing still can look like a lost signal on Android
+
+`LandasGuidanceService.java:59` and `:840`
+
+The service asks for a reading only after 1 m of movement. Someone waiting at a crossing may get none for 15 seconds, and the walk then turns weak. Arrival needs two readings, so it can also be missed. Set the distance to 0.
+
+### Stopping from the Android notification leaves the walk open
+
+`LandasGuidanceService.java:882`
+
+The Stop button ends the service but does not tell the page. The screen keeps the walk and says the signal is weak, with no way to start again except End. Send an event to the page and close the walk.
+
+### Arriving without signal can raise a false alarm
+
+`src/guidance/Live.tsx:151`
+
+If the request to end the Hatid share fails, the error is dropped and never tried again. The share stays on and the contact may later read that the walker has not arrived. Keep the arrival and send it when the signal returns.
+
+### "You've arrived" can be far from the place
+
+`src/routing/engine.ts:28` and `src/routing/use-plan.ts:101`
+
+A route ends on the nearest usable street, up to 250 m from the chosen place, and neither the plan nor the arrival says how far is left. Recorded entrances are used only for stations. Say how far the place is from the end of the way, and use recorded entrances for other places too.
+
+### The plan is silent when reports did not load
+
+`src/modes/WalkModeNote.tsx:12` and `src/routing/WhyRoute.tsx:55`
+
+The plan warns about old reports only when it already has some. On a first visit with no signal, or when the server fails, a walker sees nothing. Add one line that says reports could not be checked.
+
+### Most site fixes do not reach the Android app
+
+`.github/workflows/android.yml:9`
+
+The app is rebuilt only when Android, platform, guidance or package files change. A fix in the routing or offline code does not trigger a build. Add `src/**`, `messages/**` and `public/**`.
+
+### GitHub does not run most of the tests
+
+`.github/workflows/ci.yml:58`
+
+CI runs 4 browser tests at two sizes and skips 90 unit and database tests, including those for accounts, Hatid, reports and access rights. A change can break guidance or show the wrong person's data and stay green. Run the database tests on a temporary database, and run the plan, guidance, offline and Hatid tests on each pull request. `main` has no branch protection either.
+
+## Checked and found sound
+
+- Routes never use a street with a known barrier for the walker's limits, and unknowns are listed.
+- A new route after leaving the way keeps the walker's own avoided streets and current closures.
+- A queued report survives a lost reply, a closed app and a change of account without being sent twice or under the wrong name.
+- A Hatid position is locked on the phone, the server cannot read it, and it is deleted when the walk ends.
+- A failed download leaves no broken area behind.
