@@ -16,13 +16,17 @@ for permission in ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION POST_NOTIFICATIONS
   adb shell pm grant "$app" "android.permission.$permission"
 done
 
-run() {
+test_once() {
   echo "== $1"
   adb shell am instrument -w -e debug false -e class "$app.$1" "$app.test/androidx.test.runner.AndroidJUnitRunner" | tee last.log
   cat last.log >> instrumentation.log
   adb pull "/sdcard/Android/data/$app/files/." screenshots || true
   grep -q "OK (" last.log
 }
+# Google Play services sometimes restart on a fresh emulator and Android then stops every app that uses them.
+# Only a test that ended that way runs a second time.
+services_restarted() { adb logcat -d -t 4000 | grep -q "Killing .*:$app/.* in dying proc com.google.android.gms"; }
+run() { test_once "$1" || { services_restarted && sleep 15 && test_once "$1"; }; }
 airplane() { adb shell cmd connectivity airplane-mode "$1"; sleep 5; }
 
 airplane enable
