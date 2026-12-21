@@ -44,7 +44,7 @@ async function checkScreen(page: Page, opts: { console?: boolean } = {}) {
     const clone = main.cloneNode(true) as HTMLElement;
     // Read from the live page: a detached clone's innerText runs blocks together ("day.9 streets").
     const consoleText = [...main.querySelectorAll('[data-scope="console"]')].map((n) => (n as HTMLElement).innerText).join('\n');
-    clone.querySelectorAll('[data-disclosure], [data-scope="console"], script, style').forEach((n) => n.remove());
+    clone.querySelectorAll('[data-disclosure], [data-scope="console"], .maplibregl-ctrl-attrib, script, style').forEach((n) => n.remove());
     // innerText needs layout, so measure the trimmed copy in the page, off screen, then drop it.
     clone.style.cssText = 'position:absolute;left:-99999px;top:0;width:800px';
     clone.removeAttribute('id');
@@ -66,11 +66,11 @@ async function theme(page: Page, t: 'light' | 'night') {
 const handleOf = async (p: Page) => (await p.getByTestId('handle').innerText()).trim();
 
 /** A passkey account in its own browser context (virtual authenticator), optionally with a role. */
-async function person(browser: Browser, info: TestInfo, role?: 'organiser' | 'moderator') {
+async function person(browser: Browser, info: TestInfo, role?: 'organiser' | 'moderator', serviceWorkers: 'allow' | 'block' = 'block') {
   const context = await browser.newContext({
     baseURL: info.project.use.baseURL,
     viewport: info.project.name === 'phone' ? { width: 360, height: 780 } : { width: 1440, height: 900 },
-    serviceWorkers: 'block', locale: 'en-US',
+    serviceWorkers, locale: 'en-US',
   });
   const page = await context.newPage();
   await page.setExtraHTTPHeaders({ 'x-test-client-ip': `10.${rnd(250)}.${rnd(250)}.${rnd(250) + 1}` });
@@ -138,7 +138,6 @@ test('@community a mapathon from start to a map-editor file: offline check, disa
     await checkScreen(org.page);
     await shot(org.page, info, '01-community-light');
     await org.page.goto('/community/new#17.2/14.5868/120.9790');
-    await org.page.getByLabel('Name').fill(`Intramuros check ${info.project.name}`);
     const use = org.page.getByRole('button', { name: 'Use this area' });
     await expect(use).toBeEnabled({ timeout: 30_000 });
     await expect(org.page.locator('[data-testid=map][data-idle=true]')).toBeVisible({ timeout: 30_000 });
@@ -148,6 +147,10 @@ test('@community a mapathon from start to a map-editor file: offline check, disa
     await expect(org.page.getByText(/^\d+ streets in this area\. Two people will check each one\.$/)).toBeVisible({ timeout: 30_000 });
     await checkScreen(org.page, { console: true });
     await shot(org.page, info, '03-new-mapathon-streets');
+    await org.page.getByRole('button', { name: 'Next' }).click();
+    await org.page.getByLabel('Name').fill(`Intramuros check ${info.project.name}`);
+    await checkScreen(org.page, { console: true });
+    await shot(org.page, info, '04-new-mapathon-details');
     await org.page.getByRole('button', { name: 'Start mapathon' }).click();
     await expect(org.page).toHaveURL(/\/mapathon\/[0-9a-f-]{36}$/);
     mapathonId = org.page.url().split('/').pop()!;
@@ -161,7 +164,7 @@ test('@community a mapathon from start to a map-editor file: offline check, disa
     for (const t of ['light', 'night'] as const) {
       await theme(v1.page, t);
       await v1.page.goto(`/mapathon/${mapathonId}`);
-      await expect(v1.page.locator('svg.sketch')).toBeVisible({ timeout: 30_000 });
+      await expect(v1.page.getByTestId('streets')).not.toHaveAttribute('data-count', '0', { timeout: 30_000 });
       await checkScreen(v1.page);
       await shot(v1.page, info, `10-mapathon-volunteer-${t}`);
     }
@@ -211,17 +214,23 @@ test('@community a mapathon from start to a map-editor file: offline check, disa
     const mod = await person(browser, info, 'moderator');
     people.push(mod);
     watch(mod.page);
-    const item = mod.page.locator(`li[data-task-id="${taskId}"]`);
+    const item = mod.page.locator(`[data-task-id="${taskId}"]`);
+    // One street at a time: put others aside until this one is up.
+    const reach = async () => {
+      await expect(mod.page.locator('[data-task-id]')).toBeVisible({ timeout: 30_000 });
+      for (let i = 0; i < 20 && !(await item.isVisible()); i++) await mod.page.getByRole('button', { name: 'Decide later' }).click();
+    };
     for (const t of ['light', 'night'] as const) {
       await theme(mod.page, t);
       await mod.page.goto('/community/review');
-      await expect(item.getByText('First person: Well lit')).toBeVisible({ timeout: 30_000 });
+      await reach();
+      await expect(item.getByText('First person: Well lit')).toBeVisible();
       await checkScreen(mod.page, { console: true });
       await shot(mod.page, info, `30-review-${t}`);
     }
-    await expect(item.getByRole('button', { name: 'Save decision' })).toBeDisabled();
+    await expect(mod.page.getByRole('button', { name: 'Save decision' })).toBeDisabled();
     await item.getByLabel('Second person: Dark').check();
-    await item.getByRole('button', { name: 'Save decision' }).click();
+    await mod.page.getByRole('button', { name: 'Save decision' }).click();
     await expect(item).toBeHidden();
     const [afterMod] = await sql!`select status from audit_tasks where id = ${taskId}`;
     expect(afterMod!.status).toBe('resolved');
@@ -230,7 +239,7 @@ test('@community a mapathon from start to a map-editor file: offline check, disa
     for (const t of ['light', 'night'] as const) {
       await theme(org.page, t);
       await org.page.goto(`/mapathon/${mapathonId}`);
-      await expect(org.page.getByRole('heading', { name: 'For the organiser' })).toBeVisible();
+      await expect(org.page.getByRole('heading', { name: 'For the organizer' })).toBeVisible();
       await expect(org.page.locator('.cm-counts > div').first().locator('.cm-num')).toHaveText('1');
       await checkScreen(org.page);
       await shot(org.page, info, `40-mapathon-organiser-${t}`);
@@ -276,11 +285,77 @@ test('@community signed-out visitors see mapathons and are asked to sign in befo
   await page.goto('/community');
   await expect(page.getByRole('heading', { level: 1, name: 'Help check streets' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Mapathons you can join' })).toBeVisible();
-  await expect(page.locator('.cm-busy')).toBeHidden({ timeout: 20_000 });
+  await expect(page.getByText('Looking for mapathons')).toBeHidden({ timeout: 20_000 });
   await checkScreen(page);
   await page.goto('/audit/00000000-0000-4000-8000-000000000000');
   await expect(page.getByText("We can't find this street. Go back to the mapathon and pick another.")).toBeVisible();
   await checkScreen(page);
   await page.goto('/community/review');
-  await expect(page.getByText("We can't load the answers. Try again.")).toBeVisible();
+  await expect(page.getByText('Sign in with a moderator account to see these answers.')).toBeVisible();
+});
+
+test('@community a started street opens, takes answers and sends after closing the app without signal', async ({ browser }, info) => {
+  test.skip(!sql || !owner, 'needs the dev database and its owner role');
+  test.setTimeout(240_000);
+  let mapathonId: string | undefined;
+  // The installed app: its service worker is what answers when there is no signal.
+  const me = await person(browser, info, 'organiser', 'allow');
+  const { context } = me;
+  try {
+    const name = `Offline check ${info.project.name}`;
+    let page = me.page;
+    await page.goto('/community/new#17.2/14.5868/120.9790');
+    await expect(page.getByRole('button', { name: 'Use this area' })).toBeEnabled({ timeout: 30_000 });
+    await page.getByRole('button', { name: 'Use this area' }).click();
+    await page.getByRole('button', { name: 'Next' }).click();
+    await page.getByLabel('Name').fill(name);
+    await page.getByRole('button', { name: 'Start mapathon' }).click();
+    await expect(page).toHaveURL(/\/mapathon\/[0-9a-f-]{36}$/);
+    mapathonId = page.url().split('/').pop()!;
+    await page.waitForFunction(() => !!navigator.serviceWorker?.controller, null, { timeout: 30_000 });
+    await page.getByRole('button', { name: 'Check a street' }).click();
+    await expect(page.getByRole('button', { name: 'Start the questions' })).toBeVisible();
+    const audit = new URL(page.url()).pathname;
+    const street = await page.locator('.cm-head h1').innerText();
+    await page.close();
+
+    // Cold start with no signal: the way back to the street is on Help out, and the questions open.
+    await context.setOffline(true);
+    page = await context.newPage();
+    await page.goto('/help');
+    const started = page.getByRole('list', { name: 'Streets you started' }).getByRole('link');
+    await expect(started).toContainText(street, { timeout: 30_000 });
+    await checkScreen(page);
+    await started.click();
+    await page.getByRole('button', { name: 'Start the questions' }).click();
+    await page.locator('.cm-choice').first().click();
+    await page.getByRole('button', { name: 'Next' }).click();
+    await expect(page.getByText(/^Question 2 of/)).toBeVisible();
+    await shot(page, info, '16-audit-cold-offline');
+    await page.close();
+
+    // Closed halfway and opened again by its own address: the first answer is still there.
+    page = await context.newPage();
+    await page.goto(audit);
+    await expect(page.getByText(/^Question 2 of/)).toBeVisible({ timeout: 30_000 });
+    await page.getByRole('button', { name: 'Back', exact: true }).last().click();
+    await expect(page.locator('.cm-choice input').first()).toBeChecked();
+    await answerAll(page, 'Well lit', info);
+    await page.getByRole('button', { name: 'Send answers' }).click();
+    await expect(page.getByRole('heading', { name: 'Saved on this phone' })).toBeVisible();
+    await page.close();
+
+    // Closed again before the signal returns. Opening the community page with signal sends it.
+    page = await context.newPage();
+    await page.goto(audit);
+    await expect(page.getByRole('heading', { name: 'Saved on this phone' })).toBeVisible({ timeout: 30_000 });
+    expect(await sql!`select 1 from audits where auditor_id = ${me.id}`).toHaveLength(0);
+    await context.setOffline(false);
+    await expect(page.getByRole('heading', { name: 'Thank you. Your answers were sent.' })).toBeVisible({ timeout: 30_000 });
+    expect(await sql!`select 1 from audits where auditor_id = ${me.id}`).toHaveLength(1);
+  } finally {
+    if (mapathonId) await sql!`delete from mapathons where id = ${mapathonId}`;
+    await sql!`delete from users where id = ${me.id}`;
+    await context.close();
+  }
 });

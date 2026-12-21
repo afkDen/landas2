@@ -1,9 +1,9 @@
-import { AttributionControl, Map as MapLibreMap, addProtocol, setWorkerUrl, type ExpressionSpecification, type GeoJSONSource } from 'maplibre-gl';
+import { AttributionControl, Map as MapLibreMap, Marker, addProtocol, setWorkerUrl, type ExpressionSpecification, type GeoJSONSource } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import type { Geometry } from 'geojson';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { PMTiles, Protocol } from 'pmtiles';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useDisplay } from '../app/display';
 import { m } from '../i18n';
 import { archiveProtocol, flatArchives, resolveArchives, type MapArchives } from '../map/archives';
@@ -11,7 +11,9 @@ import { assetBaseUrl, dataBaseUrl } from '../map/data-url';
 import { prefersReducedMotion } from '../map/motion';
 import { readPalette } from '../map/palette';
 import { buildStyle } from '../map/style';
+import { ZoomButtons } from '../reports/MapTask';
 import type { Cell } from './api';
+import { MARK, type Group } from './marks';
 
 let protocolAdded = false;
 function ensureProtocol() {
@@ -22,6 +24,30 @@ function ensureProtocol() {
 }
 
 const SOURCE = 'console-cells';
+const NO_CELLS: readonly Cell[] = [];
+export type Pin = { id: string; lon: number; lat: number; group: Group };
+
+function pinElement(group: Group, onPick: () => void): HTMLElement {
+  const el = document.createElement('div');
+  el.className = 'console-pin';
+  // The list beside the map holds the same places as buttons and links; the pins are for pointers.
+  el.setAttribute('aria-hidden', 'true');
+  const mark = document.createElement('span');
+  mark.className = 'console-mark';
+  mark.dataset.groupMark = group;
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  path.setAttribute('d', MARK[group]);
+  svg.append(path);
+  mark.append(svg);
+  el.append(mark);
+  el.addEventListener('click', (e) => {
+    e.stopPropagation();
+    onPick();
+  });
+  return el;
+}
 
 function features(cells: readonly Cell[]) {
   return {
@@ -38,33 +64,42 @@ function features(cells: readonly Cell[]) {
 }
 
 /**
- * The area's map with the grid squares that passed the privacy rule, shaded in one hue by how many people met
- * problems there (three fixed steps, light to dark; the list beside it says the same in words). Plain basemap, no
- * walker layers. Squares held back for privacy are never drawn.
+ * The area's map, with one of two things on it: the grid squares that passed the privacy rule, shaded in one hue by how
+ * many people met problems there (three fixed steps, light to dark), or a pin for each confirmed barrier. The list
+ * beside it says the same in words. Plain basemap, no walker layers. Squares held back for privacy are never drawn.
  */
 export function ConsoleMap({
-  cells,
+  cells = NO_CELLS,
+  pins,
+  label = m.console_map_aria(),
   box,
   outline,
   selected,
   onSelect,
+  onOff,
   describedBy,
 }: {
-  cells: readonly Cell[];
+  cells?: readonly Cell[];
+  pins?: readonly Pin[];
+  label?: string;
   box: [number, number, number, number] | null;
   outline: Geometry | null;
   selected: string | null;
   onSelect: (id: string) => void;
-  describedBy: string;
+  /** This device cannot draw the map. */
+  onOff?: () => void;
+  describedBy?: string;
 }) {
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<MapLibreMap | null>(null);
+  const [live, setLive] = useState<MapLibreMap | null>(null);
+  const [off, setOff] = useState(false);
   const display = useDisplay();
   const [archives, setArchives] = useState<MapArchives | null>(null);
-  const latest = useRef({ cells, onSelect, selected, outline });
+  const latest = useRef({ cells, onSelect, onOff, selected, outline });
   const styled = useRef('');
   useEffect(() => {
-    latest.current = { cells, onSelect, selected, outline };
+    latest.current = { cells, onSelect, onOff, selected, outline };
   });
 
   useEffect(() => {
@@ -125,28 +160,43 @@ export function ConsoleMap({
   useEffect(() => {
     if (!el.current || !archives) return;
     ensureProtocol();
-    const target = new MapLibreMap({
-      container: el.current,
-      style: styleFor(display.resolved, display.highContrast, archives),
-      bounds: box ?? [[116.9, 4.5], [126.7, 21.2]],
-      fitBoundsOptions: { padding: 24 },
-      minZoom: 4,
-      maxZoom: 18,
-      attributionControl: false,
-      dragRotate: false,
-      pitchWithRotate: false,
-      touchPitch: false,
-      fadeDuration: prefersReducedMotion() ? 0 : 300,
-      validateStyle: false,
-      cooperativeGestures: true,
-    });
+    let target: MapLibreMap;
+    try {
+      target = new MapLibreMap({
+        container: el.current,
+        style: styleFor(display.resolved, display.highContrast, archives),
+        bounds: box ?? [[116.9, 4.5], [126.7, 21.2]],
+        fitBoundsOptions: { padding: 24 },
+        minZoom: 4,
+        maxZoom: 18,
+        attributionControl: false,
+        dragRotate: false,
+        pitchWithRotate: false,
+        touchPitch: false,
+        fadeDuration: prefersReducedMotion() ? 0 : 300,
+        validateStyle: false,
+        cooperativeGestures: true,
+        locale: {
+          'CooperativeGesturesHandler.WindowsHelpText': m.console_map_scroll(),
+          'CooperativeGesturesHandler.MacHelpText': m.console_map_scroll(),
+          'CooperativeGesturesHandler.MobileHelpText': m.console_map_fingers(),
+        },
+      });
+    } catch {
+      // This device cannot draw the map; the list beside it has every place.
+      queueMicrotask(() => {
+        setOff(true);
+        latest.current.onOff?.();
+      });
+      return;
+    }
     target.touchZoomRotate.disableRotation();
     target.keyboard.disableRotation();
     target.addControl(new AttributionControl({ compact: false }), 'bottom-right');
     const canvas = target.getCanvas();
-    canvas.setAttribute('aria-label', m.console_map_aria());
+    canvas.setAttribute('aria-label', label);
     canvas.setAttribute('role', 'application');
-    canvas.setAttribute('aria-describedby', describedBy);
+    if (describedBy) canvas.setAttribute('aria-describedby', describedBy);
     target.on('style.load', () => addCells(target));
     target.on('click', 'console-cells-fill', (e) => {
       const id = (e.features?.[0]?.properties as { id?: unknown } | undefined)?.id;
@@ -161,11 +211,13 @@ export function ConsoleMap({
     const resize = new ResizeObserver(() => target.resize());
     resize.observe(node);
     map.current = target;
+    setLive(target);
     styled.current = `${display.resolved}|${display.highContrast}`;
     return () => {
       resize.disconnect();
       target.remove();
       map.current = null;
+      setLive(null);
     };
     // The map is made once per area; theme and data changes are applied below without rebuilding it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -199,5 +251,33 @@ export function ConsoleMap({
     }
   }, [cells, selected]);
 
-  return <div ref={el} className="console-map" data-testid="console-map" data-cells={cells.length} />;
+  const pick = useEffectEvent((id: string) => onSelect(id));
+  const chosen = useEffectEvent(() => selected);
+  const marks = useRef(new Map<string, Marker>());
+  useEffect(() => {
+    if (!live || !pins) return;
+    const kept = marks.current;
+    for (const p of pins) {
+      const el = pinElement(p.group, () => pick(p.id));
+      el.toggleAttribute('data-on', chosen() === p.id);
+      kept.set(p.id, new Marker({ element: el }).setLngLat([p.lon, p.lat]).addTo(live));
+    }
+    return () => {
+      for (const mark of kept.values()) mark.remove();
+      kept.clear();
+    };
+  }, [live, pins]);
+  useEffect(() => {
+    for (const [id, mark] of marks.current) mark.getElement().toggleAttribute('data-on', id === selected);
+    const p = selected ? marks.current.get(selected) : undefined;
+    if (live && p) live.easeTo({ center: p.getLngLat(), zoom: Math.max(live.getZoom(), 16), duration: prefersReducedMotion() ? 0 : 400 });
+  }, [live, selected]);
+
+  if (off) return <p className="console-map console-map-off">{m.console_map_off()}</p>;
+  return (
+    <div className="console-map-box">
+      <div ref={el} className="console-map" data-testid="console-map" data-cells={cells.length} data-pins={pins?.length} />
+      <div className="console-zoom"><ZoomButtons map={() => map.current} /></div>
+    </div>
+  );
 }

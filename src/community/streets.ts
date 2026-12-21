@@ -32,29 +32,32 @@ export function tilesFor(index: TileIndex, [w, s, e, n]: BBox): string[] {
 
 const cache = new Map<string, Promise<StreetTask[]>>();
 
-/** The tasks for an area. Throws AreaTooBigError (split.ts) or a network error. */
-export function streetsIn(bbox: BBox, signal?: AbortSignal): Promise<StreetTask[]> {
+/**
+ * The tasks for an area. Throws AreaTooBigError (split.ts) or a network error. Every caller shares one load, so none of
+ * them can cancel it: a page that has moved on just ignores the answer.
+ */
+export function streetsIn(bbox: BBox): Promise<StreetTask[]> {
   const id = bbox.join(',');
   let hit = cache.get(id);
   if (!hit) {
-    hit = load(bbox, signal);
+    hit = load(bbox);
     cache.set(id, hit);
     hit.catch(() => cache.delete(id));
   }
   return hit;
 }
 
-async function load(bbox: BBox, signal?: AbortSignal): Promise<StreetTask[]> {
+async function load(bbox: BBox): Promise<StreetTask[]> {
   const folder = await dataFolder();
   if (!folder) throw new Error('no map data');
   const base = folder.replace(/\/+$/, '');
-  const res = await fetch(`${base}/graph/tiles.json`, { signal });
+  const res = await fetch(`${base}/graph/tiles.json`);
   if (!res.ok) throw new Error(`graph index ${res.status}`);
   const index = parseTileIndex(await res.json());
   const keys = tilesFor(index, bbox);
   const tiles = await Promise.all(
     keys.map(async (key) => {
-      const r = await fetch(`${base}/graph/${key}.bin`, { signal });
+      const r = await fetch(`${base}/graph/${key}.bin`);
       if (!r.ok) throw new Error(`graph tile ${r.status}`);
       return decodeGraphTile(await gunzip(new Uint8Array(await r.arrayBuffer())));
     }),
@@ -64,6 +67,6 @@ async function load(bbox: BBox, signal?: AbortSignal): Promise<StreetTask[]> {
 }
 
 /** The task for a key, or null when the map no longer has that stretch. */
-export async function streetFor(bbox: BBox, key: string, signal?: AbortSignal): Promise<StreetTask | null> {
-  return (await streetsIn(bbox, signal)).find((t) => t.key === key) ?? null;
+export async function streetFor(bbox: BBox, key: string): Promise<StreetTask | null> {
+  return (await streetsIn(bbox)).find((t) => t.key === key) ?? null;
 }

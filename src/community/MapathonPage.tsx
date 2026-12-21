@@ -1,34 +1,46 @@
-﻿import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { Disclosure } from '../account/Disclosure';
 import { saveFile } from '../account/download';
 import { ApiError } from '../account/api';
 import { m } from '../i18n';
+import { formatDayMonth } from '../i18n/format';
+import { MapTask } from '../reports/MapTask';
 import { Icon } from '../ui/Icon';
-import { Turtle } from '../ui/Turtle';
+import { Notice, Page, Rows, Section } from '../ui/Page';
+import { EmptyPage, ErrorState, LoadingRows } from '../ui/States';
 import { DONE } from './agree';
-import { countsOf, getMapathon, getResults, leftToCheck, nextTask, type Mapathon } from './api';
-import { AreaSketch, type SketchLine } from './AreaSketch';
-import { Civic, Path } from './Civic';
+import { countsOf, getMapathon, getResults, leftToCheck, nextTask, type Mapathon, type TaskRow } from './api';
+import { HowRows, StartedStreets } from './Mapathons';
 import { questionsFor } from './questions';
 import { getCheck, saveDraft } from './queue';
 import { streetsIn } from './streets';
+import { StreetsKey, StreetsMap, type StreetLine } from './StreetsMap';
 import type { StreetTask } from './split';
 import { useWaitingChecks } from './useChecks';
 import './community.css';
 
 type Load = { s: 'loading' } | { s: 'missing' } | { s: 'error' } | { s: 'ready'; mp: Mapathon };
+type Todo = { task: TaskRow; street: StreetTask };
+
+/** How many streets the list shows before "Show all streets". */
+const SHOWN = 5;
 
 /**
- * One mapathon (SPEC AC18). Volunteers see the area, how many streets still need a person and one action:
- * "Check a street". The organiser also sees the four numbers they act on, each explained, and the map-editor files.
+ * One mapathon (SPEC AC18): its streets on the map, how far along it is in words, and one action, "Check a street".
+ * A volunteer can take the next street or pick one on the map or in the list. The organiser also sees the four numbers
+ * they act on, each explained, and the map-editor files.
  */
 export function Component() {
   const { id = '' } = useParams();
   const navigate = useNavigate();
   const [load, setLoad] = useState<Load>({ s: 'loading' });
   const [streets, setStreets] = useState<StreetTask[] | null>(null);
+  const [noStreets, setNoStreets] = useState(false);
+  const [asks, setAsks] = useState(0);
   const [starting, setStarting] = useState(false);
+  const [picked, setPicked] = useState<string | null>(null);
+  const [all, setAll] = useState(false);
   const { last } = useWaitingChecks();
 
   const fetchIt = useCallback(() => {
@@ -42,62 +54,66 @@ export function Component() {
   const mp = load.s === 'ready' ? load.mp : null;
   useEffect(() => {
     if (!mp) return;
-    const c = new AbortController();
-    streetsIn(mp.bbox, c.signal).then(setStreets, () => setStreets([]));
-    return () => c.abort();
-  }, [mp]);
+    let live = true;
+    streetsIn(mp.bbox).then((s) => live && setStreets(s), () => live && setNoStreets(true));
+    return () => {
+      live = false;
+    };
+  }, [mp, asks]);
 
-  const lines = useMemo<SketchLine[]>(() => {
-    if (!mp || !streets) return [];
-    const byKey = new Map(streets.map((s) => [s.key, s]));
-    return mp.tasks.flatMap((t) => {
-      const s = byKey.get(t.key);
-      if (!s) return [];
-      return [{ key: t.key, line: s.line, state: t.mine ? 'mine' : DONE.has(t.status) ? 'done' : 'todo' } as SketchLine];
-    });
-  }, [mp, streets]);
+  const byKey = useMemo(() => new Map((streets ?? []).map((s) => [s.key, s])), [streets]);
+  const lines = useMemo<StreetLine[]>(() => (mp?.tasks ?? []).flatMap((t) => {
+    const s = byKey.get(t.key);
+    return s ? [{ key: t.key, line: s.line, state: t.mine ? 'mine' as const : DONE.has(t.status) ? 'done' as const : 'todo' as const }] : [];
+  }), [mp, byKey]);
+  // Streets waiting for a second person come first, so pairs finish; named streets before walkways with no name.
+  const todo = useMemo<Todo[]>(() => (mp?.tasks ?? []).flatMap((task) => {
+    const street = byKey.get(task.key);
+    return street && !task.mine && (task.status === 'one' || task.status === 'open') ? [{ task, street }] : [];
+  }).sort((a, b) =>
+    Number(b.task.status === 'one') - Number(a.task.status === 'one')
+    || Number(!!b.street.name) - Number(!!a.street.name)
+    || (a.street.name ?? '').localeCompare(b.street.name ?? '')), [mp, byKey]);
 
   if (load.s === 'loading')
     return (
-      <Civic title={m.community_title()} intro={m.community_mapathon_loading_streets()}>
-        <p className="cm-busy" aria-live="polite">
-          <span className="cm-spinner" aria-hidden="true" />
-          {m.community_loading()}
-        </p>
-      </Civic>
+      <Page title={m.civic_mapathons()} back={{ to: '/community', label: m.community_mapathon_back_link() }}>
+        <LoadingRows count={3} label={m.community_loading()} />
+      </Page>
     );
   if (load.s !== 'ready')
     return (
-      <Civic
-        title={m.community_title()}
-        intro={load.s === 'missing' ? m.community_mapathon_missing() : m.community_error()}
-        note={<Turtle state="empty" size={128} />}
-      >
-        {load.s === 'error' && (
-          <button type="button" className="btn btn-secondary" onClick={fetchIt}>
-            {m.community_retry_button()}
-          </button>
+      <Page title={m.civic_mapathons()} back={{ to: '/community', label: m.community_mapathon_back_link() }}>
+        {load.s === 'error' ? (
+          <>
+            <ErrorState title={m.community_error()} onRetry={fetchIt} />
+            <StartedStreets />
+          </>
+        ) : (
+          <EmptyPage title={m.community_mapathon_missing()} object="mapathon" actions={
+            <Link className="r2-btn r2-btn-primary" to="/community">{m.console_new_see()}</Link>
+          } />
         )}
-        <Path to="/community" icon="back">
-          {m.community_mapathon_back_link()}
-        </Path>
-      </Civic>
+      </Page>
     );
 
   const { mp: data } = load;
   const counts = countsOf(data.tasks);
   const left = leftToCheck(counts);
   const next = nextTask(data.tasks);
+  const open = !data.ended && data.signedIn && !!next;
+  const choice = todo.find((t) => t.task.key === picked);
+  const target = choice?.task ?? todo[0]?.task ?? next;
 
   async function start() {
-    if (!next) return;
+    if (!target) return;
     setStarting(true);
     // Keep the street on the phone first, so the checklist opens even if the signal drops on the way.
-    const street = streets?.find((s) => s.key === next.key);
+    const street = byKey.get(target.key);
     try {
-      if (street && !(await getCheck(next.id))) {
+      if (street && !(await getCheck(target.id))) {
         await saveDraft({
-          taskId: next.id, mapathonId: data.id, mapathonName: data.name, clientId: crypto.randomUUID(),
+          taskId: target.id, mapathonId: data.id, mapathonName: data.name, clientId: crypto.randomUUID(),
           street: { name: street.name, kind: street.kind, lengthM: street.lengthM, line: street.line, questions: questionsFor(street.kind) },
           answers: {}, step: -1, state: 'draft', updatedAt: Date.now(),
         });
@@ -105,74 +121,95 @@ export function Component() {
     } catch {
       /* no storage: the checklist loads the street itself */
     }
-    navigate(`/audit/${next.id}?m=${data.id}`);
+    void navigate(`/audit/${target.id}?m=${data.id}`);
   }
 
-  let action;
-  if (data.ended) action = <p className="cm-lead">{m.community_mapathon_ended()}</p>;
-  else if (!data.signedIn)
-    action = (
-      <>
-        <p className="cm-quiet">{m.community_mapathon_signin_body()}</p>
-        <Link className="btn btn-primary" to={`/signin?next=${encodeURIComponent(`/mapathon/${data.id}`)}`}>
-          {m.community_mapathon_signin_button()}
-        </Link>
-      </>
-    );
-  else if (next)
-    action = (
-      <button type="button" className="btn btn-primary" onClick={start} disabled={starting}>
-        <Icon name="navigate" />
-        {m.community_mapathon_start_button()}
-      </button>
-    );
-  else action = <p className="cm-lead">{left ? m.community_mapathon_all_mine() : m.community_mapathon_done()}</p>;
+  const foot = open ? (
+    <button type="button" className="r2-btn r2-btn-primary" onClick={() => void start()} disabled={starting}>
+      <Icon name="navigate" />
+      {choice ? m.civic_check_this() : m.community_mapathon_start_button()}
+    </button>
+  ) : !data.ended && !data.signedIn && left > 0 ? (
+    <Link className="r2-btn r2-btn-primary" to={`/signin?next=${encodeURIComponent(`/mapathon/${data.id}`)}`}>{m.community_mapathon_signin_button()}</Link>
+  ) : undefined;
+  const pick = (key: string) => {
+    if (todo.some((t) => t.task.key === key)) setPicked((old) => (old === key ? null : key));
+  };
 
   return (
-    <Civic
-      className="community"
-      title={data.name}
-      intro={m.community_mapathon_intro()}
-      note={
-        <>
-          <Turtle state={left ? 'explaining' : 'success'} size={128} />
-          <p>{m.community_tip()}</p>
-        </>
-      }
+    <MapTask
+      label={data.name}
+      back={{ to: '/community', label: m.community_mapathon_back_link() }}
+      className="cm-mapathon"
+      foot={foot}
+      map={<StreetsMap lines={lines} current={choice?.street.line} area={data.bbox} pickable={open} onPick={pick} label={m.community_mapathon_sketch_aria()} />}
     >
-      <figure className="cm-figure">
-        {streets ? (
-          <AreaSketch bbox={data.bbox} lines={lines} label={m.community_mapathon_sketch_aria()} />
-        ) : (
-          <p className="cm-busy cm-sketch-wait">
-            <span className="cm-spinner" aria-hidden="true" />
-            {m.community_mapathon_loading_streets()}
-          </p>
+      <header className="cm-head">
+        <h1>{data.name}</h1>
+        {data.tasks.length > 0 && (
+          <div className="cm-far">
+            <p aria-live="polite">{left > 0 ? m.civic_progress({ done: counts.total - left, total: counts.total }) : m.community_mapathon_done()}</p>
+            <progress className="cm-bar" max={counts.total} value={counts.total - left} aria-hidden="true" />
+          </div>
         )}
-        <figcaption className="cm-key">
-          <span><i className="cm-key-done" aria-hidden="true" />{m.community_mapathon_key_done()}</span>
-          <span><i className="cm-key-todo" aria-hidden="true" />{m.community_mapathon_key_todo()}</span>
-          {data.tasks.some((t) => t.mine) && <span><i className="cm-key-mine" aria-hidden="true" />{m.community_mapathon_key_yours()}</span>}
-        </figcaption>
-      </figure>
+        {data.endsAt && !data.ended && <p className="r2-sub">{m.civic_until({ date: formatDayMonth(new Date(data.endsAt)) })}</p>}
+        {streets ? <StreetsKey mine={data.tasks.some((t) => t.mine)} /> : !noStreets && <p className="r2-sub" role="status">{m.community_mapathon_loading_streets()}</p>}
+      </header>
+      {!streets && noStreets && (
+        <ErrorState title={m.civic_streets_failed()} onRetry={() => {
+          setNoStreets(false);
+          setAsks(asks + 1);
+        }} />
+      )}
+      {data.ended && <Notice title={m.community_mapathon_ended()} />}
+      {!data.ended && !data.signedIn && left > 0 && <Notice icon="you" title={m.community_mapathon_signin_body()} />}
+      {!data.ended && data.signedIn && !next && left > 0 && <Notice icon="state-ok" title={m.community_mapathon_all_mine()} />}
 
-      <p className="cm-lead" aria-live="polite">
-        {left > 0 ? m.community_mapathon_left({ count: left }) : m.community_mapathon_done()}
-      </p>
-      {action}
-
-      <Disclosure label={m.community_mapathon_more_how()}>
-        <p>{m.community_mapathon_more_body1()}</p>
-        <p>{m.community_mapathon_more_body2()}</p>
-        <p>{m.community_mapathon_more_body3()}</p>
-      </Disclosure>
+      {open && todo.length > 0 && (
+        <Section title={m.civic_pick_title()} id="cm-pick">
+          <p className="r2-sub cm-under">{m.civic_pick_hint()}</p>
+          <div className="r2-card">
+            <ul className="r2-rows">
+              {todo.filter((t, i) => all || i < SHOWN || t.task.key === picked).map(({ task, street }) => {
+                const meters = Math.max(10, Math.round(street.lengthM / 10) * 10);
+                return (
+                  <li key={task.key}>
+                    <button type="button" className="r2-row cm-street" aria-pressed={picked === task.key} onClick={() => pick(task.key)}>
+                      <span className="text">
+                        <b>{street.name ?? m.community_audit_unnamed()}</b>
+                        <span>{task.status === 'one' ? m.civic_street_one({ meters }) : m.civic_street_two({ meters })}</span>
+                      </span>
+                      <Icon name={picked === task.key ? 'state-ok' : 'place'} variant="tint" />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+          {!all && todo.length > SHOWN && (
+            <div><button type="button" className="r2-btn r2-btn-tonal" onClick={() => setAll(true)}>{m.civic_pick_more()}</button></div>
+          )}
+        </Section>
+      )}
 
       {data.organiser && <Organiser mp={data} counts={counts} streets={streets} />}
 
-      <Path to="/community" icon="back">
-        {m.community_mapathon_back_link()}
-      </Path>
-    </Civic>
+      {!data.ended && left > 0 && (
+        <Section title={m.civic_bring_title()} id="cm-bring">
+          <Rows rows={[
+            { key: 'phone', icon: 'water', tone: 'jade', title: m.civic_bring_phone(), sub: m.civic_bring_phone_body() },
+            { key: 'day', icon: 'sun', tone: 'jade', title: m.civic_bring_day(), sub: m.civic_bring_day_body() },
+          ]} />
+        </Section>
+      )}
+      <Section title={m.civic_how_title()} id="cm-how">
+        <HowRows />
+        <Disclosure label={m.place_more_button()}>
+          <p>{m.community_mapathon_more_body2()}</p>
+          <p>{m.community_mapathon_more_body3()}</p>
+        </Disclosure>
+      </Section>
+    </MapTask>
   );
 }
 
@@ -206,10 +243,10 @@ function Organiser({ mp, counts, streets }: { mp: Mapathon; counts: ReturnType<t
   }
 
   return (
-    <section className="cm-organiser" data-scope="console" aria-labelledby="cm-org-title">
-      <h2 id="cm-org-title">{m.console_mapathon_title()}</h2>
-      <p className="cm-quiet">{m.console_mapathon_counts_body()}</p>
-      <dl className="cm-counts">
+    <section className="r2-section cm-organiser" data-scope="console" aria-labelledby="cm-org-title">
+      <h2 className="r2-section-title" id="cm-org-title">{m.console_mapathon_title()}</h2>
+      <p className="r2-sub cm-under">{m.console_mapathon_counts_body()}</p>
+      <dl className="r2-card cm-counts">
         {rows.map((r) => (
           <div key={r.label}>
             <dt>{r.label}</dt>
@@ -222,7 +259,7 @@ function Organiser({ mp, counts, streets }: { mp: Mapathon; counts: ReturnType<t
       </dl>
       <button
         type="button"
-        className="btn btn-secondary"
+        className="r2-btn r2-btn-secondary"
         onClick={() => {
           void navigator.clipboard?.writeText(location.href).then(() => setCopied(true), () => setCopied(false));
         }}
@@ -230,28 +267,27 @@ function Organiser({ mp, counts, streets }: { mp: Mapathon; counts: ReturnType<t
         <Icon name="share" />
         {m.console_mapathon_share_button()}
       </button>
-      <p role="status" className="cm-status">{copied ? m.console_mapathon_share_done() : ''}</p>
+      <p role="status" className="r2-sub">{copied ? m.console_mapathon_share_done() : ''}</p>
 
       <h3>{m.console_mapathon_export_title()}</h3>
-      <p>{m.console_mapathon_export_body()}</p>
-      <p className="cm-quiet">{m.console_mapathon_export_never()}</p>
-      <div className="cm-export">
+      <p className="r2-sub">{m.console_mapathon_export_body()} {m.console_mapathon_export_never()}</p>
+      <div className="r2-card cm-export">
         <div>
-          <button type="button" className="btn btn-secondary" onClick={() => download('fixes')} disabled={exported.s === 'busy'}>
+          <button type="button" className="r2-btn r2-btn-secondary" onClick={() => download('fixes')} disabled={exported.s === 'busy'}>
             <Icon name="download" />
             {m.console_mapathon_export_fixes_button()}
           </button>
           <small>{m.console_mapathon_export_fixes_help()}</small>
         </div>
         <div>
-          <button type="button" className="btn btn-secondary" onClick={() => download('places')} disabled={exported.s === 'busy'}>
+          <button type="button" className="r2-btn r2-btn-secondary" onClick={() => download('places')} disabled={exported.s === 'busy'}>
             <Icon name="download" />
             {m.console_mapathon_export_places_button()}
           </button>
           <small>{m.console_mapathon_export_places_help()}</small>
         </div>
       </div>
-      <p role="status" className="cm-status">
+      <p role="status" className="r2-sub">
         {exported.s === 'busy'
           ? m.console_mapathon_export_busy()
           : exported.s === 'error'

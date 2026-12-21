@@ -31,7 +31,7 @@ html[data-motion='off'] :is(.btn, .r2-btn):active { transform: none; }
 .app-nav-mark { display: none; }
 .app-nav-tab {
   display: grid; justify-items: center; align-content: center; gap: 2px; min-height: var(--nav-h); padding: var(--s1) 2px;
-  color: var(--ink-2); font: 600 var(--fs-tab)/1.15 var(--font-sans); text-align: center; overflow-wrap: anywhere; text-decoration: none;
+  color: var(--ink-2); font: 600 min(var(--fs-tab), 5.2vw)/1.15 var(--font-sans); text-align: center; overflow-wrap: anywhere; text-decoration: none;
 }
 .app-nav-tab .pill {
   display: grid; place-items: center; width: min(var(--pill-w), 100%); height: var(--pill-h); border-radius: var(--r-chip);
@@ -160,36 +160,6 @@ html[data-motion='off'] :is(.btn, .r2-btn):active { transform: none; }
 .route-state p { color: var(--ink-2); max-width: 40ch; }
 .route-state .r2-actions { justify-content: center; }
 
-/* ---------- screens not yet rebuilt: the old "folio" page moves onto the round 2 layouts ----------
-   A folio with a side note becomes the 7/5 content grid (body left, note right); a folio without one is a short task
-   and becomes the focused-task card. Later waves replace these with the page primitives in src/ui/Page.tsx. */
-.folio {
-  display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s6); overflow-wrap: anywhere; margin: 0 auto;
-  max-width: var(--content-max); padding: calc(var(--s5) + env(safe-area-inset-top)) var(--s5) var(--s10);
-}
-.folio-heading h1 { font-size: var(--fs-screen); overflow-wrap: break-word; hyphens: auto; }
-.folio-heading p { margin-top: var(--s2); color: var(--ink-2); max-width: 60ch; }
-.folio-body { min-width: 0; }
-.folio-note {
-  display: flex; gap: var(--s4); align-items: center; color: var(--ink-2); font-size: var(--fs-label);
-  padding: var(--s5); background: var(--card); border: 1px solid var(--card-line); border-radius: var(--r-card);
-}
-.folio-tip { gap: var(--s3); }
-.folio-tip p { max-width: 40ch; }
-.folio-note h2 { font-size: var(--fs-row); margin-bottom: var(--s1); color: var(--ink); }
-.folio-note > :first-child { flex: none; }
-.folio-note > .pawikan { width: calc(var(--s16) + var(--s2)); height: auto; }
-.folio:not(:has(> .folio-note)) { max-width: calc(var(--focus-card) + 12rem); }
-.folio-note:has(> .r2-mapcard) { display: block; padding: 0; background: none; border: 0; }
-/* The old heavy ink rule under a folio heading gives way to a grouped card (higher specificity: route CSS loads later). */
-.app-main .folio > .folio-body.civic-sheet {
-  border: 1px solid var(--card-line); border-radius: var(--r-card); background: var(--card); padding: var(--s5);
-}
-.app-main .folio > .folio-body > :first-child { margin-top: 0; }
-@media (min-width: 1024px) {
-  .app-main .folio > .folio-body.civic-sheet { padding: var(--s6); }
-}
-
 /* ---------- map card (src/map/MapCard.tsx): the streets around one place, with its pin ---------- */
 .r2-mapcard { margin: 0; overflow: hidden; padding: 0; width: 100%; }
 .r2-mapcard-map { position: relative; height: 12rem; background: var(--map-land); border-bottom: 1px solid var(--card-line); }
@@ -207,16 +177,6 @@ html[data-motion='off'] :is(.btn, .r2-btn):active { transform: none; }
 .r2-mapcard figcaption .r2-link { gap: var(--s2); }
 @media (min-width: 1024px) { .r2-mapcard-map { height: auto; aspect-ratio: 5 / 4; } }
 @media (prefers-reduced-motion: reduce) { .r2-mapcard[data-state='wait'] .r2-mapcard-map { animation: none; } }
-@media (min-width: 1024px) {
-  .folio { padding: var(--s8) var(--s10) var(--s12); column-gap: var(--s8); }
-  .folio:has(> .folio-note) { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); align-items: start; }
-  .folio:has(> .folio-note) > .folio-heading { grid-column: 1 / -1; }
-  .folio:has(> .folio-note) > .folio-body { grid-column: 1; }
-  .folio:has(> .folio-note) > .folio-note { grid-column: 2; grid-row: 2; position: sticky; top: var(--s6); flex-direction: column; align-items: start; }
-  .folio:not(:has(> .folio-note)) { padding-top: clamp(var(--s8), 8vh, 5rem); }
-  html[data-text='double'] .folio:has(> .folio-note) { grid-template-columns: minmax(0, 1fr); }
-  html[data-text='double'] .folio:has(> .folio-note) > :is(.folio-body, .folio-note) { grid-column: auto; grid-row: auto; position: static; }
-}
 
 /* ---------- a choice with a switch, as a card of its own (walk options, the needs editor) ---------- */
 .display-option { font-weight: 700; font-size: var(--fs-row); }

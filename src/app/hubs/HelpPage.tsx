@@ -1,17 +1,22 @@
 import { Link } from 'react-router';
+import { MapathonRows, useMapathons } from '../../community/Mapathons';
+import { NearReportsList, NearReportsMap, useNearReports } from '../../community/NearReports';
 import { m } from '../../i18n';
 import { Icon } from '../../ui/Icon';
-import { Col, PageGrid, Rows, Section } from '../../ui/Page';
+import { Rows, Section } from '../../ui/Page';
 import { Turtle } from '../../ui/Turtle';
+import '../../community/community.css';
 
 /**
- * Help out tab (shell placeholder until the Help out screen is rebuilt): the brand hero with the one main action,
- * then the ways to help and your own reports, each a link to the working screen behind it.
+ * Help out: pin a problem, see the problems reported around you and say whether they are still there, join a group that
+ * checks streets, and find what you sent before.
  */
 export function Component() {
+  const near = useNearReports();
+  const { load, retry } = useMapathons();
   return (
     <section className="r2-page" aria-labelledby="help-title">
-      <div className="r2-page-inner">
+      <div className="r2-page-inner cm-help">
         <section className="r2-hero r2-decal">
           <div>
             <h1 id="help-title">{m.shell_help_hero()}</h1>
@@ -25,25 +30,25 @@ export function Component() {
           </div>
           <Turtle state="explaining" size={160} moving={false} />
         </section>
-        <PageGrid>
-          <Col>
-            <Section title={m.shell_help_ways()} id="help-ways">
-              <Rows rows={[
-                { key: 'check', icon: 'layer-street-details', tone: 'jade', title: m.route_community(), sub: m.shell_sub_community(), to: '/community' },
-                { key: 'pin', icon: 'report-open', tone: 'jade', title: m.route_report_new(), sub: m.shell_help_hero_body(), to: '/report/new' },
-                { key: 'hatid', icon: 'share', tone: 'jade', title: m.route_hatid_new(), sub: m.shell_sub_hatid(), to: '/hatid/new' },
-              ]} />
-            </Section>
-          </Col>
-          <Col>
-            <Section title={m.shell_help_yours()} id="help-yours">
-              <Rows rows={[
-                { key: 'mine', icon: 'report-confirmed', tone: 'jade', title: m.route_my_reports(), sub: m.shell_sub_my_reports(), to: '/me/reports' },
-                { key: 'how', icon: 'checked-partly', title: m.route_about_coverage(), sub: m.shell_sub_coverage(), to: '/about/coverage' },
-              ]} />
-            </Section>
-          </Col>
-        </PageGrid>
+        <div className="r2-grid r2-grid-2 cm-help-grid">
+          <NearReportsMap near={near} />
+          <div className="r2-col">
+            <NearReportsList near={near} />
+          </div>
+          <Section
+            title={m.civic_mapathons()}
+            id="help-mapathons"
+            end={load.s === 'ready' && load.list.length > 0 && <Link className="r2-link" to="/community">{m.civic_mapathons_all()}</Link>}
+          >
+            <MapathonRows load={load} retry={retry} most={2} />
+          </Section>
+          <div className="r2-col">
+            <Rows rows={[
+              { key: 'mine', icon: 'report-open', tone: 'jade', title: m.route_my_reports(), sub: m.shell_sub_my_reports(), to: '/me/reports' },
+              { key: 'how', icon: 'checked-partly', title: m.map_checked_more_about_link(), sub: m.shell_sub_coverage(), to: '/about/coverage' },
+            ]} />
+          </div>
+        </div>
       </div>
     </section>
   );

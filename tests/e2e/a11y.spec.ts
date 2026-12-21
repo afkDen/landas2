@@ -199,7 +199,7 @@ test.describe('@a11y gate and the map in words', () => {
     }
   });
 
-  test('@a11y minimum 44px touch targets across map controls, the map in words, and folio screens', async ({ page }) => {
+  test('@a11y minimum 44px touch targets across map controls, the map in words, and task screens', async ({ page }) => {
     await openManilaMap(page, { theme: 'light' });
     await expectMinTargets(page, '.map-side button');
     await openInWords(page);
