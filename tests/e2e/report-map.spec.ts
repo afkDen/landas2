@@ -3,6 +3,7 @@ import { expect, test, type Page, type Route as Fulfil, type TestInfo } from '@p
 import { mkdirSync, readFileSync } from 'node:fs';
 import { bannedHits, bannedRules } from '../../src/i18n/plain-language';
 import type { WeatherReport } from '../../src/modes/weather-types';
+import { openPlan, startButton } from './walking';
 
 /**
  * Problems people reported, on the map and in routes (SPEC AC15, AC30). Runs against the built app on
@@ -53,7 +54,6 @@ async function answer(page: Page, list: () => Pub[], busy: () => boolean = () =>
 async function openMap(page: Page) {
   // Phone evidence at the narrowest common Android width (360), desktop at 1440 (playwright.config.ts).
   if ((page.viewportSize()?.width ?? 0) < 400) await page.setViewportSize({ width: 360, height: 780 });
-  await page.addInitScript(() => localStorage.setItem('landas.map.seen.v1', '1'));
   await page.goto(`/?profile=standard${ERMITA}`);
   await expect(page.locator('[data-testid=map][data-idle=true]')).toBeVisible({ timeout: 30_000 });
 }
@@ -84,7 +84,12 @@ async function proof(page: Page, info: TestInfo, name: string) {
   await page.screenshot({ path: `${evidence}/${name}-${info.project.name}.png` });
 }
 
-const statusButton = (page: Page) => page.getByRole('button', { name: /Map status/ });
+async function openMarks(page: Page) {
+  await page.getByRole('button', { name: 'Map options', exact: true }).click();
+  const options = page.getByRole('region', { name: 'Map options' });
+  await options.getByRole('button', { name: 'What the marks mean' }).click();
+  return options;
+}
 
 test.describe('@report-map reported problems on the map', () => {
   test('@report-map every kind shows; a tap opens a plain summary that links to the report (light)', async ({ page }, info) => {
@@ -104,7 +109,7 @@ test.describe('@report-map reported problems on the map', () => {
     await expect(card.getByRole('heading', { name: 'Blocked sidewalk' })).toBeFocused();
     await expect(card).toContainText('Others say it is still there.');
     await expect(card).toContainText('Your routes may pass it.');
-    await expect(card.getByRole('link', { name: 'See the report' })).toHaveAttribute('href', `/report/${ID.blocked}`);
+    await expect(page.getByRole('link', { name: 'See the report' })).toHaveAttribute('href', `/report/${ID.blocked}`);
     await proof(page, info, '02-summary-light');
     await card.getByText('More info').click();
     await expect(card).toContainText('The mark is placed roughly');
@@ -112,33 +117,28 @@ test.describe('@report-map reported problems on the map', () => {
     await expect(card).toBeHidden();
 
     // The legend explains both marks in plain words.
-    await statusButton(page).click();
-    const sheet = page.getByRole('dialog', { name: 'Map status' });
+    const sheet = await openMarks(page);
     await expect(sheet).toContainText('Problem people reported. Others say it is still there.');
     await expect(sheet).toContainText('Problem reported, not confirmed yet.');
     await sheet.getByText('Problem reported, not confirmed yet.').scrollIntoViewIfNeeded();
     await proof(page, info, '03-legend-light');
   });
 
-  test('@report-map the keyboard path: "Describe the map" lists nearby problems and opens the same summary', async ({ page }) => {
+  test('@report-map the keyboard path: "Look at this street" lists nearby problems and opens the same summary', async ({ page }) => {
     await page.clock.setFixedTime(NOON);
     await answer(page, () => NEAR);
     await openMap(page);
     await expect(page.getByTestId('map')).toHaveAttribute('data-reports', '3', { timeout: 15_000 });
-    const twin = page.getByRole('button', { name: 'Nearby', exact: true });
-    await twin.focus();
+    await page.getByRole('button', { name: /^Look at this street/ }).focus();
     await page.keyboard.press('Enter');
-    const list = page.getByTestId('twin-reports');
-    await expect(list).toBeVisible();
-    const broken = list.getByRole('button', { name: /Broken surface/ });
-    await expect(broken).toContainText('Waiting for others to confirm it.');
+    const broken = page.getByRole('region', { name: 'Problems reported nearby' }).getByRole('button', { name: /Broken surface/ });
     await broken.focus();
     await page.keyboard.press('Enter');
     const card = page.getByTestId('report-card');
     await expect(card.getByRole('heading', { name: 'Broken surface' })).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(card).toBeHidden();
-    await expect(broken).toBeFocused();
+    await expect(page.getByRole('heading', { level: 1, name: 'Where to?' })).toBeFocused();
   });
 
   test('@report-map night: marks and summary in the night map', async ({ page }, info) => {
@@ -208,8 +208,7 @@ test.describe('@report-map reported problems on the map', () => {
     await expect(card).toContainText('You are offline. This may be out of date.');
     await proof(page, info, '07-offline-summary');
     await page.keyboard.press('Escape');
-    await statusButton(page).click();
-    await expect(page.getByRole('dialog', { name: 'Map status' })).toContainText('reported problems may be out of date');
+    await expect(await openMarks(page)).toContainText('reported problems may be out of date');
     // Kept on this phone: a reload offline still knows them (the app shell is cached by the browser for this run).
     await context.setOffline(false);
   });
@@ -235,22 +234,18 @@ test.describe('@report-map reported problems in routes', () => {
         }
       };
     });
-    await page.goto('/plan?profile=standard');
-    const to = page.getByRole('group', { name: 'To', exact: true });
-    await to.getByRole('combobox').fill('Quiapo Church');
-    await to.getByRole('option').first().click();
-    await page.getByText('Use my location').click();
-    await expect(page.getByRole('link', { name: 'View walk' })).toBeVisible({ timeout: 30_000 });
+    await openPlan(page);
+    await expect(startButton(page)).toBeVisible({ timeout: 30_000 });
     const trail = await page.evaluate(() => (window as unknown as { trail: number[][] }).trail);
     expect(trail.length).toBeGreaterThan(3);
     const [lon, lat] = trail[Math.floor(trail.length / 2)]!;
     list = [{ id: ID.broken, hazard: 'broken_surface', lasting: true, confirmed: true, lon: lon!, lat: lat! }];
     // Coming back online asks for the reports again at once (as after a dead zone).
     await page.evaluate(() => window.dispatchEvent(new Event('online')));
-    const card = page.locator('.trip-option[aria-pressed=true]');
+    const card = page.getByRole('radio', { checked: true });
     await expect(card).toContainText(/Someone (said the sidewalk is broken on|reported a broken sidewalk on)/, { timeout: 30_000 });
-    await expect(page.getByTestId('route-reports')).toBeVisible();
     await page.getByText('Why this route?').click();
+    await expect(page.getByTestId('route-reports')).toBeVisible();
     await expect(page.getByText('We only know about problems people reported.')).toBeVisible();
     await proof(page, info, '08-plan-warning');
   });

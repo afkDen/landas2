@@ -3,11 +3,10 @@ import { m } from '../i18n';
 
 /**
  * The whole country, drawn in the theme's land and water colours from one small outline (public/map/, built by
- * scripts/build-map-preview.mjs from our own basemap), framed like the map's first view. On a first visit it stands in
- * for the map until the walker reaches for it: touching, scrolling or tabbing into it loads the real map, which then
- * draws over it at the same place.
+ * scripts/build-map-preview.mjs from our own basemap). In low-data mode it stands in for the map until the walker
+ * reaches for it: touching, scrolling or tabbing into it loads the real map. It also shows when the map cannot load.
  */
-export function MapPreview({ interactive, ref }: { interactive: boolean; ref?: Ref<HTMLDivElement> }) {
+export function MapPreview({ interactive, describedBy, ref }: { interactive: boolean; describedBy?: string; ref?: Ref<HTMLDivElement> }) {
   // WGS84 city centres projected into the same Mercator bounds as the outline.
   const northing = (lat: number) => Math.asinh(Math.tan(lat * Math.PI / 180));
   const cities = [
@@ -24,6 +23,7 @@ export function MapPreview({ interactive, ref }: { interactive: boolean; ref?: R
       data-testid="map-preview"
       role={interactive ? 'application' : undefined}
       aria-label={interactive ? m.map_canvas_aria() : undefined}
+      aria-describedby={interactive ? describedBy : undefined}
       aria-hidden={interactive ? undefined : true}
       tabIndex={interactive ? 0 : undefined}
     >

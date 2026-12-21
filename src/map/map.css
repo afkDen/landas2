@@ -4,17 +4,10 @@
 
 /* Map home in the round 2 shell (src/app/shell.css: .map-shell, .map-shell-map, .map-shell-fabs, .map-shell-chip). */
 .map-zoom { display: grid; gap: var(--s3); }
-.map-shell-fabs .map-twin-trigger { min-height: var(--tap); }
 .map-shell-chip { display: grid; justify-items: start; gap: var(--s2); }
 .map-shell-chip .r2-mapchip { margin: 0; }
 .home[data-sheet='full'] .map-shell-fabs { visibility: hidden; }
 
-.layers-card {
-  position: absolute; z-index: 25; right: calc(var(--s4) * 2 + var(--tap)); top: var(--s5);
-  width: min(22rem, calc(100% - var(--s4) * 3 - var(--tap))); max-height: calc(100% - var(--s10)); overflow-y: auto;
-  display: grid; gap: var(--s1); padding: var(--s3) var(--s4) var(--s2); box-shadow: var(--shadow-1); border: 0;
-}
-.layers-card .card-head h2 { font-size: var(--fs-section); }
 .toggle { display: flex; align-items: center; gap: var(--s3); min-height: var(--tap); font-weight: 600; font-size: var(--fs-label); cursor: pointer; }
 .toggle input { width: 1.5rem; height: 1.5rem; margin: 0; accent-color: var(--tayum); flex: none; }
 /* Map key: each place switch shows its pin as drawn on the map (pins.ts): stops a circle, rest stops a rounded square, stations a ringed square. */
@@ -24,17 +17,6 @@
 }
 .layer-key-rest { border-radius: .45rem; background: var(--jade); color: var(--on-jade); }
 .layer-key-station { border-radius: .5rem; background: var(--surface); color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink); --icon: 1.15rem; }
-.layers-note { margin: calc(var(--s1) * -1) 0 var(--s1) calc(1.5rem + var(--s3)); }
-.layers-sky { border: 0; border-top: 1px solid var(--card-line); margin: var(--s2) 0 0; padding: var(--s3) 0 var(--s1); min-width: 0; }
-.layers-sky legend { padding: 0; font-weight: 700; font-size: var(--fs-row); }
-.layers-sky-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(6rem, 100%), 1fr)); gap: var(--s2); margin-top: var(--s2); }
-.layers-sky-options label {
-  display: flex; align-items: center; gap: var(--s2); min-height: var(--tap); padding: 0 var(--s3); border: 1px solid var(--line-strong);
-  border-radius: var(--r-ctl); font-weight: 600; font-size: var(--fs-sub); cursor: pointer;
-}
-.layers-sky-options label:has(:checked) { background: var(--tayum-soft); border-color: var(--tayum); box-shadow: inset 0 0 0 1px var(--tayum); }
-.layers-sky-options input { margin: 0; accent-color: var(--tayum); }
-
 .map-notice {
   position: absolute; z-index: 16; left: var(--s4); bottom: calc(var(--sheet-h, 50%) + var(--nav-h) + var(--s4) + env(safe-area-inset-bottom));
   display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); width: fit-content; max-width: calc(100% - var(--s4) * 3 - var(--tap));
@@ -58,14 +40,6 @@
     bottom: min(calc(var(--sheet-h, 50%) + var(--nav-h) + env(safe-area-inset-bottom) - var(--r-sheet)), calc(100% - 8rem));
   }
   .home .maplibregl-ctrl-bottom-right { bottom: var(--r-sheet); }
-  /* On a phone Layers opens as its own sheet over the home sheet, above the tab bar: every switch and its note shows in
-     full (it scrolls at twice-as-large text) and the map above stays in view to show each change. */
-  .layers-card {
-    top: auto; left: 0; right: 0; bottom: calc(var(--nav-h) + env(safe-area-inset-bottom)); width: auto; z-index: 30;
-    max-height: calc(100% - var(--nav-h) - env(safe-area-inset-bottom) - env(safe-area-inset-top) - 6rem);
-    padding: var(--s4) calc(var(--s5) + env(safe-area-inset-right)) var(--s4) calc(var(--s5) + env(safe-area-inset-left));
-    border-radius: var(--r-sheet) var(--r-sheet) 0 0; box-shadow: var(--shadow-2); overscroll-behavior: contain;
-  }
 }
 @media (min-width: 1024px) {
   .map-notice { bottom: var(--s10); left: var(--s5); }
@@ -105,52 +79,4 @@
 @media (width < 1024px) {
   /* The country preview clears the status card at the top. */
   .home .preview-frame { top: calc(var(--s16) + var(--s4)); bottom: calc(var(--r-sheet) + var(--s2)); }
-}
-
-/* A reported problem's short summary (ReportCard.tsx): over the map, beside the map tools. */
-.report-card {
-  /* Left of the map, clear of the map tools on the right (the Nearby button is wider than one tap target). */
-  position: absolute; z-index: 25; left: var(--s4); bottom: var(--s10);
-  width: min(22rem, calc(100% - var(--s3) * 3 - var(--tap))); max-height: calc(100% - var(--s16)); overflow-y: auto;
-  display: grid; gap: var(--s2); border-top: 4px solid var(--luyang);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .report-card { animation: report-card-in var(--t-panel) var(--ease-out); }
-}
-@keyframes report-card-in { from { opacity: 0; transform: translateY(var(--s2)); } }
-.report-card .card-head { justify-content: flex-start; }
-.report-card .card-head h2 { flex: 1; outline-offset: 4px; }
-.report-card-mark {
-  display: grid; place-items: center; flex: none; width: 36px; height: 32px; color: var(--luyang);
-  clip-path: polygon(50% 0, 100% 100%, 0 100%); background: var(--luyang); padding-top: 8px;
-}
-.report-card-mark .icon { width: 16px; height: 16px; color: var(--on-luyang); }
-.report-card-mark[data-confirmed="false"] { background: var(--luyang-soft); }
-.report-card-mark[data-confirmed="false"] .icon { color: var(--ink); }
-.report-card p { display: flex; align-items: flex-start; gap: var(--s2); margin: 0; }
-.report-card p .icon { flex: none; color: var(--ink-2); }
-.report-card-effect { font-weight: 600; }
-.report-card-old { padding: var(--s2) var(--s3); border-radius: var(--r-sm); background: var(--luyang-soft); color: var(--ink); font-size: var(--fs-label); }
-.report-card-actions { display: grid; gap: var(--s2); margin-top: var(--s1); }
-.report-card-actions .btn { justify-self: start; }
-@media (width < 1024px) {
-  .home .report-card { z-index: 30; left: var(--s3); right: var(--s3); width: auto; bottom: calc(var(--nav-h) + var(--s3) + env(safe-area-inset-bottom)); max-height: 70%; }
-}
-/* "Nearby" list (a11y/MapTextTwin): over the map and the sheet, clear of the bottom bar. */
-.home .map-twin { z-index: 30; }
-@media (width < 1024px) {
-  .home .map-twin { top: calc(var(--s4) + env(safe-area-inset-top)); max-height: calc(100% - var(--nav-h) - var(--s8) - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
-}
-/* The status card (until the map-home wave replaces it with the needs row and the area row) sits in the chip stack. */
-.map-shell-chip .atlas-status { position: static; max-width: 100%; border-color: var(--card-line); border-radius: var(--r-ctl); background: var(--panel); }
-
-/* Twice-as-large text on a phone: the status card keeps the walking profile and modes; the area and lamp lines (also in
-   the sheet and the More info card) would cover the map. */
-@media (max-width: 1023.98px) {
-  html[data-text='double'] .map-shell-chip .atlas-status :is(.status-area, .status-lamps) { display: none; }
-}
-
-/* Quiet map status (DIRECTION §0.1): with nothing changing the walk, the status is one round key button. */
-.map-shell-chip .atlas-status.atlas-status-quiet {
-  width: var(--tap); height: var(--tap); min-height: var(--tap); padding: 0; justify-content: center; border-radius: 50%;
 }

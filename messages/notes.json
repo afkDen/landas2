@@ -1,4 +1,83 @@
 {
+  "walk_to": {"note": "Plan screen title, and a row that plans a walk to a station.", "sample": {"place": "Quiapo Church"}},
+  "walk_start": {"note": "Plan screen. The one main button. Directions begin at once."},
+  "walk_share": {"note": "Plan screen. Button beside Start walking. Opens live sharing with someone you trust."},
+  "walk_ways": {"note": "Plan screen. Name of the group of route choices."},
+  "walk_found": {"note": "Plan screen, screen readers only. The chosen way after a search.", "sample": {"name": "Easiest", "time": "25 min"}},
+  "walk_from_ask": {"note": "Plan screen. Title when changing the start."},
+  "walk_from_empty": {"note": "Plan screen. Shown in the From row, and on a button, when there is no start yet."},
+  "walk_from_hint": {"note": "Plan screen. No start yet."},
+  "walk_your_places": {"note": "Plan screen, changing a stop. Title over Home, Work, saved and recent places."},
+  "walk_keep": {"note": "Plan screen, changing a stop. Title over buttons to save this place or set it as Home or Work.", "sample": {"place": "Quiapo Church"}},
+  "walk_leave_at": {"note": "Plan screen. Chip with the time the walk starts.", "sample": {"time": "7:30 pm"}},
+  "walk_all_parts": {"note": "Plan screen. Opens the rest of the street list."},
+  "walk_leg_crossing_signal": {"note": "Street list. A crossing that has traffic lights on the map."},
+  "walk_watch": {"note": "Why this route. Title over cautions and reported problems."},
+  "walk_none": {"note": "Plan screen, no route because of the walker's needs."},
+  "walk_none_gap": {"note": "Plan screen, no route because our map has a gap. Never blame the walker's needs."},
+  "walk_other_needs": {"note": "Plan screen, no route. Link to the walking profiles."},
+  "walk_station_near": {"note": "Plan screen, too far to walk. Line under a station."},
+  "walk_offline_title": {"note": "Plan screen, no signal and no saved area here."},
+  "walk_offline_body": {"note": "Plan screen, no signal."},
+  "walk_offline_link": {"note": "Plan screen, no signal. Link to downloaded areas."},
+  "walk_mode_flood": {"note": "Plan screen. One line while floods are reported."},
+  "walk_mode_rain": {"note": "Plan screen. One line while rain mode is on."},
+  "walk_mode_night": {"note": "Plan screen. One line while night mode is on."},
+  "walk_map_aria": {"note": "Guidance map, for screen readers.", "sample": {"place": "Quiapo Church"}},
+  "walk_follow": {"note": "Guidance. Button that moves the map back to the walker."},
+  "walk_onto": {"note": "Guidance banner. The street a turn leads onto, under the instruction.", "sample": {"street": "MacArthur Bridge"}},
+  "walk_on": {"note": "Guidance banner. The street the walker is on now, while there is nothing to do.", "sample": {"street": "Taft Avenue"}},
+  "walk_then_left": {"note": "Guidance. What comes after the next instruction."},
+  "walk_then_right": {"note": "Guidance. What comes after the next instruction."},
+  "walk_then_back": {"note": "Guidance. What comes after the next instruction."},
+  "walk_then_lights": {"note": "Guidance. What comes after the next instruction. Traffic lights are on the map."},
+  "walk_then_crossing": {"note": "Guidance. What comes after the next instruction."},
+  "walk_then_steps": {"note": "Guidance. What comes after the next instruction."},
+  "walk_then_elevator": {"note": "Guidance. What comes after the next instruction."},
+  "walk_then_barrier": {"note": "Guidance. What comes after the next instruction."},
+  "walk_after": {"note": "Guidance on a wide screen. Title over the streets still to come."},
+  "walk_pin": {"note": "Guidance. Short label of the Pin a problem button."},
+  "walk_pocket": {"note": "Guidance. Short label of the Pocket view button."},
+  "walk_voice": {"note": "Guidance. Turns on spoken directions; shown while they are off."},
+  "walk_voice_aria": {"note": "Guidance, screen readers. Same button as Voice."},
+  "walk_end": {"note": "Guidance. Stops directions and goes back to the plan."},
+  "walk_more": {"note": "Guidance. Opens voice settings, pocket view and sharing."},
+  "walk_more_title": {"note": "Guidance. Title of the panel behind More."},
+  "walk_none_yet": {"note": "Guidance opened with no walk. Page title."},
+  "walk_none_yet_body": {"note": "Guidance opened with no walk."},
+  "walk_needs_use": {"note": "Your needs. Button on a profile that is not in use."},
+  "walk_needs_on": {"note": "Your needs. Marks the profile in use."},
+  "walk_needs_yours": {"note": "Your needs. Title over profiles the walker made."},
+  "walk_needs_none": {"note": "Your needs. Title over the button that makes a profile with the walker's own limits."},
+  "walk_to_other": {"note": "Plan screen, no route. Changes where the walk goes."},
+  "walk_needs_what": {"note": "Your needs. Title over the limits of the profile in use."},
+  "walk_diff_stairs": {"note": "Plan card. This way has fewer sets of stairs than the others."},
+  "walk_diff_busy_roads": {"note": "Plan card. Less of this way runs on busy roads with no sidewalk recorded."},
+  "walk_diff_crossings": {"note": "Plan card. Fewer crossings with no traffic light recorded than the other ways."},
+  "walk_diff_lights": {"note": "Plan card, night walking only."},
+  "walk_diff_cover": {"note": "Plan card, rain mode only."},
+  "walk_diff_shortest": {"note": "Plan card. The shortest of the ways on offer."},
+  "walk_diff_turns": {"note": "Plan card. Simpler to follow than the other ways."},
+  "walk_leg_elevator": {"note": "A part of the walk."},
+  "walk_leg_path": {"note": "A part of the walk with no street name."},
+  "walk_leg_sidewalk": {"note": "A part of the walk with no street name."},
+  "walk_leg_road": {"note": "A part of the walk."},
+  "walk_leg_steep": {"note": "A part of the walk the map records as steep."},
+  "walk_leg_left": {"note": "A part of the walk: the turn onto it, then how long it is.", "sample": {"distance": "50 m"}},
+  "walk_leg_right": {"note": "A part of the walk: the turn onto it, then how long it is.", "sample": {"distance": "50 m"}},
+  "walk_leg_on": {"note": "A part of the walk with no name and no turn onto it.", "sample": {"distance": "50 m"}},
+  "walk_arrived_done": {"note": "After arriving. Warm, never a score.", "sample": {"distance": "50 m"}},
+  "walk_arrived_done_short": {"note": "After arriving on a very short walk."},
+  "walk_arrived_next": {"note": "Screen readers. Names the list of things to do after arriving."},
+  "walk_arrived_problem": {"note": "After arriving. Opens the form to report a problem."},
+  "walk_arrived_problem_sub": {"note": "Under: Was anything in the way?"},
+  "walk_arrived_save": {"note": "After arriving, when the place is not saved yet.", "sample": {"place": "Quiapo Church"}},
+  "walk_arrived_save_sub": {"note": "Under: Save this place."},
+  "walk_arrived_saved": {"note": "After saving the place.", "sample": {"place": "Quiapo Church"}},
+  "walk_arrived_saved_sub": {"note": "Under: the place is saved."},
+  "walk_name_fastest": {"note": "Name of a route card, for a walker who set no limits."},
+  "walk_why_nothing": {"note": "Why this route, for a walker who set no limits."},
+  "walk_needs_why": {"note": "Your needs. Opens the source of each limit."},
   "trust_coverage_more_area": {"note": "coverage page. More info for {place}", "sample": {"place": "Manila"}},
   "trust_coverage_more_tier": {"note": "coverage page. Area group"},
   "trust_coverage_more_groups": {"note": "coverage page. Group 1 covers Metro Manila. Group 2 covers other highly urbanized cities. Group 3 covers the rest."},
@@ -29,10 +108,7 @@
   "trust_privacy_more_control": {"note": "privacy page. You can ask to fix mistakes, object to a use of your data or ask to have it removed. Some limits apply."},
   "trust_privacy_more_npc": {"note": "privacy page. Your rights and how to file a complaint"},
   "trust_privacy_more_gap": {"note": "privacy page. The site has yet to publish how long it keeps all records or the legal grounds for each use."},
-  "planner_options": {"note": "Walk planner. Other ways to choose"},
-  "planner_saved": {"note": "Walk planner. Saved places"},
   "planner_save": {"note": "Walk planner. Save on this device"},
-  "planner_remove": {"note": "Walk planner. Remove from saved places"},
   "planner_storage": {"note": "Walk planner. We couldn't save that on this device."},
   "planner_pick": {"note": "Walk planner. Choose on the map"},
   "planner_pin": {"note": "Walk planner. Map pin"},
@@ -58,13 +134,9 @@
   "planner_fits": {"note": "Walk planner. This part is on your walk."},
   "planner_not": {"note": "Walk planner. Why not this way?"},
   "planner_reports": {"note": "Walk planner. We can't check all recent reports here."},
-  "planner_plan": {"note": "Walk planner. Plan a walk here"},
   "planner_missing": {"note": "Walk planner. We don't know when this passage is open."},
-  "planner_close": {"note": "Walk planner. Close map"},
-  "planner_change": {"note": "Walk planner. Check another part"},
   "planner_number": {"sample": {"number": 2}, "note": "Walk planner. Part {number}"},
   "planner_tip": {"note": "Walk planner. We check paths against your walking profile. Some details may still be missing."},
-  "planner_choose": {"note": "Walk planner. Choose a place"},
   "planner_laterNote": {"note": "Walk planner. We allow five extra minutes before a passage closes. Check conditions again before you leave."},
   "planner_unverified": {"note": "No verified passage after checking detours."},
   "terrain_title": {"note": "Terrain source disclosure. Hills and slopes"},
@@ -112,7 +184,6 @@
   "atlas_info_more_atkinson": {"note":"Trust pages. Atkinson Hyperlegible Next licence"},
   "atlas_info_more_fraunces": {"note":"Trust pages. Fraunces licence"},
   "atlas_info_found": {"note":"Trust pages. Matching places"},
-  "atlas_info_find": {"note":"Trust pages. Type part of a name to check the map."},
   "atlas_info_when": {"note":"Trust pages. How old is the map?"},
   "atlas_info_more_nodate": {"note":"Trust pages. This map has no date."},
   "atlas_info_more_date": {"note":"Trust pages. This is when we took a copy of the map. Each street may have been checked much earlier."},
@@ -120,14 +191,11 @@
   "atlas_info_tip": {"note":"Trust pages. Even a well checked area may have paths that don’t fit your needs."},
   "atlas_info_more_measure": {"note":"Trust pages. We look for paths or sidewalks, the ground surface and street lights. Longer streets count more."},
   "atlas_info_more_levels": {"note":"Trust pages. Well checked means we know at least 80% of these details. Partly checked starts at 40%. Below that, the map says “Not checked yet”."},
-  "atlas_trip_title": {"note":"Walking planner and overview. Plan a walk"},
-  "atlas_trip_intro": {"note":"Walking planner and overview. Choose two places to find a walk that fits your needs."},
   "atlas_trip_from": {"note":"Walking planner and overview. From"},
   "atlas_trip_to": {"note":"Walking planner and overview. To"},
   "atlas_trip_swap": {"note":"Walking planner and overview. Swap places"},
   "atlas_trip_change": {"note":"Walking planner and overview. Change"},
   "atlas_trip_profile": {"note":"Walking planner and overview. Walking profile"},
-  "atlas_trip_note": {"note":"Walking planner and overview. Pick a nearby landmark if you can't find an exact address."},
   "atlas_trip_same": {"note":"Walking planner and overview. Choose two different places."},
   "atlas_trip_near": {"note":"Walking planner and overview. These places share a starting point on the map. Try another landmark."},
   "atlas_trip_far": {"note":"Walking planner and overview. These places are too far apart. Try a shorter walk."},
@@ -135,24 +203,17 @@
   "atlas_trip_end": {"note":"Walking planner and overview. We can't find a walking path near the destination. Try another place."},
   "atlas_trip_closest": {"note":"Walking planner, no route. Where the walker can get to, after the sentence that says why there is no route.","sample":{"distance":"60 m","place":"Ali Mall"}},
   "atlas_trip_closest_street": {"note":"Walking planner, no route. Names the street at the closest point the walker can reach.","sample":{"street":"Times Square Avenue","distance":"60 m","place":"Ali Mall"}},
-  "atlas_trip_choices": {"note":"Walking planner and overview. Choose a route"},
   "atlas_trip_why": {"note":"Walking planner and overview. Why this route?"},
   "atlas_trip_checked": {"note":"Walking planner and overview. Well checked"},
-  "atlas_trip_strip": {"note":"Walking planner and overview. Hollow marks show where details are missing."},
   "atlas_trip_warning": {"note":"Walking planner and overview. Some parts may be harder to walk."},
-  "atlas_trip_open": {"note":"Walking planner and overview. View walk"},
   "atlas_trip_walk": {"note":"Walking planner and overview. Your walk"},
   "atlas_trip_overview": {"note":"Walking planner and overview. This overview doesn't track your location or give live directions."},
-  "atlas_trip_empty": {"note":"Walking planner and overview. Choose a start and destination to see your walk here."},
-  "atlas_trip_back": {"note":"Walking planner and overview. Edit walk"},
   "atlas_trip_path": {"note":"Walking planner and overview. Path"},
   "atlas_trip_crossing": {"note":"Walking planner and overview. Crossing"},
   "atlas_trip_stairs": {"note":"Walking planner and overview. Stairs"},
   "atlas_trip_streets": {"note":"Walking planner and overview. Along the way"},
   "atlas_trip_sketch": {"note":"Walking planner and overview. Route from {start} to {end}","sample":{"start":"Rizal Park","end":"Manila City Hall"}},
   "atlas_trip_approx": {"note":"Walking planner and overview. This place is approximate. Check where your walk starts and ends."},
-  "atlas_trip_done": {"note":"Walking planner and overview. Finish walk"},
-  "atlas_trip_finish": {"note":"Walking planner and overview. Walk ended"},
   "atlas_trip_retry": {"note":"Walking planner and overview. Find a route"},
   "atlas_needs_welcome": { "note": "First visit to Your needs. Keep the name Landas." },
   "atlas_needs_rise": { "note": "Maximum rise in centimetres over one horizontal metre.", "sample": { "rise": 8.3 } },
@@ -163,26 +224,6 @@
     "note": "More info on a place page. The date of the map details.",
     "sample": {
       "date": "12 December 2026"
-    }
-  },
-  "place_route_summary": {
-    "note": "Walk preview on a place page: walking time and distance, both formatted.",
-    "sample": {
-      "walkTime": "8 min",
-      "distance": "650 m"
-    }
-  },
-  "place_route_sketch_aria": {
-    "note": "Screen-reader name of the small drawing of the walk.",
-    "sample": {
-      "placeName": "Pedro Gil Station"
-    }
-  },
-  "station_line_city": {
-    "note": "Under the station name: the line (LRT-1, LRT-2, MRT-3) and the city.",
-    "sample": {
-      "lineName": "MRT-3",
-      "cityName": "Quezon City"
     }
   },
   "station_headline_closed": {
@@ -527,12 +568,6 @@
       "count": 48
     }
   },
-  "map_checked_more_updated": {
-    "note": "More info only. 'date' is a full date like 12 December 2026.",
-    "sample": {
-      "date": "12 December 2026"
-    }
-  },
   "app_credit_osm": {
     "note": "The map credit. Required by the map's licence. Do not translate the name.",
     "sample": {}
@@ -693,9 +728,6 @@
   "app_reload_button": {
     "note": "Page header or recovery action."
   },
-  "settings_display_title": {
-    "note": "Display preferences on this device."
-  },
   "settings_display_hint": {
     "note": "Display preferences on this device."
   },
@@ -726,23 +758,8 @@
   "settings_motion_label": {
     "note": "Display preferences on this device."
   },
-  "settings_motion_hint": {
-    "note": "Display preferences on this device."
-  },
   "settings_text_label": {
     "note": "Display preferences on this device."
-  },
-  "settings_text_hint": {
-    "note": "Display preferences on this device."
-  },
-  "settings_account_safe": {
-    "note": "Account safety note."
-  },
-  "settings_account_safe_hint": {
-    "note": "Account safety note."
-  },
-  "settings_signin_note": {
-    "note": "Account safety note."
   },
   "settings_signin_hint": {
     "note": "Account safety note."
@@ -758,33 +775,6 @@
   },
   "search_church": {
     "note": "Example place word. Selecting it starts a search."
-  },
-  "search_tip": {
-    "note": "Place search guidance."
-  },
-  "atlas_status_title": {
-    "note": "Title of the sheet opened from the strip over the map."
-  },
-  "atlas_status_expand": {
-    "note": "Accessible name for making the sheet taller."
-  },
-  "atlas_status_shrink": {
-    "note": "Accessible name for making the sheet shorter."
-  },
-  "atlas_status_needs": {
-    "note": "Link to the walking profile picker."
-  },
-  "atlas_status_zoom": {
-    "note": "Short map prompt before a town can be named."
-  },
-  "atlas_status_area": {
-    "note": "Label when coverage for this location is unavailable."
-  },
-  "atlas_status_missing": {
-    "note": "No matching town or coverage file."
-  },
-  "atlas_status_night": {
-    "note": "Short label for the active night mode."
   },
   "atlas_status_night_effect": {
     "note": "Effect of turning on night walking."
@@ -810,20 +800,8 @@
   "atlas_status_lit": {
     "note": "Legend row for the small round lamps along a street with mapped lights."
   },
-  "atlas_status_lamps": {
-    "note": "Short line on the map status bar while Night is on. Explains the small round lamp marks on the map."
-  },
   "atlas_status_fits": {
     "note": "A match to the chosen profile, without promising an on-site inspection."
-  },
-  "atlas_status_flood": {
-    "note": "Map status strip label for flooding."
-  },
-  "atlas_status_rain": {
-    "note": "Map status strip label for rain."
-  },
-  "atlas_status_dark": {
-    "note": "Map status strip label for night."
   },
   "atlas_status_rain_effect": {
     "note": "Rain routing is a preference, never a guarantee."
@@ -919,15 +897,6 @@
   "atlas_civic_clear": {
     "note": "Community, reports, Hatid or public coverage. clear."
   },
-  "atlas_civic_queue": {
-    "note": "Community, reports, Hatid or public coverage. queue."
-  },
-  "atlas_civic_auto": {
-    "note": "Community, reports, Hatid or public coverage. auto."
-  },
-  "atlas_civic_detail": {
-    "note": "Community, reports, Hatid or public coverage. detail."
-  },
   "atlas_civic_later": {
     "note": "Community, reports, Hatid or public coverage. later."
   },
@@ -966,9 +935,6 @@
   },
   "atlas_civic_hatid": {
     "note": "Community, reports, Hatid or public coverage. hatid."
-  },
-  "atlas_civic_hatid_intro": {
-    "note": "Community, reports, Hatid or public coverage. hatid intro."
   },
   "atlas_civic_aid": {
     "note": "Community, reports, Hatid or public coverage. aid."
@@ -1059,12 +1025,6 @@
   },
   "atlas_civic_open": {
     "note": "Community, reports, Hatid or public coverage. open."
-  },
-  "guide_start": {
-    "note": "Walking directions. start."
-  },
-  "guide_intro": {
-    "note": "Walking directions. intro."
   },
   "guide_test": {
     "note": "Walking directions. test."
@@ -1175,9 +1135,6 @@
   "guide_denied": {
     "note": "Walking directions. denied."
   },
-  "guide_next": {
-    "note": "Walking directions. next."
-  },
   "guide_ahead": {
     "note": "Walking directions. ahead."
   },
@@ -1232,9 +1189,6 @@
   "guide_rate": {
     "note": "Walking directions. rate."
   },
-  "guide_options": {
-    "note": "Walking directions. options."
-  },
   "guide_lock": {
     "note": "Walking directions. lock."
   },
@@ -1243,18 +1197,6 @@
   },
   "atlas_needs_pin": {
     "note": "Saved problem pin. atlas needs pin."
-  },
-  "offline_pin_body": {
-    "note": "Saved problem pin. offline pin body."
-  },
-  "offline_pin_saved_offline": {
-    "note": "Saved problem pin. offline pin saved offline."
-  },
-  "offline_pin_saved_later": {
-    "note": "Saved problem pin. offline pin saved later."
-  },
-  "offline_pin_sent": {
-    "note": "Saved problem pin. offline pin sent."
   },
   "offline_outbox_signin": {
     "note": "Saved problem pin. offline outbox signin."
@@ -1373,27 +1315,6 @@
   "planner_set_work_button": {
     "note": "Quiet toggle button to save the selected place as Work on this device."
   },
-  "planner_use_home_aria": {
-    "note": "Accessible label for the two-tap Home shortcut button in the walk planner.",
-    "sample": {
-      "name": "Quiapo Church"
-    }
-  },
-  "planner_use_work_aria": {
-    "note": "Accessible label for the two-tap Work shortcut button in the walk planner.",
-    "sample": {
-      "name": "Manila City Hall"
-    }
-  },
-  "planner_recent_trips": {
-    "note": "Heading for recent start-and-destination trips in the walk planner."
-  },
-  "planner_recent_to": {
-    "note": "Destination line inside a recent trip button in the walk planner.",
-    "sample": {
-      "name": "Quiapo Church"
-    }
-  },
   "place_entrance_step_free_yes": {
     "note": "Entrance status on a named place page when the entrance is step-free."
   },
@@ -1402,12 +1323,6 @@
   },
   "place_entrance_unknown": {
     "note": "Entrance status on a named place page when step-free access is not known yet."
-  },
-  "planner_sheet_expand": {
-    "note": "Button label to expand the bottom planner sheet on phones."
-  },
-  "planner_sheet_shrink": {
-    "note": "Button label to lower the bottom planner sheet and show more of the map on phones."
   },
   "planner_habi_label": {
     "note": "Accessible label for the route slope and surface bar."
@@ -1449,53 +1364,8 @@
   "planner_map_route_aria": {
     "note": "Accessible label for the interactive route map on the planner screen."
   },
-  "planner_map_idle_hint": {
-    "note": "Short note on the planner map before two places are chosen."
-  },
-  "map_twin_button": {
-    "note": "Map side button that opens the nearby places and spoken area summary panel."
-  },
-  "map_twin_title": {
-    "note": "Heading of the non-visual map text panel."
-  },
-  "map_twin_describe_button": {
-    "note": "Button that describes the current map area and stop count."
-  },
-  "map_twin_nearby_title": {
-    "note": "Subheading for the list of nearby stops in the text map view."
-  },
-  "map_twin_nearby_empty": {
-    "note": "Shown when no stops are mapped near the current center."
-  },
-  "map_twin_where": {
-    "note": "Distance and compass direction from the map center to a nearby stop. distance = formatted distance, direction = compass direction.",
-    "sample": {
-      "distance": "80 m",
-      "direction": "north"
-    }
-  },
-  "map_twin_area_known": {
-    "note": "Plain summary of the current city area. area = city name, checked = coverage text, stops = nearby stops sentence.",
-    "sample": {
-      "area": "Manila",
-      "checked": "Partly checked.",
-      "stops": "5 stops nearby."
-    }
-  },
   "map_twin_area_overview": {
     "note": "Summary read when zoomed out to the whole Philippines."
-  },
-  "map_twin_stops_count": {
-    "note": "Nearby stop count sentence used inside area summaries.",
-    "sample": {
-      "count": 5
-    }
-  },
-  "map_twin_no_stops": {
-    "note": "Short sentence when no stops are mapped nearby."
-  },
-  "map_twin_around_button": {
-    "note": "Toggle button that speaks nearby stops as the walker moves."
   },
   "map_twin_around_on": {
     "note": "Announcement when Around me mode turns on."
@@ -1951,10 +1821,35 @@
   "console_log_cleanup": {"note": "Admin. Log action by the scheduled job."},
   "console_log_account": {"note": "Admin. Log action by a walker."},
   "console_log_system": {"note": "Admin. Log row written by a scheduled job."},
-  "shell_saved_trip": {"note": "Saved screen. A recent walk, from one place to another.", "sample": {"from": "Home", "to": "Recto Station"}},
   "map_layer_stations_label": {"note": "Map layers sheet. Switch that shows train stations on the map."},
   "map_layer_stops_label": {"note": "Map layers sheet. Switch that shows bus and jeepney stops on the map."},
   "map_layer_rest_profile_note": {"note": "Map layers sheet, under the Rest stops switch, when the need profile turned it on."},
   "route_hatid_new": {"note": "Home and Help out row, and the page title, for sharing a walk live with someone you trust. Do not promise safety."},
-  "shell_sub_hatid": {"note": "Line under Share your walk. The person you choose can follow the walk on a map."}
+  "shell_sub_hatid": {"note": "Line under Share your walk. The person you choose can follow the walk on a map."},
+  "share_report_near": {"note": "The street name comes from the map.", "sample": {"street": "Taft Avenue"}},
+  "share_report_about": {"note": "The place the walker was looking at when they chose to report.", "sample": {"place": "Elevator at Taft"}},
+  "find_near_from_map": {"note":"Shown under Near this spot when the app does not know where the walker is."},
+  "find_place_station_line": {"note":"Train line, then how to get in.","sample":{"line":"LRT-1","fact":"Has an elevator"}},
+  "find_station_kind": {"note":"Above the station name. city = the city it is in.","sample":{"city":"Manila"}},
+  "find_door_free": {"note":"How many station entrances have no steps.","sample":{"count":2}},
+  "find_door_steps": {"note":"How many station entrances have steps.","sample":{"count":2}},
+  "find_door_unknown": {"note":"How many station entrances nobody has checked for steps.","sample":{"count":2}},
+  "find_on_street": {"note":"Above the title of a street feature: what it is, then the street name.","sample":{"kind":"Crossing","street":"Taft Avenue"}},
+  "find_sidewalk_of": {"note":"street = the street this sidewalk belongs to.","sample":{"street":"Taft Avenue"}},
+  "find_fact_lanes": {"note":"Number of traffic lanes on the street.","sample":{"count":4}},
+  "find_fact_lanes_oneway": {"note":"Number of traffic lanes on a one-way street.","sample":{"count":4}},
+  "find_fact_step_count": {"note":"How many steps the stairs have.","sample":{"count":12}},
+  "find_fact_curb_cm": {"note":"cm = curb height in whole centimeters.","sample":{"cm":15}},
+  "find_fact_width": {"note":"meters = width of the walkway.","sample":{"meters":"1.5"}},
+  "find_unknown_list": {"note":"things = one or more of the find_unknown_ words, joined with commas.","sample":{"things":"ground, street lights"}},
+  "find_more_guess": {"note":"Behind More info. things = the find_unknown_ words.","sample":{"things":"ground"}},
+  "find_more_speed": {"note":"Behind More info. The speed limit on the street.","sample":{"speed":60}},
+  "find_away": {"note":"distance is already formatted, direction is a compass word.","sample":{"distance":"40 m","direction":"north"}},
+  "find_away_on": {"note":"Street name, then how far away.","sample":{"street":"Taft Avenue","away":"About 40 m north"}},
+  "find_say_title": {"note":"Switch. When on, the phone names stops and stations the walker passes."},
+  "find_fact_sound": {"note":"The traffic light beeps or ticks. Do not promise that crossing is safe."},
+  "share_hatid_find": {"note": "Button on the contact's map that centres the walker.", "sample": {"name": "Ana"}},
+  "share_saved_walk": {"note": "Walking time to a saved place, at the end of its row.", "sample": {"min": 8}},
+  "share_saved_from": {"note": "Where a recent walk began; the row's title is where it ended.", "sample": {"from": "Quiapo Church"}},
+  "share_offline_choice": {"note": "Describes the picture of the area someone is about to download.", "sample": {"place": "Pateros"}}
 }

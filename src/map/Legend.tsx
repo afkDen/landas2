@@ -25,7 +25,10 @@ export function ReportMark({ confirmed }: { confirmed: boolean }) {
   );
 }
 
-export function Legend({ flood, reported, likely, lamps, reports = { confirmed: false, open: false } }: {
+/** What the marks on the map mean: only the ones that can show with the current switches and needs. */
+export function Legend({ streets, flood, reported, likely, lamps, reports = { confirmed: false, open: false } }: {
+  /** Street details are switched on. */
+  streets: boolean;
   flood: boolean;
   reported: boolean;
   likely: boolean;
@@ -34,9 +37,46 @@ export function Legend({ flood, reported, likely, lamps, reports = { confirmed: 
   reports?: { confirmed: boolean; open: boolean };
 }) {
   return (
-    <section className="status-key">
-      <h3>{m.map_legend_title()}</h3>
-      <ul>
+      <ul className="status-key">
+        {streets && (
+          <>
+            <li>
+              <svg className="swatch" viewBox="0 0 40 14" aria-hidden="true" focusable="false">
+                <line className="sw-walk-edge" x1="0" y1="7" x2="40" y2="7" />
+                <line className="sw-walk" x1="0" y1="7" x2="40" y2="7" />
+              </svg>
+              <span>{m.find_key_sidewalk()}</span>
+            </li>
+            <li>
+              <svg className="swatch" viewBox="0 0 40 14" aria-hidden="true" focusable="false">
+                <rect className="sw-zebra-ground" width="40" height="14" rx="3" />
+                <path className="sw-zebra" d="M6 2v10M13 2v10M20 2v10M27 2v10M34 2v10" />
+              </svg>
+              <span>{m.find_key_zebra()}</span>
+            </li>
+            <li>
+              <svg className="swatch" viewBox="0 0 40 14" aria-hidden="true" focusable="false">
+                <rect className="sw-asphalt" width="40" height="14" rx="3" />
+                <path className="sw-plain" d="M3 3h34M3 11h34" />
+              </svg>
+              <span>{m.find_key_plain()}</span>
+            </li>
+            <li>
+              <svg className="swatch" viewBox="0 0 40 14" aria-hidden="true" focusable="false">
+                <rect className="sw-walk-ground" x="1" y="1" width="38" height="12" rx="2" />
+                <path className="sw-steps" d="M7 1v12M14 1v12M21 1v12M28 1v12M35 1v12" />
+              </svg>
+              <span>{m.find_key_steps()}</span>
+            </li>
+            <li>
+              <svg className="swatch" viewBox="0 0 40 14" aria-hidden="true" focusable="false">
+                <rect className="sw-asphalt" width="40" height="14" rx="3" />
+                <path className="sw-oneway" d="M9 7h20M24 3l5 4-5 4" />
+              </svg>
+              <span>{m.find_key_oneway()}</span>
+            </li>
+          </>
+        )}
         <li>
           <svg className="swatch" viewBox="0 0 40 14" aria-hidden="true" focusable="false">
             <line className="sw-fits" x1="2" y1="7" x2="38" y2="7" />
@@ -100,6 +140,5 @@ export function Legend({ flood, reported, likely, lamps, reports = { confirmed: 
           </li>
         )}
       </ul>
-    </section>
   );
 }

@@ -31,13 +31,21 @@ export interface MapPalette {
   walk?: string;
   walkEdge?: string;
   fitWalk?: string;
+  zebra?: string;
+  zebraGround?: string;
+  oneway?: string;
+  /** The band under covered walkways. */
+  cover?: string;
+  tactile?: string;
+  steps?: string;
   /** Street trees and other living things on the street. */
   jade?: string;
 }
 
 const TOKENS: Record<Exclude<keyof MapPalette, 'theme'>, string> = {
   roadEdge: '--map-road-edge', asphalt: '--map-asphalt', asphaltEdge: '--map-asphalt-edge', bldgEdge: '--map-bldg-edge', jade: '--jade',
-  walk: '--map-walk', walkEdge: '--map-walk-edge', fitWalk: '--map-fit-walk',
+  walk: '--map-walk', walkEdge: '--map-walk-edge', fitWalk: '--map-fit-walk', zebra: '--map-zebra', zebraGround: '--map-zebra-ground',
+  oneway: '--map-oneway', cover: '--map-cover', tactile: '--map-tactile', steps: '--map-steps',
   land: '--map-land', water: '--map-water', park: '--map-park', bldg: '--map-bldg', road: '--map-road',
   casing: '--map-casing', label: '--map-label', ink: '--ink', ink2: '--ink-2', ink3: '--ink-3', fits: '--fits',
   blocked: '--blocked', unknown: '--unknown', luyang: '--luyang', lit: '--lit', sunk: '--sunk', surface: '--surface',

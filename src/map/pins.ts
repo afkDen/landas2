@@ -9,13 +9,20 @@
  *
  * Every pin wears a thin ring in the map's surface colour so it lifts off any street; high contrast thickens the ring
  * in ink. Ids: `pin-<transit|rest|station>-<glyph>-<theme>[-hc]` (places/map-style.ts builds them).
+ * A station's doors (places/door-layers.ts) use the same square plate in the state colour: `free`, `steps`, `open`.
+ *
+ * Any other door or crossing button on the street is a small quiet plate, `street`: grey on the surface colour.
+ *
+ * A picked curb, elevator or door (inspect-map.ts) wears the plate in indigo: `picked`.
+ *
+ * The chosen place wears a larger drop-shaped marker, `pin-chosen-<glyph>-…`, whose tip stands on the place.
  */
 import type { Map as MapLibreMap } from 'maplibre-gl';
 
 /** CSS size of every pin image; the layers scale it (24 px at icon-size 1). */
 const BOX = 24;
 const RATIO = 2;
-const PIN = /^pin-(transit|rest|station)-([a-z-]+)-(light|dark|night)(-hc)?$/;
+const PIN = /^pin-(transit|rest|station|free|steps|open|street|picked|chosen)-([a-z-]+)-(light|dark|night)(-hc)?$/;
 
 type SpriteImage = { data: { width: number; height: number; data: Uint8Array | Uint8ClampedArray }; pixelRatio: number; sdf?: boolean };
 
@@ -42,9 +49,13 @@ export function drawPin(id: string, map: Pick<MapLibreMap, 'getImage'>, el: Elem
 
   const css = getComputedStyle(el);
   const token = (name: string) => css.getPropertyValue(name).trim();
-  const fill = kind === 'transit' ? token('--tayum') : kind === 'rest' ? token('--jade') : token('--surface');
-  const ink = kind === 'transit' ? token('--on-tayum') : kind === 'rest' ? token('--on-jade') : token('--ink');
-  const ring = hc || kind === 'station' ? token('--ink') : token('--surface');
+  const PLATE: Record<string, [string, string]> = {
+    transit: ['--tayum', '--on-tayum'], chosen: ['--tayum', '--on-tayum'], free: ['--tayum', '--on-tayum'], picked: ['--tayum', '--on-tayum'],
+    rest: ['--jade', '--on-jade'], steps: ['--blocked', '--surface'], street: ['--surface', '--ink-2'],
+  };
+  const [fill, ink] = (PLATE[kind!] ?? ['--surface', '--ink']).map(token) as [string, string];
+  const ring = token(hc || kind === 'station' || kind === 'open' ? '--ink' : kind === 'street' ? '--map-walk-edge' : '--surface');
+  if (kind === 'chosen') return drawChosen(glyph, { fill, ink, ring });
 
   const size = BOX * RATIO;
   const canvas = document.createElement('canvas');
@@ -67,13 +78,45 @@ export function drawPin(id: string, map: Pick<MapLibreMap, 'getImage'>, el: Elem
   shape(0.5 + ringW);
   ctx.fill();
 
-  // The glyph: the sprite's signed-distance image, coloured, scaled into the plate.
+  drawGlyph(ctx, glyph, ink, BOX / 2, BOX / 2, BOX * 0.68);
+  return { data: ctx.getImageData(0, 0, size, size), pixelRatio: RATIO };
+}
+
+/** Marker of the place on screen: a disc with a tip, tip at the bottom centre of the image. */
+function drawChosen(glyph: SpriteImage, c: { fill: string; ink: string; ring: string }) {
+  const W = 48;
+  const H = 58;
+  const canvas = document.createElement('canvas');
+  canvas.width = W * RATIO;
+  canvas.height = H * RATIO;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+  ctx.scale(RATIO, RATIO);
+  const drop = (inset: number) => {
+    const r = 21 - inset;
+    ctx.beginPath();
+    ctx.arc(W / 2, 23, r, Math.PI * 0.75, Math.PI * 0.25);
+    ctx.lineTo(W / 2, H - 4 - inset * 1.4);
+    ctx.closePath();
+  };
+  ctx.fillStyle = c.ring;
+  drop(0);
+  ctx.fill();
+  ctx.fillStyle = c.fill;
+  drop(3);
+  ctx.fill();
+  drawGlyph(ctx, glyph, c.ink, W / 2, 23, 23);
+  return { data: ctx.getImageData(0, 0, canvas.width, canvas.height), pixelRatio: RATIO };
+}
+
+/** The glyph: the sprite's signed-distance image, coloured and centred on a point at `px` wide. */
+function drawGlyph(ctx: CanvasRenderingContext2D, glyph: SpriteImage, ink: string, cx: number, cy: number, px: number) {
   const { width: gw, height: gh, data: sdf } = glyph.data;
   const g = document.createElement('canvas');
   g.width = gw;
   g.height = gh;
   const gctx = g.getContext('2d');
-  if (!gctx) return null;
+  if (!gctx) return;
   const out = gctx.createImageData(gw, gh);
   const [r, gr, b] = rgb(ink);
   for (let i = 0; i < gw * gh; i++) {
@@ -87,9 +130,6 @@ export function drawPin(id: string, map: Pick<MapLibreMap, 'getImage'>, el: Elem
   gctx.putImageData(out, 0, 0);
   // Sprite cells are 30 CSS px with the 24 px glyph inside; the glyph fills about two thirds of the plate.
   const cell = gw / glyph.pixelRatio;
-  const scale = (BOX * 0.68) / 24;
-  const drawn = cell * scale;
-  ctx.drawImage(g, (BOX - drawn) / 2, (BOX - drawn) / 2, drawn, drawn);
-
-  return { data: ctx.getImageData(0, 0, size, size), pixelRatio: RATIO };
+  const drawn = (cell * px) / 24;
+  ctx.drawImage(g, cx - drawn / 2, cy - drawn / 2, drawn, drawn);
 }

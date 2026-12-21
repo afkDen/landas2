@@ -21,8 +21,7 @@ const data = JSON.parse(readFileSync('data/stations/stations.json', 'utf8')) as 
 };
 const byId = (id: string) => data.stations.find((s) => s.id === id)!;
 
-/** Stations each project may change (all in Quezon City, where the test venue manager is scoped). The stale ones have
- * entrances on the map, so the walk there has a place to end. */
+/** Stations each project may change (all in Quezon City, where the test venue manager is scoped). */
 const MINE = {
   phone: { stale: 'lrt2-katipunan', walker: 'lrt2-anonas', manager: 'mrt3-santolan-annapolis' },
   desktop: { stale: 'mrt3-araneta-center-cubao', walker: 'lrt2-betty-go-belmonte', manager: 'lrt2-gilmore' },
@@ -68,11 +67,11 @@ async function openStation(page: Page, id: string, query = '?theme=light') {
 test.describe('@stations station pages', () => {
   test('@stations an MRT-3 station shows its elevators, entrances and today’s status in plain words', async ({ page }, info) => {
     await openStation(page, 'mrt3-north-avenue');
-    await expect(page.getByText('MRT-3 · Quezon City')).toBeVisible();
+    await expect(page.locator('.find-eyebrow')).toContainText(/MRT-3\s+Station · Quezon City/);
     await expect(page.getByRole('heading', { name: 'Elevators and escalators' })).toBeVisible();
     await expect(page.locator('[data-facility=elevator-1]')).toContainText('Elevator');
-    await expect(page.getByRole('heading', { name: 'Entrances' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Walk here' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Getting in' })).toBeVisible();
+    await expect(page.locator('.find-foot')).toHaveText('Directions');
     await plainAndCalm(page);
     await shot(page, 'station-mrt3-north-avenue', info);
 
@@ -87,7 +86,7 @@ test.describe('@stations station pages', () => {
 
   test('@stations an LRT-2 station shows each elevator with its status', async ({ page }, info) => {
     await openStation(page, 'lrt2-araneta-center-cubao');
-    await expect(page.getByText('LRT-2 · Quezon City')).toBeVisible();
+    await expect(page.locator('.find-eyebrow')).toContainText(/LRT-2\s+Station · Quezon City/);
     await expect(page.locator('[data-facility^=elevator-]')).toHaveCount(2);
     await plainAndCalm(page);
     await shot(page, 'station-lrt2-araneta-center-cubao', info);
@@ -95,7 +94,7 @@ test.describe('@stations station pages', () => {
 
   test('@stations an LRT-1 station without an elevator says so plainly', async ({ page }, info) => {
     await openStation(page, 'lrt1-baclaran');
-    await expect(page.getByTestId('station-headline')).toHaveText('No elevator here. You need the stairs to reach the trains.');
+    await expect(page.getByTestId('station-headline')).toHaveText('No elevator here');
     await plainAndCalm(page);
     await shot(page, 'station-lrt1-baclaran', info);
   });
@@ -139,7 +138,7 @@ test.describe('@stations live status (dev database)', () => {
     await page.evaluate((c) => (document.cookie = `${c}; Path=/; Secure; SameSite=Lax`), cookie.split(';')[0]!);
   }
 
-  test('@stations a status not checked today reads as unknown, with a caution for the walk', async ({ page }, info) => {
+  test('@stations a status not checked today reads as unknown, with a caution about stairs', async ({ page }, info) => {
     const id = mine(info).stale;
     const st = byId(id);
     await touch(id);
@@ -155,21 +154,11 @@ test.describe('@stations live status (dev database)', () => {
     );
 
     await openStation(page, id);
-    await expect(page.getByTestId('station-headline')).toHaveText('Elevator not checked today. It may not be working.');
-    await expect(page.getByTestId('station-caution')).toContainText('Plan for stairs');
+    await expect(page.getByTestId('station-headline')).toHaveText('Elevator not checked today');
+    await expect(page.getByTestId('station-caution')).toHaveText('Ask staff before you go up.');
     await expect(page.locator('[data-facility=elevator-1]')).toContainText('Not checked today');
     await plainAndCalm(page);
     await shot(page, 'station-stale-unknown', info);
-
-    // The walk to the station carries the caution.
-    await page.context().grantPermissions(['geolocation']);
-    await page.context().setGeolocation({ longitude: st.lon + 0.003, latitude: st.lat + 0.002 });
-    await page.getByRole('button', { name: 'Walk here' }).click();
-    const result = page.getByTestId('walk-result');
-    await expect(result).toBeVisible({ timeout: 30_000 });
-    await expect(result).toContainText('Have a plan for stairs.');
-    await result.scrollIntoViewIfNeeded();
-    await shot(page, 'station-stale-route-caution', info);
   });
 
   test('@stations a signed-in walker says whether an elevator is working', async ({ page }, info) => {
@@ -236,16 +225,14 @@ test.describe('@stations live status (dev database)', () => {
 test.describe('@stations rest stops and transit stops', () => {
   test.describe.configure({ timeout: 90_000 });
   async function openMap(page: Page, hash: string) {
-    await page.addInitScript(() => {
-      localStorage.setItem('landas.legend.seen.v1', '1');
-      localStorage.setItem('landas.map.seen.v1', '1');
-    });
     await page.goto(`/?theme=light${hash}`);
     await expect(page.locator('[data-testid=map][data-idle=true]')).toBeVisible({ timeout: 30_000 });
   }
 
   test('@stations rest stops, stops and stations show on the map and open their page', async ({ page }, info) => {
-    // Rizal Park and Ermita: benches, toilets, bus and jeepney stops, and the LRT-1 United Nations station.
+    // Rizal Park and Ermita: benches, toilets, bus and jeepney stops, and the LRT-1 United Nations station. Stops and
+    // rest stops are off until someone asks for them.
+    await page.addInitScript(() => localStorage.setItem('landas.map.layers.v1', JSON.stringify({ stops: true, rest: true })));
     await openMap(page, '#16.6/14.5826/120.9818');
     const map = page.getByTestId('map');
     await expect(map).toHaveAttribute('data-places-stops', /^[1-9]\d*$/, { timeout: 30_000 });
@@ -266,17 +253,13 @@ test.describe('@stations rest stops and transit stops', () => {
     await expect(page).toHaveURL(/\/station\/mrt3-north-avenue/);
   });
 
-  test('@stations a walker routes to a bus stop and sees the walk', async ({ page, context }, info) => {
-    await context.grantPermissions(['geolocation']);
-    await context.setGeolocation({ longitude: 120.983, latitude: 14.58 });
+  test('@stations a bus stop opens over the map and leads to the plan', async ({ page }, info) => {
     await page.goto('/place/n7841782562?theme=light');
     await expect(page.getByRole('heading', { level: 1, name: 'Mabini & Padre Faura' })).toBeVisible({ timeout: 20_000 });
-    await page.getByRole('button', { name: 'Walk here' }).click();
-    const result = page.getByTestId('walk-result');
-    await expect(result).toBeVisible({ timeout: 30_000 });
-    await expect(result).toContainText('on foot');
-    await expect(result.locator('svg.plc-sketch')).toBeVisible();
     await plainAndCalm(page);
-    await shot(page, 'route-to-bus-stop', info);
+    await shot(page, 'bus-stop', info);
+    await page.locator('.find-foot').click();
+    await expect(page).toHaveURL(/\/plan/);
+    await expect(page.locator('main')).toContainText('Mabini & Padre Faura');
   });
 });

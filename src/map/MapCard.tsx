@@ -6,6 +6,7 @@ import { Icon } from '../ui/Icon';
 import { type MapArchives, resolveArchives } from './archives';
 import { assetBaseUrl, dataBaseUrl } from './data-url';
 import { fitStateFor } from './fit';
+import { MapGuard } from './MapGuard';
 import { useSky } from './sky';
 
 const MapView = lazy(() => import('./MapView').then((mod) => ({ default: mod.MapView })));
@@ -50,22 +51,24 @@ export function MapCard({ lon, lat, linkText, zoom = 17 }: Props) {
       {!broken && (
         <div className="r2-mapcard-map">
           {archives && (
-            <Suspense fallback={null}>
-              <MapView
-                theme={display.resolved}
-                highContrast={display.highContrast}
-                fitState={fitState}
-                layers={layers}
-                archives={archives}
-                assetBase={assetBaseUrl()}
-                onView={() => undefined}
-                onLoadError={() => setFailed(true)}
-                center={center}
-                still
-                sun={sky.sun}
-                dusk={display.dusk}
-              />
-            </Suspense>
+            <MapGuard onFail={() => setFailed(true)}>
+              <Suspense fallback={null}>
+                <MapView
+                  theme={display.resolved}
+                  highContrast={display.highContrast}
+                  fitState={fitState}
+                  layers={layers}
+                  archives={archives}
+                  assetBase={assetBaseUrl()}
+                  onView={() => undefined}
+                  onLoadError={() => setFailed(true)}
+                  center={center}
+                  still
+                  sun={sky.sun}
+                  dusk={display.dusk}
+                />
+              </Suspense>
+            </MapGuard>
           )}
           <span className="r2-mapcard-pin" aria-hidden="true">
             <Icon name="place" />

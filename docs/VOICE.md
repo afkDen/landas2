@@ -362,9 +362,9 @@ have not checked where we can." / "Be hopeful: routes may use streets we have no
 |---|---|---|
 | Working, checked within 24 h | "Elevator working" | "Elevator ahead. Reported working today." |
 | Not working | "Elevator not working" + "Find another way" | "The elevator is not working. Finding a new way." |
-| Stale (over 24 h) | "Elevator not checked today. It may not be working." | "Elevator ahead. Not checked today. It may not be working." |
+| Stale (over 24 h) | "Elevator not checked today" + "Ask staff before you go up." | "Elevator ahead. Not checked today. It may not be working." |
 | Planned repair | "Elevator closed until 20 December for repairs." | "The elevator is closed for repairs." |
-| Unknown | "We don't know if the elevator is working." | "Elevator ahead. We don't know if it is working." |
+| Unknown | "No elevator news today" + "Ask staff before you go up." (offline: "Connect to see today's news.") | "Elevator ahead. We don't know if it is working." |
 
 ### 7.4 Old downloads and old reports offline (G3)
 

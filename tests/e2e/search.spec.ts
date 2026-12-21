@@ -3,7 +3,7 @@ import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
 
 /**
- * search (SPEC AC4, AC30): the /search screen at phone and desktop size.
+ * search (SPEC AC4, AC30): search on the map home (/?find=1) at phone and desktop size.
  * Data: tests/fixtures/search (the national gazetteer plus central-Manila shards, cut from the national build) is
  * served for every `/data/search/…` request, so the run is the same on any machine. The last group runs against the
  * full national build in data/build/search when it exists (local evidence), through the dev data route.
@@ -32,13 +32,13 @@ async function shot(page: Page, name: string, project: string) {
 }
 
 test.describe('@search entry focus', () => {
-  for (const entry of ['link', 'shortcut'] as const) {
+  for (const entry of ['field', 'shortcut'] as const) {
     test(`home search ${entry} focuses the field for typing`, async ({ page }) => {
       await page.goto('/');
-      const search = page.locator('a[href="/search"]:visible');
-      await expect(search).toBeVisible();
-      if (entry === 'link') await search.click();
+      await expect(field(page)).toBeVisible();
+      if (entry === 'field') await field(page).click();
       else await page.keyboard.press('/');
+      await expect(page).toHaveURL(/\/\?find=1/);
       await expect(field(page)).toBeFocused();
       await page.keyboard.type('Quiapo');
       await expect(field(page)).toHaveValue('Quiapo');
@@ -49,7 +49,7 @@ test.describe('@search entry focus', () => {
 test.describe('@search place search', () => {
   test.beforeEach(async ({ context, page }) => {
     await useFixture(context);
-    await page.goto('/search');
+    await page.goto('/?find=1');
   });
   // The search worker may still be fetching shards when a test ends; drop the fixture route without waiting for it,
   // or closing the context can hang on an unfinished route handler.
@@ -58,7 +58,7 @@ test.describe('@search place search', () => {
   });
 
   test('@search empty screen: one heading, one field, a plain hint, no axe violations', async ({ page }, info) => {
-    await expect(page.getByRole('heading', { level: 1, name: 'Find a place' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Find a place' })).toBeAttached();
     await expect(field(page)).not.toBeFocused();
     await expect(field(page)).toHaveAttribute('aria-expanded', 'false');
     await expect(page.getByText('Try a name, a street, or a word like palengke.')).toBeVisible();
@@ -104,7 +104,7 @@ test.describe('@search place search', () => {
     await expect(options(page).first()).toContainText('Taft Avenue');
   });
 
-  test('@search keyboard: arrows move, Escape closes then clears, Enter picks; focus stays in the field', async ({ page }) => {
+  test('@search keyboard: arrows move, Escape steps back then clears, Enter picks; focus stays in the field', async ({ page }) => {
     const input = field(page);
     await expect(input).toBeVisible();
     await expect(input).not.toBeFocused();
@@ -127,11 +127,11 @@ test.describe('@search place search', () => {
     await expect(options(page).nth(1)).toHaveAttribute('aria-selected', 'true');
 
     await page.keyboard.press('Escape');
-    await expect(input).toHaveAttribute('aria-expanded', 'false');
-    await expect(listbox(page)).toBeHidden();
+    await expect(input).not.toHaveAttribute('aria-activedescendant', /./);
     await expect(input).toHaveValue('palengke');
     await page.keyboard.press('Escape');
     await expect(input).toHaveValue('');
+    await expect(listbox(page)).toBeHidden();
 
     await input.fill('Quiapo church');
     await expect(options(page).first()).toContainText('Quiapo Church');
@@ -196,7 +196,7 @@ test.describe('@search national data (local build)', () => {
   test.skip(!existsSync(NATIONAL), 'needs the national build in data/build/search');
 
   test('@search the full national index answers across the Philippines', async ({ page }, info) => {
-    await page.goto('/search');
+    await page.goto('/?find=1');
     for (const [q, want] of [
       ['SM Lanang Davao', 'SM Lanang Premier'],
       ['Session Road', 'Session Road'],

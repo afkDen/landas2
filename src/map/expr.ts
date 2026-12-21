@@ -11,8 +11,13 @@ export const zoomInterp = (stops: Array<[number, number]>, k = 1, add = 0): Inte
  * px. One top-level exponential interpolation (MapLibre allows only one zoom curve per expression), so any addition is
  * folded into the stops (`add`). Below z12 the line keeps its minimum width.
  */
-export function metres(m: ExpressionSpecification | number, min: number, add: (z: number) => number = () => 0, floor = true): Interp {
-  const scaled = (z: number) => ['*', m, 2 ** (z - 16) / 2.31];
+export function metres(
+  m: ExpressionSpecification | number, min: number, add: (z: number) => number = () => 0, floor = true,
+  /** A share of the real width by zoom (1 is the true width). */
+  share?: (z: number) => number,
+): Interp {
+  const scaled = (z: number) => ['*', m, (2 ** (z - 16) / 2.31) * (share?.(z) ?? 1)];
   const at = (z: number) => ['+', add(z), floor ? ['max', min, scaled(z)] : scaled(z)];
-  return ['interpolate', ['exponential', 2], ['zoom'], 12, floor ? min + add(12) : 0, 15, at(15), 22, at(22)] as unknown as Interp;
+  const stops = share ? [15, 16, 17, 22] : [15, 22];
+  return ['interpolate', ['exponential', 2], ['zoom'], 12, floor ? min + add(12) : 0, ...stops.flatMap((z) => [z, at(z)])] as unknown as Interp;
 }

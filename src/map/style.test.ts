@@ -18,7 +18,8 @@ function paletteFromTokens(theme: MapTheme): MapPalette {
     casing: v('map-casing'), label: v('map-label'), ink: v('ink'), ink2: v('ink-2'), ink3: v('ink-3'), fits: v('fits'),
     blocked: v('blocked'), unknown: v('unknown'), luyang: v('luyang'), lit: v('lit'), sunk: v('sunk'), surface: v('surface'),
     roadEdge: v('map-road-edge'), asphalt: v('map-asphalt'), asphaltEdge: v('map-asphalt-edge'), bldgEdge: v('map-bldg-edge'),
-    walk: v('map-walk'), walkEdge: v('map-walk-edge'), fitWalk: v('map-fit-walk'),
+    walk: v('map-walk'), walkEdge: v('map-walk-edge'), fitWalk: v('map-fit-walk'), zebra: v('map-zebra'), zebraGround: v('map-zebra-ground'),
+    oneway: v('map-oneway'), cover: v('map-cover'), tactile: v('map-tactile'), steps: v('map-steps'),
   };
 }
 
@@ -44,10 +45,24 @@ describe('the street-level map style', () => {
     expect(paletteFromTokens('night').lit).toBe('rgba(232,174,85,0.24)');
   });
 
-  test('stays inside the layer budget (≤ 45 layers, pedestrian ≤ 13: ten street layers, road areas, trees, street detail)', () => {
-    const s = style('light');
-    expect(s.layers.length).toBeLessThanOrEqual(45);
-    expect(s.layers.filter((l) => 'source' in l && l.source === 'pedestrian').length).toBeLessThanOrEqual(13);
+  test('stays inside the layer budget: calm at city zoom, street detail only up close', () => {
+    const visible = (z: number) => style('light').layers.filter((l) =>
+      (l.minzoom ?? 0) <= z && z < (l.maxzoom ?? 24) && (l as { layout?: { visibility?: string } }).layout?.visibility !== 'none').length;
+    expect(style('light').layers.length).toBeLessThanOrEqual(64);
+    expect(visible(13)).toBeLessThanOrEqual(18);
+    expect(visible(15.5)).toBeLessThanOrEqual(32);
+    expect(visible(18)).toBeLessThanOrEqual(56);
+  });
+
+  test('a sidewalk is drawn only on a side the map data confirms, and the centre line only where lanes are counted', () => {
+    const layers = style('light').layers;
+    const filter = (id: string) => JSON.stringify((layers.find((l) => l.id === id) as { filter: unknown }).filter);
+    for (const s of ['left', 'right']) {
+      expect(filter(`ped-side-${s}`)).toContain(`["==",["get","sidewalk_${s}"],"yes"]`);
+      expect(filter(`ped-side-${s}`)).toContain('"inferred"');
+    }
+    expect(filter('ped-lane-mid')).toContain('["has","lanes"]');
+    expect(filter('ped-zebra')).toContain('"crossing_markings"');
   });
 
   test('pedestrian data is z14–16 and no layer asks for it below z14 (z16-only layers start at 16)', () => {
@@ -92,13 +107,13 @@ describe('the street-level map style', () => {
     for (const theme of ['light', 'night'] as const) {
       const s = style(theme);
       const lay = (l: (typeof s.layers)[number]) => (l as { layout?: Record<string, unknown> }).layout ?? {};
-      const icons = s.layers.map((l, i) => ({ l, i })).filter(({ l }) => l.type === 'symbol' && lay(l)['icon-image'] && !lay(l)['text-field'] && !['street-tree', 'ped-lamp'].includes(l.id));
+      const icons = s.layers.map((l, i) => ({ l, i })).filter(({ l }) => l.type === 'symbol' && lay(l)['icon-image'] && !lay(l)['text-field'] && !['ped-lamp', 'street-lamp', 'road-oneway'].includes(l.id));
       const texts = s.layers.map((l, i) => ({ l, i })).filter(({ l }) => l.type === 'symbol' && lay(l)['text-field'] && !lay(l)['icon-image']);
       expect(icons.length).toBeGreaterThan(4);
       expect(Math.min(...icons.map((x) => x.i))).toBeGreaterThan(Math.max(...texts.map((x) => x.i)));
       for (const { l } of icons) expect(lay(l)['icon-ignore-placement'], l.id).toBe(false);
-      // Scenery (street trees, lamp dots) sits under every label and gives way to names.
-      for (const id of ['street-tree', 'ped-lamp']) {
+      // Scenery (lamp dots, one-way arrows) sits under every label and gives way to names.
+      for (const id of ['ped-lamp', 'street-lamp', 'road-oneway']) {
         const i = s.layers.findIndex((l) => l.id === id);
         expect(i, id).toBeGreaterThan(-1);
         expect(i, id).toBeLessThan(Math.min(...texts.map((x) => x.i)));

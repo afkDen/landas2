@@ -11,9 +11,10 @@
  * Screen readers hear the result count in plain words ("5 places found.") from a polite status region, once typing
  * pauses. Every option and button is at least 56 / 48 px tall (DESIGN.md §7).
  *
- * Reusable: the map home can place it in its sheet and pass the map view as `bbox`.
+ * Two homes: a plain field on a page (plan a walk), and the map home, where `shell` turns it into one task: only the field
+ * until it is opened, then results that stay while the phone's keyboard comes and goes, and Escape leaves it.
  */
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useId, useRef, useState } from 'react';
 import { m } from '../i18n/paraglide/messages.js';
 import { Icon } from '../ui/Icon';
 import { getSearch } from './client';
@@ -48,9 +49,23 @@ export interface SearchBoxProps {
   /** Where to look when there is no map view. */
   near?: LngLat;
   focusOnEntry?: boolean;
+  /** Search as the map home's task: closed it is only a field. */
+  shell?: { open: boolean; onOpen(): void; onLeave(): void };
+  /** Text to start with (coming back to a search). */
+  initialQuery?: string;
+  onQuery?(query: string): void;
+  /** The places now listed. */
+  onOptions?(places: SearchResult[]): void;
+  /** A value at the end of a place's row, such as its walking time. */
+  end?(place: SearchResult): ReactNode;
+  /** One more line about a place. */
+  note?(place: SearchResult): string | undefined;
 }
 
-export function SearchBox({ onSelect, bbox, near, focusOnEntry }: SearchBoxProps) {
+const NONE: SearchResult[] = [];
+
+export function SearchBox({ onSelect, bbox, near, focusOnEntry, shell, initialQuery = '', onQuery, onOptions, end, note }: SearchBoxProps) {
+  const closed = !!shell && !shell.open;
   const id = useId();
   const inputId = `${id}-input`;
   const listId = `${id}-list`;
@@ -59,7 +74,11 @@ export function SearchBox({ onSelect, bbox, near, focusOnEntry }: SearchBoxProps
   const keyboardMove = useRef(false);
   const online = useOnline();
 
-  const [query, setQuery] = useState('');
+  const [query, setText] = useState(initialQuery);
+  const setQuery = useCallback((q: string) => {
+    setText(q);
+    onQuery?.(q);
+  }, [onQuery]);
   const [response, setResponse] = useState<SearchResponse | null>(null);
   const [recent] = useState<SearchResult[]>(() => readRecent());
   const [active, setActive] = useState(-1);
@@ -74,23 +93,24 @@ export function SearchBox({ onSelect, bbox, near, focusOnEntry }: SearchBoxProps
   const options: SearchResult[] = showingRecent
     ? recent
     : settled && trimmed.length >= 2
-      ? (response?.results ?? [])
-      : [];
+      ? (response?.results ?? NONE)
+      : NONE;
   const noMatch = !showingRecent && settled && response.results.length === 0 && trimmed.length >= 2;
   const offlineMiss = noMatch && (response.offline || !online);
-  const expanded = open && options.length > 0;
+  const expanded = !closed && (open || !!shell) && options.length > 0;
+  useEffect(() => onOptions?.(options), [onOptions, options]);
 
   // Search while typing: a short pause, newest answer wins.
   useEffect(() => {
-    if (trimmed.length < 2) return;
+    if (trimmed.length < 2 || closed) return;
     let cancelled = false;
     const slowTimer = window.setTimeout(() => !cancelled && setSlow(true), SLOW_MS);
     const timer = window.setTimeout(async () => {
       try {
         const res = await getSearch().search(query, { bbox, near });
         if (cancelled || res.stale) return;
+        // The same words asked again (the map settled on a spot) keep the walker's place in the list.
         setResponse(res);
-        setActive(-1);
       } finally {
         window.clearTimeout(slowTimer);
         if (!cancelled) setSlow(false);
@@ -101,7 +121,7 @@ export function SearchBox({ onSelect, bbox, near, focusOnEntry }: SearchBoxProps
       window.clearTimeout(timer);
       window.clearTimeout(slowTimer);
     };
-  }, [query, trimmed, bbox, near, retry]);
+  }, [query, trimmed, bbox, near, retry, closed]);
 
   useEffect(() => {
     if (focusOnEntry) inputRef.current?.focus();
@@ -131,6 +151,13 @@ export function SearchBox({ onSelect, bbox, near, focusOnEntry }: SearchBoxProps
     },
     [onSelect],
   );
+
+  const clear = () => {
+    setQuery('');
+    setSlow(false);
+    setActive(-1);
+    setResponse(null);
+  };
 
   const focusField = (selectAll = false) => {
     inputRef.current?.focus();
@@ -165,16 +192,20 @@ export function SearchBox({ onSelect, bbox, near, focusOnEntry }: SearchBoxProps
         }
         return;
       case 'Escape':
-        if (expanded) {
+        if (shell) {
+          if (closed) return;
+          e.preventDefault();
+          e.stopPropagation();
+          if (active >= 0) setActive(-1);
+          else if (query) clear();
+          else shell.onLeave();
+        } else if (expanded) {
           e.preventDefault();
           setOpen(false);
           setActive(-1);
         } else if (query) {
           e.preventDefault();
-          setQuery('');
-          setSlow(false);
-          setActive(-1);
-          setResponse(null);
+          clear();
         }
         return;
       case 'Tab':
@@ -193,12 +224,16 @@ export function SearchBox({ onSelect, bbox, near, focusOnEntry }: SearchBoxProps
   const optionId = (i: number) => `${id}-opt-${i}`;
 
   return (
-    <div className="srch">
+    <div className="srch" data-shell={shell ? (closed ? 'closed' : 'open') : undefined}>
       <label className="sr" htmlFor={inputId}>
         {m.search_field_label()}
       </label>
       <div className="srch-field">
-        <Icon name="search" className="srch-field-icon" />
+        {shell?.open ? (
+          <button type="button" className="srch-leave" aria-label={m.find_search_leave()} onClick={shell.onLeave}><Icon name="back" weight="bold" /></button>
+        ) : (
+          <Icon name="search" className="srch-field-icon" />
+        )}
         <input
           ref={inputRef}
           id={inputId}
@@ -211,33 +246,37 @@ export function SearchBox({ onSelect, bbox, near, focusOnEntry }: SearchBoxProps
           aria-controls={listId}
           aria-autocomplete="list"
           aria-activedescendant={expanded && active >= 0 ? optionId(active) : undefined}
-          aria-describedby={showingRecent ? hintId : undefined}
+          aria-describedby={showingRecent && !closed ? hintId : undefined}
+          aria-keyshortcuts={shell ? '/' : undefined}
           autoComplete="off"
           autoCorrect="off"
           autoCapitalize="none"
           spellCheck={false}
           placeholder={m.search_field_placeholder()}
           value={query}
+          onClick={() => closed && shell.onOpen()}
           onChange={(e) => {
+            if (closed) shell.onOpen();
             setQuery(e.target.value);
             setSlow(false);
             setOpen(true);
             setActive(-1);
           }}
-          onFocus={() => setOpen(true)}
+          onFocus={() => {
+            setOpen(true);
+            if (closed) shell.onOpen();
+          }}
           onBlur={() => setOpen(false)}
           onKeyDown={onKeyDown}
         />
-        {query && (
+        {closed && <kbd aria-hidden="true">/</kbd>}
+        {query && !closed && (
           <button
             type="button"
             className="srch-clear"
             aria-label={m.search_clear_button()}
             onClick={() => {
-              setQuery('');
-              setSlow(false);
-              setActive(-1);
-              setResponse(null);
+              clear();
               focusField();
             }}
           >
@@ -245,7 +284,7 @@ export function SearchBox({ onSelect, bbox, near, focusOnEntry }: SearchBoxProps
           </button>
         )}
       </div>
-      {showingRecent && (
+      {showingRecent && !closed && (
         <p id={hintId} className="srch-hint">
           {m.search_hint()}
         </p>
@@ -254,7 +293,7 @@ export function SearchBox({ onSelect, bbox, near, focusOnEntry }: SearchBoxProps
         <p className="srch-note">{m.search_offline_note()}</p>
       )}
 
-      {showingRecent && !recent.length && (
+      {showingRecent && !closed && !recent.length && (
         <div className="srch-examples">
           <h2 className="t-title">{m.search_examples()}</h2>
           {[m.search_market(), m.search_hall(), m.search_church()].map((term) => (
@@ -302,16 +341,18 @@ export function SearchBox({ onSelect, bbox, near, focusOnEntry }: SearchBoxProps
                 <span>{kindLabel(r.kind)}</span>
                 {r.area && <span className="srch-opt-area">{r.area}</span>}
               </span>
+              {note?.(r) && <span className="srch-opt-note">{note(r)}</span>}
               {r.approx && <span className="srch-opt-note">{m.search_result_approx()}</span>}
               {!online && r.fromDevice && <span className="srch-opt-note">{m.search_result_downloaded()}</span>}
             </span>
+            {end && <span className="srch-opt-end">{end(r)}</span>}
           </li>
         ))}
       </ul>
 
-      {slow && !settled && <p className="srch-note">{m.search_status_searching()}</p>}
+      {slow && !settled && !closed && <p className="srch-note">{m.search_status_searching()}</p>}
 
-      {noMatch && (
+      {noMatch && !closed && (
         <div className="srch-empty">
           <p>{offlineMiss ? m.search_offline_no_match_body() : m.search_no_match_body({ searchText: trimmed })}</p>
           <button

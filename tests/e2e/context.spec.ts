@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openPlan, startButton } from './walking';
 
 const cities = [
   { city: 'Manila', center: '14.61023/120.96498', start: [120.96463, 14.61036], end: [120.96499, 14.60991] },
@@ -20,15 +21,12 @@ for (const { city, center, start, end } of cities) {
       await page.route('**/api/**', route => route.abort());
       await page.addInitScript((places) => {
         localStorage.setItem('landas:plan:saved', JSON.stringify(places));
-        // A returning walker: the home page opens the live map instead of the still preview.
-        localStorage.setItem('landas.map.seen.v1', '1');
       }, [start, end].map(([lon, lat], index) => ({
         id: String(index), name: index ? 'End' : 'Start', lon, lat, kind: 'pin', area: city,
       })));
 
       if (city === 'Manila' && theme === 'light') {
-        await page.goto('/?theme=light&profile=wheelchair');
-        await expect(page.getByTestId('map-status')).toContainText('Zoom in for details', { timeout: 30000 });
+        await page.goto('/?theme=light&profile=wheelchair#6/12.5/122');
         await expect(page.locator('[data-testid=map][data-idle=true]')).toBeVisible({ timeout: 30000 });
         await capture('country');
       }
@@ -37,35 +35,28 @@ for (const { city, center, start, end } of cities) {
         await page.goto('about:blank');
         await page.goto(`/?${query}&profile=wheelchair#${zoom}/${center}`);
         await expect(page.locator('[data-testid=map][data-idle=true]')).toBeVisible({ timeout: 30000 });
-        // The needs in use show beside the map; the area's checked level is one tap away in the status chip.
+        // The needs in use show beside the map; so does how well the area is checked.
         const needs = page.locator('.r2-needs .text > b');
         await expect(needs).toHaveText('Wheelchair and stroller');
         expect(await needs.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
-        await expect(page.getByTestId('map-status')).toHaveAccessibleName(new RegExp('^Map status, .*' + city));
+        await expect(page.getByRole('region', { name: 'This area' })).toContainText(city);
         if (view === 'street') {
           const [actualZoom, lat, lon] = new URL(page.url()).hash.slice(1).split('/').map(Number);
           expect(actualZoom).toBe(zoom);
           expect([lat, lon]).toEqual(center.split('/').map(Number));
-          await page.getByRole('button', { name: 'Map layers' }).click();
+          await page.getByRole('button', { name: 'Map options', exact: true }).click();
           await expect(page.getByRole('checkbox', { name: 'Streets that fit you' })).toBeChecked();
           await page.keyboard.press('Escape');
-          await expect(page.getByRole('region', { name: 'Map layers' })).toBeHidden();
+          await expect(page.getByRole('region', { name: 'Map options' })).toBeHidden();
         }
         await capture(String(view));
       }
 
-      await page.getByRole('link', { name: /^Plan a walk/ }).click();
-      await expect(page).toHaveURL(/\/plan/);
-      await page.goto('/plan?profile=standard&' + query);
-      for (const [name, place] of [['From', 'Start'], ['To', 'End']] as const) {
-        const group = page.getByRole('group', { name, exact: true });
-        await group.getByText('Saved places').click();
-        await group.getByText(place + ' ' + city).click();
-      }
-      const preview = page.locator('.trip-map[data-ready]');
-      await expect(preview).toBeVisible({ timeout: 20000 });
-      await preview.scrollIntoViewIfNeeded();
-      await expect(preview.locator('canvas')).toBeInViewport();
+      await openPlan(page, { name: 'End', lon: end[0]!, lat: end[1]! }, 'profile=standard&' + query);
+      await page.locator('.walk-stop[data-side=from]').click();
+      await page.getByRole('region', { name: 'Your places' }).getByRole('button', { name: /^Start/ }).click();
+      await expect(startButton(page)).toBeVisible({ timeout: 20000 });
+      await expect(page.locator('[data-testid=map][data-idle=true]')).toBeVisible({ timeout: 20000 });
       await capture('walk');
     });
   }
