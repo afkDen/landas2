@@ -1568,7 +1568,6 @@
   "console_mod_pair_confirmed": "Confirmed by people nearby",
   "console_mod_pair_unconfirmed": "Not confirmed yet",
   "console_mod_held_short": "Held for review",
-  "console_mod_pair_yes": "Still there answers: {yes}",
   "console_mod_pair_photo": "Has a photo",
   "console_mod_pair_keep_question": "Which report do you keep?",
   "console_mod_pair_keep": "Keep {report}",
@@ -1606,7 +1605,44 @@
   "report_ask_failed": "Couldn't send your answer. Try again.",
   "report_ask_why": "Why are we asking?",
   "report_ask_why_body": "Someone reported this near the streets you just walked. We only count answers from people who passed by.",
+  "console_mod_answers_yes": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "1 person says it is still there.",
+        "countPlural=other": "{count} people say it is still there."
+      }
+    }
+  ],
+  "console_mod_answers_no": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "1 person says it is gone.",
+        "countPlural=other": "{count} people say it is gone."
+      }
+    }
+  ],
   "console_mod_title": "Review reports",
+  "console_mod_answers_none": "Nobody nearby has answered yet.",
+  "console_mod_map_hide": "Hide the map",
+  "console_mod_map_show": "Show the map",
+  "console_mod_near_finding": "Finding the street",
+  "console_mod_near_unnamed": "No street name here. The map shows the spot.",
+  "console_mod_near": "Near {street}",
+  "console_mod_back": "Back to the console",
   "console_mod_intro": "Check photos and reports before they change the map.",
   "console_mod_signin": "Sign in with a moderator account to review reports.",
   "console_mod_denied": "This page is for moderators.",
@@ -1641,10 +1677,9 @@
   "console_mod_release": "Show on map",
   "console_mod_held": "Held: many new reports came from this area at once.",
   "console_mod_lasting": "Lasting problem: changes the map once confirmed.",
-  "console_mod_votes": "Yes {yes}, no {no}",
-  "console_mod_band_new": "New reporter",
-  "console_mod_band_known": "Known reporter",
-  "console_mod_band_trusted": "Trusted reporter",
+  "console_mod_band_new": "This person is new to reporting.",
+  "console_mod_band_known": "Some of this person’s reports were right before.",
+  "console_mod_band_trusted": "Many of this person’s reports were right before.",
   "report_send_failed": "We couldn't send your report. Your pin is still saved. Try again soon.",
   "report_done_next_title": "What happens now",
   "console_mod_reject_photo": "Reject photo",
@@ -1652,7 +1687,6 @@
   "console_mod_keep": "Keep it",
   "console_mod_retry": "Try again",
   "console_mod_reporter": "Sent by {alias}",
-  "console_mod_place": "Place: {lat}, {lon}",
   "console_mod_reject_report_ask": "Reject this report? It comes off the map.",
   "hatid_start_title": "Share your walk with Hatid (safe-walk sharing)",
   "hatid_start_to": "Walking to {placeName}",

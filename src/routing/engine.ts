@@ -58,17 +58,34 @@ export class RoutingEngine {
 
   /** Snap a point to the nearest edge the profile may use (or any edge when `any`). */
   async snap(p: LngLat, profile: Profile, avoid: AvoidOverride[], any = false): Promise<Snap | null> {
+    return this.nearest(p, SNAP_MAX_M, (t) => {
+      const { edgeBlocked } = tablesFor(t, profile, avoid);
+      return (e) => any || !edgeBlocked[e];
+    });
+  }
+
+  /** The name of the street closest to a point, for people who read a list of spots; null when none is named nearby. */
+  async streetAt(p: LngLat, maxM = 60): Promise<string | null> {
+    try {
+      const hit = await this.nearest(p, maxM, (t) => (e) => (t.g.edgeName[e] as number) >= 0);
+      return hit ? hit.tile.g.strings[hit.tile.g.edgeName[hit.edge] as number]! : null;
+    } finally {
+      this.store.unpinAll();
+    }
+  }
+
+  private async nearest(p: LngLat, maxM: number, usable: (t: LoadedTile) => (edge: number) => boolean): Promise<Snap | null> {
     const key = await this.store.tileKeyAt(p.lon, p.lat);
     if (!key) return null;
     const t = await this.store.get(key);
-    const tb = tablesFor(t, profile, avoid);
+    const may = usable(t);
     const px = toE7(p.lon), py = toE7(p.lat);
     const g = t.g;
     let best: Snap | null = null;
-    // coarse prefilter: about SNAP_MAX_M in e7 units, generous for long edges
-    const box = (SNAP_MAX_M / 0.0111) * 1.5;
+    // coarse prefilter: about maxM in e7 units, generous for long edges
+    const box = (maxM / 0.0111) * 1.5;
     for (let e = 0; e < g.edgeFrom.length; e++) {
-      if (!any && tb.edgeBlocked[e]) continue;
+      if (!may(e)) continue;
       const f = g.edgeFrom[e] as number, to = g.edgeTo[e] as number;
       const lengthM = (g.edgeLengthDm[e] as number) / 10;
       const fx = g.nodeX[f] as number, fy = g.nodeY[f] as number;
@@ -76,7 +93,7 @@ export class RoutingEngine {
       if (Math.abs(fx - px) > span || Math.abs(fy - py) > span) continue;
       const pts = edgePolyline(t, e);
       const pr = projectOnPolyline(px, py, pts);
-      if (pr.dist > SNAP_MAX_M) continue;
+      if (pr.dist > maxM) continue;
       if (!best || pr.dist < best.dist) {
         const along = pr.total > 0 ? (pr.along / pr.total) * lengthM : 0;
         best = { tile: t, edge: e, along, lengthM, x: pr.x, y: pr.y, dist: pr.dist };

@@ -1568,7 +1568,6 @@
   "console_mod_pair_confirmed": "Kinumpirma ng mga taong malapit",
   "console_mod_pair_unconfirmed": "Hindi pa kumpirmado",
   "console_mod_held_short": "Naka-hold para suriin",
-  "console_mod_pair_yes": "Mga sagot na nandiyan pa: {yes}",
   "console_mod_pair_photo": "May litrato",
   "console_mod_pair_keep_question": "Aling ulat ang itatago mo?",
   "console_mod_pair_keep": "Itago ang {report}",
@@ -1606,7 +1605,44 @@
   "report_ask_failed": "Hindi maipadala ang sagot mo. Subukan ulit.",
   "report_ask_why": "Bakit kami nagtatanong?",
   "report_ask_why_body": "May nag-ulat nito malapit sa mga kalyeng dinaanan mo. Binibilang lang namin ang sagot ng mga dumaan doon.",
+  "console_mod_answers_yes": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} tao ang nagsabing nandoon pa ito.",
+        "countPlural=other": "{count} tao ang nagsabing nandoon pa ito."
+      }
+    }
+  ],
+  "console_mod_answers_no": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} tao ang nagsabing wala na ito.",
+        "countPlural=other": "{count} tao ang nagsabing wala na ito."
+      }
+    }
+  ],
   "console_mod_title": "Suriin ang mga ulat",
+  "console_mod_answers_none": "Wala pang sumasagot na malapit dito.",
+  "console_mod_map_hide": "Itago ang mapa",
+  "console_mod_map_show": "Ipakita ang mapa",
+  "console_mod_near_finding": "Hinahanap ang kalye",
+  "console_mod_near_unnamed": "Walang pangalan ang kalye rito. Nasa mapa ang lugar.",
+  "console_mod_near": "Malapit sa {street}",
+  "console_mod_back": "Bumalik sa dashboard",
   "console_mod_intro": "Suriin ang mga larawan at ulat bago nila baguhin ang mapa.",
   "console_mod_signin": "Mag-sign in gamit ang account ng tagapangasiwa para masuri ang mga ulat.",
   "console_mod_denied": "Para sa mga tagapangasiwa ang pahinang ito.",
@@ -1641,10 +1677,9 @@
   "console_mod_release": "Ipakita sa mapa",
   "console_mod_held": "Naka-hold: maraming bagong ulat mula sa lugar na ito nang sabay-sabay.",
   "console_mod_lasting": "Pangmatagalang problema: babaguhin nito ang mapa kapag nakumpirma.",
-  "console_mod_votes": "Oo {yes}, hindi {no}",
-  "console_mod_band_new": "Bagong nag-uulat",
-  "console_mod_band_known": "Kilalang nag-uulat",
-  "console_mod_band_trusted": "Pinagkakatiwalaang nag-uulat",
+  "console_mod_band_new": "Baguhan sa pag-uulat ang taong ito.",
+  "console_mod_band_known": "May mga tamang ulat na ang taong ito dati.",
+  "console_mod_band_trusted": "Marami nang tamang ulat ang taong ito dati.",
   "report_send_failed": "Hindi namin naipadala ang ulat mo. Naka-save pa ang pin mo. Subukan ulit mamaya.",
   "report_done_next_title": "Ano ang susunod",
   "console_mod_reject_photo": "Tanggihan ang larawan",
@@ -1652,7 +1687,6 @@
   "console_mod_keep": "Itago ito",
   "console_mod_retry": "Subukan ulit",
   "console_mod_reporter": "Ipinadala ni {alias}",
-  "console_mod_place": "Lugar: {lat}, {lon}",
   "console_mod_reject_report_ask": "Tanggihan ang ulat na ito? Aalisin ito sa mapa.",
   "hatid_start_title": "Ibahagi ang lakad mo gamit ang Hatid (safe-walk sharing)",
   "hatid_start_to": "Papunta sa {placeName}",
