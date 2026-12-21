@@ -22,6 +22,8 @@ export type ActiveShare = {
   to: string;
   deadlineAt: number;
   expiresAt: number;
+  /** The walker got there, but the server has not heard yet: tried again until it has. */
+  arrived?: true;
 };
 
 export type ShareStatus = {

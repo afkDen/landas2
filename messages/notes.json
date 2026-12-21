@@ -53,6 +53,7 @@
   "walk_mode_flood": {"note": "Plan screen. One line while floods are reported."},
   "walk_mode_rain": {"note": "Plan screen. One line while rain mode is on."},
   "walk_mode_night": {"note": "Plan screen. One line while night mode is on."},
+  "walk_reports_missing": {"note": "Walk planner, under the routes, when the server or the connection failed."},
   "walk_map_aria": {"note": "Guidance map, for screen readers.", "sample": {"place": "Quiapo Church"}},
   "walk_follow": {"note": "Guidance. Button that moves the map back to the walker."},
   "walk_onto": {"note": "Guidance banner. The street a turn leads onto, under the instruction.", "sample": {"street": "MacArthur Bridge"}},

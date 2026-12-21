@@ -68,6 +68,8 @@ export interface ModeState {
   /** Live problems people reported near the place on screen and along planned walks (reports.ts). */
   reports: KnownReport[];
   reportsFreshness: ReportsFreshness;
+  /** The reports along the walk on screen could not be read, and none are kept from before. */
+  reportsMissing: boolean;
 }
 
 /** The plain age ladder of docs/VOICE.md §6.3, for a weather reading. */
@@ -107,7 +109,7 @@ export function resolveModes(i: ModeInputs): ModeState {
   } else {
     rain = { on: false, source: 'none', heavy: false, observedAt: null, age: null, override: null };
   }
-  return { night, rain, floods: w?.floods ?? [], reports: [], reportsFreshness: 'none' };
+  return { night, rain, floods: w?.floods ?? [], reports: [], reportsFreshness: 'none', reportsMissing: false };
 }
 
 /** The walker's profile as the router should see it under the active modes (the stored profile never changes). */

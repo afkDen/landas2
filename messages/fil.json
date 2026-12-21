@@ -1352,6 +1352,7 @@
   "walk_mode_flood": "May naiulat na baha sa malapit. Umiiwas doon ang mga lakad na ito.",
   "walk_mode_rain": "Naka-on ang rain mode. Mas pinipili ang mga daang may bubong.",
   "walk_mode_night": "Naka-on ang paglakad sa gabi. Mas pinipili ang mga kalyeng may ilaw.",
+  "walk_reports_missing": "Hindi namin masuri kung may naiulat na problema sa daang ito.",
   "walk_map_aria": "Mapa ng lakad mo papuntang {place}",
   "walk_follow": "Sundan ako",
   "walk_onto": "Papuntang {street}",
