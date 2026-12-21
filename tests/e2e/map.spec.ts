@@ -110,7 +110,7 @@ test.describe('@map home', () => {
   test('@map Manila says in plain words how well it is checked', async ({ page }) => {
     await openMap(page, '?theme=light&profile=wheelchair', MANILA);
     const area = page.getByRole('region', { name: 'This area' });
-    await expect(area.getByRole('link', { name: /Manila \u00b7 (Well|Partly|Not) checked/ })).toHaveAttribute('href', '/about/coverage');
+    await expect(area.getByRole('link', { name: /Manila \u00b7 (Most|Some|Few) streets checked/ })).toHaveAttribute('href', '/about/coverage');
   });
 
   test('@map at street zoom the fit layer draws, with no notice', async ({ page }) => {
@@ -128,7 +128,7 @@ test.describe('@map home', () => {
       await route.fallback();
     });
     await page.goto(`/?theme=light${MANILA}`);
-    await expect(page.getByRole('region', { name: 'This area' })).toContainText(/Manila · (Well|Partly|Not) checked/, { timeout: 15_000 });
+    await expect(page.getByRole('region', { name: 'This area' })).toContainText(/Manila · (Most|Some|Few) streets checked/, { timeout: 15_000 });
     await expect(page.locator('[data-testid=map][data-idle=true]')).toHaveCount(0);
     release();
     await expect(page.locator('[data-testid=map][data-idle=true]')).toBeVisible({ timeout: 30_000 });
