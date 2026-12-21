@@ -214,5 +214,11 @@ html[data-motion='off'] :is(.btn, .r2-btn):active { transform: none; }
 @media (min-width: 1024px) {
   .shell-offline, .shell[data-nav='hidden'] .shell-offline { left: var(--rail-w); bottom: auto; top: 0; }
 }
+/* The map, place and station screens fill the window under the line, so it never covers Directions or the search. */
+.shell:has(> .shell-offline):has(> .app-main-home) { display: flex; flex-direction: column; height: 100dvh; overflow: hidden; }
+.shell:has(> .app-main-home) > .shell-offline { position: static; flex: none; padding-top: calc(var(--s1) + env(safe-area-inset-top)); }
+.shell:has(> .shell-offline) > .app-main-home { flex: 1; height: auto; min-height: 0; padding-bottom: 0; }
+.shell:has(> .shell-offline) > .app-main-home :is(.map-shell, .r2-panel) { height: 100%; }
+@media (min-width: 1024px) { .shell:has(> .app-main-home) > .shell-offline { margin-left: var(--rail-w); } }
 /* The title that receives focus after a navigation is a landmark for screen readers, not a control: no ring. */
 .app-main h1[tabindex='-1']:focus { outline: none; box-shadow: none; }
