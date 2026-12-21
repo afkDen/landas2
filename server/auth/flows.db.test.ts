@@ -106,6 +106,16 @@ describe.skipIf(!hasDb)('sessions, recovery codes and roles against the dev data
     expect((await call('DELETE', '/api/me', { cookie })).status).toBe(403);
   });
 
+  test('adding a passkey needs a recent sign-in', async () => {
+    const u = await newUser();
+    const old = (await createSession(db, u.id)).cookie.split(';')[0]!;
+    const recent = (await createSession(db, u.id, { fresh: true })).cookie.split(';')[0]!;
+    const refused = await call('POST', '/api/auth/passkeys/options', { cookie: old, body: {} });
+    expect(refused.status).toBe(403);
+    expect((await refused.json()).code).toBe('confirm_needed');
+    expect((await call('POST', '/api/auth/passkeys/options', { cookie: recent, body: {} })).status).toBe(200);
+  });
+
   test('only admins grant roles; never to themselves; grants are audited and end the target sessions', async () => {
     const admin = await newUser();
     const target = await newUser();
