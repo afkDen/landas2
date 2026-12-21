@@ -55,6 +55,7 @@ test('@plan with twice-as-large text Start stays in view and the whole walk is o
   await page.addInitScript(() => localStorage.setItem('landas.display.v1', JSON.stringify({ theme: 'light', doubleText: true })));
   await openPlan(page);
   await expect(startButton(page)).toBeInViewport({ timeout: 20000 });
+  await expect(page.locator('.walk-choices .time').first()).toBeInViewport({ ratio: 1 });
   await mapReady(page);
   await check(page);
   await startWalking(page);

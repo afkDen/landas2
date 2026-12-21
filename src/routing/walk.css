@@ -66,6 +66,9 @@
 
 @media (max-width: 1023.98px) {
   /* Very large text on a phone: the ring and the square already say which is the start, so the ways come into view sooner. */
+  html[data-text='double'] .walk-choices .r2-route { grid-template-columns: minmax(0, 1fr); padding: var(--s3); }
+  html[data-text='double'] .walk-choices .time { grid-row: auto; text-align: start; }
+  html[data-text='double'] .walk-choices .time small { display: inline; margin-inline-start: var(--s2); }
   html[data-text='double'] .walk-stop { padding-inline-start: 1.75rem; }
   html[data-text='double'] .walk-stop::before { left: var(--s2); width: .625rem; height: .625rem; top: calc(50% - .3125rem); }
   html[data-text='double'] .walk-stop + .walk-stop::after { left: 1.75rem; }
