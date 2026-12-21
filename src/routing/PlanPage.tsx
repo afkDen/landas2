@@ -112,6 +112,7 @@ function Planner({ profile }: { profile: Profile }) {
       <Stops plan={plan} edit={show} />
       <Conditions plan={plan} profile={profile} />
       <Outcome plan={plan} profile={profile} target={target} inspect={inspect} />
+      {left > 0 && end && <p className="r2-sub">{m.planner_path_ends({ place: end.name, distance: formatDistance(left) })}</p>}
       <WalkModeNote modes={plan.modes} />
       {route && (
         <>
@@ -119,7 +120,6 @@ function Planner({ profile }: { profile: Profile }) {
             {m.atlas_trip_why()}
           </button>
           {plan.stepFree && to && <p className="r2-sub">{m.planner_entrance({ name: to.name })}</p>}
-          {left > 0 && end && <p className="r2-sub">{m.planner_path_ends({ place: end.name, distance: formatDistance(left) })}</p>}
           <LegList key={route.kind} id="walk-way" title={m.atlas_trip_streets()} legs={legs(route)} />
         </>
       )}
