@@ -1352,6 +1352,7 @@
   "walk_mode_flood": "Flooding is reported nearby. These walks go around it.",
   "walk_mode_rain": "Rain mode is on. These walks favor covered paths.",
   "walk_mode_night": "Night walking is on. These walks favor streets with lights.",
+  "walk_reports_missing": "We couldn't check for reported problems on this way.",
   "walk_map_aria": "Map of your walk to {place}",
   "walk_follow": "Follow me",
   "walk_onto": "Onto {street}",

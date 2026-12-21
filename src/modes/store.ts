@@ -45,6 +45,8 @@ let reportCells: Record<string, ReportCell> = {};
 /** Cells a planned or active walk passes through: their reports count too while the walk is on screen. */
 let walkCells: string[] = [];
 const reportsInflight = new Set<string>();
+/** Cells whose last request got no answer, or could not be sent. */
+const reportsFailed = new Set<string>();
 const listeners = new Set<() => void>();
 const sideEffects = new Set<(s: ModeState) => void>();
 
@@ -95,7 +97,8 @@ function compute(): ModeState {
     .filter((c): c is ReportCell => !!c);
   const oldest = asked.length ? Math.min(...asked.map((c) => c.fetchedAt)) : null;
   const freshness = oldest === null ? 'none' : now - oldest < REPORTS_STALE_MS ? 'fresh' : 'old';
-  return { ...resolved, reports, reportsFreshness: freshness };
+  const missing = walkCells.some((id) => !reportCells[id] && reportsFailed.has(id));
+  return { ...resolved, reports, reportsFreshness: freshness, reportsMissing: missing };
 }
 
 function saveReports() {
@@ -115,8 +118,16 @@ function saveReports() {
 /** Asks for one cell's reports. Resolves true when the cell's answer arrived. */
 async function fetchReportCell(id: string, kept = false): Promise<boolean> {
   if (reportsInflight.has(id)) return false;
-  if (typeof navigator !== 'undefined' && navigator.onLine === false) return false;
   reportsInflight.add(id);
+  const answered = await readReportCell(id, kept);
+  reportsInflight.delete(id);
+  if (answered) reportsFailed.delete(id);
+  else reportsFailed.add(id);
+  return answered;
+}
+
+async function readReportCell(id: string, kept: boolean): Promise<boolean> {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return false;
   try {
     const res = await fetch(`/api/reports?cell=${encodeURIComponent(id)}`, { headers: { accept: 'application/json' } });
     if (!res.ok) return false;
@@ -127,8 +138,6 @@ async function fetchReportCell(id: string, kept = false): Promise<boolean> {
     return true;
   } catch {
     return false; /* offline or the server is busy: keep the last answer */
-  } finally {
-    reportsInflight.delete(id);
   }
 }
 
@@ -140,10 +149,8 @@ async function refreshReports(force = false) {
   const due = want.filter((id) => force || !reportCells[id] || now - reportCells[id]!.fetchedAt >= REFRESH_MS);
   if (!due.length) return;
   const got = await Promise.all(due.map((id) => fetchReportCell(id)));
-  if (got.some(Boolean)) {
-    saveReports();
-    changed();
-  }
+  if (got.some(Boolean)) saveReports();
+  changed();
 }
 
 function changed() {
@@ -278,10 +285,8 @@ export function setWalkPlaces(points: ReadonlyArray<{ lon: number; lat: number }
   const missing = ids.filter((id) => !reportCells[id] || Date.now() - reportCells[id]!.fetchedAt >= REFRESH_MS);
   if (missing.length) {
     void Promise.all(missing.map((id) => fetchReportCell(id))).then((got) => {
-      if (got.some(Boolean)) {
-        saveReports();
-        changed();
-      }
+      if (got.some(Boolean)) saveReports();
+      changed();
     });
   }
 }
