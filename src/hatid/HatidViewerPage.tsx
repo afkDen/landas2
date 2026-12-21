@@ -7,7 +7,7 @@ import { m } from '../i18n';
 import { formatClock, formatDistance } from '../i18n/format';
 import { MapTask } from '../reports/MapTask';
 import { Icon } from '../ui/Icon';
-import { FocusCard } from '../ui/Page';
+import { FocusCard, Rows } from '../ui/Page';
 import { LoadingRows } from '../ui/States';
 import { call, needsHomeScreen, pushSupported, subscribe, type EndedView, type ViewerView } from './api';
 import { SID_RE, importKey, keyFromHash, open, posLabel, randomText, unpackBox, type Position, type SharedRoute } from './crypto';
@@ -143,15 +143,17 @@ export function Component() {
           ? [name ? m.hatid_viewer_stopped_title({ name, time }) : m.hatid_viewer_stopped_title_anon({ time }), m.hatid_viewer_stopped_body()]
           : [m.hatid_viewer_expired_title({ time }), m.hatid_viewer_expired_body()];
     return (
-      <Page title={title} intro={intro} live>
+      <Page title={title} intro={intro} live icon={ending.reason === 'arrived' ? 'arrive' : 'share'}>
         <Safety name={ending.reason === 'arrived' ? null : name} />
+        <Next />
       </Page>
     );
   }
   if (phase === 'ended')
     return (
-      <Page title={m.hatid_viewer_ended_title()} intro={m.hatid_viewer_ended_body()} live>
+      <Page title={m.hatid_viewer_ended_title()} intro={m.hatid_viewer_ended_body()} live icon="share">
         <Safety name={route?.name ?? null} />
+        <Next />
       </Page>
     );
   if (!view || !route) return <FocusCard><LoadingRows count={2} /></FocusCard>;
@@ -164,10 +166,17 @@ export function Component() {
   return <Live sid={id} route={route} pos={pos} view={view} alert={alert} offline={offline} now={now} />;
 }
 
-function Page({ title, intro, children, live }: { title: string; intro: string; children?: React.ReactNode; live?: boolean }) {
+function Page({ title, intro, children, live, icon }: {
+  title: string;
+  intro: string;
+  children?: React.ReactNode;
+  live?: boolean;
+  icon?: string;
+}) {
   return (
     <FocusCard labelledBy="hatid-title">
       <header className="hatid-head">
+        {icon && <span className="hatid-end-mark"><Icon name={icon} variant="tint" /></span>}
         <p className="r2-sub">{m.hatid_viewer_kicker()}</p>
         <h1 id="hatid-title">{title}</h1>
         <p role={live ? 'status' : undefined}>{intro}</p>
@@ -184,6 +193,19 @@ function Call911({ urgent }: { urgent: boolean }) {
       <Icon name="call" />
       {m.hatid_viewer_call_button()}
     </a>
+  );
+}
+
+/** After the walk: where to go from a page that has nothing left to show. */
+function Next() {
+  return (
+    <section className="hatid-next" aria-labelledby="hatid-next">
+      <h2 id="hatid-next" className="r2-section-title">{m.hatid_viewer_next()}</h2>
+      <Rows rows={[
+        { key: 'share', icon: 'navigate', title: m.hatid_viewer_next_share(), sub: m.hatid_viewer_next_share_sub(), to: '/?find=1' },
+        { key: 'private', icon: 'eye', title: m.hatid_viewer_next_private(), sub: m.hatid_viewer_next_private_sub(), to: '/privacy' },
+      ]} />
+    </section>
   );
 }
 
