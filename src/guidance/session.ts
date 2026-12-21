@@ -198,6 +198,8 @@ export function watchWalk(
   }
   function lost(error?: GeolocationPositionError) {
     if (!active) return;
+    // One failed reading does not undo a position that is seconds old; the timer below still ends it when it ages.
+    if (error && error.code !== 1 && fix && Date.now() - fix.timestamp < 15000) return;
     fix = undefined;
     losses++;
     if (routing !== 'pending') routing = undefined;

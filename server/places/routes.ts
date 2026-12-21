@@ -1,10 +1,11 @@
-import { eq, sql } from 'drizzle-orm';
+import { and, eq, gt, isNull, lt, lte, ne, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import stationsJson from '../../data/stations/stations.json' with { type: 'json' };
 import { facilities, stations, venues } from '../../db/schema.js';
 import type { Station, StationsData } from '../../src/places/stations-types.js';
 import { facilityKey } from '../../src/places/stations-types.js';
 import type { FacilityStatus } from '../../src/places/status.js';
+import { voteWeight } from '../../src/reports/rules.js';
 import { auditInsert } from '../audit.js';
 import type { AuthState } from '../auth/sessions.js';
 import type { Db } from '../db.js';
@@ -34,6 +35,8 @@ export const STATION_LIMITS = {
   venueUpdate: { bucket: 'venues.manage', limit: 100, windowS: 3600, by: 'user' },
 } as const satisfies Record<string, Limit>;
 
+/** How long a status set by station staff stands before a walker's answer can replace it. */
+const STAFF_WORD_MS = 24 * 3600 * 1000;
 const MAX_PLAN_MS = 366 * 24 * 3600 * 1000;
 
 function stationAndFacility(slug: string, facilityId: string) {
@@ -143,8 +146,10 @@ export const placesRoutes: Route[] = [
     body: walkerBody,
     handler: async (ctx) => {
       const { station, facility } = stationAndFacility(ctx.params.slug ?? '', ctx.params.facility ?? '');
-      const stationId = await stationRowId(ctx.db, station);
       const now = new Date();
+      // New and distrusted accounts get the same thanks as everyone; their answer changes nothing.
+      if (voteWeight(ctx.auth!.user, now.getTime()) === 0) return json({ ok: true }, { status: 201 });
+      const stationId = await stationRowId(ctx.db, station);
       await ctx.db
         .insert(facilities)
         .values({
@@ -154,6 +159,16 @@ export const placesRoutes: Route[] = [
         .onConflictDoUpdate({
           target: facilities.key,
           set: { status: ctx.body.status, source: 'walker', updatedBy: null, updatedAt: now },
+          // What station staff said today stands, and so does a repair they planned for now.
+          setWhere: and(
+            or(
+              isNull(facilities.source),
+              ne(facilities.source, 'venue_manager'),
+              isNull(facilities.updatedAt),
+              lt(facilities.updatedAt, new Date(now.getTime() - STAFF_WORD_MS)),
+            ),
+            or(isNull(facilities.plannedFrom), gt(facilities.plannedFrom, now), lte(facilities.plannedUntil, now)),
+          ),
         });
       return json({ ok: true }, { status: 201 });
     },

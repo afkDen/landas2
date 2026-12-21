@@ -237,8 +237,9 @@ export const reportRoutes = [
       if (!z.uuid().safeParse(params.id).success) throw new HttpError(404, 'not_found');
       try {
         // Ignored answers get the same thanks: telling an abuser which rule caught them helps them.
-        const result = await castVote(db, auth!.user, params.id!, body);
-        return json({ received: true, counted: result.counted });
+        // Saying whether it counted would also let someone probe where a report is by moving a made-up position.
+        await castVote(db, auth!.user, params.id!, body);
+        return json({ received: true });
       } catch (error) {
         throw error instanceof HttpError ? error : new HttpError(503, 'server');
       }

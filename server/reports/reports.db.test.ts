@@ -8,6 +8,7 @@ import { newHandle, sha256Hex } from '../crypto.js';
 import { dispatch } from '../http/router.js';
 import { routes } from '../routes.js';
 import { apiRequest, appDb, hasDb, rawAs } from '../test/env.js';
+import { sentVote } from '../test/votes.js';
 import { exifSegment, jpeg } from './photo-bytes.test-util.js';
 import { type PhotoStore, usePhotoStore, vercelPhotoStore } from './photos.js';
 
@@ -69,7 +70,7 @@ describe.skipIf(!hasDb)('report lifecycle (dev database)', () => {
   }
 
   const vote = (who: Walker, id: string, answer: 'yes' | 'no', at = base) =>
-    call(who, 'POST', `/api/reports/${id}/votes`, { answer, ...at }).then(async (r) => ({ status: r.status, ...((await r.json()) as { counted: boolean }) }));
+    sentVote(id, who.id, () => call(who, 'POST', `/api/reports/${id}/votes`, { answer, ...at }));
 
   const upload = (who: Walker, clientId: string, bytes: Uint8Array, type = 'image/jpeg') =>
     dispatch(

@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNull, or, sql } from 'drizzle-orm';
 import {
   audits,
   authChallenges,
@@ -23,6 +23,14 @@ import { exportSynced } from './sync.js';
 export type { BlobDeleter };
 
 export const EXPORT_FORMAT = 'landas-account-export/1';
+
+/** Photos this person sent, wherever a merge moved them. Older rows name no sender: those count by the report. */
+function sentBy(userId: string, reportIds: string[]) {
+  return or(
+    eq(photos.uploaderId, userId),
+    reportIds.length ? and(isNull(photos.uploaderId), inArray(photos.reportId, reportIds)) : undefined,
+  );
+}
 
 /**
  * Everything the server keeps about one account (AC25, THREAT_MODEL §5.4). Never includes key material:
@@ -74,13 +82,10 @@ export async function exportAccount(db: Db, userId: string) {
       .where(eq(hatidSessions.ownerId, userId)),
   ]);
   const backup = await exportSynced(db, userId);
-  const reportIds = myReports.map((r) => r.id);
-  const myPhotos = reportIds.length
-    ? await db
-        .select({ reportId: photos.reportId, status: photos.status, publicUrl: photos.publicUrl, createdAt: photos.createdAt })
-        .from(photos)
-        .where(inArray(photos.reportId, reportIds))
-    : [];
+  const myPhotos = await db
+    .select({ reportId: photos.reportId, status: photos.status, publicUrl: photos.publicUrl, createdAt: photos.createdAt })
+    .from(photos)
+    .where(sentBy(userId, myReports.map((r) => r.id)));
   return {
     format: EXPORT_FORMAT,
     generatedAt: new Date().toISOString(),
@@ -128,18 +133,21 @@ export async function deleteAccount(
   if (!activeUser) throw new HttpError(404, 'not_found');
 
   const mine = await db.select({ id: reports.id, verifiedAt: reports.verifiedAt }).from(reports).where(eq(reports.reporterId, userId));
-  const reportIds = mine.map((r) => r.id);
-  const photoRows = reportIds.length
-    ? await db
-        .select({ id: photos.id, privateKey: photos.privateKey, publicUrl: photos.publicUrl })
-        .from(photos)
-        .where(inArray(photos.reportId, reportIds))
-    : [];
+  const unverifiedIds = mine.filter((r) => !r.verifiedAt).map((r) => r.id);
+  // Someone else's photo on a report that is about to be deleted goes too: its row leaves with the report.
+  const photoRows = await db
+    .select({ id: photos.id, privateKey: photos.privateKey, publicUrl: photos.publicUrl })
+    .from(photos)
+    .where(
+      or(
+        sentBy(userId, mine.map((r) => r.id)),
+        unverifiedIds.length ? inArray(photos.reportId, unverifiedIds) : undefined,
+      ),
+    );
   const blobRefs = photoRows.flatMap((p) => [p.privateKey, p.publicUrl]).filter((x): x is string => Boolean(x));
   if (blobRefs.length > 0) await deleteBlobs(blobRefs);
 
   const verifiedIds = mine.filter((r) => r.verifiedAt).map((r) => r.id);
-  const unverifiedIds = mine.filter((r) => !r.verifiedAt).map((r) => r.id);
   const none = sql`false`;
 
   const [bi, bc, p, s, c, ch, h, v, ph, ro, ur, vr, au, del] = await db.batch([

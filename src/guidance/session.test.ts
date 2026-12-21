@@ -26,6 +26,7 @@ const walk: Walk = { from: place(121, 14), to: place(121, 14.01), route: first, 
 
 let now = 0;
 let send: (p: GeolocationPosition) => void;
+let fail: (e: GeolocationPositionError) => void;
 const at = (longitude: number, latitude: number, stepMs = 2000) => {
   now += stepMs;
   send({ timestamp: now, coords: { longitude, latitude, accuracy: 4, speed: 1 } } as GeolocationPosition);
@@ -38,7 +39,7 @@ beforeEach(() => {
   vi.stubGlobal('fetch', async () => { throw new Error('offline'); });
   vi.stubGlobal('document', { hidden: false, addEventListener: () => undefined, removeEventListener: () => undefined });
   vi.stubGlobal('navigator', {
-    geolocation: { watchPosition: (ok: typeof send) => { send = ok; return 1; }, clearWatch: () => undefined },
+    geolocation: { watchPosition: (ok: typeof send, no: typeof fail) => { send = ok; fail = no; return 1; }, clearWatch: () => undefined },
   });
 });
 afterEach(() => {
@@ -71,6 +72,26 @@ describe('after a new way is found', () => {
     expect(ahead!.atM - last!.guide.progressM).toBeGreaterThan(90);
     expect(ahead!.atM - last!.guide.progressM).toBeLessThan(120);
     expect(reportsAlong(first.geometry, [report], profile)).toEqual([]);
+    session.stop();
+  });
+});
+
+describe('when the phone cannot read its position', () => {
+  it('keeps guiding on a position seconds old, and stops at once when location is turned off', () => {
+    let last: Snapshot | undefined;
+    const alerts = { play: () => undefined, cancel: () => undefined } as unknown as Alerts;
+    const session = watchWalk(walk, alerts, (s) => (last = s), () => undefined);
+    for (let i = 0; i <= 5; i++) at(121, 14 + i * 0.0001);
+    expect(last!.guide.status).toBe('tracking');
+    now += 3000;
+    fail({ code: 3 } as GeolocationPositionError);
+    expect(last!.guide.status).toBe('tracking');
+    fail({ code: 1 } as GeolocationPositionError);
+    expect(last!.guide.status).toBe('weak');
+    at(121, 14.0006);
+    now += 16_000;
+    fail({ code: 2 } as GeolocationPositionError);
+    expect(last!.guide.status).toBe('weak');
     session.stop();
   });
 });
