@@ -35,13 +35,18 @@ function walkFiles(dir, out = []) {
 const capConfig = readText('capacitor.config.ts');
 if (capConfig) {
   check(/appId:\s*'ph\.landas\.app'/.test(capConfig), 'capacitor.config.ts must set appId to ph.landas.app');
-  check(/webDir:\s*'dist'/.test(capConfig), 'capacitor.config.ts must set webDir to dist');
+  check(/webDir:\s*'android\/shell'/.test(capConfig), 'capacitor.config.ts must set webDir to android/shell');
   check(/allowMixedContent:\s*false/.test(capConfig), 'capacitor.config.ts must set allowMixedContent: false');
   check(
     /webContentsDebuggingEnabled:\s*false/.test(capConfig),
     'capacitor.config.ts must set webContentsDebuggingEnabled: false',
   );
-  check(!/\burl\s*:/.test(capConfig), 'capacitor.config.ts must not contain a dev server.url');
+  check(
+    [...capConfig.matchAll(/\burl\s*:\s*(\S+)/g)].map((m) => m[1]).join() === "'https://landas2.vercel.app',",
+    'capacitor.config.ts must open the live site and nothing else',
+  );
+  check(!/allowNavigation\s*:/.test(capConfig), 'capacitor.config.ts must not let another site use the native bridge');
+  check(/errorPath:\s*'index\.html'/.test(capConfig), 'capacitor.config.ts must show the bundled page when the site cannot load');
   check(!/cleartext\s*:\s*true/.test(capConfig), 'capacitor.config.ts must not enable cleartext');
 }
 
@@ -49,7 +54,8 @@ const syncedConfigPath = 'android/app/src/main/assets/capacitor.config.json';
 if (existsSync(syncedConfigPath)) {
   const synced = JSON.parse(readText(syncedConfigPath));
   check(synced.appId === 'ph.landas.app', 'Synced capacitor.config.json appId must be ph.landas.app');
-  check(!synced.server?.url, 'Synced capacitor.config.json must not include server.url');
+  check(synced.server?.url === 'https://landas2.vercel.app', 'Synced capacitor.config.json must open the live site');
+  check(!synced.server?.allowNavigation, 'Synced capacitor.config.json must not allow other sites');
   check(synced.server?.cleartext !== true, 'Synced capacitor.config.json must not set cleartext: true');
   check(
     synced.android?.webContentsDebuggingEnabled !== true,
@@ -121,6 +127,8 @@ if (serviceJava) {
     'deliverPrompt',
     'speakPrompt',
     'vibratePattern',
+    'LOCATION_MIN_DISTANCE_M = 0.0f',
+    'locationFilter.accept',
   ]) {
     check(serviceJava.includes(token), `LandasGuidanceService.java missing ${token}`);
   }
@@ -207,8 +215,12 @@ if (workflow) {
   check(workflow.includes('npm run android:check'), '.github/workflows/android.yml must run npm run android:check');
   check(workflow.includes('assembleRelease'), '.github/workflows/android.yml must build release APK');
   check(workflow.includes('apksigner'), '.github/workflows/android.yml must verify APK with apksigner');
-  check(workflow.includes('ScreenOffGuidanceInstrumentedTest'), '.github/workflows/android.yml must run ScreenOffGuidanceInstrumentedTest');
-  check(workflow.includes('grep -q "OK (" instrumentation.log'), '.github/workflows/android.yml must assert OK ( in instrumentation output');
+  check(workflow.includes('testDebugUnitTest'), '.github/workflows/android.yml must run the Java unit tests');
+  check(workflow.includes('bash scripts/android-emulator-test.sh'), '.github/workflows/android.yml must run the emulator tests');
+  const emulator = readText('scripts/android-emulator-test.sh');
+  for (const token of ['run ScreenOffGuidanceInstrumentedTest', 'run LiveSiteInstrumentedTest#', 'grep -q "OK ("']) {
+    check(emulator.includes(token), `scripts/android-emulator-test.sh missing ${token}`);
+  }
   check(workflow.includes('gh release'), '.github/workflows/android.yml must publish to GitHub Releases');
 
   const usesLines = [...workflow.matchAll(/uses:\s*([^\s#]+)/g)].map((m) => m[1]);

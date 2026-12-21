@@ -1,4 +1,5 @@
 import { m } from '../i18n';
+import { speakDistance } from '../i18n/format';
 import { isHazard } from '../reports/rules';
 import { aheadSentence } from '../routing/report-words';
 import type { Closure, Cue } from './engine';
@@ -8,7 +9,7 @@ export function closureText(c: Closure): string {
   return c.cause === 'report' && isHazard(c.hazard) ? aheadSentence(c.hazard) : m.guide_hazard();
 }
 
-export type Sound = Cue['kind'] | 'test' | 'prepare-left' | 'prepare-right' | 'prepare-u-turn';
+export type Sound = Cue['kind'] | 'path-ends' | 'test' | 'prepare-left' | 'prepare-right' | 'prepare-u-turn';
 export interface Prompt {
   id: Sound;
   text: string;
@@ -50,6 +51,11 @@ export function prompt(cue: Cue): Prompt {
   return { id, text: words[cue.kind]() };
 }
 
+/** The end of a way that stops short of the place. It has no recording: "You've arrived" would not be true. */
+export function pathEnds(leftM: number): Prompt {
+  return { id: 'path-ends', text: m.guide_path_ends() + ' ' + m.guide_path_ends_spoken({ distance: speakDistance(leftM) }) };
+}
+
 type Pattern = [number[], number, number[]];
 const patterns: Partial<Record<Sound, Pattern>> = {
   left: [[660, 440], 120, [400, 120, 100]],
@@ -60,6 +66,7 @@ const patterns: Partial<Record<Sound, Pattern>> = {
   arrived: [[440, 554, 659], 120, [100, 80, 100, 80, 500]],
 };
 export function pattern(id: Sound): Pattern {
+  if (id === 'path-ends') return patterns.arrived!;
   if (id === 'barrier' || id === 'steps') return patterns.hazard!;
   return patterns[id] ?? [[660], 60, [60]];
 }

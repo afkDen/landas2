@@ -98,6 +98,7 @@
   "walk_leg_on": {"note": "A part of the walk with no name and no turn onto it.", "sample": {"distance": "50 m"}},
   "walk_arrived_done": {"note": "After arriving. Warm, never a score.", "sample": {"distance": "50 m"}},
   "walk_arrived_done_short": {"note": "After arriving on a very short walk."},
+  "walk_arrived_left": {"note": "At the end of a walk whose way ends short of the place.", "sample": {"place": "Quiapo Church", "distance": "120 m"}},
   "walk_arrived_next": {"note": "Screen readers. Names the list of things to do after arriving."},
   "walk_arrived_problem": {"note": "After arriving. Opens the form to report a problem."},
   "walk_arrived_problem_sub": {"note": "Under: Was anything in the way?"},
@@ -155,6 +156,7 @@
   "planner_now": {"note": "Walk planner. Leave now"},
   "planner_past": {"note": "Walk planner. Choose a time in the future."},
   "planner_entrance": {"sample": {"name": "Recto"}, "note": "Walk planner. We used the step-free entrance for {name}. Check access to the platform before you go."},
+  "planner_path_ends": {"note": "Walk planner, when no street this walker can use reaches the place.", "sample": {"distance": "120 m", "place": "Quiapo Church"}},
   "planner_avoid": {"note": "Walk planner. Avoid this part"},
   "planner_undo": {"note": "Walk planner. Clear places to avoid"},
   "planner_avoiding": {"note": "Walk planner. Avoiding parts you chose for this profile."},
@@ -993,6 +995,8 @@
   "guide_arrived": {
     "note": "Walking directions. arrived."
   },
+  "guide_path_ends": {"note": "Walking directions, instead of: You have arrived, when the way ends 30 m or more from the place."},
+  "guide_path_ends_spoken": {"note": "Spoken after: The path ends here. The distance already says about.", "sample": {"distance": "about 120 meters"}},
   "guide_hatid_stopped": {"note": "Walking directions, arrived screen, when a Hatid share was on and has ended."},
   "guide_off": {
     "note": "Walking directions. off."

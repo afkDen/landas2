@@ -12,8 +12,9 @@ import { createRouter, type Router } from '../routing/client';
 import type { trip } from '../routing/trip';
 import type { LngLat, Route } from '../routing/types';
 import type { Alerts } from './alerts';
-import { createGuidance, joinFromPosition, updateClosures, updateGuidance, type Guidance } from './engine';
-import { closureText, prompt } from './prompts';
+import { accurate, createGuidance, GOOD_FOR_MS, joinFromPosition, updateClosures, updateGuidance, type Guidance } from './engine';
+import { closureText, pathEnds, prompt } from './prompts';
+import { stillLeftM } from '../routing/still-left';
 
 export type Walk = NonNullable<typeof trip.walk>;
 export interface Snapshot {
@@ -116,7 +117,8 @@ export function watchWalk(
   function publish(next: Guidance) {
     guide = next;
     if (guide.cue) {
-      alerts.play(prompt(guide.cue));
+      const left = guide.cue.kind === 'arrived' ? stillLeftM(route, walk.to) : 0;
+      alerts.play(left ? pathEnds(left) : prompt(guide.cue));
     }
     show();
   }
@@ -225,6 +227,9 @@ export function watchWalk(
       p.timestamp > now + 1000
     )
       return;
+    // A poor reading leaves everything as it is while the last good one is fresh. The timer keeps running from that
+    // good one, so poor readings alone still end in "weak" after 15 seconds.
+    if (!accurate(p) && fix && now - fix.timestamp < GOOD_FOR_MS) return;
     observed = p.timestamp;
     denied = false;
     clearTimeout(timer);
