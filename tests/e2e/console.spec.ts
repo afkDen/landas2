@@ -69,8 +69,16 @@ test('@console an officer reads their area, plans a repair and downloads labelle
   const users: string[] = [];
   const reportIds: string[] = [];
   // A 6 x 6 square patch of central Manila streets, under a demo name, so the map has real streets under it.
-  const gx = Math.floor((120.985 + (info.project.name === 'phone' ? 0 : 0.03) + rnd(4) * 6 * D) / D);
-  const gy = Math.floor((14.585 + rnd(4) * 6 * D) / D);
+  // The database is shared, so take a patch that nobody else's reports are in: they would change the counts.
+  let gx = 0;
+  let gy = 0;
+  for (let i = 0; i < 40; i++) {
+    gx = Math.floor((120.985 + (info.project.name === 'phone' ? 0 : 0.03) + rnd(4) * 6 * D) / D);
+    gy = Math.floor((14.585 + rnd(4) * 6 * D) / D);
+    const taken = await sql!`select 1 from reports
+      where geom && st_makeenvelope(${(gx - 1) * D}, ${(gy - 1) * D}, ${(gx + 7) * D}, ${(gy + 7) * D}, 4326) limit 1`;
+    if (!taken.length) break;
+  }
   const at = (dx: number, dy: number) => [(gx + dx + 0.5) * D, (gy + dy + 0.5) * D] as const;
   const rect = (x0: number, y0: number, x1: number, y1: number) =>
     `MULTIPOLYGON(((${x0} ${y0},${x1} ${y0},${x1} ${y1},${x0} ${y1},${x0} ${y0})))`;
@@ -190,6 +198,31 @@ test('@console an officer reads their area, plans a repair and downloads labelle
     }
     await theme(page, 'light');
 
+    // A role gets its area by name; what is sent is still the area's number.
+    await page.goto(`/console/admin?area=${city}`);
+    const sent: Array<{ handle: string; role: string; psgcCode: string }> = [];
+    await page.route('**/api/admin/roles', (r) => {
+      if (r.request().method() !== 'POST') return r.continue();
+      sent.push(r.request().postDataJSON());
+      return r.fulfill({ json: { ok: true } });
+    });
+    await main.getByLabel('Account name').fill('someone_else');
+    await main.getByRole('button', { name: 'Give role' }).click();
+    await expect(main.getByText('Pick an area first.')).toBeVisible();
+    await expect(main.getByRole('searchbox', { name: 'Area' })).toBeFocused();
+    expect(sent).toEqual([]);
+    const [place] = await owner!`select name from jurisdictions where psgc_code = ${city}`;
+    await main.getByRole('searchbox', { name: 'Area' }).fill(place!.name);
+    await main.getByRole('list', { name: 'Areas to pick from' }).getByRole('button', { name: `${place!.name} (demo)` }).first().click();
+    await expect(main.getByRole('button', { name: 'Change area' })).toBeFocused();
+    await checkScreen(page);
+    await main.getByRole('button', { name: 'Give role' }).click();
+    await expect(main.getByText('Role given. They sign in again to use it.')).toBeVisible();
+    // Another test area may carry the same name, so the number is looked up instead of assumed.
+    expect(sent).toMatchObject([{ handle: 'someone_else', role: 'lgu_officer' }]);
+    expect(await owner!`select name from jurisdictions where psgc_code = ${sent[0]!.psgcCode}`).toEqual([{ name: place!.name }]);
+    await page.unroute('**/api/admin/roles');
+
     // The report queue is linked, not rebuilt.
     await page.goto(`/console?area=${city}`);
     await page.getByRole('navigation', { name: 'Console sections' }).getByRole('link', { name: 'Review reports' }).click();
@@ -211,7 +244,7 @@ test('@console an officer reads their area, plans a repair and downloads labelle
     await expect(checking).toHaveCount(1);
     await expect(checking).toContainText('Work done, walkers are checking');
     // Nothing an officer can press makes it fixed.
-    await expect(checking.getByRole('button')).toHaveCount(0);
+    await expect(checking.getByRole('button')).toHaveText(['Show on map']);
     const [state] = await sql!`select r.status, p.status as repair from reports r join repairs p on p.report_id = r.id where r.id = ${open}`;
     expect(state).toMatchObject({ status: 'pending', repair: 'scheduled' });
 

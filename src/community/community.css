@@ -1,153 +1,190 @@
-/* Community: mapathons, the guided street check, organiser and moderator views (DESIGN.md §5, §6, §9).
-   Ruled sections, not cards; one framed block per page (the street drawing); tokens only. */
-
-.community .civic-sheet { gap: var(--s5); }
-.cm-status:empty { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.cm-status { color: var(--ink-2); font-size: var(--fs-label); }
-.cm-quiet { color: var(--ink-2); font-size: var(--fs-label); }
-.cm-lead { font-size: var(--fs-lead); font-weight: 700; line-height: var(--lh-tight); }
-.cm-section { display: grid; gap: var(--s3); }
-.cm-section h2, .cm-organiser h2 { font-size: var(--fs-title); }
-
-.cm-notice {
-  display: flex; gap: var(--s3); align-items: flex-start; padding: var(--s3) var(--s4);
-  background: var(--luyang-soft); color: var(--ink); border-radius: var(--r-sm);
+/* Help out, mapathons and street checks. Pages come from src/ui/Page.tsx, tasks over the map from src/reports/MapTask.tsx. */
+.cm-under { margin-top: calc(-1 * var(--s2)); }
+.cm-ask { color: var(--tayum); font: 700 var(--fs-sub)/1.2 var(--font-sans); text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1.5px; }
+.cm-sent { font-weight: 700; }
+/* Narrow card or large text: the words come first, what you can do drops under them. */
+@container (max-width: 20rem) {
+  .r2-row:has(> .cm-ask) { grid-template-columns: auto minmax(0, 1fr); }
+  .r2-row > .cm-ask { grid-column: 2; justify-self: start; }
 }
-.cm-notice .icon { flex: none; }
-.cm-busy { display: flex; align-items: center; gap: var(--s3); color: var(--ink-2); min-height: var(--tap); }
-.cm-spinner {
-  width: 20px; height: 20px; flex: none; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--tayum);
-  animation: cm-spin 900ms linear infinite;
+/* Large text on a phone: a smaller tile and no arrow, so whole words fit on a line. */
+@container (max-width: 12rem) {
+  :is(.cm-help, .r2-page:has(#cm-list-title), .map-task[class*=' cm-']) .r2-row { padding-inline: var(--s2); gap: var(--s2); }
+  :is(.cm-help, .r2-page:has(#cm-list-title), .map-task[class*=' cm-']) .r2-row > .lead { width: 1.375rem; height: 1.375rem; align-self: start; }
+  :is(.cm-help, .r2-page:has(#cm-list-title), .map-task[class*=' cm-']) .r2-row > .lead .icon { width: .875rem; height: .875rem; }
+  :is(.cm-help, .r2-page:has(#cm-list-title), .map-task[class*=' cm-']) .r2-row > .chev { display: none; }
 }
-@keyframes cm-spin { to { transform: rotate(360deg); } }
-.cm-error, .cm-empty { display: grid; gap: var(--s3); justify-items: start; }
 
-/* Mapathon rows (gazetteer rows, DESIGN.md §6.5) */
-.cm-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
-.cm-row {
-  display: flex; align-items: center; gap: var(--s4); min-height: 64px; padding: var(--s3) var(--s2);
-  border-bottom: 1px solid var(--line); color: var(--ink); text-decoration: none;
+/* ---------------------------------------------------------------- Help out */
+.cm-near-map { position: relative; display: block; height: 15rem; background: var(--map-land); color: var(--ink); }
+.cm-near-map > :not(.r2-mapchip) { position: absolute; inset: 0; }
+.cm-near-map .r2-mapchip { position: absolute; z-index: 2; left: var(--s3); top: var(--s3); text-decoration: underline; text-underline-offset: 4px; }
+.cm-near-map .maplibregl-ctrl.maplibregl-ctrl-attrib { font-size: .6875rem; background: var(--card); }
+.cm-near-map .maplibregl-ctrl.maplibregl-ctrl-attrib a { color: var(--ink-2); }
+.cm-near-map[data-off] { height: auto; padding: var(--s3); background: var(--card); }
+.cm-near-map[data-off] .r2-mapchip { position: static; box-shadow: none; }
+@media (hover: hover) and (pointer: fine) { .cm-near-map:hover .r2-mapchip { background: var(--hover); } }
+@media (min-width: 1024px) {
+  .cm-help { gap: var(--s6); }
+  html:not([data-text='double']) .cm-help-grid { row-gap: var(--s6); }
+  html:not([data-text='double']) .cm-near-map:not([data-off]) { height: 100%; min-height: 22rem; }
+  html:not([data-text='double']) .cm-help-grid { align-items: stretch; }
 }
-.cm-row > .icon { color: var(--tayum); flex: none; }
-.cm-row > span { flex: 1; min-width: 0; }
-.cm-row-name { display: block; font-weight: 700; font-size: var(--fs-body); }
-.cm-row small { display: block; color: var(--ink-2); font-size: var(--fs-label); }
-.cm-chev { width: 24px; height: 24px; flex: none; fill: none; stroke: var(--ink-2); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.cm-row:focus-visible { background: var(--tayum-soft); }
-@media (hover: hover) and (pointer: fine) { .cm-row:hover { background: var(--surface-2); } }
-.cm-paths { display: grid; }
 
-/* The street drawing: the one framed block on the page */
-.cm-figure { margin: 0; display: grid; gap: var(--s2); }
-.sketch { display: block; width: 100%; height: auto; max-height: min(52vh, 440px); }
-.sketch-frame { fill: var(--map-land); stroke: var(--line-strong); stroke-width: 2; }
-.sketch-line { fill: none; stroke-linecap: round; stroke-linejoin: round; }
-.sketch-context { stroke: var(--line-strong); stroke-width: 4; }
-.sketch-todo { stroke: var(--ink-2); stroke-width: 5; stroke-dasharray: 2 12; }
-.sketch-done { stroke: var(--tayum); stroke-width: 9; }
-.sketch-mine { stroke: var(--ink); stroke-width: 9; }
-.sketch-casing { fill: none; stroke: var(--surface); stroke-width: 22; stroke-linecap: round; stroke-linejoin: round; }
-.sketch-ink { fill: none; stroke: var(--tayum); stroke-width: 12; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 0; }
-.sketch-start { fill: var(--surface); stroke: var(--ink); stroke-width: 6; }
-.sketch-end { fill: var(--surface); stroke: var(--ink); stroke-width: 6; }
-@media (prefers-reduced-motion: no-preference) {
-  html:not([data-motion='off']) .sketch-ink { animation: cm-ink var(--t-ink) var(--ease-ink) var(--t-ink-delay) both; }
+/* ---------------------------------------------------------------- streets on the map */
+.cm-streets { position: absolute; inset: 0; }
+.cm-map-label { position: absolute; inset: 0; pointer-events: none; }
+.cm-mark { width: 0; height: 0; }
+.cm-mark > * { position: absolute; }
+.cm-mark > :first-child { box-sizing: border-box; width: 1.375rem; height: 1.375rem; left: -.6875rem; top: -.6875rem; background: var(--card); border: .3125rem solid var(--ink); }
+.cm-mark[data-kind='start'] > :first-child { border-radius: 50%; }
+.cm-mark[data-kind='end'] > :first-child { border-radius: var(--r-xs); }
+.cm-mark > :last-child {
+  top: .875rem; left: 0; translate: -50% 0; padding: .125rem var(--s2); border-radius: var(--r-xs); background: var(--card); color: var(--ink);
+  font: 700 var(--fs-sub)/1.3 var(--font-sans); box-shadow: var(--shadow-1); white-space: nowrap;
 }
-@keyframes cm-ink { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-.cm-figure-street .sketch { max-height: min(40vh, 320px); }
-.cm-sketch-wait { min-height: 200px; justify-content: center; background: var(--map-land); border-radius: var(--r-sm); }
-
-.cm-key { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s5); color: var(--ink-2); font-size: var(--fs-label); }
-.cm-key span { display: inline-flex; align-items: center; gap: var(--s2); }
-.cm-key i { display: inline-block; width: 28px; height: 5px; background: var(--tayum); border-radius: 2px; }
-.cm-key .cm-key-todo { height: 0; background: none; border-top: 3px dotted var(--ink-2); }
-.cm-key .cm-key-mine { background: var(--ink); }
-
-/* Organiser view: the numbers they act on, each with what it is for */
-.cm-organiser { display: grid; gap: var(--s3); border-top: 2px solid var(--ink); padding-top: var(--s5); margin-top: var(--s4); }
-.cm-organiser h3 { font-size: var(--fs-body); margin-top: var(--s4); }
-.cm-counts { margin: 0; display: grid; gap: 0; border-top: 1px solid var(--line); }
-.cm-counts > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s1) var(--s4); padding-block: var(--s3); border-bottom: 1px solid var(--line); }
-.cm-counts dt { font-weight: 700; }
-.cm-counts dd { margin: 0; display: contents; }
-.cm-counts small { grid-column: 1; color: var(--ink-2); font-size: var(--fs-label); }
-.cm-num { grid-column: 2; grid-row: 1 / 3; align-self: center; font: 700 var(--fs-num-lg)/1 var(--font-ui); font-variant-numeric: tabular-nums; }
-.cm-export { display: grid; gap: var(--s4); }
-.cm-export > div { display: grid; gap: var(--s1); justify-items: start; }
-.cm-export small { color: var(--ink-2); font-size: var(--fs-label); }
-.cm-organiser .btn-secondary { justify-self: start; }
-
-/* The guided check */
-.cm-question { margin: 0; padding: 0; border: 0; min-width: 0; display: grid; gap: var(--s3); }
-.cm-legend { padding: 0; display: grid; gap: var(--s2); width: 100%; }
-.cm-step { color: var(--ink-2); font-size: var(--fs-label); font-weight: 600; font-variant-numeric: tabular-nums; }
-.cm-legend h2 {
-  display: flex; gap: var(--s3); align-items: flex-start; font: var(--wt-title) var(--fs-title)/var(--lh-title) var(--font-title);
-  letter-spacing: var(--tr-title);
+/* Away from the other end, so the two words never cover each other on a short street. */
+.cm-mark[data-up] > :last-child { top: auto; bottom: .875rem; }
+[data-text='double'] .cm-mark > :last-child { font-size: .625rem; }
+.cm-here {
+  width: 1.375rem; height: 1.375rem; box-sizing: border-box; border-radius: 50%; background: var(--tayum); border: 3px solid var(--card);
+  box-shadow: 0 0 0 .4rem color-mix(in srgb, var(--tayum) 32%, transparent), var(--shadow-1);
 }
-.cm-legend h2 .icon { color: var(--tayum); flex: none; margin-top: 2px; }
-.cm-legend h2:focus { outline: none; }
-.cm-legend h2:focus-visible { outline: var(--focus-w) solid var(--focus); outline-offset: 2px; }
-.cm-progress { width: 100%; height: 6px; appearance: none; border: 0; border-radius: var(--r-cell); background: var(--surface-2); overflow: hidden; }
-.cm-progress::-webkit-progress-bar { background: var(--surface-2); }
-.cm-progress::-webkit-progress-value { background: var(--tayum); transition: width var(--t-ui) ease; }
-.cm-progress::-moz-progress-bar { background: var(--tayum); }
+.cm-here-off {
+  position: absolute; right: 0; top: calc(var(--tap) + var(--s2)); z-index: 2; width: 15rem; padding: var(--s3) var(--s4); border-radius: var(--r-ctl);
+  background: var(--panel); color: var(--ink); font-size: var(--fs-sub); box-shadow: var(--shadow-1);
+}
+.cm-map-off { position: absolute; left: 50%; bottom: calc(var(--r-sheet) + var(--s3)); translate: -50% 0; width: max-content; max-width: calc(100% - var(--s8)); padding-inline: var(--s4); }
+.cm-plain { position: absolute; inset: 0; box-sizing: border-box; width: 100%; height: 100%; padding: var(--s4) var(--s4) calc(var(--r-sheet) + 4rem); background: var(--map-land); fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.cm-plain path { stroke: var(--tayum); stroke-width: 10; }
+.cm-plain path[data-state='todo'] { stroke: var(--luyang); stroke-dasharray: 22 18; stroke-linecap: butt; }
+.cm-plain path[data-state='mine'] { stroke-width: 18; }
+.cm-plain path[data-state='gap'] { stroke: var(--map-land); stroke-width: 7; }
+.cm-plain path[data-state='now'] { stroke-width: 24; }
+.cm-plain :is(circle, rect) { fill: var(--card); stroke: var(--ink); stroke-width: 14; }
+
+/* What the lines mean: the same three patterns as on the map. */
+.cm-key { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s5); margin: 0; padding: 0; list-style: none; color: var(--ink-2); font-size: var(--fs-sub); }
+.cm-key li { display: inline-flex; align-items: center; gap: var(--s2); }
+.cm-key i { width: 1.875rem; height: .375rem; border-radius: 3px; background: var(--tayum); }
+.cm-key i[data-state='todo'] { border-radius: 0; background: repeating-linear-gradient(90deg, var(--luyang) 0 .5rem, transparent .5rem .6875rem); }
+.cm-key i[data-state='mine'] { box-sizing: border-box; height: .5rem; background: none; border-block: .1875rem solid var(--tayum); border-radius: 0; }
+
+/* ---------------------------------------------------------------- tasks over the map */
+.map-task .cm-head { display: grid; gap: var(--s2); }
+.map-task :is(.cm-head, .cm-done, .cm-question) :is(h1, h2):focus:not(:focus-visible) { outline: none; }
+.cm-far { display: grid; gap: var(--s2); }
+.cm-far p { font-weight: 700; font-size: var(--fs-row); }
+.cm-bar { appearance: none; display: block; width: 100%; height: .5rem; border: 0; border-radius: var(--r-pill); overflow: hidden; background: var(--surface-2); }
+.cm-bar::-webkit-progress-bar { background: var(--surface-2); }
+.cm-bar::-webkit-progress-value { background: var(--tayum); border-radius: var(--r-pill); transition: inline-size var(--t-panel) var(--ease-out); }
+.cm-bar::-moz-progress-bar { background: var(--tayum); border-radius: var(--r-pill); }
+.cm-street { cursor: pointer; }
+.cm-street .icon { --icon-tint: var(--tayum); }
+.r2-row.cm-street[aria-pressed='true'], .r2-row.cm-street[aria-pressed='true']:hover { background: var(--tayum-soft); }
+.cm-say { font-size: var(--fs-lead); font-weight: 700; line-height: 1.35; text-wrap: pretty; }
+.cm-look { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3) var(--s4); margin: 0; padding: 0; list-style: none; }
+.cm-look li { display: flex; align-items: center; gap: var(--s2); font-size: var(--fs-label); line-height: 1.3; }
+.cm-look .icon { --icon-tint: var(--tayum); }
+.cm-tip span { font-size: var(--fs-label); line-height: 1.4; }
+.cm-saved { display: flex; gap: var(--s2); align-items: start; color: var(--ink-2); font-size: var(--fs-sub); }
+.cm-saved .icon { width: 1.25rem; height: 1.25rem; }
+
+/* The offline line lies across the top on a wide screen: start below it. */
+@media (min-width: 1024px) {
+  .shell:has(.shell-offline) :is(.cm-audit, .cm-mapathon) { padding-top: 2.5rem; }
+  .shell:has(.shell-offline) :is(.cm-audit, .cm-mapathon) .r2-panel { height: calc(100dvh - 2.5rem); }
+}
+
+/* One question at a time: taller sheet on the phone, so the answers fit under the street. */
+@media (max-width: 1023.98px) {
+  .cm-audit[data-sheet='half'] { --sheet-h: 64% !important; }
+  .cm-audit .r2-sheet-body { gap: var(--s4); }
+}
+.cm-step { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s2) var(--s3); align-items: baseline; }
+.map-task .cm-step h1 { font-size: var(--fs-row); }
+.cm-step p { color: var(--ink-2); font-size: var(--fs-sub); font-variant-numeric: tabular-nums; }
+.cm-step .cm-bar { grid-column: 1 / -1; }
+.cm-question { display: grid; gap: var(--s4); min-width: 0; margin: 0; padding: 0; border: 0; }
+.cm-question legend { padding: 0; margin-bottom: var(--s4); }
+.cm-question h2 { display: flex; gap: var(--s3); align-items: center; font-size: var(--fs-title); line-height: 1.2; text-wrap: balance; }
+.cm-question h2 .icon { --icon-tint: var(--tayum); width: 2rem; height: 2rem; }
 .cm-choices { display: grid; gap: var(--s2); }
 .cm-choice {
-  display: flex; gap: var(--s3); align-items: flex-start; min-height: var(--tap-primary); padding: var(--s3) var(--s4);
-  border-radius: var(--r-md); box-shadow: inset 0 0 0 1.5px var(--line-strong); background: var(--surface); cursor: pointer;
-  transition: background-color var(--t-ui) ease, box-shadow var(--t-ui) ease;
+  display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s3); align-items: center; min-height: var(--row-h); padding: var(--s3) var(--s4);
+  border: 1.5px solid var(--card-line); border-radius: var(--r-ctl); background: var(--card); cursor: pointer; transition: background-color var(--t-ui) ease, border-color var(--t-ui) ease;
 }
-.cm-choice input { flex: none; width: 22px; height: 22px; margin: 2px 0 0; accent-color: var(--tayum); }
-.cm-choice > span { display: grid; gap: 2px; min-width: 0; }
-.cm-choice-label { font-weight: 700; }
-.cm-choice small { color: var(--ink-2); font-size: var(--fs-label); }
-.cm-choice:has(:checked) { background: var(--tayum-soft); box-shadow: inset 0 0 0 2.5px var(--tayum); }
+.cm-choice input { width: 1.375rem; height: 1.375rem; margin: 0; accent-color: var(--tayum); }
+.cm-choice b { display: block; font-size: var(--fs-row); line-height: 1.3; }
+.cm-choice small { display: block; color: var(--ink-2); font-size: var(--fs-sub); line-height: 1.35; }
+.cm-choice:has(:checked) { border-color: var(--tayum); background: var(--tayum-soft); }
 .cm-choice:has(:focus-visible) { outline: var(--focus-w) solid var(--focus); outline-offset: 2px; }
-.cm-choice:not(:has(small)) { align-items: center; }
-.cm-choice:not(:has(small)) input { margin-top: 0; }
-.cm-choice-unsure { box-shadow: inset 0 0 0 1.5px var(--line); background: transparent; }
-@media (hover: hover) and (pointer: fine) { .cm-choice:not(:has(:checked)):hover { background: var(--surface-2); } }
-.cm-step-actions { display: grid; gap: var(--s2); }
-.cm-saved { display: flex; gap: var(--s2); align-items: center; }
-.cm-saved .icon { flex: none; }
-@media (prefers-reduced-motion: no-preference) {
-  html:not([data-motion='off']) .cm-question { animation: cm-rise var(--t-card) var(--ease-out) both; }
-}
-@keyframes cm-rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.cm-choice input:focus-visible { outline: none; }
+@media (hover: hover) and (pointer: fine) { .cm-choice:not(:has(:checked)):hover, .cm-street:not([aria-pressed='true']):hover { background: var(--hover); } }
+.cm-summary { margin: 0; }
+.cm-summary > div { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0 var(--s3); align-items: center; padding: var(--s2) var(--s2) var(--s2) var(--s4); }
+.cm-summary > div + div { border-top: 1px solid var(--card-line); }
+.cm-summary .icon { grid-row: span 2; }
+.cm-summary dt { color: var(--ink-2); font-size: var(--fs-sub); }
+.cm-summary dd { margin: 0; font-weight: 700; grid-column: 2; }
+.cm-summary dd:last-child { grid-column: 3; grid-row: 1 / span 2; }
+.cm-place b { color: var(--ink); }
+.cm-done { display: grid; justify-items: center; gap: var(--s2); text-align: center; }
+.cm-done h1 { text-wrap: balance; }
+.cm-settle-item { display: grid; gap: var(--s5); }
 
-.cm-step-title { font-size: var(--fs-title); }
-.cm-step-title:focus, .cm-done h2:focus { outline: none; }
-.cm-summary { margin: 0; border-top: 1px solid var(--line); }
-.cm-summary > div { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s1) var(--s3); padding-block: var(--s2); border-bottom: 1px solid var(--line); }
-.cm-summary dt { display: flex; align-items: center; gap: var(--s2); color: var(--ink-2); font-size: var(--fs-label); flex-basis: 100%; }
-.cm-summary dt .icon { color: var(--tayum); }
-.cm-summary dd { margin: 0; display: flex; flex: 1; align-items: center; justify-content: space-between; gap: var(--s3); font-weight: 700; }
-.cm-done { display: grid; gap: var(--s2); justify-items: start; }
-.cm-done > .icon { color: var(--tayum); }
-.cm-done h2 { font-size: var(--fs-title); }
-
-/* New mapathon */
-.cm-field { display: grid; gap: var(--s1); }
-.cm-field label { font-weight: 600; }
-.cm-field small { color: var(--ink-2); font-size: var(--fs-label); }
-.cm-field .civic-input { min-height: var(--tap-primary); font-size: var(--fs-body); }
-.cm-field-error { display: flex; gap: var(--s2); align-items: center; color: var(--blocked); font-size: var(--fs-label); }
-.cm-pick, .cm-confirm { display: grid; gap: var(--s3); }
-.cm-map { position: relative; height: min(56vh, 480px); border-radius: var(--r-md); overflow: hidden; background: var(--map-land); box-shadow: var(--shadow-1); }
-.cm-map .cm-busy { position: absolute; inset: 0; justify-content: center; }
-.cm-map .map-canvas { position: absolute; inset: 0; }
+/* ---------------------------------------------------------------- start a mapathon */
+/* The box stays in the middle; what is outside it is dimmed, so the choice reads at a glance. */
+.map-shell-map:has(> .cm-frame) { container-type: size; }
 .cm-frame {
-  position: absolute; inset: 14%; border: 3px solid var(--tayum); border-radius: var(--r-sm); pointer-events: none;
-  box-shadow: 0 0 0 100vmax var(--scrim);
+  position: absolute; z-index: 5; inset: 0; margin: auto; width: calc(min(100cqw, 100cqh) * var(--cm-frame)); aspect-ratio: 1; pointer-events: none;
+  border: 3px solid var(--tayum); border-radius: var(--r-xs); box-shadow: 0 0 0 2px var(--card), 0 0 0 100vmax var(--cm-shade);
+  transition: width var(--t-ui) var(--ease-out);
 }
-.cm-frame-off { border-style: dashed; border-color: var(--ink-2); box-shadow: none; }
+.cm-new { --cm-shade: color-mix(in srgb, var(--ink) 26%, transparent); }
+html:is([data-theme='dark'], [data-theme='night']) .cm-new { --cm-shade: color-mix(in srgb, var(--ground) 62%, transparent); }
+.cm-new .map-shell-map { overflow: hidden; }
+.cm-frame[data-off] { border-style: dashed; border-color: var(--blocked); }
+.cm-sizes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s2); margin: 0; padding: 0; border: 0; min-width: 0; }
+.cm-sizes legend { padding: 0; margin-bottom: var(--s2); font-weight: 700; }
+.cm-sizes label { position: relative; display: grid; place-items: center; min-height: var(--tap); padding: 0 var(--s2); border: 1.5px solid var(--card-line); border-radius: var(--r-ctl); background: var(--card); font-weight: 600; cursor: pointer; }
+.cm-sizes input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.cm-sizes label:has(:checked) { border-color: var(--tayum); background: var(--tayum-soft); }
+.cm-sizes label:has(:focus-visible) { outline: var(--focus-w) solid var(--focus); outline-offset: 2px; }
+.cm-field { display: grid; gap: var(--s1); }
+.cm-field label { font-weight: 700; }
+.cm-field small { color: var(--ink-2); font-size: var(--fs-sub); }
+.cm-field input {
+  width: 100%; min-height: var(--search-h); margin-top: var(--s1); padding: 0 var(--s4); border: 1.5px solid var(--line-strong); border-radius: var(--r-ctl);
+  background: var(--card); color: var(--ink); font: inherit;
+}
+.cm-field-error { display: flex; gap: var(--s2); align-items: start; color: var(--blocked); font-weight: 700; }
+.cm-field-error:empty { display: none; }
 
-/* Moderator review */
-.cm-review { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s6); }
-.cm-review-item { display: grid; gap: var(--s3); border-top: 2px solid var(--ink); padding-top: var(--s4); }
-.cm-review-item:first-child { border-top: 0; padding-top: 0; }
-.cm-review-item h2 { font-size: var(--fs-title); }
-.cm-review-q { display: flex; gap: var(--s2); align-items: flex-start; font-weight: 700; margin-bottom: var(--s2); }
-.cm-review-q .icon { color: var(--tayum); flex: none; }
-.cm-review-item .btn-secondary { justify-self: start; }
+/* ---------------------------------------------------------------- the organiser's part */
+.cm-organiser h3 { font-size: var(--fs-row); margin-top: var(--s3); }
+.cm-counts { margin: 0; }
+.cm-counts > div { display: grid; grid-template-columns: 3rem minmax(0, 1fr); gap: 0 var(--s3); padding: var(--s3) var(--s4); }
+.cm-counts > div + div { border-top: 1px solid var(--card-line); }
+.cm-counts dt { grid-column: 2; font-weight: 700; }
+.cm-counts dd { display: contents; }
+.cm-num { grid-column: 1; grid-row: 1 / span 2; align-self: center; font-size: var(--fs-num-lg); font-weight: 700; font-variant-numeric: tabular-nums; text-align: end; }
+.cm-counts small { grid-column: 2; }
+.cm-organiser small { color: var(--ink-2); font-size: var(--fs-sub); line-height: 1.35; }
+.cm-export > div { display: grid; gap: var(--s2); padding: var(--s4); }
+.cm-export > div + div { border-top: 1px solid var(--card-line); }
+@media (prefers-reduced-motion: reduce) { .cm-frame, .cm-choice, .cm-bar::-webkit-progress-value { transition: none; } }
+html[data-motion='off'] :is(.cm-frame, .cm-choice) { transition: none; }
+/* Search suggestions would push the box controls off the screen. */
+.cm-new .srch-examples { display: none; }
+
+/* Below two columns the still map sits above the list it belongs to. */
+@media (max-width: 1023.98px) {
+  .r2-col:has(> .cm-where) { display: contents; }
+  .cm-where { order: -1; }
+  /* The sheet stands on the tab bar, so the map ends where the sheet begins and nothing is drawn under it. */
+  .shell[data-nav='shown'] .map-task:has(.cm-streets) .map-shell-map { bottom: min(calc(var(--sheet-h, 50%) + var(--nav-h) + env(safe-area-inset-bottom) - var(--r-sheet)), calc(100% - 8rem)); }
+}
+
+/* A button that waits for an answer looks like it is waiting. */
+.map-task[class*=' cm-'] .r2-btn:disabled { background: var(--surface-2); color: var(--ink-2); border-color: transparent; box-shadow: none; cursor: not-allowed; }

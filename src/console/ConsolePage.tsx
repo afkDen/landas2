@@ -1,8 +1,9 @@
-﻿import { useCallback, useEffect, useId, useState } from 'react';
-import { Link, NavLink, Route, Routes, useSearchParams } from 'react-router';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { Link, NavLink, Route, Routes, useLocation, useSearchParams } from 'react-router';
 import { getMe, type Me } from '../account/api';
-import { Civic, Path } from '../community/Civic';
 import { m } from '../i18n';
+import { Notice, Page, Rows, Section } from '../ui/Page';
+import { ErrorState, LoadingRows } from '../ui/States';
 import { AdminPanel } from './Admin';
 import { getArea, getAreas, type AreaList, type AreaView } from './api';
 import { BarrierList } from './Barriers';
@@ -32,7 +33,12 @@ export function Component() {
       live = false;
     };
   }, []);
-  if (me === undefined) return <p role="status" className="console-wait">{m.app_loading()}</p>;
+  if (me === undefined)
+    return (
+      <Page title={m.route_console()}>
+        <LoadingRows count={4} label={m.app_loading()} />
+      </Page>
+    );
   if (has(me, 'lgu_officer', 'admin')) return <OfficerConsole moderator={has(me, 'moderator', 'admin')} admin={has(me, 'admin')} />;
   return <PublicConsole signedIn={!!me} moderator={has(me, 'moderator')} failed={failed} />;
 }
@@ -40,34 +46,24 @@ export function Component() {
 function PublicConsole({ signedIn, moderator, failed }: { signedIn: boolean; moderator: boolean; failed: boolean }) {
   const [attempt, setAttempt] = useState(0);
   return (
-    <Civic
-      className="civic-console"
-      title={m.route_console()}
-      intro={m.atlas_civic_console_intro()}
-      note={
-        <div>
-          <p>{moderator ? m.console_public_reviewer() : signedIn ? m.console_public_staff_only() : m.atlas_civic_limited()}</p>
-          {moderator && (
-            <Path to="/moderation" icon="report">
-              {m.console_nav_review()}
-            </Path>
-          )}
-          {!signedIn && (
-            <Path to="/signin?next=/console" icon="profile-standard">
-              {m.route_signin()}
-            </Path>
-          )}
-          <Path to="/" icon="layers">
-            {m.atlas_civic_open()}
-          </Path>
-        </div>
-      }
-    >
-      {failed && <p role="alert">{m.console_load_failed()}</p>}
-      <h2>{m.atlas_civic_overview()}</h2>
-      <p>{m.atlas_civic_coverage_note()}</p>
-      <Coverage key={attempt} retry={() => setAttempt(attempt + 1)} />
-    </Civic>
+    <Page title={m.route_console()} lead={m.atlas_civic_console_intro()}>
+      <Coverage
+        key={attempt}
+        retry={() => setAttempt(attempt + 1)}
+        aside={
+          <Section title={m.console_public_title()} id="console-staff">
+            {failed ? <ErrorState title={m.console_load_failed()} /> : (
+              <p className="r2-sub">{moderator ? m.console_public_reviewer() : signedIn ? m.console_public_staff_only() : m.console_public_body()}</p>
+            )}
+            <Rows rows={[
+              ...(moderator ? [{ key: 'review', icon: 'report', title: m.console_nav_review(), to: '/moderation' }] : []),
+              ...(signedIn ? [] : [{ key: 'signin', icon: 'you', title: m.route_signin(), to: '/signin?next=/console' }]),
+              { key: 'map', icon: 'map', title: m.atlas_civic_open(), to: '/' },
+            ]} />
+          </Section>
+        }
+      />
+    </Page>
   );
 }
 
@@ -78,6 +74,11 @@ function OfficerConsole({ moderator, admin }: { moderator: boolean; admin: boole
   const [tick, setTick] = useState(0);
   const pickId = useId();
 
+  const [asks, setAsks] = useState(0);
+  const loadAreas = () => {
+    setList(undefined);
+    setAsks((n) => n + 1);
+  };
   useEffect(() => {
     let live = true;
     getAreas().then(
@@ -87,7 +88,7 @@ function OfficerConsole({ moderator, admin }: { moderator: boolean; admin: boole
     return () => {
       live = false;
     };
-  }, []);
+  }, [asks]);
 
   const areas = list?.areas ?? [];
   const asked = params.get('area');
@@ -102,7 +103,9 @@ function OfficerConsole({ moderator, admin }: { moderator: boolean; admin: boole
   const code = areas.find((a) => a.code === asked)?.code ?? areas.find((a) => a.mapped)?.code ?? areas[0]?.code ?? null;
 
   const key = `${code}|${category}|${tick}`;
-  const view = loaded?.key === key ? loaded.view : undefined;
+  // After a change (a repair planned) the list stays on screen until the new one is here.
+  const same = loaded?.key === key || (loaded?.view && loaded.key.startsWith(`${code}|${category}|`));
+  const view = same ? loaded.view : undefined;
   useEffect(() => {
     if (!code) return;
     let live = true;
@@ -118,42 +121,51 @@ function OfficerConsole({ moderator, admin }: { moderator: boolean; admin: boole
   const reload = useCallback(() => setTick((t) => t + 1), []);
   const here = (path: string) => (code ? `${path}?area=${code}` : path);
 
+  // On a phone the tab row is wider than the screen: keep the open tab in sight.
+  const tabs = useRef<HTMLElement>(null);
+  const { pathname } = useLocation();
+  useEffect(() => {
+    const row = tabs.current;
+    const on = row?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (row && on) row.scrollLeft = on.offsetLeft - (row.clientWidth - on.offsetWidth) / 2;
+  }, [pathname, admin, moderator]);
+
   return (
-    <section className="console" aria-labelledby="console-title">
-      <header className="console-head">
-        <div>
-          <h1 id="console-title">{m.route_console()}</h1>
-          <p>{m.console_intro()}</p>
-        </div>
-        {areas.length > 1 && (
-          <div className="console-pick">
-            <label htmlFor={pickId}>{m.console_area_label()}</label>
-            <select id={pickId} value={code ?? ''} onChange={(e) => setParams({ area: e.target.value })}>
-              {areas.map((a) => (
-                <option key={a.code} value={a.code}>
-                  {a.demo ? m.console_area_demo_option({ name: a.name }) : a.name}
-                </option>
-              ))}
-            </select>
+    <section className="r2-page console" aria-labelledby="console-title">
+      <div className="r2-page-inner">
+        <header className="r2-page-head">
+          <div>
+            <h1 id="console-title">{m.route_console()}</h1>
+            <p>{m.console_intro()}</p>
           </div>
-        )}
-      </header>
+          {areas.length > 1 && (
+            <div className="console-pick">
+              <label htmlFor={pickId}>{m.console_area_label()}</label>
+              <select id={pickId} value={code ?? ''} onChange={(e) => setParams({ area: e.target.value })}>
+                {areas.map((a) => (
+                  <option key={a.code} value={a.code}>
+                    {a.demo ? m.console_area_demo_option({ name: a.name }) : a.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+        </header>
 
-      <nav className="console-rail" aria-label={m.console_nav_label()}>
-        <NavLink end to={here('/console')}>{m.console_nav_overview()}</NavLink>
-        <NavLink to={here('/console/barriers')}>{m.console_nav_barriers()}</NavLink>
-        <NavLink to={here('/console/exports')}>{m.console_nav_exports()}</NavLink>
-        {moderator && <Link to="/moderation">{m.console_nav_review()}</Link>}
-        {admin && <NavLink to={here('/console/admin')}>{m.console_nav_admin()}</NavLink>}
-      </nav>
+        <nav ref={tabs} className="console-tabs" aria-label={m.console_nav_label()}>
+          <NavLink end to={here('/console')}>{m.console_nav_overview()}</NavLink>
+          <NavLink to={here('/console/barriers')}>{m.console_nav_barriers()}</NavLink>
+          <NavLink to={here('/console/exports')}>{m.console_nav_exports()}</NavLink>
+          {moderator && <Link to="/moderation">{m.console_nav_review()}</Link>}
+          {admin && <NavLink to={here('/console/admin')}>{m.console_nav_admin()}</NavLink>}
+        </nav>
 
-      <div className="console-main">
         {list === undefined ? (
-          <p role="status">{m.app_loading()}</p>
+          <LoadingRows count={4} label={m.app_loading()} />
         ) : list === null ? (
-          <p role="alert">{m.console_load_failed()}</p>
+          <ErrorState title={m.console_load_failed()} onRetry={loadAreas} retryLabel={m.console_retry_button()} />
         ) : !code ? (
-          <p>{m.console_no_area()}</p>
+          <Notice title={m.console_no_area()} />
         ) : (
           <>
             {view?.area.demo && <p className="console-demo">{m.console_demo_note()}</p>}
@@ -165,9 +177,9 @@ function OfficerConsole({ moderator, admin }: { moderator: boolean; admin: boole
                 }
               />
               <Route path="barriers" element={<BarrierList view={view} changed={reload} retry={reload} />} />
-              <Route path="exports" element={<Exports view={view} />} />
+              <Route path="exports" element={<Exports view={view} retry={reload} />} />
               {admin && <Route path="admin" element={<AdminPanel />} />}
-              <Route path="*" element={<p>{m.app_error_not_found_api()}</p>} />
+              <Route path="*" element={<Notice title={m.app_error_not_found_api()} />} />
             </Routes>
           </>
         )}

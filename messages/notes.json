@@ -806,102 +806,8 @@
   "atlas_status_rain_effect": {
     "note": "Rain routing is a preference, never a guarantee."
   },
-  "atlas_civic_intro": {
-    "note": "Community, reports, Hatid or public coverage. intro."
-  },
-  "atlas_civic_tip": {
-    "note": "Community, reports, Hatid or public coverage. tip."
-  },
-  "atlas_civic_solo": {
-    "note": "Community, reports, Hatid or public coverage. solo."
-  },
-  "atlas_civic_solo_detail": {
-    "note": "Community, reports, Hatid or public coverage. solo detail."
-  },
-  "atlas_civic_begin": {
-    "note": "Community, reports, Hatid or public coverage. begin."
-  },
-  "atlas_civic_group": {
-    "note": "Community, reports, Hatid or public coverage. group."
-  },
-  "atlas_civic_events": {
-    "note": "Community, reports, Hatid or public coverage. events."
-  },
-  "atlas_civic_event_missing": {
-    "note": "Community, reports, Hatid or public coverage. event missing."
-  },
-  "atlas_civic_pair": {
-    "note": "Community, reports, Hatid or public coverage. pair."
-  },
-  "atlas_civic_pair_title": {
-    "note": "Community, reports, Hatid or public coverage. pair title."
-  },
-  "atlas_civic_meet": {
-    "note": "Community, reports, Hatid or public coverage. meet."
-  },
-  "atlas_civic_compare": {
-    "note": "Community, reports, Hatid or public coverage. compare."
-  },
-  "atlas_civic_once": {
-    "note": "Community, reports, Hatid or public coverage. once."
-  },
-  "atlas_civic_surface": {
-    "note": "Community, reports, Hatid or public coverage. surface."
-  },
-  "atlas_civic_width": {
-    "note": "Community, reports, Hatid or public coverage. width."
-  },
-  "atlas_civic_curb": {
-    "note": "Community, reports, Hatid or public coverage. curb."
-  },
-  "atlas_civic_cross": {
-    "note": "Community, reports, Hatid or public coverage. cross."
-  },
-  "atlas_civic_tactile": {
-    "note": "Community, reports, Hatid or public coverage. tactile."
-  },
-  "atlas_civic_yes": {
-    "note": "Community, reports, Hatid or public coverage. yes."
-  },
-  "atlas_civic_no": {
-    "note": "Community, reports, Hatid or public coverage. no."
-  },
-  "atlas_civic_unsure": {
-    "note": "Community, reports, Hatid or public coverage. unsure."
-  },
-  "atlas_civic_check_intro": {
-    "note": "Community, reports, Hatid or public coverage. check intro."
-  },
-  "atlas_civic_unassigned": {
-    "note": "Community, reports, Hatid or public coverage. unassigned."
-  },
-  "atlas_civic_save_error": {
-    "note": "Community, reports, Hatid or public coverage. save error."
-  },
-  "atlas_civic_local": {
-    "note": "Community, reports, Hatid or public coverage. local."
-  },
-  "atlas_civic_complete": {
-    "note": "Community, reports, Hatid or public coverage. complete."
-  },
-  "atlas_civic_progress": {
-    "note": "Community, reports, Hatid or public coverage. progress.",
-    "sample": {
-      "count": 3,
-      "total": 5
-    }
-  },
-  "atlas_civic_confirm": {
-    "note": "Community, reports, Hatid or public coverage. confirm."
-  },
-  "atlas_civic_clear": {
-    "note": "Community, reports, Hatid or public coverage. clear."
-  },
   "atlas_civic_later": {
     "note": "Community, reports, Hatid or public coverage. later."
-  },
-  "atlas_civic_unconfirmed": {
-    "note": "Community, reports, Hatid or public coverage. unconfirmed."
   },
   "atlas_civic_read_error": {
     "note": "Community, reports, Hatid or public coverage. read error."
@@ -924,71 +830,14 @@
   "atlas_civic_empty": {
     "note": "Community, reports, Hatid or public coverage. empty."
   },
-  "atlas_civic_message": {
-    "note": "Community, reports, Hatid or public coverage. message."
-  },
-  "atlas_civic_copied": {
-    "note": "Community, reports, Hatid or public coverage. copied."
-  },
-  "atlas_civic_manual": {
-    "note": "Community, reports, Hatid or public coverage. manual."
-  },
-  "atlas_civic_hatid": {
-    "note": "Community, reports, Hatid or public coverage. hatid."
-  },
-  "atlas_civic_aid": {
-    "note": "Community, reports, Hatid or public coverage. aid."
-  },
-  "atlas_civic_preview": {
-    "note": "Community, reports, Hatid or public coverage. preview."
-  },
-  "atlas_civic_shared": {
-    "note": "Community, reports, Hatid or public coverage. shared."
-  },
-  "atlas_civic_link": {
-    "note": "Community, reports, Hatid or public coverage. link."
-  },
-  "atlas_civic_share": {
-    "note": "Community, reports, Hatid or public coverage. share."
-  },
-  "atlas_civic_copy": {
-    "note": "Community, reports, Hatid or public coverage. copy."
-  },
-  "atlas_civic_view": {
-    "note": "Community, reports, Hatid or public coverage. view."
-  },
-  "atlas_civic_reminder": {
-    "note": "Community, reports, Hatid or public coverage. reminder."
-  },
-  "atlas_civic_missing": {
-    "note": "Community, reports, Hatid or public coverage. missing."
-  },
-  "atlas_civic_contact": {
-    "note": "Community, reports, Hatid or public coverage. contact."
-  },
-  "atlas_civic_contact_body": {
-    "note": "Community, reports, Hatid or public coverage. contact body."
-  },
-  "atlas_civic_call": {
-    "note": "Community, reports, Hatid or public coverage. call."
-  },
   "atlas_civic_overview": {
     "note": "Community, reports, Hatid or public coverage. overview."
   },
   "atlas_civic_console_intro": {
     "note": "Community, reports, Hatid or public coverage. console intro."
   },
-  "atlas_civic_limited": {
-    "note": "Community, reports, Hatid or public coverage. limited."
-  },
   "atlas_civic_find": {
     "note": "Community, reports, Hatid or public coverage. find."
-  },
-  "atlas_civic_area": {
-    "note": "Community, reports, Hatid or public coverage. area."
-  },
-  "atlas_civic_level": {
-    "note": "Community, reports, Hatid or public coverage. level."
   },
   "atlas_civic_well": {
     "note": "Community, reports, Hatid or public coverage. well."
@@ -1739,12 +1588,6 @@
   "console_log_other": {"note": "Admin. Log action."},
   "console_log_walker": {"note": "Admin. Log row without a staff role."},
   "console_log_older_button": {"note": "Admin. Paging button."},
-  "community_list_left": {
-    "note": "Sub-line under a mapathon name.",
-    "sample": {
-      "count": 12
-    }
-  },
   "community_waiting": {
     "note": "Shown when answers wait on the phone for signal.",
     "sample": {
@@ -1755,12 +1598,6 @@
     "note": "One quiet line after waiting street checks were sent.",
     "sample": {
       "count": 2
-    }
-  },
-  "community_mapathon_left": {
-    "note": "How many streets in this mapathon still need a check.",
-    "sample": {
-      "count": 12
     }
   },
   "community_audit_where": {
@@ -1851,5 +1688,90 @@
   "share_hatid_find": {"note": "Button on the contact's map that centres the walker.", "sample": {"name": "Ana"}},
   "share_saved_walk": {"note": "Walking time to a saved place, at the end of its row.", "sample": {"min": 8}},
   "share_saved_from": {"note": "Where a recent walk began; the row's title is where it ended.", "sample": {"from": "Quiapo Church"}},
-  "share_offline_choice": {"note": "Describes the picture of the area someone is about to download.", "sample": {"place": "Pateros"}}
+  "share_offline_choice": {"note": "Describes the picture of the area someone is about to download.", "sample": {"place": "Pateros"}},
+  "civic_near_title": {"note": "Heading of the Help out list when the phone's place is known."},
+  "civic_near_elsewhere": {"note": "Heading of the Help out list when the phone's place is not known."},
+  "civic_near_elsewhere_sub": {"note": "Under the heading when the phone's place is not known."},
+  "civic_near_none": {"note": "Empty list of reports, place known."},
+  "civic_near_none_elsewhere": {"note": "Empty list of reports, place not known."},
+  "civic_near_none_body": {"note": "Under the empty list of reports."},
+  "civic_near_loading": {"note": "Read out while reports load."},
+  "civic_near_failed": {"note": "The reports could not be read."},
+  "civic_near_failed_body": {"note": "Under the failed reports line."},
+  "civic_near_open": {"note": "Link on the picture of reported problems; opens the big map there."},
+  "civic_near_ask": {"note": "Link at the end of a report row; opens the page where people answer."},
+  "civic_mapathons": {"note": "Heading of the mapathons on Help out."},
+  "civic_mapathons_all": {"note": "Link to the list of mapathons."},
+  "civic_mapathons_none": {"note": "Empty list of mapathons."},
+  "civic_mapathons_none_body": {"note": "Under the empty list of mapathons."},
+  "civic_mapathons_begin": {"note": "Link that starts a mapathon, in the empty list."},
+  "civic_mapathons_map": {"note": "What the picture beside the mapathons shows."},
+  "civic_progress": {"note": "How far a mapathon is, in words.", "sample": {"done": 12, "total": 30}},
+  "civic_until": {"note": "The last day of a mapathon.", "sample": {"date": "20 December"}},
+  "civic_how_title": {"note": "Heading over the three steps of a street check."},
+  "civic_how_walk": {"note": "Step 1."},
+  "civic_how_walk_body": {"note": "Under step 1."},
+  "civic_how_look": {"note": "Step 2."},
+  "civic_how_look_body": {"note": "Under step 2."},
+  "civic_how_two": {"note": "Step 3."},
+  "civic_how_two_body": {"note": "Under step 3."},
+  "civic_bring_title": {"note": "Heading over what to bring."},
+  "civic_bring_phone": {"note": "What to bring."},
+  "civic_bring_phone_body": {"note": "Under what to bring."},
+  "civic_bring_day": {"note": "Advice before a street check."},
+  "civic_bring_day_body": {"note": "Under the daylight advice."},
+  "civic_pick_title": {"note": "Heading over the streets to pick from."},
+  "civic_pick_hint": {"note": "Under the heading."},
+  "civic_pick_more": {"note": "Shows the rest of the list."},
+  "civic_street_two": {"note": "A street nobody has checked.", "sample": {"meters": 120}},
+  "civic_street_one": {"note": "A street one person has checked.", "sample": {"meters": 120}},
+  "civic_check_this": {"note": "Main button once a street is picked."},
+  "civic_start": {"note": "On the map, where to start walking the street."},
+  "civic_end": {"note": "On the map, where the street to check ends."},
+  "civic_map_off": {"note": "Shown over the plain drawing."},
+  "civic_offline_answer": {"note": "Under a question while offline."},
+  "civic_audit_start_body": {"note": "On the first screen of a street check."},
+  "console_new_step": {"note": "Where the organizer is in the three steps.", "sample": {"number": 1}},
+  "console_new_area_title": {"note": "Step 1 of starting a mapathon."},
+  "console_new_area_body": {"note": "Under step 1."},
+  "console_new_size": {"note": "Label of the size buttons."},
+  "console_new_small": {"note": "Size of the box."},
+  "console_new_medium": {"note": "Size of the box."},
+  "console_new_large": {"note": "Size of the box."},
+  "console_new_streets_title": {"note": "Step 2 of starting a mapathon."},
+  "console_new_streets_body": {"note": "Under step 2."},
+  "console_new_next": {"note": "Goes to step 3."},
+  "console_new_details_title": {"note": "Step 3 of starting a mapathon."},
+  "console_new_back": {"note": "Goes back one step."},
+  "console_new_signin_title": {"note": "Shown to visitors without an account."},
+  "console_new_signin_body": {"note": "Under the sign-in title."},
+  "console_new_role_title": {"note": "Shown to signed-in people without the role."},
+  "console_new_role_body": {"note": "Under the no-role title."},
+  "console_new_see": {"note": "Goes to the list of mapathons."},
+  "console_settle_count": {"note": "How many streets with different answers are left.", "sample": {"count": 3}},
+  "console_settle_later": {"note": "Skips to the next street."},
+  "console_settle_signin": {"note": "Shown when signed out."},
+  "console_settle_denied": {"note": "Shown to accounts without the role."},
+  "console_show_label": {"note": "Label of the filter over the barriers."},
+  "console_show_all": {"note": "Filter that shows every barrier."},
+  "console_barriers_map": {"note": "What the map shows, for screen readers."},
+  "console_barrier_find": {"note": "Centers the map on this barrier."},
+  "console_map_off": {"note": "Shown where the map would be."},
+  "console_exports_pdf_title": {"note": "The PDF file."},
+  "console_exports_pdf_body": {"note": "Under the PDF title."},
+  "console_exports_csv_title": {"note": "The CSV file."},
+  "console_exports_csv_body": {"note": "Under the CSV title."},
+  "console_exports_inside": {"note": "Heading over what the files hold."},
+  "console_exports_inside_barriers": {"note": "One part of the files."},
+  "console_exports_inside_repairs": {"note": "One part of the files."},
+  "console_exports_inside_areas": {"note": "One part of the files."},
+  "console_exports_inside_private": {"note": "One part of the files."},
+  "console_public_title": {"note": "Heading of the card for officers on the public page."},
+  "console_public_body": {"note": "Under that heading."},
+  "civic_audit_look": {"note": "Heading over the things the questions ask about."},
+  "console_map_scroll": {"note": "Shown over the map when someone scrolls the page across it."},
+  "console_map_fingers": {"note": "Shown over the map when someone drags the page across it on a phone."},
+  "console_public_map": {"note": "What the picture beside the city list shows."},
+  "console_public_key": {"note": "Under the picture of cities."},
+  "console_public_pick": {"note": "Under the heading of the city list."}
 }

@@ -1,476 +1,173 @@
-/* The accessibility console (DESIGN §4, rebuild plan wave 6): Atkinson only, 16 px body, ruled lists with tabular
-   figures, a left rail on wide screens. Officers act on facts here, so the page is quiet and dense, never decorated
-   with numbers that do not lead to an action. */
-
-.console {
-  display: grid;
-  gap: var(--s5);
-  grid-template-columns: minmax(0, 1fr);
-  font-size: var(--fs-label);
-  line-height: var(--lh-body);
+/* The accessibility console: 16 px text, tabular figures, a tab row, and the map beside its list. Officers act on facts
+   here, so every number opens the list it counts. */
+.console { font-size: var(--fs-label); line-height: var(--lh-body); }
+.console .r2-page-inner { gap: var(--s5); }
+.console h3 { font-size: var(--fs-row); font-weight: 700; }
+.console-num { font-variant-numeric: tabular-nums; }
+.console-pick { display: grid; gap: var(--s1); }
+.console-pick label { font-weight: 700; font-size: var(--fs-sub); }
+.console :is(select, input, textarea), .console-search input {
+  width: 100%; min-height: var(--tap); padding: var(--s2) var(--s3); border: 1.5px solid var(--line-strong); border-radius: var(--r-ctl);
+  background: var(--card); color: var(--ink); font: inherit;
 }
-.console h1,
-.console h2,
-.console h3,
-.console h4 {
-  font-family: var(--font-sans);
-  letter-spacing: normal;
-}
-.console h1 {
-  font-size: var(--fs-title);
-  font-weight: 700;
-}
-.console h2 {
-  font-size: var(--fs-lead);
-  font-weight: 700;
-}
-.console h3 {
-  font-size: var(--fs-label);
-  font-weight: 700;
-  display: flex;
-  align-items: baseline;
-  gap: var(--s2);
-}
-.console p {
-  margin: 0;
-  max-width: var(--measure);
-}
-.console-wait {
-  padding: var(--s8) 0;
-}
-
-.console-head {
-  display: grid;
-  gap: var(--s4);
-  border-block-end: 2px solid var(--ink);
-  padding-block-end: var(--s4);
-}
-.console-head p {
-  color: var(--ink-2);
-  margin-top: var(--s1);
-}
-.console-pick {
-  display: grid;
-  gap: var(--s1);
-  font-weight: 700;
-}
-.console select,
-.console input,
-.console textarea {
-  min-height: var(--tap);
-  padding: var(--s2) var(--s3);
-  border: 1.5px solid var(--ink-2);
-  border-radius: var(--r-sm);
-  background: var(--surface);
-  color: var(--ink);
-  font: 400 var(--fs-label)/1.3 var(--font-sans);
-  max-width: 100%;
-}
-.console textarea {
-  width: 100%;
-  resize: vertical;
-}
-
-/* The rail: a row of tabs on phones (scrolls sideways when the text is large), a column on wide screens. */
-.console-rail {
-  display: flex;
-  flex-wrap: wrap; /* every section stays in sight on a phone; a sideways scroll hid "Evidence files" */
-  gap: var(--s1);
-  padding-block-end: var(--s1);
-}
-.console-rail a {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--tap);
-  padding: 0 var(--s4);
-  border-radius: var(--r-sm);
-  color: var(--ink);
-  font-weight: 700;
-  text-decoration: none;
-  box-shadow: inset 0 0 0 1px var(--line);
-}
-.console-rail a[aria-current='page'] {
-  background: var(--tayum-soft);
-  box-shadow: inset 0 0 0 2px var(--tayum);
-}
-
-.console-main {
-  display: grid;
-  gap: var(--s5);
-  min-width: 0;
-}
+.console-search { display: grid; gap: var(--s1); font-weight: 700; }
+.console-search input { font-weight: 400; min-height: var(--search-h); }
 .console-demo {
-  justify-self: start;
-  padding: var(--s1) var(--s3);
-  border-radius: var(--r-sm);
-  background: var(--luyang-soft);
-  color: var(--ink);
-  font-weight: 700;
+  justify-self: start; padding: var(--s1) var(--s3); border-radius: var(--r-xs); background: var(--luyang-soft); font-weight: 700; font-size: var(--fs-sub);
 }
-.console-block {
-  display: grid;
-  gap: var(--s3);
-  min-width: 0;
-}
-.console-overview,
-.console-barriers,
-.console-admin {
-  display: grid;
-  gap: var(--s8);
-}
-.console-empty,
-.console-hint,
-.console-hidden {
-  color: var(--ink-2);
-}
-.console-hidden {
-  border-inline-start: 3px solid var(--line-strong);
-  padding-inline-start: var(--s3);
-}
-.console-error,
-.console-fail p {
-  color: var(--blocked);
-  font-weight: 700;
-}
-.console-ok {
-  color: var(--ink);
-  font-weight: 700;
-}
-.console-fail {
-  display: grid;
-  gap: var(--s3);
-  justify-items: start;
-}
-.console-num,
-.console-count {
-  font-variant-numeric: tabular-nums lining-nums;
-}
-.console-count {
-  color: var(--ink-2);
-  font-weight: 400;
+.console-error { color: var(--blocked); font-weight: 700; }
+.console .r2-btn:disabled { background: var(--surface-2); color: var(--ink-2); border-color: transparent; box-shadow: none; cursor: not-allowed; }
+.console-ok { color: var(--jade); font-weight: 700; }
+.console-hint, .console-empty { color: var(--ink-2); font-size: var(--fs-sub); }
+.console-empty { padding: var(--s4); }
+
+/* Below two columns the map sits above the list it answers. It is a still picture, so the reading order does not change. */
+@media (max-width: 1023.98px) {
+  .r2-col:has(> .console-cities) { display: contents; }
+  .console-cities { order: -1; scroll-margin-top: var(--s4); }
 }
 
-/* The tally: four numbers, each with the sentence that explains it. */
-.console-tally {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  border-block-start: 1px solid var(--ink);
-}
-.console-tally li {
-  display: grid;
-  grid-template-columns: 3.5ch minmax(0, 1fr);
-  gap: var(--s3);
-  align-items: baseline;
-  padding: var(--s3) 0;
-  border-block-end: 1px solid var(--line);
-}
-.console-tally strong {
-  font-size: var(--fs-title);
-  font-weight: 700;
-  text-align: end;
-}
-.console-tally li[data-stage='open'] strong {
-  color: var(--tayum);
-}
-
-/* Where people meet problems. */
-.console-heat-head {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--s3);
-}
-.console-heat-body {
-  display: grid;
-  gap: var(--s4);
-  grid-template-columns: minmax(0, 1fr);
-}
-.console-map-wrap {
-  display: grid;
-  gap: var(--s2);
-}
-.console-map {
-  height: clamp(16rem, 55vw, 26rem);
-  border-radius: var(--r-md);
-  overflow: hidden;
-  background: var(--map-land);
-  box-shadow: inset 0 0 0 1px var(--line);
-}
-.console-key {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s1) var(--s4);
-  color: var(--ink-2);
-}
-.console-key li {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--s2);
-}
-.console-key li::before,
-.console-cell::before {
-  content: '';
-  flex: none;
-  width: 1rem;
-  height: 1rem;
-  border-radius: var(--r-xs);
-  border: 1px solid var(--tayum);
-  background: color-mix(in srgb, var(--tayum) var(--fill, 22%), transparent);
-}
-[data-level='2'] {
-  --fill: 50%;
-}
-[data-level='3'] {
-  --fill: 80%;
-}
-.console-cells {
-  display: grid;
-  gap: var(--s3);
-  align-content: start;
-}
-.console-cells ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  border-block-start: 1px solid var(--ink);
-}
-.console-cell {
-  display: flex;
-  align-items: center;
-  gap: var(--s3);
-  width: 100%;
-  min-height: var(--tap);
-  padding: var(--s3) var(--s2);
-  border: 0;
-  border-block-end: 1px solid var(--line);
-  background: transparent;
-  color: var(--ink);
-  font: inherit;
-  text-align: start;
-  cursor: pointer;
-}
-.console-cell > span {
-  display: grid;
-}
-.console-cell span span {
-  color: var(--ink-2);
-}
-.console-cell .icon {
-  color: var(--ink-2);
-}
-.console-cell[aria-pressed='true'] {
-  background: var(--tayum-soft);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .console-rail a:hover,
-  .console-cell:hover,
-  .console-tabs button:hover {
-    background: var(--surface-2);
-  }
-  .console-rail a:hover {
-    text-decoration: underline;
-  }
-}
-
-.console-more summary {
-  min-height: var(--tap);
-  display: inline-flex;
-  align-items: center;
-  color: var(--tayum);
-  font-weight: 700;
-  cursor: pointer;
-}
-.console-more p + p {
-  margin-top: var(--s2);
-}
-
-/* Barriers. */
-.console-rows {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  border-block-start: 1px solid var(--ink);
-}
-.console-row {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: var(--s3);
-  padding: var(--s4) 0;
-  border-block-end: 1px solid var(--line);
-}
-.console-row-plain {
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-}
-.console-row > .icon {
-  color: var(--tayum);
-}
-.console-row-body {
-  display: grid;
-  gap: var(--s2);
-  justify-items: start;
-  min-width: 0;
-}
-.console-row h4 {
-  display: grid;
-  font-size: var(--fs-label);
-  font-weight: 700;
-}
-.console-row h4 span {
-  font-weight: 400;
-  color: var(--ink-2);
-}
-.console-stage {
-  font-weight: 700;
-}
-.console-row[data-stage='still_there'] .console-stage {
-  color: var(--blocked);
-}
-.console-note {
-  font-style: italic;
-}
-.console-row a {
-  color: var(--tayum);
-  font-weight: 700;
-  min-height: var(--tap-quiet);
-  display: inline-flex;
-  align-items: center;
-}
-.console-ask {
-  display: grid;
-  gap: var(--s2);
-  width: 100%;
-  padding: var(--s3);
-  border-radius: var(--r-sm);
-  background: var(--surface-2);
-}
-.console-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s2);
-}
-.console .btn {
-  white-space: normal;
-  text-align: center;
-}
-
-/* Exports. */
-.console-label {
-  display: flex;
-  gap: var(--s2);
-  align-items: flex-start;
-  padding: var(--s3);
-  border-radius: var(--r-sm);
-  background: var(--surface-2);
-  font-weight: 700;
-}
-.console-label .icon {
-  flex: none;
-  color: var(--tayum);
-}
-.console-exports [role='status']:empty {
-  display: none;
-}
-
-/* Admin. */
+/* the console's own sections */
 .console-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s1);
+  position: relative; display: flex; gap: var(--s1); overflow-x: auto; scrollbar-width: none; margin-inline: calc(-1 * var(--s5)); padding: 0 var(--s5);
+  border-bottom: 1px solid var(--card-line);
 }
-.console-tabs button {
-  min-height: var(--tap);
-  padding: 0 var(--s4);
-  border: 0;
-  border-radius: var(--r-sm);
-  background: var(--surface);
-  color: var(--ink);
-  font: 700 var(--fs-label)/1.1 var(--font-sans);
-  box-shadow: inset 0 0 0 1px var(--line-strong);
-  cursor: pointer;
+.console-tabs a {
+  display: inline-flex; align-items: center; flex: none; min-height: var(--tap); padding: 0 var(--s4); border-bottom: 3px solid transparent;
+  color: var(--ink-2); font-weight: 700; text-decoration: none; white-space: nowrap;
 }
-.console-tabs button[aria-pressed='true'] {
-  background: var(--tayum-soft);
-  box-shadow: inset 0 0 0 2px var(--tayum);
-}
-.console-form {
-  display: grid;
-  gap: var(--s2);
-  justify-items: start;
-  max-width: 28rem;
-  padding-top: var(--s4);
-}
-.console-form label {
-  font-weight: 700;
-  margin-top: var(--s2);
-}
-.console-form input,
-.console-form select {
-  width: 100%;
-}
-.console-table {
-  width: 100%;
-  border-collapse: collapse;
-}
-.console-table th,
-.console-table td {
-  padding: var(--s2) var(--s2) var(--s2) 0;
-  border-block-end: 1px solid var(--line);
-  text-align: start;
-  vertical-align: top;
-}
-.console-table thead th {
-  border-block-end: 1px solid var(--ink);
-  color: var(--ink-2);
-  font-weight: 700;
-}
-.console-table tbody th {
-  font-weight: 700;
-}
-.console-table small {
-  display: block;
-  color: var(--ink-2);
-  font-weight: 400;
-}
-.console-kinds {
-  margin: 0;
-  padding-inline-start: var(--s5);
-}
+.console-tabs a:focus-visible { outline-offset: -4px; }
+.console-tabs a[aria-current='page'] { color: var(--ink); border-color: var(--tayum); }
+.console-filter { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.console-filter .r2-chip { min-height: var(--tap); max-width: none; }
+.console-filter:not(.console-work-filter) .r2-chip { max-width: 100%; height: auto; white-space: normal; text-align: start; }
 
-@media (min-width: 60em) {
-  .console {
-    grid-template-columns: 13rem minmax(0, 1fr);
-    column-gap: var(--s8);
-    align-items: start;
-  }
-  .console-head {
-    grid-column: 1 / -1;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: end;
-  }
-  .console-rail {
-    position: sticky;
-    top: var(--s4);
-    flex-direction: column;
-    overflow: visible;
-  }
-  .console-tally {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: var(--s6);
-  }
-  .console-heat-body {
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-  }
-  .console-map {
-    height: 28rem;
-  }
+/* what needs an officer: four numbers, each a way into its list */
+.console-tally { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: var(--s3); margin: 0; padding: 0; list-style: none; }
+.console-tally a {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s3); align-items: center; height: 100%; min-height: var(--row-h);
+  padding: var(--s3) var(--s4); color: var(--ink); text-decoration: none; line-height: 1.35;
 }
+.console-tally strong { font-size: var(--fs-num-xl); line-height: 1; min-width: 1.5ch; }
+.console-tally a span { font-size: var(--fs-sub); }
+
+/* the map beside its list */
+.console-heat-head { align-items: end; }
+.console-split { display: grid; grid-template-columns: minmax(0, 1fr); }
+.console-map-wrap { order: -1; border-bottom: 1px solid var(--card-line); }
+.console-map-box { position: relative; }
+.console-map { height: 19rem; background: var(--map-land); }
+.console-map.console-map-off { height: auto; min-height: 7rem; }
+.console-map-off { display: grid; place-items: center; padding: var(--s6); text-align: center; color: var(--ink-2); }
+.console-map .maplibregl-ctrl.maplibregl-ctrl-attrib { font-size: .6875rem; background: var(--card); }
+.console-map .maplibregl-ctrl-attrib a { color: var(--ink-2); }
+.console-map .maplibregl-cooperative-gesture-screen { font: 700 var(--fs-row)/1.4 var(--font-sans); }
+.console-zoom { position: absolute; z-index: 2; top: var(--s3); right: var(--s3); display: grid; gap: var(--s2); }
+.console-key {
+  display: flex; flex-wrap: wrap; gap: var(--s1) var(--s5); margin: 0; padding: var(--s3) var(--s4); list-style: none;
+  border-top: 1px solid var(--card-line); color: var(--ink-2); font-size: var(--fs-sub);
+}
+.console-key li { display: inline-flex; align-items: center; gap: var(--s2); }
+.console-key li::before { content: ''; width: 1.125rem; height: 1.125rem; border: 1px solid var(--tayum); background: color-mix(in srgb, var(--tayum) var(--strength), var(--map-land)); }
+.console-key [data-level='1'] { --strength: 22%; }
+.console-key [data-level='2'] { --strength: 50%; }
+.console-key [data-level='3'] { --strength: 80%; }
+button.console-cell { cursor: pointer; }
+.console-cell > .icon { --icon-tint: var(--tayum); }
+.console-cell .lead[data-level] { border: 1px solid var(--tayum); background: color-mix(in srgb, var(--tayum) 22%, var(--card)); }
+.console-cell .lead[data-level='2'] { background: color-mix(in srgb, var(--tayum) 50%, var(--card)); }
+.console-cell .lead[data-level='3'] { background: var(--tayum); color: var(--on-tayum); }
+.r2-row.console-cell[aria-pressed='true'], .r2-row.console-cell[aria-pressed='true']:hover { background: var(--tayum-soft); }
+.console-cell .end .icon { width: 1.25rem; height: 1.25rem; }
+/* Narrow list or large text: how much is checked drops under the city's name. */
+@container (max-width: 20rem) {
+  .r2-row.console-cell:has(> .end) { grid-template-columns: minmax(0, 1fr); gap: var(--s1); }
+  .console-cell > .end { text-align: start; }
+}
+/* Large text on a phone: a smaller tile, so whole words fit on a line. */
+@container (max-width: 12rem) {
+  .console .r2-row { padding-inline: var(--s2); gap: var(--s2); }
+  .console .r2-row > .lead { width: 1.375rem; height: 1.375rem; align-self: start; }
+  .console .r2-row > .lead .icon { width: .875rem; height: .875rem; }
+  .console .r2-row > .chev { display: none; }
+}
+.console-side-end { display: grid; gap: var(--s2); padding: var(--s4); border-top: 1px solid var(--card-line); }
+
+/* barriers: the repair groups, each with the mark its pins carry */
+.console-mark { display: inline-grid; place-items: center; flex: none; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: var(--ink-2); color: var(--card); }
+.console-mark svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.console-mark[data-group-mark='open'] { border-radius: var(--r-xs); background: var(--blocked); }
+.console-mark[data-group-mark='planned'] { background: var(--luyang); color: var(--on-luyang); }
+.console-mark[data-group-mark='fixed'] { background: var(--jade); color: var(--on-jade); }
+.console-pin { cursor: pointer; padding: .5rem; }
+.console-pin .console-mark { width: 1.875rem; height: 1.875rem; box-shadow: 0 0 0 3px var(--card), var(--shadow-1); transition: scale var(--t-ui) var(--ease-out); }
+.console-pin[data-on] { z-index: 3; }
+.console-pin[data-on] .console-mark { scale: 1.3; box-shadow: 0 0 0 3px var(--card), 0 0 0 5px var(--ink); }
+.console-work { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s5); }
+.console-beside { order: -1; }
+.console-groups { display: grid; gap: var(--s4); min-width: 0; align-content: start; }
+.console-groups h3 { display: flex; align-items: center; gap: var(--s2); padding: var(--s3) var(--s4); }
+.console-groups section > :is(.console-empty, .console-rows) { border-top: 1px solid var(--card-line); }
+.console-count { margin-inline-start: auto; font-variant-numeric: tabular-nums; }
+.console-rows { margin: 0; padding: 0; list-style: none; }
+.console-row { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s3); padding: var(--s4); transition: background-color var(--t-ui) ease; }
+.console-row + .console-row { border-top: 1px solid var(--card-line); }
+.console-row[data-on] { background: var(--tayum-soft); }
+.console-row-plain { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.console-row-icon { display: grid; place-items: center; width: var(--tile); height: var(--tile); border-radius: var(--r-ctl); background: var(--luyang-soft); --icon-tint: var(--luyang); }
+.console-row-body { display: grid; gap: var(--s1); min-width: 0; justify-items: start; }
+.console-row-body h4 { font-size: var(--fs-row); overflow-wrap: anywhere; }
+.console-row-body h4 span { display: block; color: var(--ink-2); font-weight: 400; font-size: var(--fs-sub); }
+.console-row-body p { font-size: var(--fs-sub); }
+.console-row-body .console-stage { font-weight: 700; }
+.console-links { display: flex; flex-wrap: wrap; gap: 0 var(--s4); }
+.console-links .r2-link { padding: 0; font-size: var(--fs-sub); }
+.console-ask { display: grid; gap: var(--s2); width: 100%; padding-top: var(--s2); }
+.console-ask label { font-weight: 700; }
+.console-ask-inline { grid-column: 1 / -1; }
+.console-actions { display: flex; flex-wrap: wrap; gap: var(--s2); }
+
+/* evidence files and admin */
+.console-file { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--s4); }
+.console-form { display: grid; gap: var(--s2); align-content: start; }
+.console-form label { font-weight: 700; margin-top: var(--s2); }
+.console-form .r2-btn { margin-top: var(--s2); }
+.console-find { max-width: 28rem; }
+.console-area-list { max-height: 17rem; overflow-y: auto; overscroll-behavior: contain; }
+.console-area:focus-visible { outline-offset: -4px; }
+.console-form-name { margin-top: var(--s2); }
+.console-chosen { display: grid; gap: var(--s2); justify-items: start; }
+.console-chosen .r2-btn { margin-top: 0; }
+.console-chosen p > b { font-size: var(--fs-row); }
+.console-chosen small { display: block; color: var(--ink-2); font-size: var(--fs-sub); }
+.console-table { overflow-x: auto; }
+.console-table table { width: 100%; border-collapse: collapse; }
+.console-table :is(th, td) { padding: var(--s3) var(--s4); text-align: start; vertical-align: top; }
+.console-table tbody tr { border-top: 1px solid var(--card-line); }
+.console-table thead th { color: var(--ink-2); font-size: var(--fs-sub); }
+.console-table small { display: block; color: var(--ink-2); font-weight: 400; font-size: var(--fs-sub); }
+
+@media (min-width: 1024px) {
+  html:not([data-text='double']) .console-split:not([data-off]) { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+  html:not([data-text='double']) .console-split:not([data-off]) > .console-map-wrap { display: grid; grid-template-rows: minmax(0, 1fr) auto; border-bottom: 0; border-inline-end: 1px solid var(--card-line); }
+  html:not([data-text='double']) .console-split:not([data-off]) .console-map { height: 100%; min-height: 25rem; }
+  html:not([data-text='double']) .console-work { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  html:not([data-text='double']) .console-beside { order: 0; position: sticky; top: var(--s5); }
+  html:not([data-text='double']) .console-beside .console-map { height: calc(100dvh - 2 * var(--s5)); max-height: 40rem; }
+}
+@media (max-width: 40em) {
+  .console-tally { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .console-tally a { grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--s2); }
+  .console-work-filter { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: calc(-1 * var(--s5)); padding: var(--s1) var(--s5); }
+  .console-work-filter .r2-chip { flex: none; }
+  .console-row-plain, .console-file { grid-template-columns: minmax(0, 1fr); }
+  .console-pick { width: 100%; }
+}
+html[data-text='double'] :is(.console-tally, .console-row, .console-file) { grid-template-columns: minmax(0, 1fr); }
+html[data-text='double'] .console-zoom .icon { width: .875rem; height: .875rem; }
+@media (hover: hover) and (pointer: fine) {
+  .console-tally a:hover { background: var(--hover); }
+  .console-tabs a:hover { color: var(--ink); }
+}
+@media (prefers-reduced-motion: reduce) { .console-pin .console-mark, .console-row { transition: none; } }
+html[data-motion='off'] :is(.console-pin .console-mark, .console-row) { transition: none; }

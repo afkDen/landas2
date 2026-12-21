@@ -1,8 +1,13 @@
-import { useCallback, useEffect, useId, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type RefObject } from 'react';
 import { ApiError } from '../account/api';
 import { confirmItsYou } from '../account/passkey';
+import { Disclosure } from '../account/Disclosure';
 import { m } from '../i18n';
+import { formatDateTime } from '../i18n/format';
+import { hazardUi } from '../reports/hazards';
 import { HAZARDS } from '../reports/rules';
+import { PageGrid, Rows } from '../ui/Page';
+import { ErrorState, LoadingRows } from '../ui/States';
 import { changeGrant, findAreas, getAudit, getGrants, type AdminArea, type AuditEntry, type Grant } from './api';
 import { hazardName } from './Overview';
 
@@ -27,17 +32,15 @@ const roleName = (r: string) => (ROLE[r] ?? m.console_role_other)();
 export function AdminPanel() {
   const [part, setPart] = useState<Part>('roles');
   return (
-    <div className="console-admin">
-      <section className="console-block" aria-labelledby="admin-title">
-        <h2 id="admin-title">{m.console_admin_title()}</h2>
-        <div className="console-tabs" role="group" aria-label={m.console_admin_title()}>
-          {PARTS.map((p) => (
-            <button key={p.id} type="button" aria-pressed={part === p.id} onClick={() => setPart(p.id)}>
-              {p.label()}
-            </button>
-          ))}
-        </div>
-      </section>
+    <div className="r2-section console-admin">
+      <h2 className="r2-section-title" id="admin-title">{m.console_admin_title()}</h2>
+      <div className="console-filter" role="group" aria-label={m.console_admin_title()}>
+        {PARTS.map((p) => (
+          <button key={p.id} type="button" className={part === p.id ? 'r2-chip is-on' : 'r2-chip'} aria-pressed={part === p.id} onClick={() => setPart(p.id)}>
+            {p.label()}
+          </button>
+        ))}
+      </div>
       {part === 'roles' && <Roles />}
       {part === 'areas' && <Areas />}
       {part === 'kinds' && <Kinds />}
@@ -61,10 +64,12 @@ function Roles() {
   const [grants, setGrants] = useState<Grant[] | null | undefined>();
   const [handle, setHandle] = useState('');
   const [role, setRole] = useState('lgu_officer');
-  const [area, setArea] = useState('');
+  const [area, setArea] = useState<AdminArea | null>(null);
+  const [noArea, setNoArea] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [removing, setRemoving] = useState<Grant | null>(null);
-  const ids = { handle: useId(), role: useId(), area: useId() };
+  const ids = { handle: useId(), role: useId() };
+  const areaField = useRef<HTMLInputElement>(null);
   const load = useCallback(() => {
     getGrants().then(
       (v) => setGrants(v.grants),
@@ -85,17 +90,24 @@ function Roles() {
   };
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    void send('POST', { handle: handle.trim(), role, psgcCode: role === 'admin' ? null : area.trim() });
+    const everywhere = role === 'admin';
+    if (!everywhere && !area) {
+      setNoArea(true);
+      areaField.current?.focus();
+      return;
+    }
+    void send('POST', { handle: handle.trim(), role, psgcCode: everywhere ? null : area!.code });
   };
 
   return (
-    <section className="console-block" aria-labelledby="roles-title">
+    <PageGrid>
+      <section className="r2-section" aria-labelledby="roles-title">
       <h3 id="roles-title">{m.console_admin_roles()}</h3>
-      <p>{m.console_roles_intro()}</p>
-      {grants === undefined && <p role="status">{m.app_loading()}</p>}
-      {grants === null && <p role="alert">{m.console_load_failed()}</p>}
+      <p className="r2-sub">{m.console_roles_intro()}</p>
+      {grants === undefined && <LoadingRows count={3} label={m.app_loading()} />}
+      {grants === null && <ErrorState title={m.console_load_failed()} />}
       {grants && (
-        <ul className="console-rows">
+        <ul className="r2-card console-rows">
           {grants.map((g) => (
             <li key={`${g.handle}-${g.role}-${g.psgcCode}`} className="console-row console-row-plain">
               <div className="console-row-body">
@@ -111,7 +123,7 @@ function Roles() {
                   <div className="console-actions">
                     <button
                       type="button"
-                      className="btn btn-secondary"
+                      className="r2-btn r2-btn-secondary"
                       onClick={() => {
                         setRemoving(null);
                         void send('DELETE', { handle: g.handle, role: g.role, psgcCode: g.psgcCode });
@@ -119,13 +131,13 @@ function Roles() {
                     >
                       {m.console_roles_remove_button()}
                     </button>
-                    <button type="button" className="btn btn-quiet" onClick={() => setRemoving(null)}>
+                    <button type="button" className="r2-btn r2-btn-tonal" onClick={() => setRemoving(null)}>
                       {m.console_roles_keep_button()}
                     </button>
                   </div>
                 </div>
               ) : (
-                <button type="button" className="btn btn-quiet" onClick={() => setRemoving(g)}>
+                <button type="button" className="r2-btn r2-btn-tonal" onClick={() => setRemoving(g)}>
                   {m.console_roles_remove_button()}
                 </button>
               )}
@@ -133,8 +145,9 @@ function Roles() {
           ))}
         </ul>
       )}
-      <form className="console-form" onSubmit={submit}>
-        <h4>{m.console_roles_add_title()}</h4>
+      </section>
+      <form className="r2-card r2-card-pad console-form" onSubmit={submit}>
+        <h3>{m.console_roles_add_title()}</h3>
         <label htmlFor={ids.handle}>{m.console_roles_handle_label()}</label>
         <input id={ids.handle} name="handle" value={handle} onChange={(e) => setHandle(e.target.value)} required pattern="[a-z0-9_]{3,24}" autoComplete="off" spellCheck={false} />
         <label htmlFor={ids.role}>{m.console_roles_role_label()}</label>
@@ -146,27 +159,25 @@ function Roles() {
           ))}
         </select>
         {role !== 'admin' && (
-          <>
-            <label htmlFor={ids.area}>{m.console_roles_area_label()}</label>
-            <input id={ids.area} name="area" autoComplete="off" value={area} onChange={(e) => setArea(e.target.value)} required inputMode="numeric" pattern="\d{10}" />
-            <p className="console-hint">{m.console_roles_area_hint()}</p>
-          </>
+          <AreaPicker area={area} field={areaField} missing={noArea} onPick={(a) => {
+            setArea(a);
+            setNoArea(false);
+          }} />
         )}
-        <button type="submit" className="btn btn-secondary">
+        <button type="submit" className="r2-btn r2-btn-secondary">
           {m.console_roles_give_button()}
         </button>
         <p role="status" className={message && !message.ok ? 'console-error' : undefined}>
           {message?.text ?? ''}
         </p>
       </form>
-    </section>
+    </PageGrid>
   );
 }
 
-function Areas() {
-  const [q, setQ] = useState('');
+/** The areas whose name matches, as the reader types: undefined while loading, null when they cannot be read. */
+function useAreaSearch(q: string) {
   const [areas, setAreas] = useState<AdminArea[] | null | undefined>();
-  const id = useId();
   useEffect(() => {
     let live = true;
     const t = setTimeout(() => {
@@ -180,17 +191,93 @@ function Areas() {
       clearTimeout(t);
     };
   }, [q]);
+  return areas;
+}
+
+const areaName = (a: AdminArea) => (a.demo ? m.console_area_demo_option({ name: a.name }) : a.name);
+
+/** Where a role works, picked by name. Once picked, only that area shows, with a way to change it. */
+function AreaPicker({ area, field, missing, onPick }: {
+  area: AdminArea | null;
+  field: RefObject<HTMLInputElement | null>;
+  missing: boolean;
+  onPick: (a: AdminArea | null) => void;
+}) {
+  const id = useId();
+  const [q, setQ] = useState('');
+  const areas = useAreaSearch(q);
+  const change = useRef<HTMLButtonElement>(null);
+  const moved = useRef(false);
+  // Picking or changing swaps the control under the reader: keep the keyboard on it.
+  useEffect(() => {
+    if (moved.current) (area ? change.current : field.current)?.focus();
+    moved.current = false;
+  }, [area, field]);
+  const pick = (a: AdminArea | null) => {
+    moved.current = true;
+    onPick(a);
+  };
+  if (area)
+    return (
+      <div className="console-chosen" role="group" aria-label={m.console_roles_area_label()}>
+        <b className="console-form-name">{m.console_roles_area_label()}</b>
+        <p><b>{areaName(area)}</b>{area.parent && <small>{area.parent}</small>}</p>
+        <button ref={change} type="button" className="r2-btn r2-btn-tonal" onClick={() => pick(null)}>{m.console_roles_area_change()}</button>
+      </div>
+    );
   return (
-    <section className="console-block" aria-labelledby="areas-title">
+    <>
+      <label htmlFor={id}>{m.console_roles_area_label()}</label>
+      <input
+        ref={field}
+        id={id}
+        type="search"
+        autoComplete="off"
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+        onKeyDown={(e) => e.key === 'Enter' && e.preventDefault()}
+        aria-invalid={missing || undefined}
+        aria-describedby={`${id}-hint`}
+      />
+      <p className="console-hint" id={`${id}-hint`}>{m.console_roles_area_hint()}</p>
+      {missing && <p role="alert" className="console-error">{m.console_roles_area_pick()}</p>}
+      <p role="status" className={areas?.length ? 'sr' : 'console-hint'}>
+        {areas === undefined ? m.app_loading() : areas === null ? m.console_load_failed() : areas.length ? '' : m.console_areas_none()}
+      </p>
+      {areas && areas.length > 0 && (
+        <div className="r2-card console-area-list">
+          <ul className="r2-rows" aria-label={m.console_roles_area_list()}>
+            {areas.map((a) => (
+              <li key={a.code}>
+                <button type="button" className="r2-row console-area" onClick={() => pick(a)}>
+                  <span className="text"><b>{areaName(a)}</b>{a.parent && <span>{a.parent}</span>}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </>
+  );
+}
+
+function Areas() {
+  const [q, setQ] = useState('');
+  const areas = useAreaSearch(q);
+  const id = useId();
+  return (
+    <section className="r2-section" aria-labelledby="areas-title">
       <h3 id="areas-title">{m.console_admin_areas()}</h3>
       <p>{m.console_areas_intro()}</p>
-      <label htmlFor={id}>{m.console_areas_find_label()}</label>
-      <input id={id} name="q" type="search" autoComplete="off" value={q} onChange={(e) => setQ(e.target.value)} />
-      {areas === undefined && <p role="status">{m.app_loading()}</p>}
-      {areas === null && <p role="alert">{m.console_load_failed()}</p>}
+      <div className="console-form console-find">
+        <label htmlFor={id}>{m.console_areas_find_label()}</label>
+        <input id={id} name="q" type="search" autoComplete="off" value={q} onChange={(e) => setQ(e.target.value)} />
+      </div>
+      {areas === undefined && <LoadingRows count={3} label={m.app_loading()} />}
+      {areas === null && <ErrorState title={m.console_load_failed()} />}
       {areas && areas.length === 0 && <p className="console-empty">{m.console_areas_none()}</p>}
       {areas && areas.length > 0 && (
-        <table className="console-table">
+        <div className="r2-card console-table" role="group" aria-labelledby="areas-title" tabIndex={0}><table>
           <thead>
             <tr>
               <th scope="col">{m.console_areas_col_name()}</th>
@@ -202,7 +289,7 @@ function Areas() {
             {areas.map((a) => (
               <tr key={a.code}>
                 <th scope="row">
-                  {a.demo ? m.console_area_demo_option({ name: a.name }) : a.name}
+                  {areaName(a)}
                   {a.parent && <small>{a.parent}</small>}
                 </th>
                 <td className="console-num">{a.code}</td>
@@ -210,7 +297,7 @@ function Areas() {
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       )}
     </section>
   );
@@ -218,18 +305,13 @@ function Areas() {
 
 function Kinds() {
   return (
-    <section className="console-block" aria-labelledby="kinds-title">
+    <section className="r2-section" aria-labelledby="kinds-title">
       <h3 id="kinds-title">{m.console_admin_kinds()}</h3>
       <p>{m.console_kinds_intro()}</p>
-      <ul className="console-kinds">
-        {HAZARDS.map((h) => (
-          <li key={h}>{hazardName(h)}</li>
-        ))}
-      </ul>
-      <details className="console-more" data-disclosure="more">
-        <summary>{m.console_more_button()}</summary>
+      <Rows rows={HAZARDS.map((h) => ({ key: h, icon: hazardUi(h)?.icon ?? 'report', title: hazardName(h), sub: hazardUi(h)?.hint() }))} />
+      <Disclosure label={m.console_more_button()}>
         <p>{m.console_kinds_more_fixed()}</p>
-      </details>
+      </Disclosure>
     </section>
   );
 }
@@ -248,8 +330,6 @@ const ACTION: [RegExp, () => string][] = [
   [/^retention\./, m.console_log_cleanup],
   [/^me\./, m.console_log_account],
 ];
-const when = (iso: string) =>
-  new Date(iso).toLocaleString('en-PH', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Manila' });
 const actionName = (a: string) => (ACTION.find(([re]) => re.test(a))?.[1] ?? m.console_log_other)();
 
 function Log() {
@@ -266,15 +346,15 @@ function Log() {
     };
   }, [before]);
   return (
-    <section className="console-block" aria-labelledby="log-title">
+    <section className="r2-section" aria-labelledby="log-title">
       <h3 id="log-title">{m.console_admin_log()}</h3>
       <p>{m.console_log_intro()}</p>
-      {page === undefined && <p role="status">{m.app_loading()}</p>}
-      {page === null && <p role="alert">{m.console_load_failed()}</p>}
+      {page === undefined && <LoadingRows count={3} label={m.app_loading()} />}
+      {page === null && <ErrorState title={m.console_load_failed()} />}
       {page && (
         <>
           <p className={page.chainIntact ? 'console-ok' : 'console-error'}>{page.chainIntact ? m.console_log_intact() : m.console_log_broken()}</p>
-          <table className="console-table">
+          <div className="r2-card console-table" role="group" aria-labelledby="log-title" tabIndex={0}><table>
             <thead>
               <tr>
                 <th scope="col">{m.console_log_col_what()}</th>
@@ -287,13 +367,13 @@ function Log() {
                 <tr key={e.id}>
                   <th scope="row">{actionName(e.action)}</th>
                   <td>{e.role ? (LOG_ROLE[e.role] ?? m.console_role_other)() : m.console_log_walker()}</td>
-                  <td>{when(e.at)}</td>
+                  <td>{formatDateTime(new Date(e.at))}</td>
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
           {page.entries.length === 50 && (
-            <button type="button" className="btn btn-secondary" onClick={() => setBefore(page.entries.at(-1)!.id)}>
+            <button type="button" className="r2-btn r2-btn-secondary" onClick={() => setBefore(page.entries.at(-1)!.id)}>
               {m.console_log_older_button()}
             </button>
           )}

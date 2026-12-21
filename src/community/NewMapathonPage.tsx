@@ -1,107 +1,180 @@
 import type { Map as MapLibreMap } from 'maplibre-gl';
-import { Suspense, lazy, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router';
-import { useActiveProfile } from '../app/active-profile';
-import { useDisplay } from '../app/display';
+import { type CSSProperties, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { Link, useNavigate } from 'react-router';
 import { ApiError, getMe } from '../account/api';
 import { m } from '../i18n';
-import { MapGuard } from '../map/MapGuard';
-import { resolveArchives, type MapArchives } from '../map/archives';
-import { assetBaseUrl, dataBaseUrl } from '../map/data-url';
-import { fitStateFor } from '../map/fit';
+import { parseMapHash, prefersReducedMotion } from '../map/motion';
+import { getHere } from '../places/here';
+import { MapTask, TaskMap, ZoomButtons } from '../reports/MapTask';
+import { SearchBox } from '../search/SearchBox';
 import { Icon } from '../ui/Icon';
-import { Turtle } from '../ui/Turtle';
+import { Notice, Page } from '../ui/Page';
+import type { SheetRest } from '../ui/Sheet';
+import { EmptyPage } from '../ui/States';
 import { createMapathon } from './api';
-import { AreaSketch } from './AreaSketch';
-import { Civic, Path } from './Civic';
 import { AreaTooBigError, MAX_SPAN_DEG, type BBox, type StreetTask } from './split';
+import { KeyScroll } from './KeyScroll';
 import { streetsIn } from './streets';
+import { StreetsMap } from './StreetsMap';
 import './community.css';
 
-const MapView = lazy(() => import('../map/MapView').then((mod) => ({ default: mod.MapView })));
-
-/** Below this zoom the box would be wider than a mapathon may be. */
-const MIN_ZOOM = 14.5;
+/** How much of the map's shorter side the box covers. */
+const SIZES = { small: 0.42, medium: 0.62, large: 0.84 } as const;
+type Size = keyof typeof SIZES;
 
 type Stage =
-  | { s: 'map'; error?: 'big' | 'none' | 'failed' }
+  | { s: 'area'; error?: 'big' | 'none' | 'failed' }
   | { s: 'finding' }
-  | { s: 'confirm'; bbox: BBox; streets: StreetTask[]; error?: 'name' | 'failed' | 'not_allowed' | 'signin' };
+  | { s: 'streets'; bbox: BBox; streets: StreetTask[] }
+  | { s: 'details'; bbox: BBox; streets: StreetTask[]; error?: 'name' | 'failed' | 'not_allowed' | 'signin' };
 
 const isoDay = (d: Date) => d.toISOString().slice(0, 10);
 
+/** The first view: the address (a shared link), then where the organiser is if already known, then central Manila. */
+function firstView() {
+  const hash = parseMapHash(window.location.hash);
+  if (hash) return { lon: hash.center[0], lat: hash.center[1], zoom: hash.zoom };
+  const here = getHere().at;
+  return here ? { ...here, zoom: 16 } : { lon: 120.9842, lat: 14.5895, zoom: 16 };
+}
+
 /**
- * Start a mapathon (SPEC AC18), for organisers: a name, a last day and a box on the map. The streets inside are
- * found from the published street data and shown as a drawing before anything is saved. The whole page is an
- * organiser screen (data-scope="console").
+ * Start a mapathon (SPEC AC18), for organisers, one step at a time: put the box over an area, see the streets found
+ * inside it, then give it a name and a last day. Nothing is saved before the last step. The box stays in the middle and
+ * the map moves under it, by drag, by search, or with the arrow keys and the zoom buttons.
  */
 export function Component() {
+  const [allowed, setAllowed] = useState<'yes' | 'no' | 'signin' | null>(null);
+  useEffect(() => {
+    let live = true;
+    getMe().then(
+      (me) => live && setAllowed(!me ? 'signin' : me.roles.some((r) => r.role === 'organiser' || r.role === 'admin') ? 'yes' : 'no'),
+      () => live && setAllowed('yes'),
+    );
+    return () => {
+      live = false;
+    };
+  }, []);
+  if (allowed === 'signin' || allowed === 'no')
+    return (
+      <div data-scope="console">
+        <Page title={m.console_mapathon_new_title()} back={{ to: '/community', label: m.community_mapathon_back_link() }}>
+          <EmptyPage
+            title={allowed === 'signin' ? m.console_new_signin_title() : m.console_new_role_title()}
+            object="mapathon"
+            turtle="explaining"
+            actions={
+              <>
+                {allowed === 'signin' && <Link className="r2-btn r2-btn-primary" to="/signin?next=/community/new">{m.route_signin()}</Link>}
+                <Link className={allowed === 'no' ? 'r2-btn r2-btn-primary' : 'r2-btn r2-btn-secondary'} to="/community">{m.console_new_see()}</Link>
+              </>
+            }
+          >
+            {allowed === 'signin' ? m.console_new_signin_body() : m.console_new_role_body()}
+          </EmptyPage>
+        </Page>
+      </div>
+    );
+  return (
+    <div data-scope="console">
+      <Steps ready={allowed === 'yes'} />
+    </div>
+  );
+}
+
+function Steps({ ready }: { ready: boolean }) {
   const navigate = useNavigate();
-  const display = useDisplay();
-  const profile = useActiveProfile();
-  const fitState = useMemo(() => fitStateFor(profile), [profile]);
-  const layers = useMemo(() => ({ fit: false, flood: false }), []);
-  const ids = { name: useId(), end: useId() };
-  const [allowed, setAllowed] = useState<boolean | null>(null);
-  const [archives, setArchives] = useState<MapArchives | null | undefined>(undefined);
-  const [mapFailed, setMapFailed] = useState(false);
-  const [zoom, setZoom] = useState(0);
+  const ids = { name: useId(), end: useId(), size: useId(), hint: useId() };
+  const [center, setCenter] = useState(firstView);
+  const near = useMemo<[number, number]>(() => [center.lon, center.lat], [center]);
+  const [mapOff, setMapOff] = useState(false);
+  const [rest, setRest] = useState<SheetRest>('half');
+  const [size, setSize] = useState<Size>('medium');
+  const [tooWide, setTooWide] = useState(false);
   const [name, setName] = useState('');
   const [end, setEnd] = useState(() => isoDay(new Date(Date.now() + 14 * 86_400_000)));
-  const [stage, setStage] = useState<Stage>({ s: 'map' });
-  const [saving, setSaving] = useState(false);
   const [[today, latest]] = useState(() => [isoDay(new Date()), isoDay(new Date(Date.now() + 89 * 86_400_000))]);
+  const [stage, setStage] = useState<Stage>({ s: 'area' });
+  const [saving, setSaving] = useState(false);
   const mapRef = useRef<MapLibreMap | null>(null);
+  const [map, setMap] = useState<MapLibreMap | null>(null);
   const frameRef = useRef<HTMLDivElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const first = useRef(true);
+  const area = stage.s === 'area' || stage.s === 'finding';
+  const step = area ? 1 : stage.s === 'streets' ? 2 : 3;
 
   useEffect(() => {
-    getMe().then(
-      (me) => setAllowed(!!me && me.roles.some((r) => r.role === 'organiser' || r.role === 'admin')),
-      () => setAllowed(false),
-    );
-    const c = new AbortController();
-    void resolveArchives(dataBaseUrl(), undefined, c.signal).then(setArchives, () => setArchives(null));
-    return () => c.abort();
-  }, []);
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    heading.current?.closest('.r2-sheet-body, .r2-panel-body')?.scrollTo(0, 0);
+    heading.current?.focus({ preventScroll: true });
+  }, [step]);
 
-  const onMap = useCallback((map: MapLibreMap | null) => {
-    mapRef.current = map;
-    if (map && !window.location.hash) map.once('load', () => map.jumpTo({ center: [120.9842, 14.5895], zoom: 15.5 }));
-  }, []);
-
-  async function useArea() {
-    const map = mapRef.current;
-    const frame = frameRef.current;
-    if (!map || !frame) return;
-    const box = frame.getBoundingClientRect();
-    const host = map.getContainer().getBoundingClientRect();
-    const sw = map.unproject([box.left - host.left, box.bottom - host.top]);
-    const ne = map.unproject([box.right - host.left, box.top - host.top]);
+  /** The ground under the box, or null while the map is still on its way. */
+  const boxNow = useCallback((): BBox | null => {
+    const now = mapRef.current;
+    const box = frameRef.current?.getBoundingClientRect();
+    if (!now || !box?.width) return null;
+    const host = now.getContainer().getBoundingClientRect();
+    const sw = now.unproject([box.left - host.left, box.bottom - host.top]);
+    const ne = now.unproject([box.right - host.left, box.top - host.top]);
     const r = (n: number) => Math.round(n * 1e5) / 1e5;
-    let bbox: BBox = [r(sw.lng), r(sw.lat), r(ne.lng), r(ne.lat)];
-    // Keep it inside the largest allowed box, around the same centre.
-    const cx = (bbox[0] + bbox[2]) / 2, cy = (bbox[1] + bbox[3]) / 2;
-    const hw = Math.min((bbox[2] - bbox[0]) / 2, MAX_SPAN_DEG / 2 - 1e-5), hh = Math.min((bbox[3] - bbox[1]) / 2, MAX_SPAN_DEG / 2 - 1e-5);
-    bbox = [r(cx - hw), r(cy - hh), r(cx + hw), r(cy + hh)];
+    return [r(sw.lng), r(sw.lat), r(ne.lng), r(ne.lat)];
+  }, []);
+  const measure = useCallback(() => {
+    const box = boxNow();
+    setTooWide(!!box && Math.max(box[2] - box[0], box[3] - box[1]) > MAX_SPAN_DEG - 2e-5);
+  }, [boxNow]);
+  useEffect(() => {
+    if (!map) return;
+    const drawn = requestAnimationFrame(measure);
+    map.on('moveend', measure);
+    map.on('resize', measure);
+    return () => {
+      cancelAnimationFrame(drawn);
+      map.off('moveend', measure);
+      map.off('resize', measure);
+    };
+  }, [map, size, measure]);
+  const onMap = useCallback((next: MapLibreMap | null) => {
+    mapRef.current = next;
+    setMap(next);
+  }, []);
+  const turnOff = useCallback(() => setMapOff(true), []);
+
+  async function takeArea() {
+    const bbox = boxNow();
+    const now = mapRef.current;
+    if (!bbox || !now) return;
+    const c = now.getCenter();
+    setCenter({ lon: c.lng, lat: c.lat, zoom: now.getZoom() });
     setStage({ s: 'finding' });
     try {
       const streets = await streetsIn(bbox);
-      setStage(streets.length ? { s: 'confirm', bbox, streets } : { s: 'map', error: 'none' });
+      setStage(streets.length ? { s: 'streets', bbox, streets } : { s: 'area', error: 'none' });
     } catch (err) {
-      setStage({ s: 'map', error: err instanceof AreaTooBigError ? 'big' : 'failed' });
+      setStage({ s: 'area', error: err instanceof AreaTooBigError ? 'big' : 'failed' });
     }
   }
 
   async function start() {
-    if (stage.s !== 'confirm') return;
+    if (stage.s !== 'details') return;
     const clean = name.normalize('NFC').replace(/\s+/g, ' ').trim();
-    if (clean.length < 3) return setStage({ ...stage, error: 'name' });
+    if (clean.length < 3) {
+      setStage({ ...stage, error: 'name' });
+      input.current?.focus();
+      return;
+    }
     setSaving(true);
     try {
       // The end of the chosen day in the Philippines (UTC+8).
       const ends = new Date(`${end}T23:59:59+08:00`);
       const { id } = await createMapathon({ name: clean, bbox: stage.bbox, ends_at: ends.toISOString(), tasks: stage.streets.map((s) => s.key) });
-      navigate(`/mapathon/${id}`);
+      void navigate(`/mapathon/${id}`);
     } catch (err) {
       const code = err instanceof ApiError ? err.status : 0;
       setStage({ ...stage, error: code === 401 ? 'signin' : code === 403 ? 'not_allowed' : 'failed' });
@@ -109,142 +182,159 @@ export function Component() {
     }
   }
 
-  const zoomedIn = zoom >= MIN_ZOOM;
+  const back = (text: string, to: Stage) => (
+    <button type="button" className="r2-btn r2-btn-secondary" onClick={() => setStage(to)}>{text}</button>
+  );
+  const head = (title: string) => (
+    <header className="cm-head">
+      <p className="r2-sub">{m.console_new_step({ number: step })}</p>
+      <h1 ref={heading} tabIndex={-1}>{title}</h1>
+    </header>
+  );
+  const problem = stage.s === 'area' ? stage.error : undefined;
+  const nameError = stage.s === 'details' && stage.error === 'name';
+  const sizes: Array<[Size, string]> = [['small', m.console_new_small()], ['medium', m.console_new_medium()], ['large', m.console_new_large()]];
 
   return (
-    <div data-scope="console">
-      <Civic
-        className="community"
-        title={m.console_mapathon_new_title()}
-        intro={m.console_mapathon_new_intro()}
-        note={
+    <MapTask
+      label={m.console_mapathon_new_title()}
+      back={{ to: '/community', label: m.community_mapathon_back_link() }}
+      className="cm-new"
+      rest={rest}
+      onRest={setRest}
+      fabs={area && !mapOff && <ZoomButtons map={() => mapRef.current} />}
+      map={!area ? (
+        <StreetsMap
+          lines={stage.streets.map((s) => ({ key: s.key, line: s.line, state: 'todo' }))}
+          area={stage.bbox}
+          label={m.community_mapathon_sketch_aria()}
+        />
+      ) : mapOff ? <p className="mt-off">{m.console_mapathon_new_map_error()}</p> : (
+        <>
+          <TaskMap center={center} onMap={onMap} onOff={turnOff} describedBy={ids.hint} fit={false} />
+          <p id={ids.hint} className="sr">{m.share_report_map_hint()}</p>
+          <div
+            ref={frameRef}
+            className="cm-frame"
+            data-off={tooWide || undefined}
+            style={{ '--cm-frame': String(SIZES[size]) } as CSSProperties}
+            aria-hidden="true"
+          />
+        </>
+      )}
+      foot={
+        area && mapOff ? undefined : area ? (
+          <button type="button" className="r2-btn r2-btn-primary" disabled={!map || tooWide || !ready || stage.s === 'finding'} onClick={() => void takeArea()}>
+            {stage.s === 'finding' ? m.console_mapathon_new_finding() : m.console_mapathon_new_use_button()}
+          </button>
+        ) : stage.s === 'streets' ? (
           <>
-            <Turtle state="explaining" size={128} />
-            <p>{m.console_mapathon_new_note()}</p>
+            {back(m.console_mapathon_new_again_button(), { s: 'area' })}
+            <button type="button" className="r2-btn r2-btn-primary" onClick={() => setStage({ ...stage, s: 'details' })}>{m.console_new_next()}</button>
           </>
-        }
-      >
-        {allowed === false && (
-          <p className="cm-notice">
-            <Icon name="info" />
-            <span>{m.console_mapathon_new_not_allowed()}</span>
-          </p>
-        )}
-
-        <div className="cm-field">
-          <label htmlFor={ids.name}>{m.console_mapathon_new_name_label()}</label>
-          <small id={`${ids.name}-hint`}>{m.console_mapathon_new_name_hint()}</small>
-          <input
-            id={ids.name}
-            name="mapathon-name"
-            className="civic-input"
-            value={name}
-            maxLength={80}
-            autoComplete="off"
-            aria-describedby={`${ids.name}-hint${stage.s === 'confirm' && stage.error === 'name' ? ` ${ids.name}-error` : ''}`}
-            aria-invalid={stage.s === 'confirm' && stage.error === 'name'}
-            onChange={(e) => setName(e.target.value)}
-          />
-          {stage.s === 'confirm' && stage.error === 'name' && (
-            <p id={`${ids.name}-error`} className="cm-field-error">
-              <Icon name="state-problem" size={20} />
-              {m.console_mapathon_new_no_name()}
-            </p>
-          )}
-        </div>
-        <div className="cm-field">
-          <label htmlFor={ids.end}>{m.console_mapathon_new_end_label()}</label>
-          <small id={`${ids.end}-hint`}>{m.console_mapathon_new_end_hint()}</small>
-          <input
-            id={ids.end}
-            name="last-day"
-            type="date"
-            className="civic-input"
-            value={end}
-            min={today}
-            max={latest}
-            aria-describedby={`${ids.end}-hint`}
-            onChange={(e) => e.target.value && setEnd(e.target.value)}
-          />
-        </div>
-
-        {stage.s !== 'confirm' ? (
-          <div className="cm-pick">
-            <p className="cm-quiet" aria-live="polite">
-              {stage.s === 'map' && stage.error === 'big'
-                ? m.console_mapathon_new_too_big()
-                : stage.s === 'map' && stage.error === 'none'
-                  ? m.console_mapathon_new_none()
-                  : stage.s === 'map' && stage.error === 'failed'
-                    ? m.console_mapathon_new_failed()
-                    : zoomedIn
-                      ? m.console_mapathon_new_map_hint()
-                      : m.console_mapathon_new_zoom_hint()}
-            </p>
-            {archives === null || mapFailed ? (
-              <p className="cm-notice">{m.console_mapathon_new_map_error()}</p>
-            ) : (
-              <div className="cm-map">
-                {archives === undefined ? (
-                  <p className="cm-busy">{m.console_mapathon_new_map_loading()}</p>
-                ) : (
-                  <MapGuard onFail={() => setMapFailed(true)}>
-                    <Suspense fallback={<p className="cm-busy">{m.console_mapathon_new_map_loading()}</p>}>
-                      <MapView
-                        theme={display.resolved}
-                        highContrast={display.highContrast}
-                        fitState={fitState}
-                        layers={layers}
-                        archives={archives}
-                        assetBase={assetBaseUrl()}
-                        onView={(v) => setZoom(v.zoom)}
-                        onLoadError={() => setMapFailed(true)}
-                        onMap={onMap}
-                      />
-                    </Suspense>
-                  </MapGuard>
-                )}
-                <div ref={frameRef} className={zoomedIn ? 'cm-frame' : 'cm-frame cm-frame-off'} aria-hidden="true" />
-              </div>
-            )}
-            <button type="button" className="btn btn-primary" disabled={!zoomedIn || stage.s === 'finding' || allowed === false} onClick={useArea}>
-              {stage.s === 'finding' ? m.console_mapathon_new_finding() : m.console_mapathon_new_use_button()}
-            </button>
-          </div>
         ) : (
-          <div className="cm-confirm">
-            <figure className="cm-figure">
-              <AreaSketch
-                bbox={stage.bbox}
-                lines={stage.streets.map((s) => ({ key: s.key, line: s.line, state: 'todo' }))}
-                label={m.community_mapathon_sketch_aria()}
-              />
-            </figure>
-            <p className="cm-lead">{m.console_mapathon_new_found({ count: stage.streets.length })}</p>
-            {stage.error && stage.error !== 'name' && (
-              <p className="cm-notice" role="alert">
+          <>
+            {back(m.console_new_back(), { s: 'streets', bbox: stage.bbox, streets: stage.streets })}
+            <button type="button" className="r2-btn r2-btn-primary" onClick={() => void start()} disabled={saving}>{m.console_mapathon_new_start_button()}</button>
+          </>
+        )
+      }
+    >
+      {area && mapOff && (
+        <>
+          {head(m.console_new_area_title())}
+          <Notice title={m.console_mapathon_new_map_error()} />
+        </>
+      )}
+      {area && !mapOff && (
+        <>
+          {head(m.console_new_area_title())}
+          <p className={problem || tooWide ? 'cm-field-error' : undefined} role="status">
+            {(problem || tooWide) && <Icon name="state-problem" />}
+            {tooWide ? m.console_mapathon_new_zoom_hint()
+              : problem === 'big' ? m.console_mapathon_new_too_big()
+              : problem === 'none' ? m.console_mapathon_new_none()
+              : problem === 'failed' ? m.console_mapathon_new_map_error()
+              : m.console_new_area_body()}
+          </p>
+          <div onFocus={(e) => e.target instanceof HTMLInputElement && setRest('full')}>
+            <SearchBox
+              near={near}
+              onSelect={(p) => {
+                setRest('half');
+                mapRef.current?.easeTo({ center: [p.lon, p.lat], zoom: 16, duration: prefersReducedMotion() ? 0 : 500 });
+              }}
+            />
+          </div>
+          <fieldset className="cm-sizes">
+            <legend>{m.console_new_size()}</legend>
+            {sizes.map(([key, text]) => (
+              <label key={key}>
+                <input type="radio" name={ids.size} checked={size === key} onChange={() => setSize(key)} />
+                <span>{text}</span>
+              </label>
+            ))}
+          </fieldset>
+          <p className="r2-sub">{m.console_mapathon_new_note()}</p>
+        </>
+      )}
+      {stage.s === 'streets' && (
+        <>
+          {head(m.console_new_streets_title())}
+          <p className="cm-say">{m.console_mapathon_new_found({ count: stage.streets.length })}</p>
+          <p>{m.console_new_streets_body()}</p>
+          {stage.streets.length > 30 && <p className="r2-sub">{m.console_mapathon_new_note()}</p>}
+          <KeyScroll />
+        </>
+      )}
+      {stage.s === 'details' && (
+        <>
+          {head(m.console_new_details_title())}
+          <div className="cm-field">
+            <label htmlFor={ids.name}>{m.console_mapathon_new_name_label()}</label>
+            <small id={`${ids.name}-hint`}>{m.console_mapathon_new_name_hint()}</small>
+            <input
+              ref={input}
+              id={ids.name}
+              name="mapathon-name"
+              value={name}
+              maxLength={80}
+              autoComplete="off"
+              aria-describedby={`${ids.name}-hint${nameError ? ` ${ids.name}-error` : ''}`}
+              aria-invalid={nameError}
+              onChange={(e) => setName(e.target.value)}
+            />
+            {nameError && (
+              <p id={`${ids.name}-error`} className="cm-field-error">
                 <Icon name="state-problem" />
-                <span>
-                  {stage.error === 'not_allowed'
-                    ? m.console_mapathon_new_not_allowed()
-                    : stage.error === 'signin'
-                      ? m.console_mapathon_new_signin()
-                      : m.console_mapathon_new_failed()}
-                </span>
+                {m.console_mapathon_new_no_name()}
               </p>
             )}
-            <button type="button" className="btn btn-primary" onClick={start} disabled={saving}>
-              {m.console_mapathon_new_start_button()}
-            </button>
-            <button type="button" className="btn btn-secondary" onClick={() => setStage({ s: 'map' })}>
-              {m.console_mapathon_new_again_button()}
-            </button>
           </div>
-        )}
-        <Path to="/community" icon="back">
-          {m.community_mapathon_back_link()}
-        </Path>
-      </Civic>
-    </div>
+          <div className="cm-field">
+            <label htmlFor={ids.end}>{m.console_mapathon_new_end_label()}</label>
+            <small id={`${ids.end}-hint`}>{m.console_mapathon_new_end_hint()}</small>
+            <input
+              id={ids.end}
+              name="last-day"
+              type="date"
+              value={end}
+              min={today}
+              max={latest}
+              aria-describedby={`${ids.end}-hint`}
+              onChange={(e) => e.target.value && setEnd(e.target.value)}
+            />
+          </div>
+          {stage.error && stage.error !== 'name' && (
+            <p className="cm-field-error" role="alert">
+              <Icon name="state-problem" />
+              {stage.error === 'not_allowed' ? m.console_mapathon_new_not_allowed()
+                : stage.error === 'signin' ? m.console_mapathon_new_signin()
+                : m.console_mapathon_new_failed()}
+            </p>
+          )}
+        </>
+      )}
+    </MapTask>
   );
 }
