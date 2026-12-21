@@ -75,6 +75,11 @@ export function formatTag(): 'fil-PH' | 'en-PH' {
   return getAppLocale() === 'fil' ? 'fil-PH' : 'en-PH';
 }
 
+/** "slopes, path width, and street lights", with the joining word of the active language. */
+export function formatList(items: string[]): string {
+  return new Intl.ListFormat(formatTag(), { type: 'conjunction' }).format(items);
+}
+
 /** "20 December" / "20 Disyembre" in Manila time (walker screens carry no year or clock). */
 export function formatDayMonth(date: Date, timeZone = 'Asia/Manila'): string {
   return new Intl.DateTimeFormat(formatTag(), { day: 'numeric', month: 'long', timeZone }).format(date);
