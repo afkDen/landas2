@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useActiveProfile } from '../app/active-profile';
 import { getDisplay } from '../app/display';
 import { m, useLocale } from '../i18n';
-import { isNativeAndroid } from '../platform';
+import { isNativeAndroid, onStopPressed } from '../platform';
 import { spokenFor } from '../profiles/spoken';
 import { trip } from '../routing/trip';
 import { Turtle } from '../ui/Turtle';
@@ -54,6 +54,9 @@ function Guided({ walk }: { walk: Walk }) {
     delete trip.walk;
     void navigate('/plan');
   };
+  // Stop in the Android notification ends the walk on the screen too.
+  const stopPressed = useEffectEvent(end);
+  useEffect(() => onStopPressed(() => stopPressed()), []);
   const finish = (home: boolean) => {
     alerts.close();
     delete trip.walk;

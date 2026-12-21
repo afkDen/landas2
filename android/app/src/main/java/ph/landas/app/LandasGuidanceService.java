@@ -63,6 +63,9 @@ public class LandasGuidanceService extends Service implements TextToSpeech.OnIni
         void onLocationFix(double lat, double lon, float accuracy, long timestampMs, @Nullable Float speedMps);
 
         void onLocationError(String code, String message);
+
+        /** The walker pressed Stop in the notification. */
+        default void onStopPressed() {}
     }
 
     private static final class PendingSpeech {
@@ -202,6 +205,10 @@ public class LandasGuidanceService extends Service implements TextToSpeech.OnIni
     @Override
     public int onStartCommand(@Nullable Intent intent, int flags, int startId) {
         if (intent != null && ACTION_STOP.equals(intent.getAction())) {
+            Listener pressed = LISTENER_REF.get();
+            if (pressed != null) {
+                pressed.onStopPressed();
+            }
             stopGuidanceAndSelf();
             return START_NOT_STICKY;
         }
