@@ -283,6 +283,10 @@ test('the walker arrives; a contact watching in another browser is told the time
     const { viewer, context } = await openViewer(browser, link, info);
     await expect(viewer.getByRole('heading', { name: 'Tatay is walking to Quiapo Church.' })).toBeVisible({ timeout: 20_000 });
 
+    // The first message that the walker got there is lost, as with no signal at the door. The phone sends it again.
+    let lost = 0;
+    await page.route(`**/api/hatid/${sid}`, (route) => (lost++, route.abort()), { times: 1 });
+
     // Back to the walk, directions on, and the whole way to the door: a fix about every 5 meters, then a last one
     // at the door a moment later (guidance waits a second there before it says the walk is done).
     await page.getByRole('link', { name: 'Back to your walk' }).click();
@@ -303,6 +307,8 @@ test('the walker arrives; a contact watching in another browser is told the time
     await expect(page.getByText('Hatid (safe-walk sharing) is off. People with your link now see that you arrived.')).toBeVisible({
       timeout: 20_000,
     });
+
+    expect(lost).toBe(1);
 
     // The contact, still on the page, is told the walker arrived and when: not "no longer shared".
     await expect(viewer.getByRole('heading', { name: /^Tatay arrived at \d{1,2}:\d{2} [ap]m\.$/ })).toBeVisible({ timeout: 40_000 });
