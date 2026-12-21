@@ -2,6 +2,8 @@
    a bottom bar on the phone and a rail on the desktop, the three page layouts (map + task surface, content grid,
    focused task) and the map sheet and panel. Sizes in rem so the shell grows with text. Tokens only. */
 html[data-text='double'] { font-size: 200%; }
+/* The welcome lines are already large; doubled again they push the button under them off a phone's screen. */
+@media (max-width: 1023.98px) { html[data-text='double'] .r2-hero :is(h1, .r2-hero-title) { font-size: 1.25rem; } }
 html[data-text='large'] { font-size: 125%; }
 html[data-motion='off'] *,
 html[data-motion='off'] *::before,
@@ -69,7 +71,8 @@ html[data-motion='off'] :is(.btn, .r2-btn):active { transform: none; }
 /* ---------- main and its three layouts ---------- */
 .app-main { min-height: 100dvh; min-width: 0; }
 .app-main:focus { outline: none; }
-.app-main-home { height: 100dvh; overflow: hidden; }
+/* clip, not hidden: moving focus could scroll a hidden box and lift the sheet off the bottom bar. */
+.app-main-home { height: 100dvh; overflow: hidden; overflow: clip; }
 
 /* 1. Map + task surface: phone sheet over a full map, desktop panel beside it */
 .map-shell { position: relative; height: 100dvh; overflow: hidden; background: var(--map-land); isolation: isolate; }
