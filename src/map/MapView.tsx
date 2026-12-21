@@ -6,7 +6,7 @@ import { PMTiles, Protocol } from 'pmtiles';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ResolvedTheme } from '../app/display';
 import { m } from '../i18n';
-import { type MapArchives, archiveProtocol } from './archives';
+import { type MapArchives, archiveProtocol, forgetArchive } from './archives';
 import { type FitState } from './fit';
 import { parseMapHash, prefersReducedMotion } from './motion';
 import { readPalette } from './palette';
@@ -342,6 +342,7 @@ export function MapView(props: MapViewProps) {
         if (source === 'pedestrian') pedestrianFailed.current = missing;
       },
       onLost: () => latest.current.onLoadError(),
+      onAgain: (source) => forgetArchive(latest.current.archives[source as keyof MapArchives]),
     });
     return () => {
       stopTrying();

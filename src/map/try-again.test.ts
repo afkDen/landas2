@@ -5,16 +5,18 @@ type Listener = (event: unknown) => void;
 
 function fakeMap() {
   const listeners: Record<string, Listener> = {};
+  const load = vi.fn(() => Promise.resolve());
   const map = {
     on: (name: string, listener: Listener) => void (listeners[name] = listener),
     off: (name: string) => void delete listeners[name],
     refreshTiles: vi.fn(),
     setSprite: vi.fn(),
+    getSource: () => ({ load }),
     getStyle: () => ({ sprite: '/app/sprites/landas' }),
   };
   const tile = (x: number) => ({ tileID: { canonical: { z: 14, x, y: 1 } } });
   return {
-    map: map as unknown as Parameters<typeof tryAgain>[0], refreshTiles: map.refreshTiles, setSprite: map.setSprite,
+    map: map as unknown as Parameters<typeof tryAgain>[0], refreshTiles: map.refreshTiles, reload: load, setSprite: map.setSprite,
     fail: (source: string, x: number) => listeners.error?.({ sourceId: source, tile: tile(x), error: new Error('Failed to fetch') }),
     load: (source: string, x: number) => listeners.data?.({ sourceId: source, tile: tile(x) }),
     headerFails: () => listeners.error?.({ sourceId: 'basemap', error: new Error('Failed to fetch') }),
@@ -66,6 +68,7 @@ describe('when a part of the map does not arrive', () => {
       vi.advanceTimersByTime(5000);
     }
     expect(t.refreshTiles).not.toHaveBeenCalled();
+    expect(t.reload).toHaveBeenCalledTimes(3);
     t.headerFails();
     expect(t.onLost).toHaveBeenCalled();
   });

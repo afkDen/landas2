@@ -214,6 +214,14 @@ export function archiveProtocol<P>(lib: PMTilesLib<P>): P & { tile: unknown } {
   return protocol;
 }
 
+/**
+ * A plain (not split) archive whose read failed starts over: the protocol keeps a failed header for as long as it keeps
+ * the archive, so the next read gets a new one. Split archives start over by themselves (`PartsSource`).
+ */
+export function forgetArchive(url: string | undefined): void {
+  if (url && !layouts.has(url)) (sharedProtocol as { tiles?: Map<string, unknown> } | null)?.tiles?.delete(url);
+}
+
 /** The flat layout of the local pipeline output (`/data/basemap.pmtiles`, `/data/coverage.json`). */
 export function flatArchives(dataBase: string): MapArchives {
   return {

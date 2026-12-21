@@ -17,9 +17,9 @@ interface MapNews {
   error?: Error & { url?: string };
   tile?: { tileID?: { canonical?: TileId } };
 }
-type Watched = Pick<MapLibreMap, 'on' | 'off' | 'refreshTiles' | 'setSprite' | 'getStyle'>;
+type Watched = Pick<MapLibreMap, 'on' | 'off' | 'refreshTiles' | 'setSprite' | 'getStyle' | 'getSource'>;
 
-export function tryAgain(map: Watched, told: { onMissing: (source: string, missing: boolean) => void; onLost: () => void }): () => void {
+export function tryAgain(map: Watched, told: { onMissing: (source: string, missing: boolean) => void; onLost: () => void; onAgain?: (source: string) => void }): () => void {
   const failed = new Map<string, TileId[]>();
   let icons = false;
   let tries = 0;
@@ -30,7 +30,11 @@ export function tryAgain(map: Watched, told: { onMissing: (source: string, missi
     timer = null;
     const tiles = [...failed];
     failed.clear();
-    for (const [source, ids] of tiles) if (ids.length) map.refreshTiles(source, ids);
+    for (const [source, ids] of tiles) {
+      told.onAgain?.(source);
+      if (ids.length) map.refreshTiles(source, ids);
+      else void (map.getSource(source) as { load?: () => Promise<void> } | undefined)?.load?.()?.catch(() => undefined); // its header never came
+    }
     if (icons) {
       icons = false;
       const { sprite } = map.getStyle();
