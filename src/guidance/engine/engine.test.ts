@@ -28,7 +28,7 @@ test('uses geometry and 30 moving seconds, excludes stops, and delivers each tur
 test('rejects stale, imprecise and implausible fixes and confirms drift for ten seconds', () => {
   const s = updateGuidance(createGuidance(straight), fix(1, 10));
   expect(updateGuidance(s, fix(2, 200)).progressM).toBe(s.progressM);
-  expect(updateGuidance(s, fix(2, 200, 0, 65)).status).toBe('weak');
+  expect(updateGuidance(s, fix(17, 200, 0, 65)).status).toBe('weak');
   expect(updateGuidance(s, fix(3, 20), 30000).status).toBe('weak');
   expect(updateGuidance(s, fix(0, 90)).progressM).toBe(s.progressM);
   let drift = updateGuidance(s, fix(25, 10, 45));
@@ -82,6 +82,8 @@ test('prioritizes barriers, coalesces crossing edges and nodes, and keeps unknow
   walk.points = ['barrier', 'crossing', 'kerb'].map((kind, i) => ({ index: i + 1, kind, x: 0, y: 0, issues: [] }));
   let s = updateGuidance(createGuidance(walk, { ramps: [3] }), fix(0, 0));
   expect(s.cue?.kind).toBe('barrier');
+  walk.points[0]!.barrier = 'gate';
+  expect(createGuidance(walk).internal.path.landmarks.find((l) => l.kind === 'barrier')).toMatchObject({ what: 'gate' });
   s = updateGuidance(s, fix(4, 4));
   expect(s.cue).toMatchObject({ kind: 'crossing', signal: 'unknown', markings: 'unknown', phase: 'ahead' });
   s = updateGuidance(s, fix(8, 8));
@@ -232,10 +234,11 @@ test('a now cue can follow prepare within four seconds without repeating after a
   expect(s.cue).toMatchObject({ kind: 'left', phase: 'prepare' });
   s = updateGuidance(s, fix(2, 19));
   expect(s.cue).toMatchObject({ kind: 'left', phase: 'now' });
-  s = updateGuidance(s, fix(3, 20, 0, 70));
+  expect(updateGuidance(s, fix(3, 20, 0, 70)).cue).toBeNull();
+  s = updateGuidance(s, fix(17, 20, 0, 70));
   expect(s).toMatchObject({ status: 'weak', cue: null, next: null });
   expect(updateGuidance(s, fix(2, 19)).cue).toBeNull();
-  expect(updateGuidance(s, fix(7, 19)).cue).toBeNull();
+  expect(updateGuidance(s, fix(21, 19)).cue).toBeNull();
 });
 
 test('the crossing itself can follow its heads-up within four seconds', () => {
@@ -246,4 +249,20 @@ test('the crossing itself can follow its heads-up within four seconds', () => {
   const s = updateGuidance(createGuidance(walk), fix(0, 16));
   expect(s.cue).toMatchObject({ kind: 'crossing', phase: 'ahead' });
   expect(updateGuidance(s, fix(3, 19)).cue).toMatchObject({ kind: 'crossing', phase: 'now' });
+});
+
+test('goes on from the last good reading through a poor one, and turns weak once that one is 15 seconds old', () => {
+  let s = createGuidance(straight);
+  // Nothing good yet: a poor reading is weak at once.
+  expect(updateGuidance(s, fix(0, 0, 0, 30)).status).toBe('weak');
+  for (const t of [1, 2]) s = updateGuidance(s, fix(t, t));
+  const poor = updateGuidance(s, fix(3, 90, 40, 30));
+  expect(poor).toMatchObject({ status: 'tracking', progressM: s.progressM, next: s.next, cue: null });
+  expect(poor.internal.observed).toBe(2000);
+  // A good reading taken just before the poor one still counts.
+  expect(updateGuidance(poor, fix(2.5, 3)).progressM).toBeCloseTo(3, 0);
+  expect(updateGuidance(poor, fix(16.9, 20, 0, 30)).status).toBe('tracking');
+  const weak = updateGuidance(poor, fix(17, 20, 0, 30));
+  expect(weak).toMatchObject({ status: 'weak', next: null });
+  expect(updateGuidance(weak, fix(18, 18)).status).toBe('tracking');
 });

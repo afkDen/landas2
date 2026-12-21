@@ -11,6 +11,7 @@ import { queueReport } from '../offline/outbox';
 import { LegList } from '../routing/LegList';
 import { alongLine, legs, streetOnto } from '../routing/legs';
 import { aheadSentence, streetAt } from '../routing/report-words';
+import { stillLeftM } from '../routing/still-left';
 import { Icon } from '../ui/Icon';
 import { useWide } from '../ui/media';
 import { Panel } from '../ui/Panel';
@@ -179,6 +180,7 @@ export function Live({ walk, alerts, feedback, say, end, finish }: {
     return shell(
       <Arrived
         to={walk.to}
+        leftM={stillLeftM(route, walk.to)}
         distanceM={snapshot.doneM + guide.progressM}
         pins={pins}
         hatidStopped={sharedThisWalk && !share && hatid.ended === 'arrived'}

@@ -97,7 +97,7 @@ export function StreetCard({ pick, onClose }: { pick: StreetPick; onClose: () =>
           {d.guessed.length > 0 && <p>{m.find_more_guess({ things: d.guessed.join(', ') })}</p>}
           {pick.props.may_be_steep === 'yes' && !d.facts.some((f) => f.icon === 'ramp') && <p>{m.find_more_steep()}</p>}
           {speed > 0 && <p>{m.find_more_speed({ speed })}</p>}
-          <p>{m.shell_area_sub()} <Link to="/about/coverage">{m.shell_area_how()}</Link></p>
+          <p>{m.map_checked_more_how()} <Link to="/about/coverage">{m.shell_area_how()}</Link></p>
         </Disclosure>
         {rows.length > 0 && (
           <Section title={m.find_close_by()} id="street-near" end={

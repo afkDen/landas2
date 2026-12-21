@@ -1,9 +1,12 @@
 package ph.landas.app;
 
 import android.Manifest;
+import android.app.Activity;
+import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -11,16 +14,23 @@ import android.os.Looper;
 import android.os.Vibrator;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
+import androidx.activity.result.ActivityResult;
 import androidx.annotation.Nullable;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
+import androidx.webkit.WebSettingsCompat;
+import androidx.webkit.WebViewFeature;
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.ActivityCallback;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.Permission;
+import java.io.IOException;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -274,6 +284,74 @@ public class LandasGuidancePlugin extends Plugin {
         call.resolve();
     }
 
+    /** Whether the page can make and use passkeys here; MainActivity turns them on where the WebView has them. */
+    @PluginMethod
+    public void passkeys(PluginCall call) {
+        getActivity().runOnUiThread(() -> {
+            boolean available = WebViewFeature.isFeatureSupported(WebViewFeature.WEB_AUTHENTICATION)
+                && WebSettingsCompat.getWebAuthenticationSupport(getBridge().getWebView().getSettings())
+                == WebSettingsCompat.WEB_AUTHENTICATION_SUPPORT_FOR_APP;
+            JSObject result = new JSObject();
+            result.put("available", available);
+            call.resolve(result);
+        });
+    }
+
+    /** Opens the sign-in page in the phone's browser. The page cannot choose the address. */
+    @PluginMethod
+    public void openInBrowser(PluginCall call) {
+        Uri page = Uri.parse(getBridge().getServerUrl()).buildUpon().path("/signin").build();
+        JSObject result = new JSObject();
+        try {
+            getActivity().startActivity(new Intent(Intent.ACTION_VIEW, page));
+            result.put("opened", true);
+        } catch (ActivityNotFoundException ex) {
+            result.put("opened", false);
+        }
+        call.resolve(result);
+    }
+
+    /** A WebView has no downloads, so the phone's own screen asks where the file goes. */
+    @PluginMethod
+    public void saveFile(PluginCall call) {
+        Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType(call.getString("type", "text/plain"));
+        intent.putExtra(Intent.EXTRA_TITLE, call.getString("name", "landas.txt"));
+        try {
+            startActivityForResult(call, intent, "saveFileResult");
+        } catch (ActivityNotFoundException ex) {
+            resolveSaved(call, false);
+        }
+    }
+
+    @ActivityCallback
+    private void saveFileResult(PluginCall call, ActivityResult picked) {
+        if (call == null) {
+            return;
+        }
+        Intent data = picked.getData();
+        Uri target = picked.getResultCode() == Activity.RESULT_OK && data != null ? data.getData() : null;
+        if (target == null) {
+            resolveSaved(call, false);
+            return;
+        }
+        try (OutputStream out = getContext().getContentResolver().openOutputStream(target)) {
+            if (out != null) {
+                out.write(call.getString("text", "").getBytes(StandardCharsets.UTF_8));
+            }
+            resolveSaved(call, out != null);
+        } catch (IOException ex) {
+            resolveSaved(call, false);
+        }
+    }
+
+    private static void resolveSaved(PluginCall call, boolean saved) {
+        JSObject result = new JSObject();
+        result.put("saved", saved);
+        call.resolve(result);
+    }
+
     @Override
     protected void handleOnDestroy() {
         LandasGuidanceService.setListener(null);
@@ -351,6 +429,11 @@ public class LandasGuidancePlugin extends Plugin {
                     payload.put("code", code);
                     payload.put("message", message);
                     notifyListeners("locationError", payload);
+                }
+
+                @Override
+                public void onStopPressed() {
+                    notifyListeners("stopPressed", new JSObject());
                 }
             }
         );

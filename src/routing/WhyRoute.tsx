@@ -1,35 +1,34 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { useOnline } from '../app/offline/online';
 import { m } from '../i18n';
 import { applyModes } from '../modes/modes';
 import { Icon } from '../ui/Icon';
-import { hasLimits } from './compare';
 import { HabiStrip } from './HabiStrip';
 import { routeReportWarnings } from './report-words';
 import { StreetAnswer, StreetParts, type Target } from './Street';
-import { reasonText } from './trip';
-import type { CheckId, LngLat, Profile, Route } from './types';
+import type { LngLat, Profile, Route } from './types';
 import type { Plan } from './use-plan';
+import { whyGroups } from './why-groups';
 
-const CAUTIONS: Partial<Record<CheckId, () => string>> = {
-  steps: m.map_street_why_steps_caution,
-  crossing: m.map_street_why_crossing_caution,
-  incline: m.map_street_why_incline_caution,
-  surface: m.map_street_why_surface_caution,
-  lit: m.map_street_why_lit_caution,
-  road: m.map_street_why_road_caution,
-};
-const CHECKED = { well: m.atlas_trip_checked, partly: m.app_icon_checked_partly_aria, not: m.map_legend_unknown };
-
-function cautionsOf(route: Route): string[] {
-  const said = new Set<string>();
-  for (const part of [...route.steps, ...route.points]) {
-    for (const issue of part.issues) if (issue.caution) said.add(CAUTIONS[issue.check]?.() ?? m.atlas_trip_warning());
-  }
-  return [...said];
+/** One group of short lines under its own title; a group with nothing to say is left out. */
+function Group({ id, title, icon, lines, children }: { id: string; title: string; icon: string; lines: string[]; children?: ReactNode }) {
+  if (!lines.length && !children) return null;
+  return (
+    <section className="r2-section" aria-labelledby={id}>
+      <h3 className="r2-section-title" id={id}>{title}</h3>
+      <div className="r2-card r2-card-pad walk-why" data-group={id}>
+        {children}
+        {lines.length > 0 && (
+          <ul>
+            {lines.map((text) => <li key={text}><Icon name={icon} />{text}</li>)}
+          </ul>
+        )}
+      </div>
+    </section>
+  );
 }
 
-/** Everything behind "Why this route?": the reasons, what to watch for, the ground, and any one street on request. */
+/** Everything behind "Why this route?": the reasons in three short groups, the ground, and any one street on request. */
 export function WhyRoute({ plan, route, profile, target, inspect, focus, back }: {
   plan: Plan;
   route: Route;
@@ -53,7 +52,7 @@ export function WhyRoute({ plan, route, profile, target, inspect, focus, back }:
     [route, modes, profile],
   );
   const old = modes.reports.length > 0 && (!online || modes.reportsFreshness === 'old');
-  const watch = cautionsOf(route);
+  const { good, watch, unknown } = useMemo(() => whyGroups(route, profile), [route, profile]);
   const approx = plan.from?.approx || plan.to?.approx;
   return (
     <>
@@ -73,38 +72,18 @@ export function WhyRoute({ plan, route, profile, target, inspect, focus, back }:
           avoid={(ref) => plan.avoid([...plan.avoids, ref])}
         />
       )}
-      <div className="r2-card r2-card-pad">
-        <ul className="walk-reasons">
-          {[...new Set(route.reasons.map((r) => (r.key === 'route_why_fits' && !hasLimits(profile) ? m.walk_why_nothing() : reasonText(r))))].map((text) => (
-            <li key={text}>{text}</li>
-          ))}
-        </ul>
-        <p className="r2-sub">{CHECKED[route.checkedLevel]()}. {m.planner_tip()}</p>
-        {approx && <p className="r2-sub">{m.atlas_trip_approx()}</p>}
-      </div>
-      {(watch.length > 0 || reported.length > 0) && (
-        <section className="r2-section" aria-labelledby="walk-watch">
-          <h3 className="r2-section-title" id="walk-watch">{m.walk_watch()}</h3>
-          <div className="r2-card r2-card-pad">
-            {reported.length > 0 && (
-              <div className="walk-watch report" data-testid="route-reports">
-                {reported.map((text) => (
-                  <p key={text}><Icon name="report" />{text}</p>
-                ))}
-                {old && <p className="r2-sub">{m.route_reports_old()}</p>}
-              </div>
-            )}
-            {watch.length > 0 && (
-              <div className="walk-watch">
-                {watch.map((text) => (
-                  <p key={text}><Icon name="state-problem" />{text}</p>
-                ))}
-              </div>
-            )}
-            <p className="r2-sub">{m.route_reports_more()}</p>
+      <Group id="walk-good" title={m.walk_why_good()} icon="state-ok" lines={good} />
+      <Group id="walk-watch" title={m.walk_watch()} icon="state-problem" lines={approx ? [...watch, m.atlas_trip_approx()] : watch}>
+        {reported.length > 0 && (
+          <div data-testid="route-reports">
+            <ul>
+              {reported.map((text) => <li key={text}><Icon name="report" />{text}</li>)}
+            </ul>
+            <p className="r2-sub">{old ? m.route_reports_old() : m.route_reports_more()}</p>
           </div>
-        </section>
-      )}
+        )}
+      </Group>
+      <Group id="walk-unknown" title={m.walk_why_unchecked()} icon="state-unknown" lines={unknown} />
       <div className="r2-card">
         <HabiStrip
           key={`${route.kind}-${route.distanceM}`}

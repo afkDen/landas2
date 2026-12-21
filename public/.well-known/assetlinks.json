@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls", "delegate_permission/common.get_login_creds"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "ph.landas.app",
+      "sha256_cert_fingerprints": [
+        "CB:1E:75:96:F5:8D:B9:95:C1:AD:BC:87:D1:8C:0A:FF:80:FE:62:6F:5D:AD:4B:56:19:0A:DE:0B:0F:85:B4:AB"
+      ]
+    }
+  }
+]

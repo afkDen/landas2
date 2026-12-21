@@ -36,7 +36,7 @@ export function placeholdersOf(value: unknown): string[] {
   return [...names];
 }
 
-const WORD = /[\p{L}\p{N}][\p{L}\p{N}'’.-]*/gu;
+const WORD = /[\p{L}\p{N}][\p{L}\p{N}'’.\u2011-]*/gu;
 
 /** Fills placeholders with sample values and records which words came from a placeholder. */
 export function render(pattern: string, sample: Record<string, string | number>): RenderedText {

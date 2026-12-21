@@ -38,6 +38,11 @@ describe('router worker API', () => {
     expect(['costlier', 'fits']).toContain(why?.verdict);
   });
 
+  test('names the street closest to a spot, and none where there is none', async () => {
+    expect(await router.streetAt(from)).toMatch(/\w+ (Street|Avenue)$/);
+    expect(await router.streetAt({ lon: 120.9, lat: 14.5 })).toBeNull();
+  });
+
   test('an aborted request rejects with AbortError at once', async () => {
     const ctl = new AbortController();
     const p = router.route({ from, to, profile: BASE_PROFILES.standard }, { signal: ctl.signal });

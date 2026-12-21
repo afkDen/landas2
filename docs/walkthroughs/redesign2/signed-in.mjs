@@ -143,6 +143,9 @@ const jobs = {
     await page.goto(`${BASE}/moderation`);
     await page.waitForTimeout(2500);
     await p.shot('l5-review-reports');
+    await page.getByRole('button', { name: 'Show the map' }).first().click();
+    await page.waitForTimeout(2500);
+    await p.shot('l6-review-map');
     report(p);
   },
   async mapathon(browser) {

@@ -43,6 +43,8 @@ export interface Guidance {
     options: Options;
     last?: { time: number; progress: number };
     observed?: number;
+    /** When the last reading exact enough to follow came in. */
+    good?: number;
     samples: Sample[];
     driftSince?: number;
     nearEnd?: number;
@@ -161,6 +163,16 @@ function selectCue(s: Guidance, time: number): Guidance {
   return s;
 }
 
+/** A reading less exact than this cannot tell one side of a street, or one street, from the next. */
+const ACCURATE_M = 25;
+/** How long the last good reading still stands for where the walker is. */
+export const GOOD_FOR_MS = 15000;
+
+/** Whether a reading is exact enough to guide by. */
+export function accurate({ coords: { longitude, latitude, accuracy } }: Fix): boolean {
+  return accuracy > 0 && accuracy <= ACCURATE_M && Math.abs(latitude) <= 90 && Math.abs(longitude) <= 180;
+}
+
 /** Pass Date.now() as receivedAt for cached-fix rejection. No clocks or device APIs are read here. */
 export function updateGuidance(previous: Guidance, fix: Fix, receivedAt = fix.timestamp): Guidance {
   const {
@@ -177,8 +189,14 @@ export function updateGuidance(previous: Guidance, fix: Fix, receivedAt = fix.ti
     internal: { ...internal, nearEnd: undefined, driftSince: undefined },
   });
   if (!Number.isFinite(time) || receivedAt - time > 15000 || time - receivedAt > 1000) return weak();
+  if (!accurate(fix)) {
+    // One poor reading between good ones says nothing new, so the walk goes on from the last good one.
+    if (time - (internal.good ?? -Infinity) < GOOD_FOR_MS) return s;
+    internal.observed = time;
+    return weak();
+  }
   internal.observed = time;
-  if (!(accuracy > 0 && accuracy <= 25 && Math.abs(latitude) <= 90 && Math.abs(longitude) <= 180)) return weak();
+  internal.good = time;
   const { path, last } = internal;
   const x = toE7(longitude),
     y = toE7(latitude);

@@ -394,8 +394,8 @@ TalkBack/NVDA passes and persona walkthroughs are written up in `docs/walkthroug
    after a report closes. These rows are trip traces.
 4. **Moderators see a per-report alias**; "reveal reporter history" is a separate audited action.
 5. **Kill switch / read-only mode** in Vercel Edge Config (free on Hobby): stops new reports, votes or Hatid at once.
-6. **Android sign-in** through a browser tab plus a verified App Link (`/.well-known/assetlinks.json`) issuing a
-   native bearer token: passkeys cannot work inside the Capacitor WebView origin.
+6. **Android sign-in** happens on the live site inside the app (changed 2026-12-21), with passkeys tied to it by
+   `/.well-known/assetlinks.json`, or in the browser where the phone's WebView cannot use them.
 7. **Hatid table adds** `write_token_hash`, `last_seq`, `route_ciphertext`, `viewer_count`; sessions are capped at 12 h;
    unknown, expired and revoked ids return the same 404.
 8. **One connection string per Postgres role**: `DATABASE_URL_APP` (app_rw), `DATABASE_URL_CONSOLE` (console_ro),

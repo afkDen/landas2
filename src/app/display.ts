@@ -6,7 +6,7 @@
  */
 import { useSyncExternalStore } from 'react';
 
-import { DEFAULT, KEY, fromAddress, resolveTheme as resolve, stored, type Display, type ResolvedTheme } from './theme';
+import { DEFAULT, KEY, OWN_ALERTS, fromAddress, resolveTheme as resolve, stored, type Display, type ResolvedTheme } from './theme';
 
 export type { Display, ResolvedTheme, SkyChoice, ThemeChoice } from './theme';
 
@@ -69,7 +69,7 @@ export function getDisplay(): Display {
 export function setDisplay(next: Partial<Display>): void {
   current = { ...current, ...next };
   try {
-    localStorage.setItem(KEY, JSON.stringify({ ...stored(), ...next }));
+    localStorage.setItem(KEY, JSON.stringify({ ...stored(), ...next, [OWN_ALERTS]: true }));
   } catch {
     /* storage full or blocked: the choice still applies for this visit */
   }

@@ -22,6 +22,12 @@ export interface LandasGuidancePlugin extends Plugin {
   stopSpeech(): Promise<void>;
   vibrate(options: { timings: number[] }): Promise<{ vibrated: boolean }>;
   stopVibration(): Promise<void>;
+  /** Whether passkeys work inside the app: the phone's WebView has to support them. */
+  passkeys(): Promise<{ available: boolean }>;
+  /** Opens the sign-in page of the website in the phone's browser. */
+  openInBrowser(): Promise<{ opened: boolean }>;
+  /** Asks the phone where to keep a text file and writes it there. */
+  saveFile(options: { name: string; text: string; type: string }): Promise<{ saved: boolean }>;
   addListener(
     eventName: 'location',
     listenerFunc: (payload: NativeLocationPayload) => void,
@@ -30,6 +36,7 @@ export interface LandasGuidancePlugin extends Plugin {
     eventName: 'locationError',
     listenerFunc: (payload: NativeErrorPayload) => void,
   ): Promise<PluginListenerHandle>;
+  addListener(eventName: 'stopPressed', listenerFunc: () => void): Promise<PluginListenerHandle>;
 }
 
 const LandasGuidance = registerPlugin<LandasGuidancePlugin>('LandasGuidance');
@@ -127,6 +134,33 @@ export async function hasNativeVoice(lang = 'en-PH'): Promise<boolean | null> {
   }
 }
 
+export async function nativePasskeys(): Promise<boolean> {
+  if (!isNativeAndroid()) return false;
+  try {
+    return (await LandasGuidance.passkeys())?.available === true;
+  } catch {
+    return false;
+  }
+}
+
+export async function openInBrowser(): Promise<boolean> {
+  if (!isNativeAndroid()) return false;
+  try {
+    return (await LandasGuidance.openInBrowser())?.opened === true;
+  } catch {
+    return false;
+  }
+}
+
+export async function saveNativeFile(options: { name: string; text: string; type: string }): Promise<boolean> {
+  if (!isNativeAndroid()) return false;
+  try {
+    return (await LandasGuidance.saveFile(options))?.saved === true;
+  } catch {
+    return false;
+  }
+}
+
 export async function stopWalkGuidance(): Promise<void> {
   if (!isNativeAndroid()) return;
   try {
@@ -168,6 +202,14 @@ export async function addNativeLocationListener(
     removed = true;
     await Promise.allSettled(handles.map((handle) => handle.remove()));
   };
+}
+
+/** Runs when the walker presses Stop in the Android notification. Returns how to stop listening. */
+export function onStopPressed(run: () => void): () => void {
+  if (!isNativeAndroid()) return () => {};
+  const handle = LandasGuidance.addListener('stopPressed', run);
+  handle.catch(() => {});
+  return () => void handle.then((h) => h.remove()).catch(() => {});
 }
 
 export async function speakNative(options: {

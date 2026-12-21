@@ -8,7 +8,7 @@ import { Turtle } from '../../ui/Turtle';
 import '../../community/community.css';
 
 /**
- * Help out: pin a problem, see the problems reported around you and say whether they are still there, join a group that
+ * Help out: report a problem, see the problems reported around you and say whether they are still there, join a group that
  * checks streets, and find what you sent before.
  */
 export function Component() {

@@ -3,6 +3,7 @@ import { useDisplay } from '../app/display';
 import { m } from '../i18n';
 import { DEFAULT_PLACE } from '../modes/modes';
 import { distanceM, loadStations, loadStops } from '../places/data';
+import { spokenFor } from '../profiles/spoken';
 import { hazardUi } from '../reports/hazards';
 import { Notice, type RowProps, Rows, Section } from '../ui/Page';
 import { LoadingRows } from '../ui/States';
@@ -23,12 +24,12 @@ type Row = RowProps & { key: string };
  * map, nearest first. Everything a tap on the map can open is reachable from here with the keyboard.
  */
 export function NearCard({ onClose }: { onClose: () => void }) {
-  const { map, view, area, modes, frame } = useMapShell();
-  const { voice } = useDisplay();
+  const { map, view, area, modes, profile, frame } = useMapShell();
+  const { voice } = spokenFor(useDisplay(), profile.base);
   const open = useOpenCard();
   const [data, setData] = useState<StopData | null>(null);
   const center = useMemo(() => (view ? { lon: view.lon, lat: view.lat } : DEFAULT_PLACE), [view]);
-  const say = useAroundMe(data, center, voice === true);
+  const say = useAroundMe(data, center, voice);
 
   useEffect(() => {
     let live = true;

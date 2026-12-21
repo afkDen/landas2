@@ -157,7 +157,7 @@ test('@guidance confirmed local voice, pocket lock, real walk to arrival', async
   expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([]);
   const { dialog } = await options(page);
   expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([]);
-  await dialog.getByRole('button', { name: 'Pocket view' }).click();
+  await dialog.getByRole('button', { name: 'Lock the screen for your pocket' }).click();
   const unlock = page.getByText('Hold to unlock');
   await unlock.click();
   await expect(unlock).toBeVisible();

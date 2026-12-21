@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useId, useState } from 'react';
 import { Link } from 'react-router';
 import { m } from '../i18n';
+import { MapCard } from '../map/MapCard';
+import { useStreetNames } from '../places/walk-times';
 import { Icon } from '../ui/Icon';
 import { Page, PageGrid } from '../ui/Page';
 import { LoadingRows } from '../ui/States';
@@ -27,6 +29,7 @@ const BAND: Record<Band, () => string> = {
   known: m.console_mod_band_known,
   trusted: m.console_mod_band_trusted,
 };
+const NO_REPORTS: QueueReport[] = [];
 const request: RequestInit = { credentials: 'same-origin', cache: 'no-store', redirect: 'error' };
 
 async function decide(path: string, body: unknown): Promise<boolean> {
@@ -140,7 +143,22 @@ function PhotoReview({ photo, done }: { photo: QueuePhoto; done: () => void }) {
   );
 }
 
-function ReportReview({ report, done }: { report: QueueReport; done: () => void }) {
+/** What people nearby answered, as a sentence. */
+function answers(yes: number, no: number): string {
+  if (!yes && !no) return m.console_mod_answers_none();
+  return [yes > 0 && m.console_mod_answers_yes({ count: yes }), no > 0 && m.console_mod_answers_no({ count: no })].filter(Boolean).join(' ');
+}
+
+function ReportReview({ report, street, map, showMap, done }: {
+  report: QueueReport;
+  /** The street it is on or beside; null where none has a name, undefined while looking. */
+  street: string | null | undefined;
+  /** Its place on the map is open. One at a time: each map is a real one. */
+  map: boolean;
+  showMap: (on: boolean) => void;
+  done: () => void;
+}) {
+  const mapId = useId();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const [asking, setAsking] = useState(false);
@@ -158,11 +176,20 @@ function ReportReview({ report, done }: { report: QueueReport; done: () => void 
       <h3 className="rp-mod-title">
         <Icon name={ui?.icon ?? 'report'} /> {ui?.label() ?? report.hazard}
       </h3>
+      <div className="rp-mod-place">
+        <p role="status">
+          <Icon name="place" />
+          {street ? m.console_mod_near({ street }) : street === null ? m.console_mod_near_unnamed() : m.console_mod_near_finding()}
+        </p>
+        <button type="button" className="r2-link" aria-expanded={map} aria-controls={map ? mapId : undefined} onClick={() => showMap(!map)}>
+          {map ? m.console_mod_map_hide() : m.console_mod_map_show()}
+        </button>
+      </div>
+      {map && <div id={mapId} className="rp-mod-map"><MapCard lon={report.lon} lat={report.lat} linkText={m.share_report_open_map()} /></div>}
       <p>{report.held ? m.console_mod_held() : m.console_mod_lasting()}</p>
+      <p className="rp-mod-facts">{answers(report.yes, report.no)}</p>
       <p className="rp-mod-facts">{m.console_mod_reporter({ alias: report.alias })}</p>
       <p className="rp-mod-facts">{BAND[report.band]()}</p>
-      <p className="rp-mod-facts">{m.console_mod_votes({ yes: String(report.yes), no: String(report.no) })}</p>
-      <p className="rp-mod-facts">{m.console_mod_place({ lat: report.lat.toFixed(5), lon: report.lon.toFixed(5) })}</p>
       {asking ? (
         <div className="rp-note" role="alert">
           <p>{m.console_mod_reject_report_ask()}</p>
@@ -199,7 +226,7 @@ function Side({ label, side }: { label: string; side: PairSide }) {
       <p className="rp-mod-facts">
         {side.held ? m.console_mod_held_short() : side.confirmed ? m.console_mod_pair_confirmed() : m.console_mod_pair_unconfirmed()}
       </p>
-      <p className="rp-mod-facts">{m.console_mod_pair_yes({ yes: String(side.yes) })}</p>
+      <p className="rp-mod-facts">{answers(side.yes, 0)}</p>
       {side.photo && <p className="rp-mod-facts">{m.console_mod_pair_photo()}</p>}
     </div>
   );
@@ -345,6 +372,8 @@ export function Component() {
       .catch(() => setQueue('error'));
   }, []);
   useEffect(load, [load]);
+  const streets = useStreetNames(queue && typeof queue === 'object' ? queue.reports : NO_REPORTS);
+  const [mapOf, setMapOf] = useState<string | null>(null);
 
   const drop = (kind: 'photos' | 'reports' | 'flagged', id: string) =>
     setQueue((q) => (q && typeof q === 'object' ? { ...q, [kind]: (q[kind] as { id: string }[]).filter((x) => x.id !== id) } : q));
@@ -353,7 +382,7 @@ export function Component() {
 
   return (
     <div data-scope="console">
-      <Page title={m.console_mod_title()} lead={m.console_mod_intro()}>
+      <Page title={m.console_mod_title()} lead={m.console_mod_intro()} back={{ to: '/console', label: m.console_mod_back() }}>
         {queue === undefined && <LoadingRows />}
         {queue === 'signin' && (
           <div className="r2-card r2-card-pad rp-mod-signin">
@@ -391,7 +420,14 @@ export function Component() {
               {queue.reports.length ? (
                 <ul className="r2-card rp-sent">
                   {queue.reports.map((r) => (
-                    <ReportReview key={r.id} report={r} done={() => drop('reports', r.id)} />
+                    <ReportReview
+                      key={r.id}
+                      report={r}
+                      street={streets.get(r.id)}
+                      map={mapOf === r.id}
+                      showMap={(on) => setMapOf(on ? r.id : null)}
+                      done={() => drop('reports', r.id)}
+                    />
                   ))}
                 </ul>
               ) : (

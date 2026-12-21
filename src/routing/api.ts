@@ -54,6 +54,10 @@ export class RouterApi {
     } finally { engine.store.unpinAll(); }
   }
 
+  streetAt(at: LngLat): Promise<string | null> {
+    return this.need().streetAt(at);
+  }
+
   whyNot(ref: SegmentRef & { at: LngLat }, profile: Profile, avoid?: AvoidOverride[]): Promise<WhyNot | null> {
     return this.need().whyNot(ref, profile, avoid);
   }

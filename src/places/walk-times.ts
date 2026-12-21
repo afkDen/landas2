@@ -54,6 +54,31 @@ const spot = (p: Point) => `${p.lon.toFixed(4).slice(0, -1)},${p.lat.toFixed(4).
 const keyFor = (from: Point, to: WalkTarget, profile: Profile, night: boolean) =>
   `${spot(from)}|${to.id}|${to.lon.toFixed(5)},${to.lat.toFixed(5)}|${profile.id}|${JSON.stringify(profile.limits)}|${night}`;
 
+/** The street each spot is on or beside, as spots are named to people; null once asked where no street has a name. */
+export function useStreetNames(spots: readonly WalkTarget[]): ReadonlyMap<string, string | null> {
+  const [names, setNames] = useState<ReadonlyMap<string, string | null>>(new Map());
+  const key = spots.map((s) => s.id).join();
+  useEffect(() => {
+    if (!spots.length) return;
+    let live = true;
+    window.clearTimeout(rest);
+    users++;
+    void router().then((r) => {
+      for (const s of spots) {
+        void Promise.resolve(r?.streetAt(s) ?? null).catch(() => null)
+          .then((name) => live && setNames((was) => new Map(was).set(s.id, name)));
+      }
+    });
+    return () => {
+      live = false;
+      if (--users === 0) rest = window.setTimeout(letGo, REST_MS);
+    };
+    // Compared by id: callers pass fresh arrays on every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+  return names;
+}
+
 const NONE: ReadonlyMap<string, number> = new Map();
 
 /** Minutes on foot by place id. Without a starting spot (location not known, none given) the map is empty. */

@@ -171,8 +171,12 @@ export interface GroundFacts {
 }
 
 /** Something at a point the route passes: a crossing, a curb, a gate. */
+export type BarrierName = 'gate' | 'bollard' | 'turnstile' | 'stile' | 'cycle_barrier';
+
 export interface RoutePoint {
   crossing?: CrossingFacts;
+  /** What stands in the way, when the map says: a gate reads differently from a turnstile. */
+  barrier?: BarrierName;
   /** Index in Route.geometry. */
   index: number;
   x: number;
