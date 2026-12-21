@@ -204,6 +204,14 @@ describe('split archives', () => {
     await expect(readSplit(layout, 18, 5, truncated.fetchFn)).rejects.toThrow(/20\.gz.*sent 2 bytes for 3/);
   });
 
+  test('a short answer from the browser cache is read again past the cache', async () => {
+    const whole = splitFetcher(layout, payload);
+    const cached = splitFetcher(layout, payload, { shortAt: `${layout.dir}10.gz` });
+    const read = (input: string, init?: RequestInit) => (init?.cache === 'no-store' ? whole : cached).fetchFn(input, init);
+    expect(await readSplit(layout, 8, 5, read)).toEqual(payload.subarray(8, 13));
+    expect(whole.seen).toEqual([{ url: `${layout.dir}10.gz`, range: 'bytes=0-2' }]);
+  });
+
   test('slices HTTP 200 full-part responses and returns an exact ArrayBuffer from PartsSource', async () => {
     const { fetchFn } = splitFetcher(layout, payload, { status200: true });
     const src = new PartsSource(layout, fetchFn);

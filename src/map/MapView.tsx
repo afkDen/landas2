@@ -284,6 +284,14 @@ export function MapView(props: MapViewProps) {
     });
 
     let everIdle = false;
+    // One part failing is not a map that did not load: judge by what drew, once the map rests or 8 seconds later.
+    let trouble: number | undefined;
+    const settleTrouble = () => {
+      if (trouble === undefined) return;
+      clearTimeout(trouble);
+      trouble = undefined;
+      if (!map.queryRenderedFeatures().some((f) => f.source === 'basemap')) latest.current.onLoadError();
+    };
     let shown = false;
     const drawn = () => {
       if (!shown) latest.current.onDrawn?.();
@@ -309,6 +317,7 @@ export function MapView(props: MapViewProps) {
     map.on('idle', () => {
       if (linking()) return; // it draws once more when they are ready, then rests
       everIdle = true;
+      settleTrouble();
       drawn();
       el.dataset.idle = 'true';
       report();
@@ -346,9 +355,10 @@ export function MapView(props: MapViewProps) {
         return;
       }
       if (e.sourceId === 'flood') return;
-      if (!everIdle && (e.sourceId === 'basemap' || !e.sourceId)) latest.current.onLoadError();
+      if (!everIdle && (e.sourceId === 'basemap' || !e.sourceId)) trouble ??= window.setTimeout(settleTrouble, 8_000);
     });
     return () => {
+      clearTimeout(trouble);
       el.removeEventListener('keydown', onKeyDown);
       latest.current.onMap?.(null);
       setLayerMap(null);
