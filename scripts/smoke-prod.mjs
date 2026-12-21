@@ -23,7 +23,7 @@ try {
 
 const PEDESTRIAN_PART_RE = /pedestrian\.pmtiles(?:\.gz\.parts\/|$)/;
 const SEARCH_DATA_RE = /\/search\/[^/?#]+\.json\.gz(?:$|[?#])/;
-const STREET_NOTE_RE = /(Well|Partly|Not)\s+checked/i;
+const STREET_NOTE_RE = /(Most|Some|Few) streets checked/i;
 const STATION_ID = 'lrt1-fernando-poe-jr';
 const NO_DETAIL_FALLBACK = 'Street details are not ready for this area yet.';
 const DATA_HOST_RE = /^https:\/\/afkden\.github\.io\/landas2\/|\/data\//;
