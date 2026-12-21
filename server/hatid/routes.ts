@@ -9,6 +9,7 @@ import type { Ctx, Route } from '../http/router.js';
 import { route } from '../http/router.js';
 import { LIMITS } from '../ratelimit.js';
 import { allowedEndpoint, fanOut, type Subscription } from './push.js';
+import { wakeIfStill, wakeWhenDue } from './wake.js';
 import { TIMING_COLUMNS, act, maybeSweep, sweep, tellNow, timingOf, type TimingRow } from './sweep.js';
 
 /**
@@ -148,9 +149,10 @@ export const hatidRoutes: Route[] = [
           ${new Date(expires).toISOString()}::timestamptz
         where not exists (select 1 from hatid_ended where id = ${id})
         on conflict (id) do nothing`);
-      const mine = await ctx.db.execute(sql`select 1 from hatid_sessions where id = ${id} and owner_id = ${ctx.auth!.user.id}
-        and write_token_hash = ${tokenHash(writeToken)}`);
+      const mine = await ctx.db.execute<TimingRow>(sql`select ${TIMING_COLUMNS} from hatid_sessions where id = ${id}
+        and owner_id = ${ctx.auth!.user.id} and write_token_hash = ${tokenHash(writeToken)}`);
       if (mine.rows.length !== 1) throw new HttpError(409, 'bad_request');
+      await wakeWhenDue(mine.rows[0] as TimingRow, now);
       return json({ id, token: writeToken, expires_at: expires, grace_s: graceS }, { status: 201 });
     },
   }),
@@ -178,6 +180,7 @@ export const hatidRoutes: Route[] = [
         return json({ ...walkerView(current), stale: true }, { status: 409 });
       }
       await act(ctx.db, row);
+      await wakeIfStill(row);
       await maybeSweep(ctx.db);
       return json(walkerView(row));
     },
@@ -200,6 +203,7 @@ export const hatidRoutes: Route[] = [
       const row = res.rows[0] as TimingRow | undefined;
       if (!row) throw new HttpError(404, 'not_found');
       await act(ctx.db, row);
+      await wakeIfStill(row);
       await maybeSweep(ctx.db);
       return json(walkerView(row));
     },
@@ -235,6 +239,7 @@ export const hatidRoutes: Route[] = [
         returning ${TIMING_COLUMNS}`);
       const updated = res.rows[0] as TimingRow | undefined;
       if (!updated) throw new HttpError(404, 'not_found');
+      await wakeWhenDue(updated);
       return json(walkerView(updated));
     },
   }),
@@ -366,7 +371,7 @@ export const hatidRoutes: Route[] = [
     },
   }),
 
-  // The scheduled safety net (GitHub Actions every 5 minutes; Vercel Hobby cron is daily only).
+  // The last safety net, called by a GitHub Actions schedule. Shares normally wake themselves (wake.ts).
   route({
     method: 'GET',
     path: '/api/cron/hatid',

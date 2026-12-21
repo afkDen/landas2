@@ -1,7 +1,5 @@
-# Hatid safety net: every 5 minutes, ask production to check active safe-walk shares. It sends late and stop
-# check-ins that no walker update or viewer poll triggered, and deletes shares past their end time.
-# Vercel Hobby cron runs once a day, so this schedule is the trigger (docs/DECISIONS.md, 2026-12-19).
-# GitHub may delay scheduled runs by several minutes; walker updates and viewer polls also run the same check.
+# Last safety net for live shares. Shares set their own timer (server/hatid/wake.ts); this catches one that failed.
+# Asked for every 5 minutes, but GitHub can run it hours late, so nothing may depend on it (docs/DECISIONS.md).
 # Hardened per docs/THREAT_MODEL.md section 4.7: empty permissions, no checkout, no third-party actions.
 name: Hatid sweep
 

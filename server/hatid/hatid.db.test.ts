@@ -10,6 +10,7 @@ import { routes } from '../routes.js';
 import { apiRequest, appDb, hasDb, rawAs } from '../test/env.js';
 import { useSender, type Subscription } from './push.js';
 import { resetSweepClock, sweep } from './sweep.js';
+import { onWake, useWaker } from './wake.js';
 
 /**
  * Hatid against the real dev database (AC20): what the server holds, expiry and revoke, deletion at the end,
@@ -295,6 +296,44 @@ describe.skipIf(!hasDb)('Hatid sessions (dev database)', () => {
     const after = new Date((await row(s.id))!.deadline_at as string).getTime();
     expect(after).toBeGreaterThan(before + 14 * min);
     await call(ana, 'DELETE', `/api/hatid/${s.id}`, { reason: 'stopped' });
+  });
+
+  test('contacts are told on time with the phone dead and nobody watching', async () => {
+    const wakes: { sid: string; at: number }[] = [];
+    useWaker(async (sid, at) => void wakes.push({ sid, at }));
+    try {
+      const s = await share();
+      const contact = 'https://fcm.googleapis.com/fcm/send/wake-' + s.id;
+      await call(null, 'POST', `/api/hatid/${s.id}/push`, { endpoint: contact, keys: { p256dh: 'B'.repeat(87), auth: 'C'.repeat(22) } });
+      // Set at the start for arrival plus ten minutes; from then on each message leaves the next one.
+      const deadline = new Date((await row(s.id))!.deadline_at as string).getTime();
+      expect(wakes).toEqual([{ sid: s.id, at: deadline + 10 * min }]);
+      await onWake(db, s.id, wakes.at(-1)!.at);
+      expect(sent).toEqual([]); // the walker is asked first
+      expect(wakes.at(-1)!.at).toBe(deadline + 15 * min);
+      await onWake(db, s.id, wakes.at(-1)!.at);
+      expect(sent.map((x) => [x.endpoint, x.kind])).toEqual([[contact, 'overdue']]);
+      // The same message twice tells nobody twice.
+      await onWake(db, s.id, deadline + 15 * min);
+      expect(sent).toHaveLength(1);
+      await call(ana, 'DELETE', `/api/hatid/${s.id}`, { reason: 'arrived' });
+      const count = wakes.length;
+      await onWake(db, s.id, deadline + 70 * min);
+      expect(wakes).toHaveLength(count); // an ended walk leaves no more messages
+    } finally {
+      useWaker(null);
+    }
+  });
+
+  test('a sweep that comes only after the share ran out still tells the contacts before deleting it', async () => {
+    const s = await share();
+    const contact = 'https://fcm.googleapis.com/fcm/send/ranout-' + s.id;
+    await call(null, 'POST', `/api/hatid/${s.id}/push`, { endpoint: contact, keys: { p256dh: 'B'.repeat(87), auth: 'C'.repeat(22) } });
+    await owner`update hatid_sessions set created_at = now() - interval '3 hours', deadline_at = now() - interval '90 minutes',
+      expires_at = now() - interval '20 minutes' where id = ${s.id}`;
+    await sweep(db);
+    expect(sent.filter((x) => x.endpoint === contact).map((x) => x.kind)).toEqual(['overdue']);
+    expect(await row(s.id)).toBeUndefined();
   });
 
   test('a stop is reported only after ten still minutes, never from a GPS gap', async () => {
