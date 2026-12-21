@@ -12,6 +12,7 @@
  */
 import MiniSearch from 'minisearch';
 import { DataUnavailableError, decodeJson, type DataFile } from './data';
+import { englishName } from './english-name';
 import { searchKey, tokenize } from './normalize';
 
 export type LngLat = [number, number];
@@ -69,6 +70,8 @@ export interface SearchOptions {
   /** A point to search around when there is no map view (last known location). */
   near?: LngLat;
   limit?: number;
+  /** Show the English name of a place when the data has one. */
+  english?: boolean;
 }
 
 export type ReadFile = (path: string, opts: { keep?: boolean }) => Promise<DataFile>;
@@ -86,6 +89,10 @@ const ADMIN = new Set(['region', 'province', 'city', 'town', 'district', 'neighb
 const BOOST = { name: 3, alt: 2.5, kind: 1.4, area: 0.9 };
 /** When every word is a place word ("palengke", "barangay hall"), the kind matters more than a name that has it. */
 const PLACE_WORD_BOOST = { name: 1.2, alt: 1, kind: 3, area: 0.9 };
+/** A place with exactly the typed name this close is what the person means, whatever town the words also name. */
+const NAMED_NEARBY_KM = 15;
+/** A close look at a few streets still finds what is a short walk away: about 1.6 km. */
+const NEAR_VIEW_DEG = 0.015;
 const GAZETTEER = 'search/gazetteer.json.gz';
 
 export function tileBBox(z: number, x: number, y: number): BBox {
@@ -100,6 +107,12 @@ export function shardPath(z: number, x: number, y: number): string {
 
 const intersects = (a: BBox, b: BBox) => a[0] <= b[2] && a[2] >= b[0] && a[1] <= b[3] && a[3] >= b[1];
 const center = (b: BBox): LngLat => [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2];
+
+/** Grows a small box so that it reaches `half` degrees from its middle on every side. */
+function atLeast(b: BBox, half: number): BBox {
+  const [lon, lat] = center(b);
+  return [Math.min(b[0], lon - half), Math.min(b[1], lat - half), Math.max(b[2], lon + half), Math.max(b[3], lat + half)];
+}
 
 /** Approximate kilometres between two points (equirectangular; fine at city scale). */
 export function km(a: LngLat, b: LngLat): number {
@@ -236,7 +249,34 @@ export class SearchEngine {
     await this.gazetteer();
   }
 
-  async search(query: string, o: SearchOptions = {}): Promise<SearchResponse> {
+  /** The shards that meet a box, nearest to `focus` first. */
+  private shardsIn(g: GazetteerBody, box: BBox, focus: LngLat) {
+    return g.shards
+      .filter(([z, x, y]) => intersects(tileBBox(z, x, y), box))
+      .sort((a, b) => km(center(tileBBox(a[0], a[1], a[2])), focus) - km(center(tileBBox(b[0], b[1], b[2])), focus))
+      .slice(0, this.opts.maxShards ?? 6);
+  }
+
+  /** "Rizal Park" in Manila is a park, not a park in the province of Rizal. */
+  private async isPlaceInView(tokens: string[], gz: { g: GazetteerBody; loaded: Loaded }, view: BBox): Promise<boolean> {
+    const from = center(view);
+    const key = tokens.join(' ');
+    const has = (set: Loaded) => set.index.search(key, { combineWith: 'AND', fields: ['name', 'alt'] }).some((hit) => {
+      const i = hit.id as number;
+      const { body } = set;
+      return !ADMIN.has(body.kinds[body.kind[i]!]!) && km(from, [set.lon[i]!, set.lat[i]!]) < NAMED_NEARBY_KM
+        && [body.name[i]!, ...body.alt[i]!.split('|')].some((name) => this.key(name) === key);
+    });
+    if (has(gz.loaded)) return true;
+    const sets = await Promise.all(this.shardsIn(gz.g, view, from).map(([z, x, y]) => this.shard(z, x, y).catch((err: unknown) => {
+      if (err instanceof DataUnavailableError) return null;
+      throw err;
+    })));
+    return sets.some((set) => set && has(set));
+  }
+
+  /** `areas`: a town named in the query moves the search there. */
+  async search(query: string, o: SearchOptions = {}, areas = true): Promise<SearchResponse> {
     const limit = o.limit ?? 8;
     const empty = (offline = false): SearchResponse => ({ query, results: [], incomplete: offline, offline });
     let gz: Awaited<ReturnType<SearchEngine['gazetteer']>>;
@@ -251,10 +291,10 @@ export class SearchEngine {
 
     // An area named in the query ("palengke Cubao", "SM Lanang Davao") sets the focus: the longest run of words that
     // is an area's full name, as long as something else is left to look for.
-    let focusBox: BBox | null = null;
+    let focusBox: BBox | null;
     let qualifier: number | null = null;
     let rest: string[] = tokens;
-    for (let len = Math.min(4, tokens.length - 1); len >= 1 && qualifier === null; len--) {
+    for (let len = areas ? Math.min(4, tokens.length - 1) : 0; len >= 1 && qualifier === null; len--) {
       for (const start of qualifierStarts(tokens.length - len)) {
         const hits = gz.qualifiers.get(tokens.slice(start, start + len).join(' '));
         if (!hits?.length) continue;
@@ -263,23 +303,16 @@ export class SearchEngine {
         break;
       }
     }
+    const view = o.bbox ? atLeast(o.bbox, NEAR_VIEW_DEG) : o.near ? atLeast([...o.near, ...o.near], 0.04) : null;
+    if (qualifier !== null && view && (await this.isPlaceInView(tokens, gz, view))) return this.search(query, o, false);
     if (qualifier !== null) {
       const box = gz.g.box[qualifier];
       const p: LngLat = [gz.loaded.lon[qualifier]!, gz.loaded.lat[qualifier]!];
       focusBox = box ?? [p[0] - 0.03, p[1] - 0.03, p[0] + 0.03, p[1] + 0.03];
-    } else if (o.bbox) {
-      focusBox = o.bbox;
-    } else if (o.near) {
-      focusBox = [o.near[0] - 0.04, o.near[1] - 0.04, o.near[0] + 0.04, o.near[1] + 0.04];
-    }
+    } else focusBox = view;
     const focus: LngLat | null = qualifier !== null ? [gz.loaded.lon[qualifier]!, gz.loaded.lat[qualifier]!] : focusBox ? center(focusBox) : null;
 
-    const wanted = focusBox
-      ? gz.g.shards
-          .filter(([z, x, y]) => intersects(tileBBox(z, x, y), focusBox))
-          .sort((a, b) => km(center(tileBBox(a[0], a[1], a[2])), focus!) - km(center(tileBBox(b[0], b[1], b[2])), focus!))
-          .slice(0, this.opts.maxShards ?? 6)
-      : [];
+    const wanted = focusBox ? this.shardsIn(gz.g, focusBox, focus!) : [];
     let incomplete = false;
     let offline = false;
     const sets: Loaded[] = [gz.loaded];
@@ -347,7 +380,7 @@ export class SearchEngine {
           if (set === gz.loaded && i === qualifier) score *= 0.4;
           // curated landmarks and rail stations: the place people mean by "Luneta" or "Taft"
           if (curated) score *= 1.4;
-          out.push({ id: b.ref[i]!, name: b.name[i]!, kind, area: b.areas[b.area[i]!] ?? '', lon, lat, fromDevice: set.from === 'device', approx: set.approx.has(i), score, far });
+          out.push({ id: b.ref[i]!, name: o.english ? englishName(b.name[i]!, b.alt[i]!.split('|')) : b.name[i]!, kind, area: b.areas[b.area[i]!] ?? '', lon, lat, fromDevice: set.from === 'device', approx: set.approx.has(i), score, far });
         }
       }
       return out;
