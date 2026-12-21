@@ -89,6 +89,14 @@ export function plan(t: Timing, now: number): Plan {
   };
 }
 
+/** The next moment something can fall due: asking the walker, telling the contacts, or the end of the share. */
+export function nextDue(t: Timing, expiresAt: number, now: number): number {
+  const c = cycles(t);
+  const times = [c.overdue, c.overdue + HATID.answerMs];
+  if (c.stop !== null) times.push(c.stop, c.stop + HATID.answerMs);
+  return Math.min(expiresAt, ...times.filter((at) => at > now));
+}
+
 /** When the share stops being visible: arrival time + grace + an hour, never more than 6 hours after it began. */
 export function expiryFor(createdAt: number, deadlineAt: number, graceS: number): number {
   return Math.min(createdAt + HATID.maxShareMs, deadlineAt + graceS * 1000 + HATID.afterArrivalMs);
