@@ -287,6 +287,11 @@ export function Live({ walk, alerts, feedback, say, end, finish }: {
     setDisplay({ voice: true });
     session.current?.repeat();
   };
+  /** In a pocket only sound or a buzz can tell the next turn, so with both off the voice goes on. */
+  const pocketView = () => {
+    if (!alerts.enabled && !alerts.buzz) turnOnVoice();
+    lock(true);
+  };
   const first = voice || alerts.buzz ? (
     <button type="button" aria-disabled={!tracking || busy} onClick={() => session.current?.repeat()}>
       <Icon name="voice" />
@@ -334,7 +339,7 @@ export function Live({ walk, alerts, feedback, say, end, finish }: {
           close={() => setMore(false)}
           pocket={() => {
             setMore(false);
-            lock(true);
+            pocketView();
           }}
         />
       )}
@@ -388,7 +393,7 @@ export function Live({ walk, alerts, feedback, say, end, finish }: {
         <div className="guide-tools">
           {first}
           {pinButton}
-          <button type="button" aria-label={m.guide_pocket()} onClick={() => lock(true)}>
+          <button type="button" aria-label={m.guide_pocket()} onClick={pocketView}>
             <Icon name="pocket" />
             {m.walk_pocket()}
           </button>
