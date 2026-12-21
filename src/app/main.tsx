@@ -12,6 +12,7 @@ import { applyDisplay, setAutoNight } from './display';
 import { isMapRoute } from './nav';
 import { holdForMap, whenQuiet } from './quiet';
 import { appRoutes } from './routes';
+import { switchToNewVersion, watchForNewVersion } from './update';
 import './shell.css';
 
 // Theme before the first paint, so a dark or low-glare screen never flashes light. "Automatic" turns to Low glare
@@ -42,7 +43,10 @@ const painted = new Promise<void>((resolve) => {
   setTimeout(resolve, 1000);
 });
 // English is part of the start download; another language's first words come beside it.
-void Promise.all([painted, messagesReady('first')?.catch(() => undefined)]).then(() => open(root));
+// A new version that is ready takes over here, before anything is drawn: the page reloads and the picture stays.
+void Promise.all([painted, messagesReady('first')?.catch(() => undefined), switchToNewVersion()]).then(([, , reloading]) => {
+  if (!reloading) open(root);
+});
 
 // Backup of needs and places: only on devices where the person turned it on (src/sync).
 whenQuiet(startBackupIfOn);
@@ -53,4 +57,5 @@ whenQuiet(() => void messagesReady()?.catch(() => undefined), true);
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   // Keeping a copy of the app for the next visit without signal can wait until this one has drawn.
   whenQuiet(() => void navigator.serviceWorker.register('/sw.js'));
+  watchForNewVersion();
 }
