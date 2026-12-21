@@ -201,6 +201,18 @@ describe.skipIf(!hasDb)('self-service export and deletion (AC25)', () => {
     expect(deleteBlobs).not.toHaveBeenCalled();
   });
 
+  test('a photo that a merge moved to another report still goes with the person who sent it', async () => {
+    const { user: u, othersReport } = await seedWalker();
+    const publicUrl = 'https://blob.example/moved.webp';
+    await db.insert(photos).values({ reportId: othersReport.id, uploaderId: u.id, publicUrl, status: 'approved' });
+    expect((await exportAccount(db, u.id))!.photos.map((p) => p.publicUrl)).toContain(publicUrl);
+    const deleted: string[] = [];
+    await deleteAccount(db, u.id, async (refs) => void deleted.push(...refs));
+    expect(deleted).toContain(publicUrl);
+    expect(await db.select().from(photos).where(eq(photos.reportId, othersReport.id))).toHaveLength(0);
+    expect(await db.select().from(reports).where(eq(reports.id, othersReport.id))).toHaveLength(1);
+  });
+
   test('DELETE /api/me works with zero photos and without Blob tokens', async () => {
     vi.stubEnv('BLOB_READ_WRITE_TOKEN', '');
     vi.stubEnv('BLOB_PRIVATE_READ_WRITE_TOKEN', '');

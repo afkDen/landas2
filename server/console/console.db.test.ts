@@ -6,6 +6,7 @@ import { newHandle } from '../crypto.js';
 import { dispatch } from '../http/router.js';
 import { routes } from '../routes.js';
 import { apiRequest, appDb, hasOwner, rawAs } from '../test/env.js';
+import { sentVote } from '../test/votes.js';
 import { LABEL } from './export.js';
 import { CELL_DEG, windowFor } from './rules.js';
 
@@ -260,7 +261,7 @@ describe.skipIf(!hasOwner)('LGU/PDAO console (dev database)', () => {
     // Walkers near it answer "It's fixed". The two old confirmations from before the work do not count against them.
     const at = centre(1, 3);
     const vote = (who: Person) =>
-      call(who, 'POST', `/api/reports/${barrier}/votes`, { answer: 'no', ...at }).then((r) => r.json() as Promise<{ counted: boolean }>);
+      sentVote(barrier, who.id, () => call(who, 'POST', `/api/reports/${barrier}/votes`, { answer: 'no', ...at }));
     const status = async () => (await rawAs('DATABASE_URL_APP')`select status from reports where id = ${barrier}`)[0]?.status;
     expect(await vote(await person())).toMatchObject({ counted: true });
     expect(await status()).toBe('pending');
@@ -282,7 +283,7 @@ describe.skipIf(!hasOwner)('LGU/PDAO console (dev database)', () => {
     expect((await act('done')).status).toBe(200);
     const at = { lon: centre(1, 3).lon + 0.0004, lat: centre(1, 3).lat };
     for (const who of [await person(), await person()]) {
-      const res = (await (await call(who, 'POST', `/api/reports/${barrier2}/votes`, { answer: 'yes', ...at })).json()) as { counted: boolean };
+      const res = await sentVote(barrier2, who.id, () => call(who, 'POST', `/api/reports/${barrier2}/votes`, { answer: 'yes', ...at }));
       expect(res.counted).toBe(true);
     }
     expect((await rawAs('DATABASE_URL_APP')`select status from reports where id = ${barrier2}`)[0]?.status).toBe('verified');

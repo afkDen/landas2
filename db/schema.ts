@@ -285,6 +285,8 @@ export const photos = pgTable(
     reportId: uuid('report_id')
       .notNull()
       .references(() => reports.id, { onDelete: 'cascade' }),
+    /** Who sent it. A merge can move a photo to someone else's report, so the report's owner is not enough. */
+    uploaderId: uuid('uploader_id').references(() => users.id, { onDelete: 'set null' }),
     /** Path in the private Blob store (until approved). */
     privateKey: text('private_key'),
     /** Public Blob URL, set only after approval. */
@@ -300,6 +302,7 @@ export const photos = pgTable(
   },
   (t) => [
     index('photos_report_idx').on(t.reportId),
+    index('photos_uploader_idx').on(t.uploaderId),
     /** One photo per report while it is pending or shown. */
     uniqueIndex('photos_one_per_report').on(t.reportId).where(sql`${t.status} <> 'rejected'`),
     check('photos_status', sql`${t.status} in ('pending', 'approved', 'rejected')`),

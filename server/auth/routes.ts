@@ -20,7 +20,7 @@ import type { Ctx, Route } from '../http/router.js';
 import { route } from '../http/router.js';
 import { LIMITS } from '../ratelimit.js';
 import { saveChallenge, takeChallenge, takeChallengeByValue } from './challenges.js';
-import { createSession, endAllSessions, endSession, markFresh } from './sessions.js';
+import { type AuthState, createSession, endAllSessions, endSession, isFresh, markFresh } from './sessions.js';
 
 export const RECOVERY_CODE_COUNT = 10;
 
@@ -43,6 +43,11 @@ function rpId(ctx: Ctx): string {
   const id = rpIdFor(ctx.origin);
   if (!id) throw new HttpError(403, 'other_site');
   return id;
+}
+
+/** A new passkey is a new way in, so an old open session is not enough. A recovery sign-in exists to add one. */
+function requireRecentSignIn(auth: AuthState): void {
+  if (!auth.recovery && !isFresh(auth.reauthAt)) throw new HttpError(403, 'confirm_needed');
 }
 
 function newCodes(): string[] {
@@ -245,6 +250,7 @@ export const authRoutes: Route[] = [
     limits: [LIMITS.reauth],
     body: emptyBody,
     handler: async (ctx) => {
+      requireRecentSignIn(ctx.auth!);
       const user = ctx.auth!.user;
       const existing = await userPasskeys(ctx.db, user.id);
       const options = await generateRegistrationOptions({
@@ -269,6 +275,7 @@ export const authRoutes: Route[] = [
     body: ceremonyBody,
     handler: async (ctx) => {
       const auth = ctx.auth!;
+      requireRecentSignIn(auth);
       const ch = await takeChallenge(ctx.db, ctx.body.challengeId, 'add_passkey');
       if (!ch || ch.userId !== auth.user.id) throw new HttpError(401, 'passkey_failed');
       const info = await verifyNewPasskey(ctx, ch.challenge, ctx.body.response as unknown as RegistrationResponseJSON);

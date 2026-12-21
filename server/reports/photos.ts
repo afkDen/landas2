@@ -213,8 +213,8 @@ export async function uploadPhoto(
   const path = `${mine}${randomUUID()}.${extension(checked.type)}`;
   const saved = await store.putPrivate(path, bytes, checked.type);
   const row = await db.execute<{ id: string }>(sql`
-    insert into photos (report_id, private_key, status, width, height, bytes, content_type)
-    values (${report.id}, ${saved}, 'pending', ${checked.width}, ${checked.height}, ${bytes.length}, ${checked.type})
+    insert into photos (report_id, uploader_id, private_key, status, width, height, bytes, content_type)
+    values (${report.id}, ${user.id}, ${saved}, 'pending', ${checked.width}, ${checked.height}, ${bytes.length}, ${checked.type})
     on conflict do nothing returning id`);
   if (!row.rows[0]) {
     await store.deletePrivate(saved);

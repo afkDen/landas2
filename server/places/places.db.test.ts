@@ -23,6 +23,7 @@ describe.skipIf(!hasOwner)('station facility status (dev database)', () => {
   const userIds: string[] = [];
   let walker = '';
   let manager = '';
+  let newcomer = '';
   const cookieOf = (c: string) => c.split(';')[0]!;
   const call = (method: string, path: string, cookie?: string, body?: unknown) => dispatch(apiRequest(method, path, { cookie, body }), routes, { db });
   const status = async (slug: string, cookie?: string) => (await call('GET', `/api/stations/${slug}/status`, cookie)).json();
@@ -37,14 +38,15 @@ describe.skipIf(!hasOwner)('station facility status (dev database)', () => {
         values (${code}, ${name}, ${level}, ${parent}, true) on conflict do nothing returning psgc_code`) as { psgc_code: string }[];
       if (rows.length) seeded.push(code);
     }
-    const mk = async (role?: string) => {
-      const [u] = await db.insert(users).values({ handle: newHandle(), isDemo: true }).returning();
+    const mk = async (role?: string, createdAt = new Date(Date.now() - 3 * 864e5)) => {
+      const [u] = await db.insert(users).values({ handle: newHandle(), isDemo: true, createdAt }).returning();
       userIds.push(u!.id);
       if (role) await db.insert(roles).values({ userId: u!.id, role: 'venue_manager', psgcCode: role });
       return cookieOf((await createSession(db, u!.id, { fresh: true })).cookie);
     };
     walker = await mk();
     manager = await mk(QC);
+    newcomer = await mk(undefined, new Date());
     await db.delete(stations).where(inArray(stations.slug, [IN_SCOPE, OUT_OF_SCOPE]));
   });
 
@@ -99,6 +101,29 @@ describe.skipIf(!hasOwner)('station facility status (dev database)', () => {
     // Clearing repairs.
     expect((await call('POST', `/api/stations/${IN_SCOPE}/facilities/elevator-1/manage`, manager, { plannedFrom: null, plannedUntil: null })).status).toBe(200);
     expect((await status(IN_SCOPE)).facilities['elevator-1']).toMatchObject({ plannedFrom: null, plannedUntil: null });
+  });
+
+  test('a walker cannot replace what station staff said today, and a day-old staff status gives way', async () => {
+    const report = (cookie: string, s: string) => call('POST', `/api/stations/${IN_SCOPE}/facilities/elevator-1/report`, cookie, { status: s });
+    const now = async () => (await status(IN_SCOPE)).facilities['elevator-1'];
+    await call('POST', `/api/stations/${IN_SCOPE}/facilities/elevator-1/manage`, manager, { status: 'out_of_order' });
+    expect((await report(walker, 'working')).status).toBe(201);
+    expect(await now()).toMatchObject({ status: 'out_of_order', source: 'venue_manager' });
+
+    const key = `${IN_SCOPE}/elevator-1`;
+    await db.update(facilities).set({ updatedAt: new Date(Date.now() - 25 * 3600e3) }).where(inArray(facilities.key, [key]));
+    // An account made today is thanked, and nothing changes.
+    expect((await report(newcomer, 'working')).status).toBe(201);
+    expect(await now()).toMatchObject({ status: 'out_of_order', source: 'venue_manager' });
+    expect((await report(walker, 'working')).status).toBe(201);
+    expect(await now()).toMatchObject({ status: 'working', source: 'walker' });
+
+    const from = new Date(Date.now() - 3600e3);
+    const until = new Date(Date.now() + 864e5);
+    await db.update(facilities).set({ status: 'out_of_order', plannedFrom: from, plannedUntil: until }).where(inArray(facilities.key, [key]));
+    await report(walker, 'working');
+    expect(await now()).toMatchObject({ status: 'out_of_order' });
+    await db.update(facilities).set({ plannedFrom: null, plannedUntil: null }).where(inArray(facilities.key, [key]));
   });
 
   test('a venue manager cannot set repairs in the past, half a window, or outside their city', async () => {
