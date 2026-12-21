@@ -107,6 +107,9 @@ const BED = (z: number) => (z >= 17 ? 0.6 : 1);
  */
 const NAME_EN: ExpressionSpecification = ['coalesce', ['get', 'name:en'], ['get', 'name']];
 const DIGITS: ExpressionSpecification = ['literal', ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9']];
+/** Map data also calls a sitio, a bend or an underpass a "locality": only towns and cities get the big letters. */
+const TOWN = (big: number, small: number): ExpressionSpecification =>
+  ['match', ['coalesce', ['get', 'kind_detail'], ''], ['city', 'town'], big, small];
 /** Numbered barangays ("Barangay 659") and bare numbers read as codes to a visitor: not labelled at district zoom. */
 const NUMBERED: ExpressionSpecification = ['any',
   ['in', ['slice', ['to-string', ['get', 'name']], 0, 1], DIGITS],
@@ -346,7 +349,7 @@ export function buildStyle(o: StyleOptions): StyleSpecification {
       layout: {
         'text-field': NAME_EN, 'text-font': [FONT_SEMIBOLD], 'text-max-width': 8,
         'text-size': ['interpolate', ['linear'], ['zoom'], 5, ['match', ['get', 'kind'], 'region', 13, 14], 12,
-          ['match', ['get', 'kind'], 'locality', 20, 15], 16, ['match', ['get', 'kind'], 'locality', 22, 16]],
+          TOWN(20, 15), 16, TOWN(22, 16)],
         'symbol-sort-key': ['coalesce', ['get', 'sort_key'], ['-', 0, ['coalesce', ['get', 'population'], 0]]],
       },
       paint: { 'text-color': label, ...halo },

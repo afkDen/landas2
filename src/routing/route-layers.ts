@@ -48,8 +48,31 @@ export function routeSources({ lines, selected, name = '', focus, walked, ends }
   };
 }
 
+type Anchor = 'left' | 'right' | 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
+
+/** The name goes above or below the mark, wherever less of the way passes on that side. */
+function nameAnchors({ lines, selected, nameSide = 'right' }: Pick<Drawing, 'lines' | 'selected' | 'nameSide'>): Anchor[] {
+  const side = nameSide === 'right' ? 'left' : 'right';
+  const way = lines[selected];
+  if (!way || way.length < 2) return [side, `top-${side}`, `bottom-${side}`];
+  const end = way.at(-1)!;
+  const reach = Math.max(...way.map(([x, y]) => Math.hypot(x - end[0], y - end[1]))) / 2;
+  let [above, below] = [0, 0];
+  for (const [i, [x, y]] of way.entries()) {
+    const [a, b] = way[i - 1] ?? [x, y];
+    for (let j = 0; j < 10; j++) {
+      const [dx, dy] = [a + ((x - a) * j) / 10 - end[0], b + ((y - b) * j) / 10 - end[1]];
+      if (Math.hypot(dx, dy) > reach || (nameSide === 'right' ? dx < 0 : dx > 0)) continue;
+      const step = Math.hypot(x - a, y - b);
+      if (dy > 0) above += step;
+      else below += step;
+    }
+  }
+  return above > below ? [`top-${side}`, side, `bottom-${side}`] : [`bottom-${side}`, side, `top-${side}`];
+}
+
 /** `lines` go under the street labels, `marks` above everything. */
-export function routeLayers(highContrast: boolean, nameSide: 'left' | 'right' = 'right'): { lines: LayerSpecification[]; marks: LayerSpecification[] } {
+export function routeLayers(highContrast: boolean, anchors: Anchor[] = ['left', 'top-left', 'bottom-left']): { lines: LayerSpecification[]; marks: LayerSpecification[] } {
   const css = getComputedStyle(document.documentElement);
   const c = (token: string) => normaliseColor(css.getPropertyValue(token));
   const extra = highContrast ? 2 : 0;
@@ -58,7 +81,6 @@ export function routeLayers(highContrast: boolean, nameSide: 'left' | 'right' = 
     paint: { 'line-color': color, 'line-width': width, ...paint },
   });
   const glow = c('--route-glow');
-  const from = nameSide === 'right' ? 'left' : 'right';
   return {
     lines: [
       stroke('walk-alt-casing', 'walk-alt', c('--route-casing'), 7 + extra, { 'line-opacity': 0.7 }),
@@ -84,7 +106,7 @@ export function routeLayers(highContrast: boolean, nameSide: 'left' | 'right' = 
         id: 'walk-to-name', type: 'symbol', source: 'walk-ends', filter: ['==', ['get', 'end'], 'to'],
         layout: {
           'text-field': ['get', 'name'], 'text-font': [FONT_SEMIBOLD], 'text-size': 16, 'text-max-width': 9,
-          'text-variable-anchor': [from, `top-${from}`, `bottom-${from}`], 'text-radial-offset': 1, 'text-justify': 'auto',
+          'text-variable-anchor': anchors, 'text-radial-offset': 1, 'text-justify': 'auto',
           'text-allow-overlap': true,
         },
         paint: { 'text-color': c('--ink'), 'text-halo-color': c('--surface'), 'text-halo-width': 2.5 },
@@ -105,15 +127,25 @@ export function drawWalk(map: MapLibreMap, before: string | undefined, drawing: 
     if (source) source.setData(data);
     else map.addSource(id, { type: 'geojson', data: data as never });
   }
-  const { lines, marks } = routeLayers(highContrast, drawing.nameSide);
+  const { lines, marks } = routeLayers(highContrast, nameAnchors(drawing));
   for (const layer of lines) if (!map.getLayer(layer.id)) map.addLayer(layer, before && map.getLayer(before) ? before : undefined);
   for (const layer of marks) if (!map.getLayer(layer.id)) map.addLayer(layer);
-  const from = drawing.nameSide === 'left' ? 'right' : 'left';
-  map.setLayoutProperty('walk-to-name', 'text-variable-anchor', [from, `top-${from}`, `bottom-${from}`]);
+  placeName(map, drawing);
+  // Street names stand beside the way instead of on it, where the dark line would run through the letters.
+  if (map.getLayer(STREET_NAMES)) map.setLayoutProperty(STREET_NAMES, 'text-offset', [0, -1.05]);
 }
 
-/** New positions only: no layer is touched, so it can run on every location fix. */
+const STREET_NAMES = 'label-road';
+
+function placeName(map: MapLibreMap, drawing: Drawing) {
+  if (!map.getLayer('walk-to-name')) return;
+  const anchors = nameAnchors(drawing);
+  if (String(map.getLayoutProperty('walk-to-name', 'text-variable-anchor')) !== String(anchors)) map.setLayoutProperty('walk-to-name', 'text-variable-anchor', anchors);
+}
+
+/** New positions only: a layer changes just when the way itself did, so it can run on every location fix. */
 export function moveWalk(map: MapLibreMap, drawing: Drawing) {
+  placeName(map, drawing);
   for (const [id, data] of Object.entries(routeSources(drawing))) (map.getSource(id) as GeoJSONSource | undefined)?.setData(data);
 }
 
@@ -121,6 +153,7 @@ export function clearWalk(map: MapLibreMap) {
   const { lines, marks } = routeLayers(false);
   for (const { id } of [...marks, ...lines]) if (map.getLayer(id)) map.removeLayer(id);
   if (map.getLayer('walk-glow')) map.removeLayer('walk-glow');
+  if (map.getLayer(STREET_NAMES)) map.setLayoutProperty(STREET_NAMES, 'text-offset', undefined);
   for (const id of Object.keys(routeSources({ lines: [], selected: 0 }))) if (map.getSource(id)) map.removeSource(id);
 }
 

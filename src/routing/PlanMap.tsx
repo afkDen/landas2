@@ -72,8 +72,10 @@ export function PlanMap({ plan, profile, focus, inspect, spot }: {
       const side = Math.min(phone ? 44 : 96, w * 0.14);
       // The Back control covers the top left corner on a phone; the sheet's rounded edge and the credit cover the bottom.
       const credit = map.getContainer().querySelector<HTMLElement>('.maplibregl-ctrl-attrib')?.offsetHeight ?? 0;
+      // Below that Back, with room for the place's name over its mark.
+      const back = map.getContainer().closest('.plan')?.querySelector<HTMLElement>('.walk-back')?.getBoundingClientRect().bottom ?? 48;
       map.fitBounds(frame, {
-        padding: { top: Math.min(phone ? 76 : 88, h * 0.3), bottom: Math.min(phone ? 32 + credit : 88, h * 0.36), left: side, right: side },
+        padding: { top: Math.min(phone ? back + 32 : 88, h * 0.4), bottom: Math.min(phone ? 32 + credit : 88, h * 0.36), left: side, right: side },
         maxZoom: 17.5,
         duration: animate && !prefersReducedMotion() ? 600 : 0,
       });
