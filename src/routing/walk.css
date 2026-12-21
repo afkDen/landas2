@@ -13,7 +13,7 @@
   margin: 0; padding: 0 var(--s2); border-radius: var(--r-sm) 0 0 0; background: var(--panel); color: var(--ink-2);
   font: 400 min(var(--fs-tab), 1rem, 18px)/1.35 var(--font-ui);
 }
-.walk-shell .maplibregl-ctrl-attrib a { color: var(--ink-2); }
+.walk-shell .maplibregl-ctrl-attrib a { display: inline-flex; align-items: center; min-height: 24px; color: var(--ink-2); }
 .walk-shell .maplibregl-ctrl-attrib-inner { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--s1); }
 
 /* ---------- plan ---------- */
