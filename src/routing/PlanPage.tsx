@@ -3,7 +3,7 @@ import { Link, Navigate, useNavigate } from 'react-router';
 import { savedName, useActiveProfile } from '../app/active-profile';
 import { readyAlerts } from '../guidance/ready';
 import { m } from '../i18n';
-import { formatClock, formatDayMonth, formatWalkTime } from '../i18n/format';
+import { formatClock, formatDayMonth, formatDistance, formatWalkTime } from '../i18n/format';
 import { WalkModeNote } from '../modes/WalkModeNote';
 import { recordRecentTrip } from '../places/saved-places';
 import { profileIcon } from '../profiles/icons';
@@ -21,6 +21,7 @@ import { StopEditor } from './StopEditor';
 import type { Target } from './Street';
 import { WhyRoute } from './WhyRoute';
 import { nameFor } from './compare';
+import { stillLeftM } from './still-left';
 import { message, pin, trip, type Places } from './trip';
 import type { LngLat, Profile } from './types';
 import { usePlan, type Plan } from './use-plan';
@@ -88,6 +89,7 @@ function Planner({ profile }: { profile: Profile }) {
     if (keepWalk()) void navigate('/hatid/new');
   };
 
+  const left = route && end ? stillLeftM(route, end) : 0;
   const title = m.walk_to({ place: to?.name ?? '' });
   const body = editing ? (
     <StopEditor key={editing} side={editing} plan={plan} done={() => show('plan')} picking={picking} setPicking={pick} spot={spot} noMap={noMap} />
@@ -117,6 +119,7 @@ function Planner({ profile }: { profile: Profile }) {
             {m.atlas_trip_why()}
           </button>
           {plan.stepFree && to && <p className="r2-sub">{m.planner_entrance({ name: to.name })}</p>}
+          {left > 0 && end && <p className="r2-sub">{m.planner_path_ends({ place: end.name, distance: formatDistance(left) })}</p>}
           <LegList key={route.kind} id="walk-way" title={m.atlas_trip_streets()} legs={legs(route)} />
         </>
       )}
